@@ -468,6 +468,7 @@ function ProductCard({
           )}
           <a
             href={ctaHref ?? WHATSAPP_URL}
+            data-cta-location="modulo"
             data-wa={ctaHref === WHATSAPP_ASSISTANT ? "demo" : undefined}
             target="_blank"
             rel="noopener noreferrer"
@@ -658,6 +659,7 @@ export default function LandingPage() {
               </a>
               <a
                 href={WHATSAPP_URL}
+                data-cta-location="hero"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-sm text-zinc-300 transition-colors hover:text-[#c4a882] max-md:w-full max-md:text-center"
@@ -1033,6 +1035,7 @@ export default function LandingPage() {
             </p>
             <a
               href={WHATSAPP_URL}
+              data-cta-location="contacto"
               target="_blank"
               rel="noopener noreferrer"
               className="font-display text-2xl md:text-3xl font-bold text-white transition-colors hover:text-[#c4a882]"
@@ -1081,6 +1084,7 @@ export default function LandingPage() {
             <div className="flex flex-col gap-3">
               <a
                 href={WHATSAPP_URL}
+                data-cta-location="footer"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-white text-base hover:text-[#c4a882] transition-colors font-mono"
