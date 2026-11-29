@@ -13,14 +13,13 @@ export async function completeTrackedWhatsAppClick(
   destinationType: "comercial" | "demo",
   dependencies: WhatsAppClickDependencies,
 ): Promise<void> {
-  const result = await dependencies.trackInternal().catch(() => ({ attributionId: null }));
+  await dependencies.trackInternal().catch(() => ({ attributionId: null }));
   const target = new URL(url);
-  // Todo el sitio apunta a la línea de la Cloud API: el token [N:...] liga el clic con el lead
-  // que crea el webhook, sea demo o comercial.
-  if (result.attributionId) {
-    const fallbackText = destinationType === "demo" ? "Hola, quiero conocer el asistente de Nasus." : "Hola Nasus, quiero platicar sobre un proyecto.";
-    const existing = target.searchParams.get("text") || fallbackText;
-    target.searchParams.set("text", `${existing}\n\n[N:${result.attributionId}]`);
+  // Todo el sitio apunta a la línea de la Cloud API. Ya no se agrega el token [N:...] al mensaje:
+  // un código visible hacía dudar a la gente antes de enviar. El clic se sigue registrando
+  // (trackInternal); el webhook sigue aceptando el token por si queda algún enlace viejo en circulación.
+  if (!target.searchParams.get("text")) {
+    target.searchParams.set("text", destinationType === "demo" ? "Hola, quiero conocer el asistente de Nasus." : "Hola Nasus, quiero platicar sobre un proyecto.");
   }
 
   const navigate = () => dependencies.navigate(target.toString());

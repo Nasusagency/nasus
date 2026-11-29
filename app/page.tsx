@@ -25,7 +25,7 @@ const SECTION =
 /* ─────────────────────────────────────────────────────────────────────────
    UN solo número de WhatsApp en el sitio: +52 33 2962 1602, la línea
    conectada a la WhatsApp Cloud API. Así todo prospecto entra al CRM
-   (whatsapp_leads), queda ligado a su campaña ([N:token]) y lo califica el
+   (whatsapp_leads), queda ligado a su campaña (token interno, ya no visible en el mensaje) y lo califica el
    asistente. Cuando hay intención real se notifica al equipo y una persona
    toma la conversación desde /admin/whatsapp (el bot se pausa en ese hilo).
 

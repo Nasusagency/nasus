@@ -7,7 +7,7 @@ import { GOOGLE_ADS_WHATSAPP_CONVERSION_ID, reportGoogleAdsWhatsAppConversion, t
 const DUMMY_TIMER = {} as ReturnType<typeof setTimeout>;
 
 describe("Google Ads WhatsApp conversion", () => {
-  test("comercial conserva whatsapp_click, agrega el token y dispara una conversión", async () => {
+  test("comercial conserva whatsapp_click, no agrega token y dispara una conversión", async () => {
     let internal = 0; let conversions = 0; const navigations: string[] = [];
     await completeTrackedWhatsAppClick("https://wa.me/523329621602", "comercial", {
       trackInternal: async () => { internal += 1; return { attributionId: "WXYZ5678" }; },
@@ -15,10 +15,11 @@ describe("Google Ads WhatsApp conversion", () => {
       navigate: url => navigations.push(url),
     });
     assert.equal(internal, 1); assert.equal(conversions, 1); assert.equal(navigations.length, 1);
-    assert.match(decodeURIComponent(navigations[0]), /\[N:WXYZ5678\]/);
+    assert.doesNotMatch(decodeURIComponent(navigations[0]), /\[N:/);
+    assert.equal(new URL(navigations[0]).searchParams.get("text"), "Hola Nasus, quiero platicar sobre un proyecto.");
   });
 
-  test("demo conserva whatsapp_click y el token, sin conversión Google", async () => {
+  test("demo conserva whatsapp_click, sin token y sin conversión Google", async () => {
     let internal = 0; let conversions = 0; let destination = "";
     await completeTrackedWhatsAppClick("https://wa.me/523329621602", "demo", {
       trackInternal: async () => { internal += 1; return { attributionId: "ABCD1234" }; },
@@ -26,7 +27,7 @@ describe("Google Ads WhatsApp conversion", () => {
       navigate: url => { destination = url; },
     });
     assert.equal(internal, 1); assert.equal(conversions, 0);
-    assert.match(decodeURIComponent(destination), /\[N:ABCD1234\]/);
+    assert.doesNotMatch(decodeURIComponent(destination), /\[N:/);
   });
 
   test("demo nunca invoca reportGoogleAdsWhatsAppConversion", async () => {
