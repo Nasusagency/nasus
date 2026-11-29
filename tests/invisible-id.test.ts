@@ -32,6 +32,13 @@ describe("ID de clic invisible", () => {
     const damaged = "Hola\u200D\u200B\u200C\u200B";
     assert.equal(extractInvisibleId(damaged).attributionId, null);
   });
+  test("restos de un bloque dañado se limpian sin inventar un ID", () => {
+    const full = "Quiero información" + encodeInvisibleId("ABCD2345");
+    const damaged = full.slice(0, full.length - 9); // la persona borró el final con la tecla de borrar
+    const r = extractInvisibleId(damaged);
+    assert.equal(r.attributionId, null);
+    assert.equal(r.cleanText, "Quiero información");
+  });
   test("el clic agrega el ID invisible al texto y no un código visible", async () => {
     let url = "";
     await completeTrackedWhatsAppClick("https://wa.me/523329621602", "comercial", {
