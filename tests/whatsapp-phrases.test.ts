@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { WHATSAPP_PHRASES, ctaLocationFromPhrase, phraseForCta } from "@/lib/acquisition/whatsapp-phrases";
 import { completeTrackedWhatsAppClick } from "@/lib/acquisition/whatsapp-click";
+import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
 
 describe("frases de WhatsApp por botón", () => {
   test("las frases son únicas entre sí", () => {
@@ -28,7 +29,7 @@ describe("frases de WhatsApp por botón", () => {
       reportConversion: cb => cb(),
       navigate: u => { url = u; },
     }, "footer");
-    assert.equal(new URL(url).searchParams.get("text"), phraseForCta("comercial", "footer"));
+    assert.equal(extractInvisibleId(new URL(url).searchParams.get("text") ?? "").cleanText, phraseForCta("comercial", "footer"));
     assert.doesNotMatch(decodeURIComponent(url), /\[N:/);
   });
 });

@@ -1,5 +1,6 @@
 import { reportGoogleAdsWhatsAppConversion } from "@/lib/google-ads/conversions";
 import { phraseForCta } from "@/lib/acquisition/whatsapp-phrases";
+import { encodeInvisibleId } from "@/lib/acquisition/invisible-id";
 
 type TrackingResult = { attributionId: string | null };
 
@@ -15,14 +16,13 @@ export async function completeTrackedWhatsAppClick(
   dependencies: WhatsAppClickDependencies,
   ctaLocation?: string,
 ): Promise<void> {
-  await dependencies.trackInternal().catch(() => ({ attributionId: null }));
+  const result = await dependencies.trackInternal().catch(() => ({ attributionId: null }));
   const target = new URL(url);
-  // Todo el sitio apunta a la línea de la Cloud API. Ya no se agrega el token [N:...] al mensaje:
-  // un código visible hacía dudar a la gente antes de enviar. El clic se sigue registrando
-  // (trackInternal); el webhook sigue aceptando el token por si queda algún enlace viejo en circulación.
-  if (!target.searchParams.get("text")) {
-    target.searchParams.set("text", phraseForCta(destinationType, ctaLocation));
-  }
+  // Todo el sitio apunta a la línea de la Cloud API. El mensaje lleva una frase distinta por botón y,
+  // además, el ID del clic escondido con caracteres de ancho cero (invisible-id.ts): no se ve ningún
+  // código. Si WhatsApp los borra, el webhook liga por la frase (whatsapp-phrases.ts).
+  const text = target.searchParams.get("text") || phraseForCta(destinationType, ctaLocation);
+  target.searchParams.set("text", result.attributionId ? text + encodeInvisibleId(result.attributionId) : text);
 
   const navigate = () => dependencies.navigate(target.toString());
   // Solo los clics comerciales cuentan como conversión de Google Ads (probar la demo no).
