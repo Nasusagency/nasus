@@ -162,7 +162,7 @@ Meta WhatsApp webhook
 | `+52 33 2962 1602` | **Único número del sitio, Google Ads y mundo.nasus.lat** | Cloud API: Groq Agent + Claude califican; una persona toma el hilo desde `/admin/whatsapp` |
 | `+52 33 2914 2391` | Ya no se anuncia | WhatsApp Business normal: fuera del CRM y sin atribución |
 
-Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no podía atender una persona. Desde el inbox con handoff humano (`b5bf293`) sí puede, y mantener el 2391 dejaba a los prospectos de pago fuera del CRM. En el sitio, los enlaces de "probar el asistente" llevan `data-wa="demo"`: cuentan como demo y no disparan la conversión de Google Ads; el resto son `comercial` y sí la disparan. Ambos agregan el token `[N:...]` que liga el clic con el lead.
+Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no podía atender una persona. Desde el inbox con handoff humano (`b5bf293`) sí puede, y mantener el 2391 dejaba a los prospectos de pago fuera del CRM. En el sitio, los enlaces de "probar el asistente" llevan `data-wa="demo"`: cuentan como demo y no disparan la conversión de Google Ads; el resto son `comercial` y sí la disparan. Cada botón manda una frase prellenada distinta (`lib/acquisition/whatsapp-phrases.ts`, sin código visible): el webhook la reconoce y liga el chat con el clic más reciente de ese botón (ventana de 30 min, `resolveAttributionByPhrase`). Los anuncios de Meta se atribuyen por su referral. El token `[N:...]` ya no se agrega, pero el webhook lo sigue aceptando por enlaces viejos.
 
 **Prompt caching:**
 - Prompts de WhatsApp miden ~160 tokens: **no cachean nada** (están bajo el mínimo de ~4096 tokens en Haiku 4.5)

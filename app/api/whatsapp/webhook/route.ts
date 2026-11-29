@@ -33,7 +33,7 @@ import { providerTelemetryLabel, createGroqCallBudget, type ProviderType } from 
 import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
-import { recordMetaAdReferral, resolveAndAssociateAttribution } from "@/lib/acquisition/server";
+import { recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
 import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
@@ -204,6 +204,10 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   let attributionId = tokenAttributionId;
   if (!attributionId && mensaje.adReferral && !cliente && !isMasterAdmin) {
     attributionId = await recordMetaAdReferral(mensaje.adReferral).catch(() => null);
+  }
+  // Botón del sitio sin código: la frase prellenada identifica de qué botón vino.
+  if (!attributionId && !cliente && !isMasterAdmin) {
+    attributionId = await resolveAttributionByPhrase(text).catch(() => null);
   }
 
   const conversationId = await resolveConversationId(from);

@@ -54,7 +54,7 @@ export async function openTrackedWhatsApp(url: string, destinationType: "comerci
       ...(ctaText ? { cta_text: ctaText.slice(0, 100) } : {}),
     }),
     navigate: target => { if (pending) pending.location.href = target; else window.location.href = target; },
-  });
+  }, ctaLocation);
 }
 
 export default function AcquisitionTracker() {

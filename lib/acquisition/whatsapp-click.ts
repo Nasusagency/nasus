@@ -1,4 +1,5 @@
 import { reportGoogleAdsWhatsAppConversion } from "@/lib/google-ads/conversions";
+import { phraseForCta } from "@/lib/acquisition/whatsapp-phrases";
 
 type TrackingResult = { attributionId: string | null };
 
@@ -12,6 +13,7 @@ export async function completeTrackedWhatsAppClick(
   url: string,
   destinationType: "comercial" | "demo",
   dependencies: WhatsAppClickDependencies,
+  ctaLocation?: string,
 ): Promise<void> {
   await dependencies.trackInternal().catch(() => ({ attributionId: null }));
   const target = new URL(url);
@@ -19,7 +21,7 @@ export async function completeTrackedWhatsAppClick(
   // un código visible hacía dudar a la gente antes de enviar. El clic se sigue registrando
   // (trackInternal); el webhook sigue aceptando el token por si queda algún enlace viejo en circulación.
   if (!target.searchParams.get("text")) {
-    target.searchParams.set("text", destinationType === "demo" ? "Hola, quiero conocer el asistente de Nasus." : "Hola Nasus, quiero platicar sobre un proyecto.");
+    target.searchParams.set("text", phraseForCta(destinationType, ctaLocation));
   }
 
   const navigate = () => dependencies.navigate(target.toString());
