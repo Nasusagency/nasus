@@ -33,6 +33,7 @@ import { providerTelemetryLabel, createGroqCallBudget, type ProviderType } from 
 import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
+import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
 import { recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
 import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
@@ -187,7 +188,12 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 
 async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   const { messageId, from, profileName, mediaId, mediaMime } = mensaje;
-  const { cleanText: text, attributionId: tokenAttributionId } = extractAttributionToken(mensaje.text);
+  const tokenResult = extractAttributionToken(mensaje.text);
+  const hidden = extractInvisibleId(tokenResult.cleanText);
+  const text = hidden.cleanText;
+  const tokenAttributionId = tokenResult.attributionId ?? hidden.attributionId;
+  // Solo un contador, sin datos del mensaje: sirve para saber si WhatsApp conserva el ID invisible.
+  if (hidden.attributionId) console.log("[acquisition] attribution_method=invisible_id");
   const isMasterAdmin = isNumberInMasterAdminAllowlist(
     from,
     process.env.WHATSAPP_MASTER_ADMIN_NUMBERS,

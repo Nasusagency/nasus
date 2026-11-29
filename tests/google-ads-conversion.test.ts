@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { completeTrackedWhatsAppClick } from "@/lib/acquisition/whatsapp-click";
+import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
 import { GOOGLE_ADS_WHATSAPP_CONVERSION_ID, reportGoogleAdsWhatsAppConversion, type GoogleAdsGtag } from "@/lib/google-ads/conversions";
 
 const DUMMY_TIMER = {} as ReturnType<typeof setTimeout>;
@@ -16,7 +17,7 @@ describe("Google Ads WhatsApp conversion", () => {
     });
     assert.equal(internal, 1); assert.equal(conversions, 1); assert.equal(navigations.length, 1);
     assert.doesNotMatch(decodeURIComponent(navigations[0]), /\[N:/);
-    assert.equal(new URL(navigations[0]).searchParams.get("text"), "Hola Nasus, quiero platicar sobre un proyecto.");
+    assert.equal(extractInvisibleId(new URL(navigations[0]).searchParams.get("text") ?? "").cleanText, "Hola Nasus, quiero platicar sobre un proyecto.");
   });
 
   test("demo conserva whatsapp_click, sin token y sin conversión Google", async () => {
