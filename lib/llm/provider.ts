@@ -12,6 +12,7 @@
  * 3. Registrar cuál respondió para auditoría
  */
 
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import Anthropic from "@anthropic-ai/sdk";
 
 export type ProviderType = "groq" | "claude";
@@ -71,6 +72,8 @@ export interface LLMCreateParams {
   messages: LLMMessage[];
   tools?: LLMToolDefinition[];
   tool_choice?: { type: "tool"; name: string } | { type: "auto" } | { type: "required" };
+  /** Función del producto que llama (para el tablero de consumo), p. ej. "whatsapp_agente". */
+  feature?: string;
 }
 
 let anthropicClient: Anthropic | null = null;
@@ -395,6 +398,8 @@ async function callGroq(params: LLMCreateParams): Promise<LLMResponse> {
     }
   }
 
+  registrarConsumo({ provider: "groq", model: params.model, feature: params.feature ?? "llm", input: data.usage.prompt_tokens, output: data.usage.completion_tokens });
+
   return {
     content,
     usage: {
@@ -463,6 +468,8 @@ async function callClaude(params: LLMCreateParams): Promise<LLMResponse> {
     }
     return null;
   });
+
+  registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", ...usoAnthropic(response.usage) });
 
   return {
     content: content.filter((c) => c !== null) as LLMContentBlock[],

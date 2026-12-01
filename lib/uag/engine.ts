@@ -10,6 +10,7 @@ import {
   CARTA_COMPROMISO_PROMPT,
 } from "./prompts";
 import { UAG_FOTO_CONFIG } from "./photo-config";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -189,6 +190,7 @@ async function validateWithRegistry(params: {
     messages: [{ role: "user", content: [mediaBlock, { type: "text", text: userText }] }],
   });
 
+  registrarConsumo({ provider: "anthropic", model: MODEL, feature: "uag_validacion", ...usoAnthropic(response.usage) });
   const rawText = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
   const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
   const parsed = JSON.parse(cleaned) as { fields?: Record<string, unknown>; issues?: string[] };
@@ -303,6 +305,7 @@ async function validateUagSpecific(params: {
     messages: [{ role: "user", content: [mediaBlock, { type: "text", text: userText }] }],
   });
 
+  registrarConsumo({ provider: "anthropic", model: MODEL, feature: "uag_validacion", ...usoAnthropic(response.usage) });
   const rawText = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
   const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
   const parsed = JSON.parse(cleaned) as Record<string, unknown>;

@@ -264,5 +264,5 @@ export async function observeConfiguredHumanMessage(input: {
 }): Promise<{ observed: boolean; reason: string }> {
   const repository = createPassiveObserverRepository();
   if (!repository) return { observed: false, reason: "database_unavailable" };
-  return observeHumanMessage(input, { repository, callObserver: params => callLLM(params, createGroqCallBudget()) });
+  return observeHumanMessage(input, { repository, callObserver: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_observador" }, createGroqCallBudget()) });
 }

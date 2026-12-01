@@ -20,6 +20,7 @@
 
 **Sistema admin interno (privado):**
 - Adquisición (`/admin`): tabla "Gasto por plataforma" (Google, Meta, ChatGPT: gasto, % del gasto, impresiones, clics, costo por clic, visitas, leads y costo por lead; cada fila filtra el panel) y tarjetas por campaña con impresiones y clics. Google manda su número de campaña en la URL (`{campaignid}`) y la API el nombre: `acquisition_campaign_metrics.external_campaign_id` (migración 0026, lo escriben las dos sincronizaciones) los une en una sola tarjeta. Costo por lead en "—" = 0 leads (nunca se inventa). El funnel va de Impresiones → Clics en anuncio → Visitas → WhatsApp → Conversaciones → Leads → Qualified → High intent, con % del paso anterior y % punta a punta a la derecha (barras en escala logarítmica; "—" cuando un paso supera al anterior porque visitas/leads incluyen tráfico sin anuncio). Las campañas de Instagram que buscan visitas al perfil no generan visitas ni leads al sitio: su resultado se mide en Meta (pendiente importarlo).
+- Consumo (`/admin/consumo`): tokens y gasto estimado de IA por función, modelo y día, volumen de mensajes de WhatsApp (entrantes, salientes por IA y por persona) y sesiones de voz. Costos reales de OpenAI/Anthropic/Meta: pendiente (Fase 2). `/admin/acquisition` ya no existe como pantalla propia: era una copia del Dashboard y redirige a `/admin`.
 - Panel de leads con calificación progresiva (exploring → opportunity → qualified → high_intent).
 - Control de requerimientos/tickets de clientes.
 - En construcción: Dashboard unificado (ver Roadmap).
@@ -231,6 +232,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 ---
 
 **Excepción documentada — Registro de accesos del admin (`admin_login_log`, migración 0025, `lib/admin/login-security.ts`):** cada intento de inicio de sesión guarda fecha, resultado, un HMAC estable de la IP (`ADMIN_JWT_SECRET`), país/ciudad (headers de Vercel) y user agent. **No** se guarda la IP, ni el correo ni la contraseña escritos. RLS activo sin políticas (solo service role), nunca en consola. Sirve para (a) el límite de intentos persistente (8 fallos por red en 15 min → 429; respaldo en memoria si la base falla), (b) avisar por correo de un acceso desde un dispositivo nuevo (60 días) y de rachas de 5 fallos. La comparación de correo y contraseña es en tiempo constante.
+
+**Excepción documentada — Consumo de IA (`ai_usage_log`, migración 0027, `lib/consumo/log.ts`):** una fila por llamada a un modelo con proveedor, modelo, función, tokens (entrada, salida, caché) y, solo para voz, los segundos reservados. **Sin contenido de mensajes, nombres ni números.** RLS activo sin políticas (solo service role), nunca en consola, el registro no se espera ni lanza (no afecta la respuesta). Lo lee `/admin/consumo`, que estima el gasto con precios aproximados de `lib/consumo/precios.ts` (verificarlos con cada proveedor). Para registrar una llamada nueva: `registrarConsumo({ provider, model, feature, ...usoAnthropic(response.usage) })`; en `callLLM` basta con pasar `feature`.
 
 ### 7. Estructura de Módulos Clave
 

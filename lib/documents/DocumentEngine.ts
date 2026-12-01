@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getAnthropic } from "@/lib/anthropic/client";
 import type { DocumentConfig, ValidationResult } from "./types";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 
 type ImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -65,6 +66,7 @@ export async function analyzeDocument(
     messages: buildMessages(config, base64, mimeType),
   });
 
+  registrarConsumo({ provider: "anthropic", model: "claude-sonnet-4-5", feature: "documentos", ...usoAnthropic(response.usage) });
   const rawText =
     response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
   const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();

@@ -67,7 +67,7 @@ const estimate = (value: unknown): number | undefined => {
 
 export async function analyzeQuoteScope(
   context: string,
-  dependencies: QuoteScopeAnalyzerDependencies = { callAgent: params => callLLM(params, createGroqCallBudget()) },
+  dependencies: QuoteScopeAnalyzerDependencies = { callAgent: params => callLLM({ ...params, feature: params.feature ?? "cotizaciones" }, createGroqCallBudget()) },
 ): Promise<ScopeAnalysis> {
   const response = await dependencies.callAgent({
     model: "llama-3.3-70b-versatile", max_tokens: 1200,

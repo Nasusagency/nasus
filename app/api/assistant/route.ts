@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { textToSpeech } from "@/lib/voz/elevenlabs";
 import { stripMarkdown } from "@/lib/voz/sanitize";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import {
   VOZ_MAX_CHARS_TTS,
   VOZ_MAX_TOKENS,
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
       ],
       messages: [{ role: "user", content: message }],
     });
+
+    registrarConsumo({ provider: "anthropic", model: VOZ_MODEL, feature: "asistente_texto", ...usoAnthropic(response.usage) });
 
     // Se sanea aquí, en el único punto por el que pasa el texto, para que la
     // UI y ElevenLabs reciban exactamente lo mismo.

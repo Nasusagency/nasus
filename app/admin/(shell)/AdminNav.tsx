@@ -12,9 +12,9 @@ const NAV = [
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
   { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
   { href: "/admin/propuestas", label: "Propuestas", icon: "◌" },
-  { href: "/admin/acquisition", label: "Adquisición", icon: "◇" },
   { href: "/admin/articulos", label: "Artículos", icon: "✎" },
   { href: "/admin/laberinto", label: "Laberinto", icon: "⌗" },
+  { href: "/admin/consumo", label: "Consumo IA", icon: "◍" },
   { href: "/admin/configuracion", label: "Configuración", icon: "⊙" },
 ];
 

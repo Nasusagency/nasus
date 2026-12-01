@@ -331,5 +331,5 @@ export function createMasterAgentRepository(): MasterAgentRepository | null {
 export async function runConfiguredMasterAgent(input: { text: string; conversationId: string; adminNumber: string }): Promise<string> {
   const repository = createMasterAgentRepository();
   if (!repository) return "El CRM no está disponible; no ejecuté ninguna operación.";
-  return runMasterAgent(input, { repository, callAgent: params => callLLM(params, createGroqCallBudget()) });
+  return runMasterAgent(input, { repository, callAgent: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_master" }, createGroqCallBudget()) });
 }
