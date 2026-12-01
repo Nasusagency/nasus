@@ -11,6 +11,7 @@
 
 import { getAnthropic } from "@/lib/anthropic/client";
 import { WHATSAPP_MODEL } from "./prompt";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import type {
   ClienteContexto,
   DeteccionSolicitud,
@@ -175,6 +176,7 @@ export async function detectarSolicitud(params: {
       messages: [{ role: "user", content: contenido }],
     });
 
+    registrarConsumo({ provider: "anthropic", model: WHATSAPP_MODEL, feature: "whatsapp_ticket", ...usoAnthropic(response.usage) });
     const bloque = response.content.find((b) => b.type === "tool_use");
     if (!bloque || bloque.type !== "tool_use") return null;
 

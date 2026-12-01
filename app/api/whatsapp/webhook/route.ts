@@ -39,6 +39,7 @@ import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 
 export const maxDuration = 30;
 
@@ -644,6 +645,7 @@ export async function callGroqAgent(
 
       const response = await dependencies.callLLM({
         model: "openai/gpt-oss-120b",
+        feature: "whatsapp_agente",
         max_tokens: WHATSAPP_MAX_TOKENS,
         system: systemPrompt as any,
         messages,
@@ -874,6 +876,7 @@ async function responderConClaude(
     ],
     messages: [{ role: "user", content: contenido }],
   });
+  registrarConsumo({ provider: "anthropic", model: WHATSAPP_MODEL, feature: "whatsapp_claude", ...usoAnthropic(response.usage) });
 
   const out = response.content
     .filter((block) => block.type === "text")
