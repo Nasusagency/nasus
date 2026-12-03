@@ -5,6 +5,7 @@ import { attributionLabel } from "@/lib/whatsapp/conversation-policy";
 import { chipClassName } from "../_ui/Chip";
 import { Badge } from "../_ui/Badge";
 import { EmptyState } from "../_ui/EmptyState";
+import { fechaHoraMx } from "@/lib/format/fecha";
 
 const views = [
   ["", "Todas"], ["new", "Nuevas"], ["high_intent", "High intent"],
@@ -30,7 +31,7 @@ export default async function WhatsAppInboxPage({ searchParams }: { searchParams
       <p className="hidden lg:block text-xs text-zinc-500 truncate">{item.lastMessage || "[media]"}</p>
       <div className="hidden lg:block text-[10px]"><span className="text-cyan-400">{item.stage || "sin lead"}</span>{item.requiereHumano && <span className="block text-yellow-400">requiere humano</span>}</div>
       <div className="hidden lg:block text-[10px] text-zinc-500"><span className="block">{attributionLabel(item.source)}</span><span className="text-zinc-700">{item.campaign || "Sin campaña"}</span></div>
-      <div className="text-right"><Badge tone={item.mode === "ai" ? "success" : item.mode === "human" ? "warning" : "neutral"}>{item.mode}</Badge><time className="block text-[9px] text-zinc-700 mt-1">{new Date(item.lastActivity).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</time></div>
+      <div className="text-right"><Badge tone={item.mode === "ai" ? "success" : item.mode === "human" ? "warning" : "neutral"}>{item.mode}</Badge><time className="block text-[9px] text-zinc-700 mt-1">{fechaHoraMx(item.lastActivity, true)}</time></div>
     </Link>)}</div> : <EmptyState title="No hay conversaciones para estos filtros" description={view || source || campaign ? "Ajusta o quita los filtros para ver más conversaciones." : "Las conversaciones aparecen aquí en cuanto alguien escribe al número de WhatsApp."} action={(view || source || campaign) ? <Link href="/admin/whatsapp" className={chipClassName(false, "brand")}>Quitar filtros</Link> : undefined} />}
   </div>;
 }

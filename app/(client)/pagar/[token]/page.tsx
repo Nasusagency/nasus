@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Logo from "@/app/_components/Logo";
 import { getPaymentByPublicToken } from "@/lib/crm/payments";
+import { fechaMx } from "@/lib/format/fecha";
 
 // Lee el estado del pago vía service role (sin cookies()), lo que no
 // auto-opta a Next a render dinámico: sin esto, Next cachearía el HTML
@@ -37,7 +38,7 @@ export default async function PagarPage({ params }: { params: Promise<{ token: s
         <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${status.tone}`}>{status.title}</span>
         <h1 className="mt-4 text-2xl font-semibold">{payment.description}</h1>
         <strong className="mt-2 block text-3xl">{money(Number(payment.amount), String(payment.currency))}</strong>
-        {payment.due_at && payment.status === "pending" && <p className="mt-1 text-xs text-zinc-500">Vence el {new Date(payment.due_at as string).toLocaleDateString("es-MX")}</p>}
+        {payment.due_at && payment.status === "pending" && <p className="mt-1 text-xs text-zinc-500">Vence el {fechaMx(payment.due_at as string)}</p>}
         {payment.status === "pending" && payment.payment_url && (
           <a href={payment.payment_url as string} className="mt-8 inline-block rounded-xl bg-[#050508] px-6 py-3 font-mono text-sm text-[#c4a882] transition-colors hover:bg-zinc-800">Pagar ahora →</a>
         )}
