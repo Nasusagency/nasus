@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getBitacora, getGuiaDashboard } from "@/lib/admin/guia-data";
 import { chipClassName } from "../_ui/Chip";
 import { EmptyState } from "../_ui/EmptyState";
+import { fechaHoraMx } from "@/lib/format/fecha";
 
 const TIPOS: [string, string][] = [
   ["", "Todos"], ["agente_usuario", "Agentes de usuario"], ["rastreador_ia", "Rastreadores IA"], ["agente_ia", "Todo IA"], ["buscador", "Buscadores"], ["herramienta", "Herramientas"],
   ["navegador_automatizado", "Headless"], ["otro_bot", "Otros bots"], ["navegador", "Navegadores"], ["desconocido", "Desconocido"],
 ];
 const DIAS = [7, 30, 90];
-const fecha = (v: string) => new Date(v).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" });
+const fecha = (v: string) => fechaHoraMx(v, true);
 
 type Row = { key: string; total: number; ia: number; agentes: string[]; ultima: string };
 

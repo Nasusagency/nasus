@@ -11,12 +11,13 @@ import ArchiveLeadAction from "./ArchiveLeadAction";
 import RestoreLeadAction from "../RestoreLeadAction";
 import { Badge as StatusBadge, type BadgeTone } from "../../_ui/Badge";
 import { EmptyState } from "../../_ui/EmptyState";
+import { fechaHoraMx } from "@/lib/format/fecha";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = { pending: "Pendiente", paid: "Pagado", failed: "Rechazado", cancelled: "Cancelado", refunded: "Reembolsado" };
 const PAYMENT_STATUS_TONE: Record<string, BadgeTone> = { pending: "warning", paid: "success", failed: "danger", cancelled: "neutral", refunded: "neutral" };
 const PROPOSAL_STATUS_TONE: Record<string, BadgeTone> = { draft: "warning", sent: "info", accepted: "success", rejected: "danger", expired: "neutral" };
 
-const date = (value: string | null) => value ? new Date(value).toLocaleString("es-MX") : "—";
+const date = (value: string | null) => fechaHoraMx(value);
 const number = (value: number | null) => value === null ? "—" : value.toLocaleString("es-MX", { maximumFractionDigits: 2 });
 const money = (value: number | null, currency: string | null) => value === null || !currency ? "—" : new Intl.NumberFormat("es-MX", { style: "currency", currency }).format(value);
 const Badge = ({ children, tone = "observed" }: { children: React.ReactNode; tone?: "observed" | "calculated" }) => <span className={`text-[8px] tracking-widest border rounded px-1.5 py-0.5 ${tone === "observed" ? "border-cyan-900 text-cyan-500" : "border-yellow-900 text-yellow-500"}`}>{children}</span>;

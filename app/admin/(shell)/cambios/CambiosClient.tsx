@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { CambioRequest, EstadoCambio } from "@/lib/admin/data";
+import { fechaMx } from "@/lib/format/fecha";
 
 const ESTADOS: EstadoCambio[] = ["Pendiente", "En revisión", "Aprobado", "Rechazado"];
 
@@ -184,7 +185,7 @@ export default function CambiosClient({
                   )}
                   <span className="text-zinc-700">·</span>
                   <span className="text-xs text-zinc-600">
-                    {new Date(c.createdAt).toLocaleDateString("es-MX")}
+                    {fechaMx(c.createdAt)}
                   </span>
                 </div>
               </div>

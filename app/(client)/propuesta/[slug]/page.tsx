@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPropuesta } from "@/lib/admin/data";
 import { getCrmProposalBySlug } from "@/lib/admin/crm-data";
+import { fechaMx } from "@/lib/format/fecha";
 
 export const metadata: Metadata = {
   robots: "noindex, nofollow",
@@ -81,7 +82,7 @@ export default async function PropuestaPage({
   if (!propuesta) notFound();
 
   const html = renderMarkdown(propuesta.contenido);
-  const date = new Date(propuesta.createdAt).toLocaleDateString("es-MX", {
+  const date = fechaMx(propuesta.createdAt, {
     year: "numeric",
     month: "long",
     day: "numeric",
