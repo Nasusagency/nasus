@@ -6,7 +6,7 @@
   { "palabra_clave": "extraer facturas de Google Ads y Meta Ads a Excel", "enfoque": "El problema de conciliar facturas de publicidad y cómo se automatiza.", "enlazar": ["/documentos/facturas-ads"], "hecho": true },
   { "palabra_clave": "validar INE y CURP automáticamente", "enfoque": "Qué se puede validar con IA en documentos de identidad y qué límites tiene.", "enlazar": ["/documentos/identidad", "/documentos/privacidad-de-documentos"], "hecho": true },
   { "palabra_clave": "qué afecta el costo de una página web para empresa", "enfoque": "Factores de alcance y plazo. Sin cifras ni tarifas.", "enlazar": ["/precios/que-afecta-el-costo", "/software-a-la-medida/paginas-web"], "hecho": true },
-  { "palabra_clave": "cuándo usar inteligencia artificial y cuándo software tradicional", "enfoque": "Criterio para decidir; no todo problema necesita IA.", "enlazar": ["/preguntas-frecuentes/ia-o-software-tradicional"], "hecho": false },
+  { "palabra_clave": "cuándo usar inteligencia artificial y cuándo software tradicional", "enfoque": "Criterio para decidir; no todo problema necesita IA.", "enlazar": ["/preguntas-frecuentes/ia-o-software-tradicional"], "hecho": true },
   { "palabra_clave": "integrar IA en el software que ya usa mi empresa", "enfoque": "Agregar IA sin reemplazar sistemas existentes.", "enlazar": ["/software-a-la-medida/integrar-ia", "/automatizacion/integraciones"], "hecho": false },
   { "palabra_clave": "asistente de voz con IA para sitio web", "enfoque": "Qué aporta un asistente de voz en una página comercial y sus límites.", "enlazar": ["/atencion-y-ventas/asistente-de-voz"], "hecho": false }
 ]
