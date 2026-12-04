@@ -5,6 +5,7 @@
  * El backend valida y ejecuta; Groq NO tiene acceso directo a BD/email.
  */
 
+import { contextoInteracciones } from "@/lib/crm/interacciones-core";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -212,6 +213,12 @@ async function handleConsultarContextoContacto(
         supabase.from("whatsapp_conversations").select("mode").eq("numero", numero).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
       result.propuestas_activas = proposals.data ?? [];
+      const { data: interacciones } = await supabase.from("crm_interacciones")
+        .select("tipo,resultado,ocurrio_at,resumen,notas,acuerdos,siguiente_paso")
+        .eq("contact_id", contactId).eq("resultado", "realizada").order("ocurrio_at", { ascending: false }).limit(3);
+      // Solo resúmenes (o notas recortadas): suficiente para no volver a preguntar lo ya hablado.
+      const llamadas = contextoInteracciones((interacciones ?? []) as Parameters<typeof contextoInteracciones>[0], 600);
+      if (llamadas) result.llamadas_y_reuniones = llamadas;
       result.requerimientos_abiertos = requirements.data ?? [];
       result.conversation_mode = conversation.data?.mode;
     }

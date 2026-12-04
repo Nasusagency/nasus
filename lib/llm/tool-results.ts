@@ -32,6 +32,9 @@ export interface ConsultarContextoContactoResult {
     requiere_humano: boolean;
   };
 
+  /** Resumen de las últimas llamadas o reuniones con el equipo (lo más reciente primero). */
+  llamadas_y_reuniones?: string;
+
   mensajes_recientes?: Array<{
     direccion: "entrante" | "saliente";
     contenido?: string;

@@ -5,6 +5,8 @@ import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { createServiceClient } from "@/lib/supabase/service";
 import { recordCrmActivity } from "@/lib/crm/service";
+import { listarInteracciones } from "@/lib/crm/interacciones";
+import { contextoInteracciones } from "@/lib/crm/interacciones-core";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { dispararGeneracion } from "./disparo";
@@ -78,6 +80,8 @@ async function contextoDe(cot: Cotizacion): Promise<ContextoLead> {
     .select("numero,nombre_contacto,nombre_empresa,sector,problema_descrito,servicio_probable,resumen,datos_estructurados")
     .eq("id", cot.contact_id).maybeSingle();
   if (!lead) return ctx;
+  const interacciones = contextoInteracciones(await listarInteracciones(cot.contact_id, 10));
+  if (interacciones) ctx.interacciones = interacciones;
   const { numero, ...resto } = lead as Record<string, unknown>;
   ctx.lead = resto;
   if (typeof numero === "string" && numero) {

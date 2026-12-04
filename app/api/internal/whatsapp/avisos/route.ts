@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE, authorizeGoogleAdsSync } from "@/lib/google-ads/endpoint-auth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { procesarRecordatorios } from "@/lib/whatsapp/avisos-admin";
+import { procesarSeguimientos } from "@/lib/crm/interacciones";
 
 export const maxDuration = 60;
 
@@ -29,7 +30,8 @@ async function handle(req: NextRequest) {
   if (!(await autorizado(req))) return new NextResponse(null, { status: 404 });
   try {
     const result = await procesarRecordatorios();
-    return NextResponse.json(result);
+    const seguimientos = await procesarSeguimientos().catch(() => ({ enviados: 0 }));
+    return NextResponse.json({ ...result, seguimientos: seguimientos.enviados });
   } catch (err) {
     console.error("[whatsapp/avisos]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "avisos_failed" }, { status: 500 });

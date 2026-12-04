@@ -196,6 +196,12 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - **Envío y seguimiento (`lib/cotizaciones/envio.ts`, migración 0033):** al aprobar, el editor muestra asunto, correo y WhatsApp prellenados (editables; «Redactar con IA» usa Haiku 5.5, `feature = cotizador_mensajes`) y los botones «Correo + WhatsApp», «Solo correo», «Solo WhatsApp» y «Lo envío yo» (solo marca enviada). El correo sale por Gmail (`GMAIL_*`, el hilo queda en `envio_correo_ref` y «¿Respondió por correo?» lo revisa); si Gmail no autentica, por Resend con `reply_to` = `COTIZACION_REPLY_TO` → `EMAIL_REPLY_TO` → `ADMIN_EMAIL`. WhatsApp sale del 1602 solo dentro de las 24 h desde el último mensaje del contacto (fuera, el editor lo bloquea) y se guarda como mensaje humano sin pausar al bot. Enviar pasa el lead a `proposal`.
 - **Seguimiento:** `/propuesta/c-…` registra `vista_at`/`vistas` (sin contar vistas previas de enlaces, bots ni la sesión de admin) y avisa al admin la primera vez. Si el contacto escribe al 1602 con una cotización `enviada` (30 días), se marca `respondio_at` y se avisa «Respondió tu cotización» (máx. cada 6 h; de inmediato si escribe «Acepto Opción X»). El cierre es manual: «Marcar aceptada» (opción) → `aceptada` y lead a `won` (actor human); «Rechazada» solo cierra la cotización. La IA nunca cierra.
 
+**Llamadas y reuniones (`/admin/leads/[id]`, `lib/crm/interacciones*.ts`, migraciones 0034–0035, tabla `crm_interacciones`):**
+- En la ficha del lead: «📞 Llamar» abre el marcador (`tel:`) y un cronómetro; «Colgué» llena la duración. «Registrar llamada/reunión» para lo que pasó fuera (resultado: realizada, no contestó, buzón, reprogramar; medio: teléfono, WhatsApp, Meet, Zoom, presencial). Las notas pueden ser sueltas o la transcripción pegada (hasta 20 000 caracteres).
+- Con notas de ≥60 caracteres, Haiku 5.5 (`feature = crm_interaccion_resumen`, en `after()`) escribe resumen, acuerdos y, si la persona no lo puso, el siguiente paso. Nunca cambia el stage del lead.
+- El cotizador recibe las últimas 10 como `<llamadas_y_reuniones>` y `consultar_contexto_contacto` las 3 últimas (resumen o notas recortadas a 600) para que el bot no repregunte lo ya hablado.
+- «Recordármelo» (`siguiente_at`): el mismo pg_cron de avisos (0035) despierta `/api/internal/whatsapp/avisos` cuando vence un seguimiento y `procesarSeguimientos` avisa al admin por WhatsApp una sola vez (vencidos hace más de 24 h se ignoran). «✓ Hecho» lo quita.
+
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
@@ -239,6 +245,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
    - Todo envío masivo (correo o plantillas de WhatsApp) debe filtrar por `crm_consent_status` con `status = 'granted'`.
 
    **Excepción documentada — Cotizaciones (`crm_cotizaciones`, migración 0032, `lib/cotizaciones/`):** se guarda el nombre del cliente, el contexto que escribe la persona (notas de llamadas o reuniones) y el documento de la cotización. Para redactar, el servidor lee el lead y sus mensajes de WhatsApp y los manda a Claude (Anthropic), igual que el agente de WhatsApp; no se copian a otra tabla. Mismas condiciones: RLS activo sin políticas (solo service role), nunca en consola (los errores registran solo un código). El enlace público `/propuesta/c-…` usa un slug aleatorio de 16 caracteres y solo muestra cotizaciones aprobadas.
+
+   **Excepción documentada — Llamadas y reuniones (`crm_interacciones`, migración 0034, `lib/crm/interacciones.ts`):** se guardan las notas o transcripciones que escribe el equipo, el resumen de la IA, acuerdos y siguiente paso. Para resumir se mandan a Claude (Anthropic) con los datos básicos del lead. Mismas condiciones: RLS activo sin políticas (solo service role), nunca en consola (los errores registran solo un código).
 
    Al agregar un módulo nuevo que necesite persistir PII, documentar la excepción aquí con las mismas condiciones.
 
