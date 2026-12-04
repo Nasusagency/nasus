@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getPropuesta } from "@/lib/admin/data";
 import { getCrmProposalBySlug } from "@/lib/admin/crm-data";
 import { fechaMx } from "@/lib/format/fecha";
+import { cotizacionPublica } from "@/lib/cotizaciones/store";
+import { CotizacionDoc } from "@/app/_components/cotizacion/CotizacionDoc";
+import { ImprimirBoton } from "@/app/_components/cotizacion/ImprimirBoton";
 
 export const metadata: Metadata = {
   robots: "noindex, nofollow",
@@ -72,6 +75,15 @@ export default async function PropuestaPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // Cotizador nuevo (lib/cotizaciones): slug "c-…"; solo se muestra ya aprobada.
+  if (slug.startsWith("c-")) {
+    const cot = await cotizacionPublica(slug);
+    if (!cot) notFound();
+    return <main className="cot-wrap" style={{ background: "#e7e2d8", minHeight: "100vh", padding: "24px 0 48px" }}>
+      <div className="no-print" style={{ maxWidth: 900, margin: "0 auto 16px", padding: "0 16px", display: "flex", justifyContent: "flex-end" }}><ImprimirBoton /></div>
+      <CotizacionDoc cot={cot} />
+    </main>;
+  }
   const crmProposal: any = await getCrmProposalBySlug(slug);
   const legacyProposal = getPropuesta(slug);
   const propuesta = crmProposal ? {

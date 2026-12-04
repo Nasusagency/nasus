@@ -1,11 +1,31 @@
 import Link from "next/link";
-import { getQuoteDrafts } from "@/lib/crm/quotes";
+import { listarCotizaciones } from "@/lib/cotizaciones/store";
+import { mxn, totalOpcion } from "@/lib/cotizaciones/core";
+import { ESTADOS } from "./estados";
+import { fechaHoraMx } from "@/lib/format/fecha";
 import { Badge } from "../_ui/Badge";
 import { EmptyState } from "../_ui/EmptyState";
-import { fechaHoraMx } from "@/lib/format/fecha";
 
-type QuoteRow = { id: string; title: string; status: string; currency: string; total: number | string; revision: number; updated_at: string; whatsapp_leads: unknown };
-export default async function QuotesPage() {
-  const quotes = await getQuoteDrafts() as QuoteRow[];
-  return <div className="p-6 lg:p-8 max-w-6xl mx-auto"><div className="flex items-center justify-between gap-4 mb-6"><div><p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">COMERCIAL</p><h1 className="text-2xl font-semibold text-zinc-950">Cotizaciones</h1><p className="text-sm text-zinc-600">Drafts estructurados; ningún documento se envía desde esta vista.</p></div><Link href="/admin/cotizaciones/nueva" className="rounded-lg bg-[#8c6a3b] text-white px-4 py-2 text-xs font-semibold">Nueva cotización</Link></div>{quotes.length ? <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"><table className="w-full text-sm"><thead className="bg-zinc-50 text-zinc-600"><tr>{["Cotización","Contacto","Estado","Total","Revisión","Actualizada"].map(label => <th key={label} className="text-left px-4 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{quotes.map(quote => { const relation = quote.whatsapp_leads as Record<string, unknown> | Array<Record<string, unknown>> | null; const contact = Array.isArray(relation) ? relation[0] : relation; return <tr key={quote.id} className="border-t border-zinc-100 hover:bg-amber-50/30"><td className="px-4 py-3"><Link href={`/admin/cotizaciones/${quote.id}`} className="font-medium text-[#76582f]">{quote.title}</Link></td><td className="px-4 py-3">{String(contact?.nombre_empresa || contact?.nombre_contacto || contact?.numero || "—")}</td><td className="px-4 py-3"><Badge tone={quote.status === "approved" ? "success" : "warning"}>{quote.status === "approved" ? "Aprobada" : "Draft"}</Badge></td><td className="px-4 py-3">{quote.currency} {Number(quote.total).toLocaleString("es-MX", { minimumFractionDigits: 2 })}</td><td className="px-4 py-3">{quote.revision}</td><td className="px-4 py-3 text-zinc-500">{fechaHoraMx(quote.updated_at)}</td></tr>; })}</tbody></table></div> : <EmptyState title="Aún no hay cotizaciones" description="Crea la primera cotización para estructurar módulos, esfuerzo y precio de un proyecto." action={<Link href="/admin/cotizaciones/nueva" className="rounded-lg bg-[#8c6a3b] text-white px-4 py-2 text-xs font-semibold">Nueva cotización</Link>} />}</div>;
+export const dynamic = "force-dynamic";
+
+
+export default async function CotizacionesPage() {
+  const cots = await listarCotizaciones();
+  return <div className="p-6 lg:p-8 max-w-6xl mx-auto">
+    <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div><p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">COMERCIAL</p><h1 className="text-2xl font-semibold text-zinc-950">Cotizaciones</h1>
+        <p className="text-sm text-zinc-600 max-w-2xl">Claude arma el borrador con el contexto del lead; tú pones precios, agregas la demo y apruebas. Al aprobar queda publicada en su enlace.</p></div>
+      <div className="flex gap-2"><Link href="/admin/cotizaciones/anteriores" className="rounded-lg border border-zinc-300 px-4 py-2 text-xs text-zinc-700">Anteriores</Link><Link href="/admin/cotizaciones/nueva" className="rounded-lg bg-[#8c6a3b] px-4 py-2 text-xs text-white">Nueva cotización</Link></div>
+    </div>
+    {!cots.length ? <EmptyState title="Sin cotizaciones" description="Crea la primera desde un lead o con una descripción." /> :
+      <div className="rounded-xl border border-zinc-200 overflow-hidden">{cots.map(c => {
+        const totales = c.contenido.opciones.map(totalOpcion).filter(Boolean);
+        const e = ESTADOS[c.estado];
+        return <Link key={c.id} href={`/admin/cotizaciones/${c.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t first:border-t-0 border-zinc-200 px-4 py-3 text-sm hover:bg-amber-50/40">
+          <div className="min-w-0"><p className="font-medium text-zinc-900 break-words">{c.cliente} · <span className="text-zinc-600 font-normal">{c.contenido.titulo}</span></p>
+            <p className="text-xs text-zinc-500">{totales.length ? totales.map(mxn).join(" / ") + " + IVA" : "—"} · v{c.version} · {c.origen === "whatsapp" ? "desde WhatsApp" : "manual"}</p></div>
+          <div className="text-right"><Badge tone={e.tone}>{e.label}</Badge><time className="block text-[10px] text-zinc-500 mt-1">{fechaHoraMx(c.updated_at, true)}</time></div>
+        </Link>;
+      })}</div>}
+  </div>;
 }

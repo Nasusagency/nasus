@@ -45,7 +45,7 @@
 | Ruta | Descripción |
 |------|-------------|
 | `/cliente/[slug]` | Panel de estado del proyecto para el cliente |
-| `/propuesta/[slug]` | Página de propuesta comercial profesional |
+| `/propuesta/[slug]` | Cotización con formato Baldo si el slug empieza con `c-` (solo aprobada o después; PDF con el botón de imprimir). Otros slugs: propuestas anteriores |
 
 #### Admin privadas (JWT httpOnly cookie `nasus_admin`)
 | Ruta | Descripción |
@@ -54,7 +54,8 @@
 | `/admin` | Dashboard: stats, clientes recientes, cambios |
 | `/admin/clientes` | CRM — lista de clientes con fases |
 | `/admin/clientes/[slug]` | Detalle: milestones, endpoints, notas, cambios |
-| `/admin/propuestas/nueva` | Generador de propuestas con Claude (streaming) |
+| `/admin/cotizaciones` | Cotizador: Claude (Opus 5.5) redacta el borrador con el contexto del lead; la persona pone precios, agrega demo y aprueba (ver §4 «Cotizador») |
+| `/admin/cotizaciones/anteriores`, `/admin/propuestas` | Flujo anterior (crm_quotes → crm_proposals, tarifas por hora + revisor) y generador viejo: solo histórico, fuera del menú |
 | `/admin/cambios` | Control de cambios — CRUD con estados |
 
 #### API Endpoints
@@ -83,7 +84,7 @@
 | Auth usuarios | Supabase Auth (SSR, cookies) |
 | Auth admin | JWT propio con Web Crypto API (httpOnly cookie) |
 | Base de datos | Supabase (PostgreSQL) |
-| IA — LLM principal | Claude Haiku 5.5 (`claude-haiku-5-5`) — agente de WhatsApp, modo admin, CRM (cotizaciones, propuestas). Sin pensamiento (`thinking: disabled`) en esas rutas. Documentos, fotos, facturas, UAG y voz siguen en Sonnet |
+| IA — LLM principal | Claude Haiku 5.5 (`claude-haiku-5-5`) — agente de WhatsApp, modo admin, CRM (cotizaciones, propuestas). Sin pensamiento (`thinking: disabled`) en esas rutas. Documentos, fotos, facturas, UAG y voz siguen en Sonnet. El **cotizador** usa Opus 5.5 (`claude-opus-5-5`, una llamada por borrador o ajuste) |
 | IA — Groq (opcional) | `openai/gpt-oss-120b`, apagado por defecto. Solo se usa con `LLM_PREFER_GROQ=true` (+ `GROQ_API_KEY`), y cae a Claude si falla |
 | Voz | OpenAI GPT-Live (`gpt-live-1.1`, WebRTC, backend `gpt-5.6-luna`). Respaldo: Web Speech API (STT) + Claude + ElevenLabs TTS |
 | WhatsApp | Meta Cloud API (webhook, mensajes) |
@@ -185,6 +186,12 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - Firma: texto único editable en `/admin/correos` (tabla `email_ajustes`, clave `firma`, migración 0031; API `GET/PUT /api/admin/correos/firma`). Se agrega a texto y HTML de todos los correos, antes del pie de baja; vacía = sin firma. Las plantillas no deben llevar su propia firma.
 - Un agente (Claude) puede crear y editar plantillas con `NASUS_AGENT_API_KEY`, pero **no** activarlas. **Nunca** enviar prospección a quien no dio permiso.
 
+**Cotizador (`/admin/cotizaciones`, `lib/cotizaciones/`, migración 0032, tabla `crm_cotizaciones`):**
+- Formato de la cotización de Baldo (nov-2026): 1 a 3 opciones (A/B/C) con conceptos y precio sin IVA, tabla de qué incluye cada una, recomendación, avisos (p. ej. dominio no incluido), demo con enlaces, siguiente paso y términos. Componente `app/_components/cotizacion/CotizacionDoc.tsx`.
+- Claude (Opus 5.5, salida estructurada `ESQUEMA_COTIZACION`) redacta en `after()` a partir del lead, los últimos 80 mensajes de WhatsApp de su número y las notas que escribe la persona; la conversación va delimitada como datos. **Los precios de la IA son sugerencia**; los totales e IVA los calcula el código. **La IA no escribe términos** (pago, ajustes, aceptación): salen de `TERMINOS_DEFAULT` y se editan por cotización.
+- Estados: `generando → borrador → aprobada → enviada → aceptada | rechazada` (`error` si falló la primera redacción). Solo se edita en borrador; aprobar exige conceptos con precio y publica `/propuesta/c-…` (slug aleatorio). «Editar de nuevo» regresa a borrador con versión +1 mientras no se envíe.
+- Pendiente (entregas 2 y 3): crear el borrador solo cuando el agente de WhatsApp detecta una cotización con contexto + aviso al admin; envío por correo/WhatsApp con botones, etapa `proposal` en el funnel y aviso cuando el cliente responde.
+
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
@@ -226,6 +233,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
    - El permiso **nunca se pide dentro de WhatsApp** (la conversación debe ser fluida): llega por las casillas del formulario (sin marcar por defecto) o, más adelante, por un enlace en correos. Los textos viven en `lib/crm/consent-text.ts` y se guardan tal cual.
    - Si alguien escribe solo "BAJA" (o "stop", "cancelar") al 1602, se registra el retiro del permiso de WhatsApp y se confirma; cualquier otro mensaje sigue igual. Lo promete `/privacidad`.
    - Todo envío masivo (correo o plantillas de WhatsApp) debe filtrar por `crm_consent_status` con `status = 'granted'`.
+
+   **Excepción documentada — Cotizaciones (`crm_cotizaciones`, migración 0032, `lib/cotizaciones/`):** se guarda el nombre del cliente, el contexto que escribe la persona (notas de llamadas o reuniones) y el documento de la cotización. Para redactar, el servidor lee el lead y sus mensajes de WhatsApp y los manda a Claude (Anthropic), igual que el agente de WhatsApp; no se copian a otra tabla. Mismas condiciones: RLS activo sin políticas (solo service role), nunca en consola (los errores registran solo un código). El enlace público `/propuesta/c-…` usa un slug aleatorio de 16 caracteres y solo muestra cotizaciones aprobadas.
 
    Al agregar un módulo nuevo que necesite persistir PII, documentar la excepción aquí con las mismas condiciones.
 

@@ -1,3 +1,12 @@
 import { getCrmContactOptions } from "@/lib/admin/crm-data";
-import NewQuoteForm from "./NewQuoteForm";
-export default async function NewQuotePage() { const contacts = await getCrmContactOptions(); return <NewQuoteForm contacts={contacts.map(contact => ({ id: contact.id, name: contact.nombre }))} />; }
+import { NuevaCotizacion } from "./NuevaCotizacion";
+
+export const dynamic = "force-dynamic";
+
+export default async function NuevaCotizacionPage({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
+  const [contactos, { lead }] = await Promise.all([getCrmContactOptions(), searchParams]);
+  return <NuevaCotizacion
+    contactos={contactos.map(c => ({ id: c.id, nombre: String(c.nombre ?? ""), detalle: [c.sector, c.stage].filter(Boolean).join(" · ") }))}
+    leadInicial={typeof lead === "string" ? lead : ""}
+  />;
+}

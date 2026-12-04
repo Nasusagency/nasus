@@ -1,5 +1,12 @@
 import { notFound } from "next/navigation";
-import { getQuoteDraft } from "@/lib/crm/quotes";
-import { getLatestProposalForQuote } from "@/lib/crm/proposals";
-import QuoteEditor from "./QuoteEditor";
-export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) { const quote = await getQuoteDraft((await params).id); if (!quote) notFound(); const linkedProposal = quote.status === "approved" ? await getLatestProposalForQuote(quote.id) : null; return <QuoteEditor initial={quote} linkedProposal={linkedProposal} />; }
+import { obtenerCotizacion } from "@/lib/cotizaciones/store";
+import { EditorCotizacion } from "./EditorCotizacion";
+
+export const dynamic = "force-dynamic";
+
+export default async function CotizacionPage({ params }: { params: Promise<{ id: string }> }) {
+  const cot = await obtenerCotizacion((await params).id);
+  if (!cot) notFound();
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
+  return <EditorCotizacion inicial={cot} enlace={`${base}/propuesta/${cot.slug}`} />;
+}

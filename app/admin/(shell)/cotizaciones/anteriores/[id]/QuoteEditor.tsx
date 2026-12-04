@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { calculateQuote, PRICING_CATEGORIES, type PricingCategory, type PricingProfile, type PricingUnit, type QuoteLineInput } from "@/lib/crm/pricing";
-import { Button } from "../../_ui/Button";
-import { Badge } from "../../_ui/Badge";
-import { InlineMessage } from "../../_ui/InlineMessage";
+import { Button } from "../../../_ui/Button";
+import { Badge } from "../../../_ui/Badge";
+import { InlineMessage } from "../../../_ui/InlineMessage";
 import { fechaHoraMx, fechaMx } from "@/lib/format/fecha";
 
 type StoredLine = { id: string; category: PricingCategory; description: string; unit: PricingUnit; quantity: number | string; hours: number | string; unit_rate: number | string; direct_cost: number | string; external_cost: number | string; margin_pct: number | string; notes: string | null };
@@ -51,7 +51,7 @@ export default function QuoteEditor({ initial, linkedProposal }: { initial: Init
   async function request(body: Record<string, unknown>, method: "PATCH" | "POST") { setMessage(null); const response = await fetch(`/api/admin/quotes/${initial.id}`, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const result = await response.json() as { ok?: boolean; revision?: number; quoteId?: string; error?: string }; if (!response.ok || !result.ok) { setMessage({ text: result.error || "No se pudo completar la acción.", tone: "error" }); return null; } return result; }
   async function save() { setAction("save"); const result = await request({ expectedRevision: revision, title, scope, notes, lines }, "PATCH"); setAction(null); if (result?.revision) { setRevision(result.revision); setMessage({ text: "Draft editado y recalculado.", tone: "success" }); router.refresh(); } }
   async function approve() { if (!window.confirm("¿Aprobar esta versión? Se recalculará en el servidor y el snapshot será inmutable.")) return; setAction("approve"); const result = await request({ action: "approve", expectedRevision: revision }, "POST"); setAction(null); if (result) { setMessage({ text: "Cotización aprobada.", tone: "success" }); router.refresh(); } }
-  async function createRevision() { setAction("revision"); const result = await request({ action: "create_revision" }, "POST"); if (result?.quoteId) router.push(`/admin/cotizaciones/${result.quoteId}`); else setAction(null); }
+  async function createRevision() { setAction("revision"); const result = await request({ action: "create_revision" }, "POST"); if (result?.quoteId) router.push(`/admin/cotizaciones/anteriores/${result.quoteId}`); else setAction(null); }
   async function createProposal() { setAction("proposal"); setMessage(null); const response = await fetch("/api/admin/propuestas/from-quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quoteId: initial.id }) }); const result = await response.json() as { ok?: boolean; proposal?: { id: string }; error?: string }; if (response.ok && result.ok && result.proposal?.id) router.push(`/admin/propuestas/${result.proposal.id}`); else { setAction(null); setMessage({ text: result.error || "No se pudo generar la propuesta.", tone: "error" }); } }
   const relation = initial.whatsapp_leads as Record<string, unknown> | Array<Record<string, unknown>> | null;
   const contact = Array.isArray(relation) ? relation[0] : relation;
