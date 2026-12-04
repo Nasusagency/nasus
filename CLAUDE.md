@@ -178,6 +178,12 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - API: `GET/POST /api/admin/whatsapp/plantillas`, `DELETE /api/admin/whatsapp/plantillas/[name]`. Aceptan sesión de admin o `Authorization: Bearer NASUS_AGENT_API_KEY` (≥32 caracteres; solo en estas rutas) para que un agente (Claude) las administre.
 - Crear es gratis; enviar plantillas se cobra por mensaje y Meta exige método de pago en la cuenta de WhatsApp.
 
+**Correos automáticos del CRM (`/admin/correos`, `lib/email/`, migración 0030):**
+- Salen de `news@nasus.online` por Resend (dominio verificado con DKIM y CNAME `send`/`rsend`; sin MX, para no tocar el buzón de Google). Plantillas editables con `{{nombre}}` y `{{empresa}}`; cada una nace **apagada** y solo una sesión de admin la activa.
+- `transaccional` = respuesta a algo que la persona pidió (p. ej. `bienvenida` al llenar el formulario, una vez por contacto). `marketing` = solo con `crm_consent_status = granted` en canal correo; lleva enlace de baja firmado (`/baja`, HMAC con `EMAIL_UNSUBSCRIBE_SECRET` o `ADMIN_JWT_SECRET`) y `List-Unsubscribe` de un clic. Una baja se respeta en TODAS las categorías.
+- Tope diario `EMAIL_DAILY_CAP` (default 100) y clave de idempotencia por envío. `email_envios` no guarda correo ni contenido, solo plantilla, contacto, resultado e ID de Resend. RLS sin políticas, nada en consola.
+- Un agente (Claude) puede crear y editar plantillas con `NASUS_AGENT_API_KEY`, pero **no** activarlas. **Nunca** enviar prospección a quien no dio permiso.
+
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
@@ -323,6 +329,7 @@ META_ADS_ACCESS_TOKEN      — Token de un usuario del sistema con permiso ads_r
 META_ADS_ACCOUNT_ID        — ID de la cuenta publicitaria (con o sin prefijo act_)
 WHATSAPP_BUSINESS_ACCOUNT_ID — Opcional: ID de la cuenta de WhatsApp Business (si falta, se deduce del token)
 NASUS_AGENT_API_KEY        — Opcional, SENSIBLE: llave para que un agente administre plantillas por API. Sin ella solo entra la sesión de admin
+EMAIL_FROM / EMAIL_REPLY_TO / EMAIL_DAILY_CAP / EMAIL_UNSUBSCRIBE_SECRET / EMAIL_TEST_TO — Opcionales de los correos del CRM (default: Nasus <news@nasus.online> / sin reply-to / 100 al día / ADMIN_JWT_SECRET / ADMIN_EMAIL)
 WHATSAPP_AVISO_TEMPLATE / WHATSAPP_AVISO_TEMPLATE_LANG — Opcionales: plantilla de Meta para avisos al admin fuera de la ventana de 24 h (default aviso_contacto / es_MX)
 MERCADOPAGO_INTEGRATOR_ID — Opcional: Integrator ID del Partners Program de Mercado Pago (default: el de Nasus, certificado en Checkout Pro, nov-2026). Se envía como `x-integrator-id` al crear preferencias (lib/payments/mercadopago.ts)
 META_ADS_CAMPAIGN_MAP / META_GRAPH_VERSION — Opcionales: JSON id→nombre canónico de campaña; versión de la Graph API (default v23.0)

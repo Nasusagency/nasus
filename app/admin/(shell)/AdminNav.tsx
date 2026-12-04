@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
   { href: "/admin", label: "Dashboard", icon: "◈" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
+  { href: "/admin/correos", label: "Correos", icon: "✉" },
   { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
   { href: "/admin/propuestas", label: "Propuestas", icon: "◌" },
   { href: "/admin/articulos", label: "Artículos", icon: "✎" },
