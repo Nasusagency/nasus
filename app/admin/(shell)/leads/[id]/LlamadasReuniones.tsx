@@ -34,11 +34,17 @@ interface Borrador {
   notas: string;
   siguiente_paso: string;
   siguiente_at: string;
+  fuente: "manual" | "archivo";
 }
+
+const ETIQUETA_LEAD: Record<string, string> = {
+  nombre_contacto: "nombre", nombre_empresa: "empresa", sector: "sector", problema_descrito: "problema",
+  servicio_probable: "servicio", resumen: "resumen vivo", stage: "etapa",
+};
 
 const VACIO = (tipo: TipoInteraccion): Borrador => ({
   tipo, resultado: "realizada", medio: tipo === "llamada" ? "telefono" : "meet", ocurrio_at: local(new Date()),
-  duracion_min: "", notas: "", siguiente_paso: "", siguiente_at: "",
+  duracion_min: "", notas: "", siguiente_paso: "", siguiente_at: "", fuente: "manual",
 });
 
 /**
@@ -110,7 +116,7 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
     setLista([j.interaccion, ...lista]);
     setForm(null); setInicio(null);
     if (j.resumiendo) setResumiendo(ids => [...ids, j.interaccion!.id]);
-    setMsg({ tono: "success", t: j.resumiendo ? "Guardada. La IA está resumiendo…" : "Guardada." });
+    setMsg({ tono: "success", t: j.resumiendo ? "Guardada. La IA está resumiendo y actualizando el lead…" : "Guardada." });
   }
 
   async function patch(id: string, body: Record<string, unknown>) {
@@ -164,7 +170,17 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
         <label className="block text-xs text-zinc-600">Duración (min)
           <input type="number" min={0} max={600} value={f.duracion_min} onChange={e => setForm({ ...f, duracion_min: e.target.value })} className={campo} /></label>
       </div>
-      {f.resultado === "realizada" && <label className="block text-xs text-zinc-600">De qué hablaron <span className="text-zinc-400">(notas sueltas o pega la transcripción de Meet/Zoom; la IA lo resume)</span>
+      {f.resultado === "realizada" && <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+        <label className="cursor-pointer rounded-lg border border-dashed border-zinc-400 bg-white px-3 py-2 hover:border-[#8c6a3b]">📄 Subir transcripción (.txt, .vtt, .srt)
+          <input type="file" accept=".txt,.vtt,.srt,text/plain,text/vtt" className="hidden" onChange={async e => {
+            const archivo = e.target.files?.[0];
+            if (!archivo) return;
+            if (archivo.size > 1_000_000) return setMsg({ tono: "error", t: "El archivo pasa de 1 MB." });
+            setForm({ ...f, notas: await archivo.text(), fuente: "archivo" });
+          }} /></label>
+        {f.fuente === "archivo" && <span>Transcripción cargada ({f.notas.length.toLocaleString("es-MX")} caracteres). La IA actualiza el lead y, si quedaron en cotizar, arranca la cotización.</span>}
+      </div>}
+      {f.resultado === "realizada" && <label className="block text-xs text-zinc-600">De qué hablaron <span className="text-zinc-400">(notas sueltas o pega la transcripción de Meet/Zoom; la IA resume, actualiza el lead y, si quedaron en cotizar, arranca la cotización)</span>
         <textarea value={f.notas} onChange={e => setForm({ ...f, notas: e.target.value })} rows={f.tipo === "reunion" ? 10 : 6} className={campo}
           placeholder="Ej.: Tienen 3 sucursales, contestan ~200 WhatsApps al día a mano. Le interesa el asistente + agenda. Decide con su socio. Quiere precio esta semana." /></label>}
       <div className="grid sm:grid-cols-[1fr_auto] gap-3">
@@ -185,16 +201,18 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
     <div className="space-y-3">{lista.map(i => <article key={i.id} className="border-t border-zinc-200 pt-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-zinc-800">{i.tipo === "reunion" ? "🤝 Reunión" : "📞 Llamada"}{i.resultado !== "realizada" ? ` · ${ETIQUETA_RESULTADO[i.resultado]}` : ""}
-          <span className="font-normal text-zinc-500"> · {fecha(i.ocurrio_at)}{i.duracion_min != null ? ` · ${i.duracion_min} min` : ""}{i.medio ? ` · ${ETIQUETA_MEDIO[i.medio]}` : ""}</span></strong>
+          <span className="font-normal text-zinc-500"> · {fecha(i.ocurrio_at)}{i.duracion_min != null ? ` · ${i.duracion_min} min` : ""}{i.medio ? ` · ${ETIQUETA_MEDIO[i.medio]}` : ""}{i.fuente === "google_meet" ? " · transcripción de Meet" : i.fuente === "whatsapp_llamada" ? " · grabada en WhatsApp" : i.fuente === "archivo" ? " · transcripción" : ""}</span></strong>
         <button onClick={() => borrar(i.id)} className="text-zinc-400 hover:text-red-600">Borrar</button>
       </div>
       {i.resumen ? <p className="mt-1 whitespace-pre-wrap text-zinc-700">{i.resumen}</p>
         : resumiendo.includes(i.id) ? <p className="mt-1 text-zinc-500">Resumiendo…</p> : null}
+      {i.lead_actualizado && <p className="mt-1 text-zinc-500">Lead actualizado: {Object.keys(i.lead_actualizado).map(k => k === "stage" ? `etapa → ${String(i.lead_actualizado![k])}` : ETIQUETA_LEAD[k] ?? k).join(", ")}</p>}
+      {i.cotizacion_id && <a href={`/admin/cotizaciones/${i.cotizacion_id}`} className="mt-1 block text-[#76582f]">📝 Cotización generada a partir de esta {i.tipo === "reunion" ? "reunión" : "llamada"} →</a>}
       {i.acuerdos.length > 0 && <ul className="mt-1 list-disc pl-5 text-zinc-600">{i.acuerdos.map((a, n) => <li key={n}>{a}</li>)}</ul>}
       {i.siguiente_paso && <p className="mt-1 text-[#76582f]">→ {i.siguiente_paso}{i.siguiente_at ? ` · ${i.recordatorio_enviado_at ? "avisado" : "recordatorio"} ${fecha(i.siguiente_at)}` : ""}
         {i.siguiente_at && <button onClick={() => patch(i.id, { siguiente_at: null })} className="ml-2 text-zinc-400 hover:text-zinc-700">✓ Hecho</button>}</p>}
       {i.notas && <details className="mt-1"><summary className="cursor-pointer text-zinc-400">Notas originales</summary><p className="mt-1 whitespace-pre-wrap text-zinc-600">{i.notas}</p>
-        {i.resultado === "realizada" && i.notas.length >= 60 && <button onClick={() => resumir(i.id)} className="mt-1 text-[#76582f]">{i.resumen ? "Resumir de nuevo" : "Resumir con IA"}</button>}</details>}
+        {i.resultado === "realizada" && i.notas.length >= 60 && <button onClick={() => resumir(i.id)} className="mt-1 text-[#76582f]">{i.resumen ? "Procesar de nuevo" : "Procesar con IA"}</button>}</details>}
     </article>)}</div>
   </section>;
 }

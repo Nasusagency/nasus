@@ -3,11 +3,13 @@ import "server-only";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { recordCrmActivity } from "@/lib/crm/service";
+import { resolveGroqStage } from "@/lib/crm/domain";
+import { solicitarCotizacion } from "@/lib/cotizaciones/store";
 import { createServiceClient } from "@/lib/supabase/service";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import {
-  ESQUEMA_RESUMEN, SYSTEM_RESUMEN, convieneResumir, normalizarResumen, validarInteraccion,
-  type Interaccion,
+  ESQUEMA_RESUMEN, SYSTEM_RESUMEN, cambiosDelLead, convieneResumir, limpiarTranscripcion, normalizarResumen, validarInteraccion,
+  type FuenteInteraccion, type Interaccion, type MedioInteraccion, type TipoInteraccion,
 } from "./interacciones-core";
 
 /**
@@ -17,7 +19,7 @@ import {
  */
 
 const MODELO_RESUMEN = "claude-haiku-5-5";
-const COLUMNAS = "id,contact_id,tipo,resultado,medio,ocurrio_at,duracion_min,notas,resumen,acuerdos,siguiente_paso,siguiente_at,resumen_modelo,recordatorio_enviado_at,created_at,updated_at";
+const COLUMNAS = "id,contact_id,tipo,resultado,medio,ocurrio_at,duracion_min,notas,resumen,acuerdos,siguiente_paso,siguiente_at,resumen_modelo,recordatorio_enviado_at,fuente,cotizacion_id,lead_actualizado,created_at,updated_at";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 function db() {
@@ -86,24 +88,59 @@ export async function borrarInteraccion(id: string): Promise<boolean> {
 }
 
 /**
- * Resume las notas con Haiku 5.5. Pensada para after(): nunca lanza.
- * No pisa el siguiente paso si la persona ya escribió uno.
+ * Llega una transcripción completa (Meet, llamada de WhatsApp o asignada desde la bandeja):
+ * se registra como interacción y se procesa. Idempotente por `ref`.
  */
-export async function resumirInteraccion(id: string): Promise<void> {
+export async function registrarTranscripcion(input: {
+  contactId: string; tipo: TipoInteraccion; fuente: FuenteInteraccion; ref: string; texto: string;
+  ocurrioAt: string; duracionMin: number | null; medio: MedioInteraccion | null;
+}): Promise<Resultado<Interaccion>> {
+  const c = db();
+  const { data: previa } = await c.from("crm_interacciones").select(COLUMNAS).eq("ref_externa", input.ref).maybeSingle();
+  if (previa) return { ok: true, data: previa as Interaccion };
+  const { data, error } = await c.from("crm_interacciones").insert({
+    contact_id: input.contactId, tipo: input.tipo, resultado: "realizada", medio: input.medio, fuente: input.fuente,
+    ref_externa: input.ref, ocurrio_at: input.ocurrioAt, duracion_min: input.duracionMin, notas: limpiarTranscripcion(input.texto),
+  }).select(COLUMNAS).single();
+  if (error || !data) {
+    console.error(`[interacciones] transcripcion_fallo code=${error?.code ?? "sin_fila"}`);
+    return { ok: false, status: 500, error: "No se pudo guardar." };
+  }
+  await recordCrmActivity({
+    contactId: input.contactId, eventType: input.tipo === "reunion" ? "reunion_registrada" : "llamada_registrada", actor: "system",
+    metadata: { interaccion_id: data.id, fuente: input.fuente }, idempotencyKey: `interaccion:${input.ref}`,
+  }).catch(() => {});
+  return { ok: true, data: data as Interaccion };
+}
+
+/**
+ * Haiku 5.5 lee las notas o la transcripción y: (1) resume, acuerdos y siguiente paso;
+ * (2) actualiza el lead (nombre/empresa solo si estaban vacíos; problema, servicio, sector
+ * y resumen vivo se refrescan) y avanza su etapa sin bajarla ni cerrar; (3) si quedó en
+ * mandar cotización, crea el borrador (uno abierto por lead) y Opus lo redacta.
+ * Pensada para after(): nunca lanza. Avisa al admin la primera vez que se procesa.
+ */
+export async function procesarInteraccion(id: string): Promise<void> {
   try {
     const c = db();
     const { data } = await c.from("crm_interacciones").select(COLUMNAS).eq("id", id).maybeSingle();
     const i = data as Interaccion | null;
     if (!i || !convieneResumir(i)) return;
-    const { data: lead } = await c.from("whatsapp_leads").select("nombre_empresa,sector,problema_descrito,servicio_probable").eq("id", i.contact_id).maybeSingle();
+    const primeraVez = !i.resumen_modelo;
+    const { data: lead } = await c.from("whatsapp_leads")
+      .select("id,nombre_contacto,nombre_empresa,sector,problema_descrito,servicio_probable,resumen,stage,lifecycle")
+      .eq("id", i.contact_id).maybeSingle();
+    if (!lead) return;
+    const { id: _id, stage: _s, lifecycle: _l, ...datosLead } = lead;
+    void _id; void _s; void _l;
     const msg = await getAnthropic().messages.create({
       model: MODELO_RESUMEN,
-      max_tokens: 1500,
+      max_tokens: 3000,
       thinking: { type: "disabled" },
       system: SYSTEM_RESUMEN,
       messages: [{
         role: "user",
-        content: `<datos_del_lead>\n${JSON.stringify(lead ?? {}, null, 2)}\n</datos_del_lead>\n\n<${i.tipo}>\n${i.notas}\n</${i.tipo}>\n\nResume esta ${i.tipo === "reunion" ? "reunión" : "llamada"}.`,
+        content: `<datos_del_lead>\n${JSON.stringify(datosLead, null, 2)}\n</datos_del_lead>\n\n<${i.tipo}>\n${i.notas}\n</${i.tipo}>\n\nProcesa esta ${i.tipo === "reunion" ? "reunión" : "llamada"}.`,
       }],
       output_config: { format: { type: "json_schema", schema: ESQUEMA_RESUMEN } },
     });
@@ -111,15 +148,49 @@ export async function resumirInteraccion(id: string): Promise<void> {
     if ((msg.stop_reason as string) === "refusal" || msg.stop_reason === "max_tokens") throw new Error(`claude_${msg.stop_reason}`);
     const texto = msg.content.filter(b => b.type === "text").map(b => (b as { text: string }).text).join("");
     const r = normalizarResumen(JSON.parse(texto));
+
+    // Lead: solo campos con cambio real; la etapa avanza, nunca baja ni cierra.
+    const cambios: Record<string, unknown> = cambiosDelLead(lead, r.lead);
+    const etapa = r.etapa_sugerida ? resolveGroqStage(lead.stage, r.etapa_sugerida, lead.lifecycle) : lead.stage;
+    if (etapa !== lead.stage) cambios.stage = etapa;
+    if (Object.keys(cambios).length) {
+      await c.from("whatsapp_leads").update({ ...cambios, updated_at: new Date().toISOString() }).eq("id", lead.id);
+      if (cambios.stage) {
+        await recordCrmActivity({ contactId: lead.id, eventType: "stage_changed", actor: "system", oldValue: { stage: lead.stage }, newValue: { stage: etapa }, metadata: { interaccion_id: id }, idempotencyKey: `interaccion-stage:${id}:${etapa}` }, c).catch(() => {});
+      }
+    }
+
+    let cotizacionId = i.cotizacion_id;
+    let cotizacionNueva = false;
+    if (r.cotizacion.pedir && !cotizacionId) {
+      const s = await solicitarCotizacion({ contactId: lead.id, origen: i.tipo, necesidad: r.cotizacion.necesidad, detalles: r.cotizacion.detalles });
+      if (s.ok) { cotizacionId = s.id; cotizacionNueva = s.creada; }
+    }
+
     await c.from("crm_interacciones").update({
       resumen: r.resumen || null,
       acuerdos: r.acuerdos,
       ...(i.siguiente_paso ? {} : { siguiente_paso: r.siguiente_paso || null }),
       resumen_modelo: MODELO_RESUMEN,
+      lead_actualizado: Object.keys(cambios).length ? cambios : null,
+      cotizacion_id: cotizacionId,
       updated_at: new Date().toISOString(),
     }).eq("id", id);
+
+    if (primeraVez && (i.fuente !== "manual" || cotizacionNueva)) {
+      const quien = (lead.nombre_empresa || lead.nombre_contacto || "un contacto").trim();
+      const enlace = `${sitio()}/admin/leads/${lead.id}`;
+      const lineas = [
+        `${i.tipo === "reunion" ? "🤝 Reunión" : "📞 Llamada"} con ${quien} registrada.`,
+        r.resumen,
+        r.siguiente_paso ? `→ ${r.siguiente_paso}` : "",
+        cotizacionNueva ? "📝 Quedó en mandar cotización: ya la está redactando Claude; te aviso cuando esté lista para validar." : "",
+        enlace,
+      ].filter(Boolean);
+      await avisarAdmin(lineas.join("\n"), { motivo: i.tipo === "reunion" ? "Reunión registrada" : "Llamada registrada", contacto: quien, enlace });
+    }
   } catch (err) {
-    console.error(`[interacciones] resumen_fallo ${err instanceof Error ? err.message.slice(0, 40) : "error"}`);
+    console.error(`[interacciones] proceso_fallo ${err instanceof Error ? err.message.slice(0, 40) : "error"}`);
   }
 }
 

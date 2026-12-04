@@ -46,7 +46,7 @@ export interface Cotizacion {
   contact_id: string | null;
   cliente: string;
   estado: EstadoCotizacion;
-  origen: "manual" | "whatsapp";
+  origen: "manual" | "whatsapp" | "llamada" | "reunion";
   contexto: string;
   contenido: ContenidoCotizacion;
   vigencia_dias: number;

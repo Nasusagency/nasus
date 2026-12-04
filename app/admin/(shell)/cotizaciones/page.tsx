@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listarCotizaciones } from "@/lib/cotizaciones/store";
 import { mxn, totalOpcion } from "@/lib/cotizaciones/core";
-import { ESTADOS } from "./estados";
+import { ESTADOS, ORIGENES } from "./estados";
 import { fechaHoraMx } from "@/lib/format/fecha";
 import { Badge } from "../_ui/Badge";
 import { EmptyState } from "../_ui/EmptyState";
@@ -23,7 +23,7 @@ export default async function CotizacionesPage() {
         const e = ESTADOS[c.estado];
         return <Link key={c.id} href={`/admin/cotizaciones/${c.id}`} className="flex flex-wrap items-center justify-between gap-3 border-t first:border-t-0 border-zinc-200 px-4 py-3 text-sm hover:bg-amber-50/40">
           <div className="min-w-0"><p className="font-medium text-zinc-900 break-words">{c.cliente} · <span className="text-zinc-600 font-normal">{c.contenido.titulo}</span></p>
-            <p className="text-xs text-zinc-500">{totales.length ? totales.map(mxn).join(" / ") + " + IVA" : "—"} · v{c.version} · {c.origen === "whatsapp" ? "desde WhatsApp" : "manual"}{c.estado === "enviada" ? (c.respondio_at ? " · 💬 respondió" : c.vista_at ? " · 👀 la abrió" : " · sin abrir") : ""}</p></div>
+            <p className="text-xs text-zinc-500">{totales.length ? totales.map(mxn).join(" / ") + " + IVA" : "—"} · v{c.version} · {ORIGENES[c.origen]}{c.estado === "enviada" ? (c.respondio_at ? " · 💬 respondió" : c.vista_at ? " · 👀 la abrió" : " · sin abrir") : ""}</p></div>
           <div className="text-right"><Badge tone={e.tone}>{e.label}</Badge><time className="block text-[10px] text-zinc-500 mt-1">{fechaHoraMx(c.updated_at, true)}</time></div>
         </Link>;
       })}</div>}

@@ -10,7 +10,7 @@ import {
 import { Badge } from "../../_ui/Badge";
 import { Button } from "../../_ui/Button";
 import { InlineMessage } from "../../_ui/InlineMessage";
-import { ESTADOS } from "../estados";
+import { ESTADOS, ORIGENES } from "../estados";
 import { PanelEnvio, type DestinoVisible } from "./PanelEnvio";
 import type { MensajesEnvio } from "@/lib/cotizaciones/core";
 
@@ -112,7 +112,7 @@ export function EditorCotizacion({ inicial, enlace, destino, mensajes }: { inici
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><Link href="/admin/cotizaciones" className="text-xs text-zinc-500">← Cotizaciones</Link>
         <h1 className="text-2xl font-semibold text-zinc-950 break-words">{cot.cliente}</h1>
-        <p className="text-xs text-zinc-500">v{cot.version} · {cot.origen === "whatsapp" ? "desde WhatsApp" : "manual"}{cot.modelo ? ` · redactó ${cot.modelo}` : ""}</p></div>
+        <p className="text-xs text-zinc-500">v{cot.version} · {ORIGENES[cot.origen]}{cot.modelo ? ` · redactó ${cot.modelo}` : ""}</p></div>
       <div className="flex flex-wrap items-center gap-2"><Badge tone={e.tone}>{e.label}</Badge>
         <Link href={`/admin/cotizaciones/${cot.id}/vista`} className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs text-zinc-700">Vista previa</Link></div>
     </div>
@@ -122,7 +122,7 @@ export function EditorCotizacion({ inicial, enlace, destino, mensajes }: { inici
     {cot.estado === "generando" && <div className={caja}><p className="font-medium">Claude está redactando…</p><p className="text-xs text-zinc-500">Lee el contexto del lead y arma las opciones. Suele tardar entre 30 segundos y 2 minutos; esta página se actualiza sola.</p>
       {colgada && <><p className="text-xs text-amber-700">Lleva demasiado tiempo; probablemente se interrumpió.</p><Button variant="secondary" onClick={reintentar} disabled={ocupado}>Reintentar</Button></>}</div>}
 
-    {cot.contexto && <details className={caja}><summary className={`${titulo} cursor-pointer`}>{cot.origen === "whatsapp" ? "LO QUE DETECTÓ EL ASISTENTE" : "CONTEXTO QUE RECIBIÓ CLAUDE"}</summary>
+    {cot.contexto && <details className={caja}><summary className={`${titulo} cursor-pointer`}>{cot.origen === "manual" ? "CONTEXTO QUE RECIBIÓ CLAUDE" : "LO QUE SE DETECTÓ"}</summary>
       <p className="whitespace-pre-wrap text-xs text-zinc-600">{cot.contexto}</p>
       {cot.contact_id && <Link href={`/admin/leads/${cot.contact_id}`} className="text-xs text-[#8c6a3b]">Ver lead y conversación →</Link>}</details>}
 

@@ -8,6 +8,7 @@ import Logo from "@/app/_components/Logo";
 
 const NAV = [
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
+  { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
   { href: "/admin", label: "Dashboard", icon: "◈" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
   { href: "/admin/correos", label: "Correos", icon: "✉" },

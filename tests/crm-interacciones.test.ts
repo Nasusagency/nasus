@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { contextoInteracciones, convieneResumir, normalizarResumen, validarInteraccion } from "@/lib/crm/interacciones-core";
+import { cambiosDelLead, contextoInteracciones, convieneResumir, limpiarTranscripcion, normalizarResumen, validarInteraccion } from "@/lib/crm/interacciones-core";
 import { mensajeContexto } from "@/lib/cotizaciones/prompt";
 
 const AHORA = new Date("2026-12-04T18:00:00Z");
@@ -37,8 +37,21 @@ describe("resumen", () => {
     assert.equal(convieneResumir({ resultado: "realizada", notas: "x".repeat(100) }), true);
   });
   test("normaliza la salida de la IA", () => {
-    const r = normalizarResumen({ resumen: " Quiere bot ", acuerdos: ["Enviar demo", "", 3], siguiente_paso: null });
-    assert.deepEqual(r, { resumen: "Quiere bot", acuerdos: ["Enviar demo"], siguiente_paso: "" });
+    const r = normalizarResumen({ resumen: " Quiere bot ", acuerdos: ["Enviar demo", "", 3], siguiente_paso: null, etapa_sugerida: "won", cotizacion: { pedir: true, necesidad: "" } });
+    assert.equal(r.resumen, "Quiere bot");
+    assert.deepEqual(r.acuerdos, ["Enviar demo"]);
+    assert.equal(r.etapa_sugerida, "", "la IA nunca cierra ni gana");
+    assert.equal(r.cotizacion.pedir, false, "sin necesidad no se pide cotización");
+    const ok = normalizarResumen({ cotizacion: { pedir: true, necesidad: "Agente de WhatsApp", detalles: ["200 msgs/día"] }, etapa_sugerida: "qualified" });
+    assert.ok(ok.cotizacion.pedir && ok.etapa_sugerida === "qualified");
+  });
+  test("al actualizar el lead no pisa nombre ni empresa capturados", () => {
+    const nuevo = normalizarResumen({ lead: { nombre_contacto: "Ana", nombre_empresa: "Baldo", sector: "Muebles", problema_descrito: "Contesta a mano", servicio_probable: "", resumen: "" } }).lead;
+    assert.deepEqual(cambiosDelLead({ nombre_contacto: "Ana María", nombre_empresa: "", sector: "Muebles" }, nuevo), { nombre_empresa: "Baldo", problema_descrito: "Contesta a mano" });
+  });
+  test("limpia transcripciones .vtt/.srt", () => {
+    const vtt = "WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Ana>Hola, buen día</v>\n\n2\n00:00:04,500 --> 00:00:06,000\nNecesitamos un bot\nNecesitamos un bot\n";
+    assert.equal(limpiarTranscripcion(vtt), "Ana: Hola, buen día\nNecesitamos un bot");
   });
 });
 
@@ -60,13 +73,36 @@ describe("contexto para cotizador y agente", () => {
 
 describe("cableado", () => {
   test("las rutas exigen sesión de admin", () => {
-    for (const f of ["app/api/admin/leads/[id]/interacciones/route.ts", "app/api/admin/interacciones/[id]/route.ts", "app/api/admin/interacciones/[id]/resumir/route.ts"]) {
+    for (const f of ["app/api/admin/leads/[id]/interacciones/route.ts", "app/api/admin/interacciones/[id]/route.ts", "app/api/admin/interacciones/[id]/resumir/route.ts",
+      "app/api/admin/google/conectar/route.ts", "app/api/admin/google/callback/route.ts", "app/api/admin/meet/sincronizar/route.ts", "app/api/admin/transcripciones/[id]/route.ts"]) {
       assert.match(readFileSync(f, "utf8"), /isAdminRequest\(req\)/, f);
     }
   });
   test("el cron de avisos procesa seguimientos y el módulo no loguea notas", () => {
     assert.match(readFileSync("app/api/internal/whatsapp/avisos/route.ts", "utf8"), /procesarSeguimientos/);
-    const src = readFileSync("lib/crm/interacciones.ts", "utf8");
-    for (const l of src.split("\n").filter(x => x.includes("console."))) assert.doesNotMatch(l, /notas|resumen\b|siguiente_paso/, l.trim());
+    for (const f of ["lib/crm/interacciones.ts", "lib/google/meet.ts", "lib/crm/bandeja.ts"]) {
+      const src = readFileSync(f, "utf8");
+      for (const l of src.split("\n").filter(x => x.includes("console."))) assert.doesNotMatch(l, /notas|resumen\b|siguiente_paso|correos|texto|refresh/, l.trim());
+    }
+    assert.match(readFileSync("app/api/internal/meet/sync/route.ts", "utf8"), /avisos_cron_token_valido/);
+  });
+});
+
+import { armarTranscripcion, correosInvitados } from "@/lib/google/meet";
+
+describe("Google Meet", () => {
+  test("arma la transcripción por hablante", () => {
+    const nombres = new Map([["p/1", "Ana"], ["p/2", "Luis"]]);
+    const t = armarTranscripcion([{ participant: "p/1", text: "Hola" }, { participant: "p/1", text: "¿cómo estás?" }, { participant: "p/2", text: "Bien" }, { participant: "p/9", text: " " }], nombres);
+    assert.equal(t, "Ana: Hola ¿cómo estás?\nLuis: Bien");
+  });
+  test("toma los correos de los invitados sin la cuenta propia ni salas", () => {
+    assert.deepEqual(correosInvitados({ attendees: [{ email: "yo@nasus.mx", self: true }, { email: "Cliente@Empresa.com" }, { email: "sala@x.com", resource: true }, { email: "cliente@empresa.com" }] }), ["cliente@empresa.com"]);
+    assert.deepEqual(correosInvitados(null), []);
+  });
+  test("el token de Google vive en Vault", () => {
+    const src = readFileSync("lib/google/meet.ts", "utf8");
+    assert.match(src, /google_meet_token_guardar/);
+    assert.doesNotMatch(src, /from\("[a-z_]+"\)\.(insert|upsert)\([^)]*refresh/);
   });
 });

@@ -5,8 +5,7 @@ import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { createServiceClient } from "@/lib/supabase/service";
 import { recordCrmActivity } from "@/lib/crm/service";
-import { listarInteracciones } from "@/lib/crm/interacciones";
-import { contextoInteracciones } from "@/lib/crm/interacciones-core";
+import { contextoInteracciones, type Interaccion } from "@/lib/crm/interacciones-core";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { dispararGeneracion } from "./disparo";
@@ -55,7 +54,7 @@ export async function cotizacionPublica(slug: string): Promise<Cotizacion | null
   return esPublica(cot.estado) ? cot : null;
 }
 
-export async function crearCotizacion(input: { contactId: string | null; cliente: string; contexto: string; origen?: "manual" | "whatsapp" }): Promise<Cotizacion> {
+export async function crearCotizacion(input: { contactId: string | null; cliente: string; contexto: string; origen?: Cotizacion["origen"] }): Promise<Cotizacion> {
   const { data, error } = await db().from("crm_cotizaciones").insert({
     slug: `c-${randomBytes(12).toString("base64url")}`,
     contact_id: input.contactId,
@@ -80,7 +79,9 @@ async function contextoDe(cot: Cotizacion): Promise<ContextoLead> {
     .select("numero,nombre_contacto,nombre_empresa,sector,problema_descrito,servicio_probable,resumen,datos_estructurados")
     .eq("id", cot.contact_id).maybeSingle();
   if (!lead) return ctx;
-  const interacciones = contextoInteracciones(await listarInteracciones(cot.contact_id, 10));
+  const { data: filas } = await db().from("crm_interacciones").select("tipo,resultado,ocurrio_at,resumen,notas,acuerdos,siguiente_paso")
+    .eq("contact_id", cot.contact_id).order("ocurrio_at", { ascending: false }).limit(10);
+  const interacciones = contextoInteracciones((filas ?? []) as Pick<Interaccion, "tipo" | "resultado" | "ocurrio_at" | "resumen" | "notas" | "acuerdos" | "siguiente_paso">[]);
   if (interacciones) ctx.interacciones = interacciones;
   const { numero, ...resto } = lead as Record<string, unknown>;
   ctx.lead = resto;
@@ -129,7 +130,7 @@ export async function generarContenido(id: string, instruccion?: string): Promis
     await db().from("crm_cotizaciones").update({
       contenido, estado: "borrador", modelo: MODELO_COTIZADOR, error_generacion: null, updated_at: new Date().toISOString(),
     }).eq("id", id);
-    if (cot.origen === "whatsapp" && !cot.contenido.opciones.length) {
+    if (cot.origen !== "manual" && !cot.contenido.opciones.length) {
       const totales = contenido.opciones.map(o => `${o.clave} ${mxn(totalOpcion(o))}`).join(" · ");
       await avisarAdmin(
         `📝 Cotización lista para validar: ${cot.cliente}\n${contenido.titulo}${totales ? ` (${totales} + IVA, precios sugeridos)` : ""}\nRevisa precios, agrega la demo si hace falta y apruébala:\n${urlAdmin(id)}`,
@@ -142,7 +143,7 @@ export async function generarContenido(id: string, instruccion?: string): Promis
     await db().from("crm_cotizaciones").update({
       estado: cot.contenido.opciones.length ? "borrador" : "error", error_generacion: codigo, updated_at: new Date().toISOString(),
     }).eq("id", id);
-    if (cot.origen === "whatsapp" && !cot.contenido.opciones.length) {
+    if (cot.origen !== "manual" && !cot.contenido.opciones.length) {
       await avisarAdmin(
         `⚠️ No pude redactar la cotización que pidió ${cot.cliente}. Ábrela para reintentar:\n${urlAdmin(id)}`,
         { motivo: "Cotización pendiente (falló la redacción)", contacto: cot.cliente, enlace: urlAdmin(id) },
@@ -172,42 +173,62 @@ export function urlAdmin(id: string): string {
 const ABIERTAS = ["generando", "borrador", "aprobada", "enviada"];
 const DIAS_DUPLICADO = 30;
 
+const ETIQUETA_ORIGEN = {
+  whatsapp: "Solicitud detectada por el asistente de WhatsApp (resumen del asistente, no de Nasus):",
+  llamada: "Solicitud detectada en una llamada con el cliente (resumen de la IA a partir de la llamada):",
+  reunion: "Solicitud detectada en una reunión con el cliente (resumen de la IA a partir de la reunión):",
+} as const;
+
 /**
- * El agente de WhatsApp detectó que el contacto quiere cotización y ya hay contexto.
- * Crea el borrador (uno por lead cada 30 días mientras esté abierto) y arranca la
- * redacción en otra invocación. Nunca lanza.
+ * Se detectó que el contacto quiere cotización y ya hay contexto (WhatsApp, llamada o reunión).
+ * Crea el borrador (uno por lead cada 30 días mientras esté abierto) y arranca la redacción
+ * en otra invocación. Nunca lanza.
  */
-export async function solicitarDesdeWhatsapp(input: { numero: string; necesidad: string; detalles?: string[] }):
-  Promise<{ ok: true; creada: boolean } | { ok: false; motivo: string }> {
+export async function solicitarCotizacion(input: { contactId: string; origen: keyof typeof ETIQUETA_ORIGEN; necesidad: string; detalles?: string[] }):
+  Promise<{ ok: true; creada: boolean; id: string } | { ok: false; motivo: string }> {
   try {
     const c = db();
-    const { data: lead } = await c.from("whatsapp_leads").select("id,nombre_contacto,nombre_empresa")
-      .in("numero", buildLookupCandidates(input.numero)).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: lead } = await c.from("whatsapp_leads").select("id,nombre_contacto,nombre_empresa").eq("id", input.contactId).maybeSingle();
     if (!lead) return { ok: false, motivo: "sin_lead" };
     const desde = new Date(Date.now() - DIAS_DUPLICADO * 86_400_000).toISOString();
     const { data: abierta } = await c.from("crm_cotizaciones").select("id").eq("contact_id", lead.id)
       .in("estado", ABIERTAS).gte("created_at", desde).limit(1).maybeSingle();
-    if (abierta) return { ok: true, creada: false };
+    if (abierta) return { ok: true, creada: false, id: abierta.id };
 
     const detalles = (input.detalles ?? []).map(d => String(d).trim()).filter(Boolean).slice(0, 12);
     const contexto = [
-      "Solicitud detectada por el asistente de WhatsApp (resumen del asistente, no de Nasus):",
+      ETIQUETA_ORIGEN[input.origen],
       input.necesidad.trim().slice(0, 600),
       ...detalles.map(d => `- ${d.slice(0, 300)}`),
     ].join("\n");
-    const cliente = (lead.nombre_empresa || lead.nombre_contacto || "Prospecto de WhatsApp").trim();
-    const cot = await crearCotizacion({ contactId: lead.id, cliente, contexto, origen: "whatsapp" });
+    const cliente = (lead.nombre_empresa || lead.nombre_contacto || "Prospecto").trim();
+    const cot = await crearCotizacion({ contactId: lead.id, cliente, contexto, origen: input.origen });
     if (!(await dispararGeneracion(cot.id))) {
       // La ruta interna no respondió: queda en 'generando' y el editor ofrece reintentar tras unos minutos.
       console.error("[cotizador] disparo_fallo");
       await avisarAdmin(
-        `📝 ${cliente} pidió una cotización. No pude arrancar la redacción automática; ábrela y dale «Reintentar»:\n${urlAdmin(cot.id)}`,
+        `📝 ${cliente} necesita una cotización. No pude arrancar la redacción automática; ábrela y dale «Reintentar»:\n${urlAdmin(cot.id)}`,
         { motivo: "Cotización pendiente", contacto: cliente, enlace: urlAdmin(cot.id) },
       );
     }
-    return { ok: true, creada: true };
+    return { ok: true, creada: true, id: cot.id };
   } catch (err) {
     console.error(`[cotizador] solicitud_fallo ${err instanceof Error ? err.message.slice(0, 60) : "error"}`);
+    return { ok: false, motivo: "error" };
+  }
+}
+
+/** El agente de WhatsApp pide la cotización con el número del contacto. */
+export async function solicitarDesdeWhatsapp(input: { numero: string; necesidad: string; detalles?: string[] }):
+  Promise<{ ok: true; creada: boolean } | { ok: false; motivo: string }> {
+  try {
+    const { data: lead } = await db().from("whatsapp_leads").select("id")
+      .in("numero", buildLookupCandidates(input.numero)).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (!lead) return { ok: false, motivo: "sin_lead" };
+    const r = await solicitarCotizacion({ contactId: lead.id, origen: "whatsapp", necesidad: input.necesidad, detalles: input.detalles });
+    return r.ok ? { ok: true, creada: r.creada } : r;
+  } catch {
+    console.error("[cotizador] solicitud_fallo error");
     return { ok: false, motivo: "error" };
   }
 }
