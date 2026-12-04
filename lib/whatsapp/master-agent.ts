@@ -174,7 +174,7 @@ export async function runMasterAgent(input: {
 
   const response = await dependencies.callAgent({
     model: "llama-3.3-70b-versatile",
-    max_tokens: 500,
+    max_tokens: 650,
     system: [{ type: "text", text: MASTER_PROMPT, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: input.text.slice(0, 2000) }],
     tools: MASTER_TOOLS,

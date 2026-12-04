@@ -14,7 +14,7 @@ const list = (v: unknown) => Array.isArray(v) ? v.map(x=>text(x,500)).filter(Boo
 
 export async function writeProposalCopy(snapshot: Record<string, unknown>, dependencies: ProposalWriterDependencies = { callWriter: callClaudeReviewer }): Promise<ProposalCopy> {
   const safe = { title: snapshot.title, scope: snapshot.scope, items: snapshot.items, review: snapshot.review };
-  const response = await dependencies.callWriter({ model: "claude-haiku-4-5-20251001", max_tokens: 1400, system: [{ type:"text", text:SYSTEM, cache_control:{type:"ephemeral"} }], messages:[{role:"user",content:JSON.stringify(safe).slice(0,12000)}], tools:[TOOL], tool_choice:{type:"tool",name:TOOL.name} });
+  const response = await dependencies.callWriter({ model: "claude-haiku-5-5", max_tokens: 1800, system: [{ type:"text", text:SYSTEM, cache_control:{type:"ephemeral"} }], messages:[{role:"user",content:JSON.stringify(safe).slice(0,12000)}], tools:[TOOL], tool_choice:{type:"tool",name:TOOL.name} });
   const tool = response.content.find(b=>b.type==="tool_use"&&b.name===TOOL.name);
   if (!tool || tool.type!=="tool_use") throw new Error("invalid_proposal_copy");
   const raw=tool.input as Record<string,unknown>;

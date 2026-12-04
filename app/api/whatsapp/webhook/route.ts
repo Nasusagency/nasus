@@ -18,7 +18,7 @@ import { construirTicket, detectarSolicitud, formatearHistorial } from "@/lib/wh
 import { callLLM } from "@/lib/llm/provider";
 import { ALL_TOOLS } from "@/lib/llm/tools";
 import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handlers";
-import { isNumberInMasterAdminAllowlist, selectProvider, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
+import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
 import type {
@@ -29,7 +29,7 @@ import type {
   WhatsAppWebhookPayload,
 } from "@/lib/whatsapp/types";
 import type { LLMCreateParams, LLMMessage, LLMResponse, GroqCallBudget } from "@/lib/llm/provider";
-import { providerTelemetryLabel, createGroqCallBudget, type ProviderType } from "@/lib/llm/provider";
+import { createGroqCallBudget, type ProviderType } from "@/lib/llm/provider";
 import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
@@ -324,56 +324,26 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       return;
     }
 
-    // Allowlist controlada: elegir entre Groq (solo números autorizados) o Claude
-    const provider = selectProvider(
-      from,
-      process.env.WHATSAPP_AGENT_PROVIDER,
-      process.env.WHATSAPP_GROQ_TEST_NUMBERS
-    );
-
+    // Todos los contactos (prospectos y clientes) pasan por el agente con
+    // herramientas: conversa, califica y mueve el lead en el CRM. Si el agente
+    // falla, se usa la respuesta clásica sin herramientas (y su ticket).
     const maskedNumber = maskPhoneNumber(from);
+    const startTime = Date.now();
 
     let respuesta: string;
-    if (provider === "groq") {
-      // Groq Agent con tools (número autorizado)
-      const startTime = Date.now();
-
-      try {
-        console.log(`[whatsapp] ${maskedNumber} → Groq Agent (autorizado)`);
-        let finalProvider: ProviderType = "groq";
-        respuesta = await callGroqAgent(text, historial, from, profileName, {
-          callLLM,
-          executeToolCall,
-          canonicalConversationId: conversationId,
-          onProviderUsed: used => { finalProvider = used; },
-        });
-        const latency = Date.now() - startTime;
-
-        console.log(
-          `[whatsapp] ${maskedNumber} agent_completed ${latency}ms | provider_final=${providerTelemetryLabel("groq", finalProvider)} | ${cliente ? "cliente" : "prospecto"}`
-        );
-      } catch (groqErr) {
-        // Fallback a Claude si Groq falla
-        const latency = Date.now() - startTime;
-
-        logError(`groq fallback a claude (${latency}ms)`, groqErr);
-
-        const deteccion = await detectarSolicitud({
-          mensaje: text,
-          historial,
-          cliente,
-          tieneImagen: Boolean(mediaId),
-        });
-
-        respuesta = await responderConClaude(text, historial, cliente, deteccion);
-
-        console.log(
-          `[whatsapp] ${maskedNumber} Fallback a Claude | prospecto: ${cliente ? "cliente" : "sí"}`
-        );
-      }
-    } else {
-      // Claude con detección clásica (default o número no autorizado)
-      const startTime = Date.now();
+    try {
+      let finalProvider: ProviderType = "claude";
+      respuesta = await callGroqAgent(text, historial, from, profileName, {
+        callLLM,
+        executeToolCall,
+        canonicalConversationId: conversationId,
+        onProviderUsed: used => { finalProvider = used; },
+      });
+      console.log(
+        `[whatsapp] ${maskedNumber} agent_completed ${Date.now() - startTime}ms | provider_final=${finalProvider} | ${cliente ? "cliente" : "prospecto"}`
+      );
+    } catch (agentErr) {
+      logError(`agente fallo, respuesta clasica (${Date.now() - startTime}ms)`, agentErr);
 
       const deteccion = await detectarSolicitud({
         mensaje: text,
@@ -383,12 +353,6 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       });
 
       respuesta = await responderConClaude(text, historial, cliente, deteccion);
-
-      const latency = Date.now() - startTime;
-
-      console.log(
-        `[whatsapp] ${maskedNumber} Claude ${latency}ms | ${cliente ? "cliente" : "prospecto"} ${deteccion ? "| ticket" : ""}`
-      );
 
       // El ticket se manda antes de contestar: si la API de WhatsApp falla, el
       // equipo se entera igual de la solicitud.
@@ -488,10 +452,9 @@ async function enviarTicketDeSolicitud(params: {
 // ─── Groq Agent (Feature Flag) ────────────────────────────────────────────────
 
 /**
- * Ejecuta el flujo del Groq Agent v1 con fallback a Claude.
- * Diseñado para prospectos: detecta oportunidades, gestiona leads, registra solicitudes.
- *
- * Si Groq falla, `callLLM` automáticamente usa Claude.
+ * Agente de WhatsApp con herramientas (nombre histórico: nació con Groq).
+ * Atiende a todos los contactos: conversa, califica, guarda el lead y registra
+ * solicitudes. El modelo lo elige `callLLM` (Claude Haiku por defecto).
  */
 /**
  * Detecta si el texto es razonamiento interno que NO debe enviarse al usuario.
@@ -644,7 +607,7 @@ export async function callGroqAgent(
       console.log(`[GROQ_AGENT] round=${ronda} tool_choice=auto`);
 
       const response = await dependencies.callLLM({
-        model: "openai/gpt-oss-120b",
+        model: WHATSAPP_MODEL,
         feature: "whatsapp_agente",
         max_tokens: WHATSAPP_MAX_TOKENS,
         system: systemPrompt as any,
@@ -864,6 +827,8 @@ async function responderConClaude(
   const response = await getAnthropic().messages.create({
     model: WHATSAPP_MODEL,
     max_tokens: WHATSAPP_MAX_TOKENS,
+    // Haiku 5.5 piensa por defecto; aquí no hace falta y agrega latencia.
+    thinking: { type: "disabled" },
     // En modo demo el prompt es idéntico byte a byte al del asistente de voz,
     // así que comparte la caché con /api/assistant. En modo cliente la caché
     // se comparte entre los mensajes de ese mismo cliente.

@@ -83,8 +83,8 @@
 | Auth usuarios | Supabase Auth (SSR, cookies) |
 | Auth admin | JWT propio con Web Crypto API (httpOnly cookie) |
 | Base de datos | Supabase (PostgreSQL) |
-| IA — LLM principal | Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) — visión, generación, WhatsApp |
-| IA — Agent (Groq) | Groq Agent (modelo `openai/gpt-oss-120b`) — calificación leads, tool use, fallback a Claude |
+| IA — LLM principal | Claude Haiku 5.5 (`claude-haiku-5-5`) — agente de WhatsApp, modo admin, CRM (cotizaciones, propuestas). Sin pensamiento (`thinking: disabled`) en esas rutas. Documentos, fotos, facturas, UAG y voz siguen en Sonnet |
+| IA — Groq (opcional) | `openai/gpt-oss-120b`, apagado por defecto. Solo se usa con `LLM_PREFER_GROQ=true` (+ `GROQ_API_KEY`), y cae a Claude si falla |
 | Voz | OpenAI GPT-Live (`gpt-live-1.1`, WebRTC, backend `gpt-5.6-luna`). Respaldo: Web Speech API (STT) + Claude + ElevenLabs TTS |
 | WhatsApp | Meta Cloud API (webhook, mensajes) |
 | Verificación ext. | Didit API (validación CURP en base de datos oficial) |
@@ -122,8 +122,9 @@ Meta WhatsApp webhook
 ```
 
 **Modelo + Provider:**
-- **Principal:** Groq Agent, modelo `openai/gpt-oss-120b` (números autorizados solo, vía `WHATSAPP_GROQ_TEST_NUMBERS`)
-- **Fallback:** Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) — para toda la población por defecto
+- **Todos los contactos** (prospectos y clientes) pasan por el agente con herramientas (`callGroqAgent`, nombre histórico) con **Claude Haiku 5.5** (`claude-haiku-5-5`) vía `callLLM`. El modo admin (`WHATSAPP_MASTER_ADMIN_NUMBERS`) también usa Haiku 5.5.
+- **Respaldo:** si el agente falla (error o `refusal`), responde el flujo clásico sin herramientas (`responderConClaude` + `detectarSolicitud` y su ticket).
+- **Groq:** apagado (plan gratuito con límites bajos; el de pago no está disponible). `WHATSAPP_AGENT_PROVIDER` / `WHATSAPP_GROQ_TEST_NUMBERS` ya no deciden la ruta. Se reactiva con `LLM_PREFER_GROQ=true`.
 
 **Stages del Lead (calificación progresiva):**
 
@@ -166,8 +167,7 @@ Meta WhatsApp webhook
 Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no podía atender una persona. Desde el inbox con handoff humano (`b5bf293`) sí puede, y mantener el 2391 dejaba a los prospectos de pago fuera del CRM. En el sitio, los enlaces de "probar el asistente" llevan `data-wa="demo"`: cuentan como demo y no disparan la conversión de Google Ads; el resto son `comercial` y sí la disparan. Cada botón manda una frase prellenada distinta (`lib/acquisition/whatsapp-phrases.ts`, sin código visible): el webhook la reconoce y liga el chat con el clic más reciente de ese botón (ventana de 30 min, `resolveAttributionByPhrase`). Además, el ID del clic viaja escondido al final del texto con caracteres de ancho cero (`lib/acquisition/invisible-id.ts`): si WhatsApp los conserva, el chat se liga al clic exacto (el webhook registra `attribution_method=invisible_id` en los logs, sin datos del mensaje); si los borra, se usa la frase. Los anuncios de Meta se atribuyen por su referral. El token `[N:...]` ya no se agrega, pero el webhook lo sigue aceptando por enlaces viejos.
 
 **Prompt caching:**
-- Prompts de WhatsApp miden ~160 tokens: **no cachean nada** (están bajo el mínimo de ~4096 tokens en Haiku 4.5)
-- Se deja `cache_control: { type: "ephemeral" }` marcado para modo cliente, donde el contexto sí puede rebasar el mínimo
+- En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
 ---
 
@@ -222,6 +222,7 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 
    | Modelo | Mínimo cacheable |
    |---|---|
+   | Haiku 5.5 (`claude-haiku-5-5`) | ~512 tokens (verificar en la doc de caching) |
    | Haiku 4.5 (`claude-haiku-4-5-*`) | ~4096 tokens |
    | Sonnet 4.5 / 4.6 | ~1024 tokens |
 

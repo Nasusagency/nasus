@@ -17,6 +17,11 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export type ProviderType = "groq" | "claude";
 
+/** Modelo de Claude por defecto para el agente de WhatsApp, el CRM y sus ayudantes. */
+export const CLAUDE_HAIKU_MODEL = "claude-haiku-5-5";
+/** Modelo de Groq cuando se activa con LLM_PREFER_GROQ=true. */
+export const GROQ_MODEL = "openai/gpt-oss-120b";
+
 export function providerTelemetryLabel(selected: ProviderType, used: ProviderType): "groq" | "claude" | "claude_fallback" {
   return selected === "groq" && used === "claude" ? "claude_fallback" : used;
 }
@@ -323,7 +328,7 @@ async function callGroq(params: LLMCreateParams): Promise<LLMResponse> {
 
   const url = "https://api.groq.com/openai/v1/chat/completions";
   const body = JSON.stringify({
-    model: params.model,
+    model: params.model.startsWith("claude-") ? GROQ_MODEL : params.model,
     max_tokens: params.max_tokens,
     messages: groqMessages,
     tools: groqTools,
@@ -423,7 +428,7 @@ async function callClaude(params: LLMCreateParams): Promise<LLMResponse> {
   // Normalizar modelo si es inválido
   const validClaudeModel = params.model.startsWith("claude-")
     ? params.model
-    : "claude-haiku-4-5-20251001";
+    : CLAUDE_HAIKU_MODEL;
 
   // Convertir params a formato Anthropic
   const anthropicTools = params.tools
@@ -450,7 +455,17 @@ async function callClaude(params: LLMCreateParams): Promise<LLMResponse> {
     })),
     tools: anthropicTools,
     tool_choice: anthropicToolChoice,
+    // Haiku 5.5 piensa por defecto. Estas rutas son conversación corta y
+    // llamadas a herramientas; sin pensar responde más rápido y más barato.
+    ...(validClaudeModel.startsWith("claude-haiku") ? { thinking: { type: "disabled" as const } } : {}),
   });
+
+  // Haiku 5.5 puede declinar por seguridad (sin respaldo del servidor): se
+  // trata como error para que el que llama use su respuesta de respaldo.
+  if ((response.stop_reason as string) === "refusal") {
+    registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", ...usoAnthropic(response.usage) });
+    throw new Error("claude_refusal");
+  }
 
   const content = response.content.map((block) => {
     if (block.type === "text") {
@@ -572,13 +587,12 @@ export async function runProviderFallback(
 }
 
 export async function callLLM(params: LLMCreateParams, budget?: GroqCallBudget): Promise<LLMResponse> {
-  const preferGroq = !!process.env.GROQ_API_KEY;
+  // Claude (Haiku 5.5) por defecto. Groq solo si se pide explícitamente:
+  // su plan gratuito tiene límites bajos y el de pago no está disponible.
+  const preferGroq = !!process.env.GROQ_API_KEY && process.env.LLM_PREFER_GROQ === "true";
 
   if (!preferGroq) {
-    // Si no hay GROQ_API_KEY, usar Claude directamente
-    const response = await callClaude(params);
-    console.log("[llm/provider] usando Claude (Groq no configurado)");
-    return response;
+    return callClaude(params);
   }
 
   const response = await runProviderFallback(

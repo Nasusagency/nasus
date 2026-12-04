@@ -18,9 +18,9 @@
 import type { ClienteContexto } from "./types";
 
 /** Modelo para responder al cliente y para evaluar la solicitud. */
-export const WHATSAPP_MODEL = "claude-haiku-4-5-20251001";
+export const WHATSAPP_MODEL = "claude-haiku-5-5";
 
-export const WHATSAPP_MAX_TOKENS = 300;
+export const WHATSAPP_MAX_TOKENS = 400; // Haiku 5.5 cuenta ~30% más tokens por el mismo texto
 
 const PROMPT_DEMO = `Eres el asistente de Nasus Agency en WhatsApp. Nasus es una agencia mexicana de soluciones tecnológicas artesanales.
 
