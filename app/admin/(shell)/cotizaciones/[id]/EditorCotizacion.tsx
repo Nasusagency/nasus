@@ -11,6 +11,8 @@ import { Badge } from "../../_ui/Badge";
 import { Button } from "../../_ui/Button";
 import { InlineMessage } from "../../_ui/InlineMessage";
 import { ESTADOS } from "../estados";
+import { PanelEnvio, type DestinoVisible } from "./PanelEnvio";
+import type { MensajesEnvio } from "@/lib/cotizaciones/core";
 
 const campo = "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900";
 const caja = "rounded-xl border border-zinc-200 bg-white p-4 space-y-3";
@@ -24,7 +26,7 @@ async function llamar(url: string, method: string, body?: unknown) {
   return { ok: res.ok, json: json as Record<string, unknown> };
 }
 
-export function EditorCotizacion({ inicial, enlace }: { inicial: Cotizacion; enlace: string }) {
+export function EditorCotizacion({ inicial, enlace, destino, mensajes }: { inicial: Cotizacion; enlace: string; destino: DestinoVisible; mensajes: MensajesEnvio }) {
   const router = useRouter();
   const [cot, setCot] = useState(inicial);
   const [d, setD] = useState<ContenidoCotizacion>(inicial.contenido);
@@ -131,9 +133,11 @@ export function EditorCotizacion({ inicial, enlace }: { inicial: Cotizacion; enl
       <div className="flex flex-wrap gap-2"><input readOnly value={enlace} className={`${campo} mt-0 flex-1 min-w-0`} />
         <Button variant="secondary" onClick={async () => { await navigator.clipboard.writeText(enlace); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? "Copiado" : "Copiar"}</Button>
         <a href={enlace} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-zinc-300 px-4 py-2 text-xs text-zinc-700">Abrir</a></div>
-      <p className="text-xs text-zinc-500">El envío por correo y WhatsApp desde aquí llega en la siguiente entrega; por ahora comparte este enlace.</p>
       {cot.estado === "aprobada" && <Button variant="secondary" onClick={() => estado("editar")} disabled={ocupado}>Editar de nuevo</Button>}
     </div>}
+
+    {["aprobada", "enviada", "aceptada", "rechazada"].includes(cot.estado) &&
+      <PanelEnvio cot={cot} destino={destino} iniciales={mensajes} enlace={enlace} onCambio={c => { setCot(c); router.refresh(); }} />}
 
     {editable && d.opciones.length > 0 && <div key={`${cot.updated_at}-${cot.version}`} className="space-y-5">
       <section className={caja}>

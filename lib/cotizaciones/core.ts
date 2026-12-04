@@ -57,6 +57,11 @@ export interface Cotizacion {
   aceptada_opcion: string | null;
   aprobada_at: string | null;
   enviada_at: string | null;
+  canales_envio: string[];
+  vista_at: string | null;
+  vistas: number;
+  respondio_at: string | null;
+  cerrada_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -177,4 +182,68 @@ export function esPublica(estado: EstadoCotizacion): boolean {
 export function venceEl(c: Pick<Cotizacion, "aprobada_at" | "created_at" | "vigencia_dias">): Date {
   const base = new Date(c.aprobada_at ?? c.created_at);
   return new Date(base.getTime() + c.vigencia_dias * 86_400_000);
+}
+
+// ---------------------------------------------------------------------------
+// Envío (entrega 3)
+
+export type CanalEnvio = "correo" | "whatsapp" | "manual";
+
+export interface MensajesEnvio {
+  asunto: string;
+  correo: string;
+  whatsapp: string;
+}
+
+export const MAX_ASUNTO = 160;
+export const MAX_CORREO = 4000;
+export const MAX_WHATSAPP = 1500;
+
+/** Texto base para el envío; la persona lo edita o lo mejora con IA antes de mandar. */
+export function mensajesBase(p: { nombre: string; titulo: string; enlace: string; opciones: number; vence: Date }): MensajesEnvio {
+  const saludo = p.nombre ? `Hola ${p.nombre},` : "Hola,";
+  const fecha = p.vence.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" });
+  const cual = p.opciones > 1 ? "Incluye las opciones que platicamos con el detalle de lo que cubre cada una." : "Incluye el detalle de lo que cubre y cómo trabajaríamos.";
+  return {
+    asunto: `Cotización: ${p.titulo}`.slice(0, MAX_ASUNTO),
+    correo: [
+      saludo,
+      "",
+      `Te comparto la cotización de ${p.titulo.charAt(0).toLowerCase()}${p.titulo.slice(1)}. ${cual}`,
+      "",
+      p.enlace,
+      "",
+      `Está vigente hasta el ${fecha}. Si tienes dudas o quieres ajustar algo, responde este correo o escríbenos por WhatsApp.`,
+    ].join("\n"),
+    whatsapp: `${saludo} te comparto la cotización que platicamos 👇\n${p.enlace}\n\nVigente hasta el ${fecha}. Cualquier duda o ajuste, me dices por aquí.`,
+  };
+}
+
+/** Limpia lo que manda el editor (o la IA) y garantiza que el enlace vaya en ambos textos. */
+export function normalizarMensajes(raw: unknown, enlace: string): MensajesEnvio {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const txt = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, max) : "");
+  let correo = txt(r.correo, MAX_CORREO);
+  let whatsapp = txt(r.whatsapp, MAX_WHATSAPP);
+  if (correo && !correo.includes(enlace)) correo = `${correo}\n\n${enlace}`;
+  if (whatsapp && !whatsapp.includes(enlace)) whatsapp = `${whatsapp}\n${enlace}`;
+  return { asunto: txt(r.asunto, MAX_ASUNTO).replace(/\s+/g, " "), correo, whatsapp };
+}
+
+/** "Acepto Opción B", "acepto la opcion a", "aceptamos opción C." → "B". */
+export function opcionAceptada(texto: string | null | undefined): string | null {
+  if (!texto) return null;
+  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const m = t.match(/\bacept(?:o|amos)\s+(?:la\s+)?opcion\s+([abc])\b/);
+  return m ? m[1].toUpperCase() : null;
+}
+
+/** Una vez que el cliente respondió, no repetir el aviso antes de este tiempo. */
+export const AVISO_RESPUESTA_CADA_MS = 6 * 3_600_000;
+/** Ventana en la que un mensaje del contacto cuenta como respuesta a la cotización enviada. */
+export const DIAS_SEGUIMIENTO = 30;
+
+export function debeAvisarRespuesta(p: { ultimoAviso: string | null; ahora: Date; aceptaOpcion: boolean }): boolean {
+  if (p.aceptaOpcion || !p.ultimoAviso) return true;
+  return p.ahora.getTime() - new Date(p.ultimoAviso).getTime() >= AVISO_RESPUESTA_CADA_MS;
 }

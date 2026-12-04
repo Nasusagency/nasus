@@ -41,6 +41,7 @@ import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { altaIntencionDesde, esPrimerMensaje, registrarAviso } from "@/lib/whatsapp/avisos-admin";
+import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
 
 export const maxDuration = 30;
 
@@ -267,6 +268,8 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   }
 
   const conversationMode = await getConversationMode(conversationId);
+  // ¿Tiene una cotización enviada? Su mensaje cuenta como respuesta y se avisa al admin.
+  await avisarRespuestaCotizacion(from, text || null);
   if (!shouldAutoRespond(conversationMode)) {
     // Nadie automático va a contestar: avisar al admin (y recordarle si no responde).
     await registrarAviso(conversationId, "sin_respuesta");

@@ -19,16 +19,16 @@ import { ESQUEMA_COTIZACION, MODELO_COTIZADOR, SYSTEM_COTIZADOR, mensajeContexto
  * PII en consola: los errores registran solo un código.
  */
 
-const COLUMNAS = "id,slug,contact_id,cliente,estado,origen,contexto,contenido,vigencia_dias,iva_pct,version,modelo,error_generacion,aceptada_opcion,aprobada_at,enviada_at,created_at,updated_at";
+export const COLUMNAS = "id,slug,contact_id,cliente,estado,origen,contexto,contenido,vigencia_dias,iva_pct,version,modelo,error_generacion,aceptada_opcion,aprobada_at,enviada_at,canales_envio,vista_at,vistas,respondio_at,cerrada_at,created_at,updated_at";
 
-function db() {
+export function db() {
   const c = createServiceClient();
   if (!c) throw new Error("database_unavailable");
   return c;
 }
 
-function mapear(r: Record<string, unknown>): Cotizacion {
-  return { ...(r as unknown as Cotizacion), iva_pct: Number(r.iva_pct), contenido: normalizarContenido(r.contenido) };
+export function mapear(r: Record<string, unknown>): Cotizacion {
+  return { ...(r as unknown as Cotizacion), iva_pct: Number(r.iva_pct), canales_envio: (r.canales_envio as string[] | null) ?? [], vistas: Number(r.vistas ?? 0), contenido: normalizarContenido(r.contenido) };
 }
 
 export async function listarCotizaciones(): Promise<Cotizacion[]> {
@@ -161,7 +161,7 @@ export async function prepararAjuste(id: string): Promise<boolean> {
   return Boolean(colgada?.length);
 }
 
-function urlAdmin(id: string): string {
+export function urlAdmin(id: string): string {
   return `${(process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "")}/admin/cotizaciones/${id}`;
 }
 

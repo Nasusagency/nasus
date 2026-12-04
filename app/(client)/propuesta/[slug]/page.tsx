@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { after } from "next/server";
+import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin/auth";
+import { registrarVista } from "@/lib/cotizaciones/envio";
 import { getPropuesta } from "@/lib/admin/data";
 import { getCrmProposalBySlug } from "@/lib/admin/crm-data";
 import { fechaMx } from "@/lib/format/fecha";
@@ -69,6 +73,16 @@ function inlineFormat(text: string): string {
     .replace(/`(.+?)`/g, "<code>$1</code>");
 }
 
+/** Vistas previas de enlaces (WhatsApp, Slack…), bots y el propio admin no cuentan como «la abrió». */
+const NO_PERSONA = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|telegram|discord|google|bing|curl|wget|python|headless/i;
+async function esVistaDelCliente(): Promise<boolean> {
+  const ua = (await headers()).get("user-agent") ?? "";
+  if (!ua || NO_PERSONA.test(ua)) return false;
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  if (token && await verifyAdminToken(token).catch(() => false)) return false;
+  return true;
+}
+
 export default async function PropuestaPage({
   params,
 }: {
@@ -79,6 +93,7 @@ export default async function PropuestaPage({
   if (slug.startsWith("c-")) {
     const cot = await cotizacionPublica(slug);
     if (!cot) notFound();
+    if (await esVistaDelCliente()) after(() => registrarVista(cot));
     return <main className="cot-wrap" style={{ background: "#e7e2d8", minHeight: "100vh", padding: "24px 0 48px" }}>
       <div className="no-print" style={{ maxWidth: 900, margin: "0 auto 16px", padding: "0 16px", display: "flex", justifyContent: "flex-end" }}><ImprimirBoton /></div>
       <CotizacionDoc cot={cot} />
