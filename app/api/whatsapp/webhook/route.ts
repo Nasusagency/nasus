@@ -42,6 +42,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { altaIntencionDesde, esPrimerMensaje, registrarAviso } from "@/lib/whatsapp/avisos-admin";
 import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
+import { extraerEventosLlamada } from "@/lib/whatsapp/llamadas-core";
+import { procesarEventosLlamada } from "@/lib/whatsapp/llamadas";
 
 export const maxDuration = 30;
 
@@ -120,7 +122,8 @@ export async function POST(req: NextRequest) {
   }
 
   const mensajes = extractMessages(payload);
-  registrarEventosDeLlamada(payload);
+  const llamadas = extraerEventosLlamada(payload);
+  if (llamadas.length > 0) after(() => procesarEventosLlamada(llamadas));
 
   // Meta reintenta si no recibe 200 rápido: se responde ya y se procesa después.
   if (mensajes.length > 0) {
@@ -135,21 +138,6 @@ export async function POST(req: NextRequest) {
 }
 
 // ─── Extracción ───────────────────────────────────────────────────────────────
-
-/**
- * Llamadas de WhatsApp (Calling API): todavía no se procesan. Mientras se activa en Meta,
- * solo se registra que llegó un evento y qué llaves trae (nunca valores: llevan el número),
- * para conectar la grabación y la transcripción con lib/crm/interacciones cuando se active.
- */
-function registrarEventosDeLlamada(payload: WhatsAppWebhookPayload): void {
-  const entradas = (payload as unknown as { entry?: { changes?: { field?: string; value?: Record<string, unknown> }[] }[] }).entry ?? [];
-  for (const e of entradas) for (const c of e.changes ?? []) {
-    if (c.field !== "calls") continue;
-    const llaves = Object.keys(c.value ?? {}).join(",");
-    const llamada = Array.isArray(c.value?.calls) ? Object.keys((c.value!.calls as Record<string, unknown>[])[0] ?? {}).join(",") : "";
-    console.log(`[whatsapp] calls_event keys=${llaves} call_keys=${llamada}`);
-  }
-}
 
 function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
   const out: IncomingMessage[] = [];

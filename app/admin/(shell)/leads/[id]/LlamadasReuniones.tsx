@@ -7,6 +7,7 @@ import {
 } from "@/lib/crm/interacciones-core";
 import { Button } from "../../_ui/Button";
 import { InlineMessage } from "../../_ui/InlineMessage";
+import { BotonLlamadaWhatsapp } from "../../_llamadas/Llamadas";
 
 const campo = "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900";
 
@@ -142,11 +143,13 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h2 className="text-xs text-zinc-500 tracking-widest">LLAMADAS Y REUNIONES</h2>
       {!f && <div className="flex flex-wrap gap-2">
-        {numero && <Button size="sm" onClick={llamar}>📞 Llamar</Button>}
+        {numero && <Button size="sm" variant="secondary" onClick={llamar}>📞 Llamar (teléfono)</Button>}
         <Button size="sm" variant="secondary" onClick={() => { setForm(VACIO("llamada")); setMsg(null); }}>Registrar llamada</Button>
         <Button size="sm" variant="secondary" onClick={() => { setForm(VACIO("reunion")); setMsg(null); }}>Registrar reunión</Button>
       </div>}
     </div>
+
+    {numero && !f && <div className="mb-4"><BotonLlamadaWhatsapp contactId={contactId} /></div>}
 
     {msg && <div className="mb-3"><InlineMessage tone={msg.tono}>{msg.t}</InlineMessage></div>}
 
