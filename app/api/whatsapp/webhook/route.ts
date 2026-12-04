@@ -40,6 +40,7 @@ import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
+import { altaIntencionDesde, esPrimerMensaje, registrarAviso } from "@/lib/whatsapp/avisos-admin";
 
 export const maxDuration = 30;
 
@@ -267,6 +268,8 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   const conversationMode = await getConversationMode(conversationId);
   if (!shouldAutoRespond(conversationMode)) {
+    // Nadie automático va a contestar: avisar al admin (y recordarle si no responde).
+    await registrarAviso(conversationId, "sin_respuesta");
     if (conversationMode === "human" && text) {
       try {
         const observation = await observeConfiguredHumanMessage({
@@ -282,6 +285,12 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     }
     console.log(`[whatsapp] ${maskPhoneNumber(from)} auto_response_skipped mode=${conversationMode}`);
     return;
+  }
+
+  // Primer mensaje de la conversación: aviso inmediato para decidir si entrar.
+  // (Si en ese primer mensaje ya pide asesor, basta con ese aviso, más abajo.)
+  if (!(text && pideAsesor(text)) && await esPrimerMensaje(conversationId)) {
+    await registrarAviso(conversationId, "nuevo_contacto");
   }
 
   // El límite solo frena la respuesta AUTOMÁTICA (y su costo de IA). El mensaje ya
@@ -320,6 +329,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         }
       }
       await escalarAAsesor(conversationId, from, profileName);
+      await registrarAviso(conversationId, "pidio_asesor");
       if (attributionId && !cliente) await resolveAndAssociateAttribution(attributionId, from).catch(() => {});
       return;
     }
@@ -331,6 +341,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     const startTime = Date.now();
 
     let respuesta: string;
+    let altaIntencion = false;
     try {
       let finalProvider: ProviderType = "claude";
       respuesta = await callGroqAgent(text, historial, from, profileName, {
@@ -342,6 +353,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       console.log(
         `[whatsapp] ${maskedNumber} agent_completed ${Date.now() - startTime}ms | provider_final=${finalProvider} | ${cliente ? "cliente" : "prospecto"}`
       );
+      altaIntencion = await altaIntencionDesde(from, new Date(startTime));
     } catch (agentErr) {
       logError(`agente fallo, respuesta clasica (${Date.now() - startTime}ms)`, agentErr);
 
@@ -357,6 +369,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       // El ticket se manda antes de contestar: si la API de WhatsApp falla, el
       // equipo se entera igual de la solicitud.
       if (deteccion) {
+        altaIntencion = true;
         await enviarTicketDeSolicitud({
           deteccion,
           numero: from,
@@ -380,6 +393,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     });
 
     await responder(conversationId, from, respuesta);
+    if (altaIntencion) await registrarAviso(conversationId, "alta_intencion");
     // El tool de Groq ya creó/actualizó el lead. La asociación es best-effort:
     // una atribución ausente o una migración pendiente nunca rompe el webhook.
     if (attributionId && !cliente) {

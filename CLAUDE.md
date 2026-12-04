@@ -166,6 +166,13 @@ Meta WhatsApp webhook
 
 Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no podía atender una persona. Desde el inbox con handoff humano (`b5bf293`) sí puede, y mantener el 2391 dejaba a los prospectos de pago fuera del CRM. En el sitio, los enlaces de "probar el asistente" llevan `data-wa="demo"`: cuentan como demo y no disparan la conversión de Google Ads; el resto son `comercial` y sí la disparan. Cada botón manda una frase prellenada distinta (`lib/acquisition/whatsapp-phrases.ts`, sin código visible): el webhook la reconoce y liga el chat con el clic más reciente de ese botón (ventana de 30 min, `resolveAttributionByPhrase`). Además, el ID del clic viaja escondido al final del texto con caracteres de ancho cero (`lib/acquisition/invisible-id.ts`): si WhatsApp los conserva, el chat se liga al clic exacto (el webhook registra `attribution_method=invisible_id` en los logs, sin datos del mensaje); si los borra, se usa la frase. Los anuncios de Meta se atribuyen por su referral. El token `[N:...]` ya no se agrega, pero el webhook lo sigue aceptando por enlaces viejos.
 
+**Avisos al admin por WhatsApp (`lib/whatsapp/avisos-admin.ts`, migraciones 0028–0029):**
+- El 1602 le escribe a los números de `WHATSAPP_MASTER_ADMIN_NUMBERS` cuando: llega el primer mensaje de una conversación (un solo aviso: el bot ya atiende), alguien pide asesor, el lead pasa a alta intención (o el flujo clásico detecta una solicitud), o escriben en un chat que tomó una persona.
+- Salvo el primer mensaje, si nadie responde desde `/admin/whatsapp` hay recordatorios a los 5 min y luego cada 5 h, hasta 20 h. Un mensaje humano en esa conversación lo cierra. Un aviso abierto por conversación; solo se reenvía si sube de importancia.
+- Dentro de las 24 h desde el último mensaje del admin al 1602 va como texto; fuera, con la plantilla `WHATSAPP_AVISO_TEMPLATE` (default `aviso_contacto`, `es_MX`, 3 variables: motivo, contacto, enlace), que debe estar aprobada en Meta.
+- El reloj es pg_cron en Supabase (Vercel Hobby solo permite crons diarios): cada minuto, y solo si hay un recordatorio vencido, llama a `/api/internal/whatsapp/avisos` con `x-avisos-token`, cuyo valor vive únicamente en Supabase Vault (`avisos_cron_token_valido`).
+- `whatsapp_avisos_admin` no guarda PII (solo `conversation_id`); RLS sin políticas.
+
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
@@ -309,6 +316,7 @@ NEXT_PUBLIC_META_PIXEL_ID  — Opcional: ID del Pixel de Meta (solo dígitos). S
 NEXT_PUBLIC_META_DOMAIN_VERIFICATION — Opcional: código de verificación de nasus.lat en el Business Manager (meta tag facebook-domain-verification)
 META_ADS_ACCESS_TOKEN      — Token de un usuario del sistema con permiso ads_read (SENSIBLE: solo en Vercel). Con META_ADS_ACCOUNT_ID activa la sincronización diaria de gasto, impresiones y clics por campaña (cron 9:30 UTC → /api/internal/meta-ads/sync) a acquisition_campaign_metrics con platform='meta'. También resuelve el nombre de campaña de los anuncios clic-a-WhatsApp. Ver lib/meta-ads/
 META_ADS_ACCOUNT_ID        — ID de la cuenta publicitaria (con o sin prefijo act_)
+WHATSAPP_AVISO_TEMPLATE / WHATSAPP_AVISO_TEMPLATE_LANG — Opcionales: plantilla de Meta para avisos al admin fuera de la ventana de 24 h (default aviso_contacto / es_MX)
 MERCADOPAGO_INTEGRATOR_ID — Opcional: Integrator ID del Partners Program de Mercado Pago (default: el de Nasus, certificado en Checkout Pro, nov-2026). Se envía como `x-integrator-id` al crear preferencias (lib/payments/mercadopago.ts)
 META_ADS_CAMPAIGN_MAP / META_GRAPH_VERSION — Opcionales: JSON id→nombre canónico de campaña; versión de la Graph API (default v23.0)
 ```
