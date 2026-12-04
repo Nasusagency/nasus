@@ -147,6 +147,13 @@ export interface RecuperarLinkPagoExistenteResult {
 
 // ─── Union Type ──────────────────────────────────────────────────────────────
 
+export interface SolicitarCotizacionResult {
+  exito: boolean;
+  mensaje: string;
+  cotizacion_creada: boolean;
+  ya_existia?: boolean;
+}
+
 export type ToolResult =
   | ConsultarContextoContactoResult
   | ConsultarServiciosResult
@@ -156,4 +163,5 @@ export type ToolResult =
   | NotificarHumanoResult
   | ConsultarEstadoPagoResult
   | ConsultarPagosPendientesResult
-  | RecuperarLinkPagoExistenteResult;
+  | RecuperarLinkPagoExistenteResult
+  | SolicitarCotizacionResult;

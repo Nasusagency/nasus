@@ -5,8 +5,11 @@ import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { createServiceClient } from "@/lib/supabase/service";
 import { recordCrmActivity } from "@/lib/crm/service";
+import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
+import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
+import { dispararGeneracion } from "./disparo";
 import {
-  TERMINOS_DEFAULT, esPublica, faltantesParaAprobar, normalizarContenido,
+  TERMINOS_DEFAULT, esPublica, faltantesParaAprobar, mxn, normalizarContenido, totalOpcion,
   type ContenidoCotizacion, type Cotizacion,
 } from "./core";
 import { ESQUEMA_COTIZACION, MODELO_COTIZADOR, SYSTEM_COTIZADOR, mensajeContexto, type ContextoLead } from "./prompt";
@@ -122,20 +125,87 @@ export async function generarContenido(id: string, instruccion?: string): Promis
     await db().from("crm_cotizaciones").update({
       contenido, estado: "borrador", modelo: MODELO_COTIZADOR, error_generacion: null, updated_at: new Date().toISOString(),
     }).eq("id", id);
+    if (cot.origen === "whatsapp" && !cot.contenido.opciones.length) {
+      const totales = contenido.opciones.map(o => `${o.clave} ${mxn(totalOpcion(o))}`).join(" · ");
+      await avisarAdmin(
+        `📝 Cotización lista para validar: ${cot.cliente}\n${contenido.titulo}${totales ? ` (${totales} + IVA, precios sugeridos)` : ""}\nRevisa precios, agrega la demo si hace falta y apruébala:\n${urlAdmin(id)}`,
+        { motivo: "Cotización lista para validar", contacto: cot.cliente, enlace: urlAdmin(id) },
+      );
+    }
   } catch (err) {
     const codigo = err instanceof Error ? err.message.slice(0, 80) : "error";
     console.error(`[cotizador] generar_fallo ${codigo}`);
     await db().from("crm_cotizaciones").update({
       estado: cot.contenido.opciones.length ? "borrador" : "error", error_generacion: codigo, updated_at: new Date().toISOString(),
     }).eq("id", id);
+    if (cot.origen === "whatsapp" && !cot.contenido.opciones.length) {
+      await avisarAdmin(
+        `⚠️ No pude redactar la cotización que pidió ${cot.cliente}. Ábrela para reintentar:\n${urlAdmin(id)}`,
+        { motivo: "Cotización pendiente (falló la redacción)", contacto: cot.cliente, enlace: urlAdmin(id) },
+      );
+    }
   }
 }
 
-/** Marca 'generando' antes de un ajuste; solo desde borrador. */
+/** Tras este tiempo en 'generando', la redacción se da por perdida y se puede reintentar. */
+export const GENERANDO_CADUCA_MS = 6 * 60_000;
+
+/** Marca 'generando' antes de un ajuste: desde borrador, error o una redacción que se quedó colgada. */
 export async function prepararAjuste(id: string): Promise<boolean> {
-  const { data } = await db().from("crm_cotizaciones").update({ estado: "generando", error_generacion: null, updated_at: new Date().toISOString() })
-    .eq("id", id).in("estado", ["borrador", "error"]).select("id");
-  return Boolean(data?.length);
+  const ahora = new Date();
+  const upd = { estado: "generando", error_generacion: null, updated_at: ahora.toISOString() };
+  const { data } = await db().from("crm_cotizaciones").update(upd).eq("id", id).in("estado", ["borrador", "error"]).select("id");
+  if (data?.length) return true;
+  const { data: colgada } = await db().from("crm_cotizaciones").update(upd).eq("id", id).eq("estado", "generando")
+    .lt("updated_at", new Date(ahora.getTime() - GENERANDO_CADUCA_MS).toISOString()).select("id");
+  return Boolean(colgada?.length);
+}
+
+function urlAdmin(id: string): string {
+  return `${(process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "")}/admin/cotizaciones/${id}`;
+}
+
+const ABIERTAS = ["generando", "borrador", "aprobada", "enviada"];
+const DIAS_DUPLICADO = 30;
+
+/**
+ * El agente de WhatsApp detectó que el contacto quiere cotización y ya hay contexto.
+ * Crea el borrador (uno por lead cada 30 días mientras esté abierto) y arranca la
+ * redacción en otra invocación. Nunca lanza.
+ */
+export async function solicitarDesdeWhatsapp(input: { numero: string; necesidad: string; detalles?: string[] }):
+  Promise<{ ok: true; creada: boolean } | { ok: false; motivo: string }> {
+  try {
+    const c = db();
+    const { data: lead } = await c.from("whatsapp_leads").select("id,nombre_contacto,nombre_empresa")
+      .in("numero", buildLookupCandidates(input.numero)).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (!lead) return { ok: false, motivo: "sin_lead" };
+    const desde = new Date(Date.now() - DIAS_DUPLICADO * 86_400_000).toISOString();
+    const { data: abierta } = await c.from("crm_cotizaciones").select("id").eq("contact_id", lead.id)
+      .in("estado", ABIERTAS).gte("created_at", desde).limit(1).maybeSingle();
+    if (abierta) return { ok: true, creada: false };
+
+    const detalles = (input.detalles ?? []).map(d => String(d).trim()).filter(Boolean).slice(0, 12);
+    const contexto = [
+      "Solicitud detectada por el asistente de WhatsApp (resumen del asistente, no de Nasus):",
+      input.necesidad.trim().slice(0, 600),
+      ...detalles.map(d => `- ${d.slice(0, 300)}`),
+    ].join("\n");
+    const cliente = (lead.nombre_empresa || lead.nombre_contacto || "Prospecto de WhatsApp").trim();
+    const cot = await crearCotizacion({ contactId: lead.id, cliente, contexto, origen: "whatsapp" });
+    if (!(await dispararGeneracion(cot.id))) {
+      // La ruta interna no respondió: queda en 'generando' y el editor ofrece reintentar tras unos minutos.
+      console.error("[cotizador] disparo_fallo");
+      await avisarAdmin(
+        `📝 ${cliente} pidió una cotización. No pude arrancar la redacción automática; ábrela y dale «Reintentar»:\n${urlAdmin(cot.id)}`,
+        { motivo: "Cotización pendiente", contacto: cliente, enlace: urlAdmin(cot.id) },
+      );
+    }
+    return { ok: true, creada: true };
+  } catch (err) {
+    console.error(`[cotizador] solicitud_fallo ${err instanceof Error ? err.message.slice(0, 60) : "error"}`);
+    return { ok: false, motivo: "error" };
+  }
 }
 
 export type ResultadoEdicion = { ok: true; cotizacion: Cotizacion } | { ok: false; status: number; error: string };

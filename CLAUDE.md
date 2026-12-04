@@ -144,6 +144,8 @@ Meta WhatsApp webhook
 4. **`guardar_actualizar_lead`** — Crear/actualizar lead con nueva info, cambiar stage (MANDATORIO en cada mensaje)
 5. **`registrar_requerimiento`** — Formalizar solicitud/ticket de cliente
 6. **`notificar_humano`** — Enviar correo a equipo cuando `high_intent`
+7. **`solicitar_cotizacion`** — Pedir el borrador de cotización cuando el contacto la pide y ya hay contexto (ver «Cotizador»). Nunca da precios
+8. **Pagos** (`consultar_estado_pago`, `consultar_pagos_pendientes`, `recuperar_link_pago_existente`) — solo leen o reenvían lo que creó una persona
 
 **Tablas de Supabase (privadas, RLS activo, solo service role):**
 
@@ -190,7 +192,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - Formato de la cotización de Baldo (nov-2026): 1 a 3 opciones (A/B/C) con conceptos y precio sin IVA, tabla de qué incluye cada una, recomendación, avisos (p. ej. dominio no incluido), demo con enlaces, siguiente paso y términos. Componente `app/_components/cotizacion/CotizacionDoc.tsx`.
 - Claude (Opus 5.5, salida estructurada `ESQUEMA_COTIZACION`) redacta en `after()` a partir del lead, los últimos 80 mensajes de WhatsApp de su número y las notas que escribe la persona; la conversación va delimitada como datos. **Los precios de la IA son sugerencia**; los totales e IVA los calcula el código. **La IA no escribe términos** (pago, ajustes, aceptación): salen de `TERMINOS_DEFAULT` y se editan por cotización.
 - Estados: `generando → borrador → aprobada → enviada → aceptada | rechazada` (`error` si falló la primera redacción). Solo se edita en borrador; aprobar exige conceptos con precio y publica `/propuesta/c-…` (slug aleatorio). «Editar de nuevo» regresa a borrador con versión +1 mientras no se envíe.
-- Pendiente (entregas 2 y 3): crear el borrador solo cuando el agente de WhatsApp detecta una cotización con contexto + aviso al admin; envío por correo/WhatsApp con botones, etapa `proposal` en el funnel y aviso cuando el cliente responde.
+- **Desde WhatsApp:** cuando el contacto pide cotización y el agente ya sabe qué quiere y de qué es su negocio, llama `solicitar_cotizacion` (necesidad + detalles; el número lo pone el servidor). `solicitarDesdeWhatsapp` crea el borrador (`origen = whatsapp`, uno abierto por lead cada 30 días) y arranca la redacción en `POST /api/internal/cotizaciones/generar` (maxDuration 300, autenticada con HMAC del id con `ADMIN_JWT_SECRET`; sin token responde 404), porque el webhook solo tiene 30 s. Al terminar, `avisarAdmin` manda «Cotización lista para validar» con el enlace al editor (texto en la ventana de 24 h; si no, plantilla `aviso_contacto`). Si la redacción se cuelga más de 6 min, el editor ofrece «Reintentar».
+- Pendiente (entrega 3): envío por correo/WhatsApp con botones, etapa `proposal` en el funnel y aviso cuando el cliente responde.
 
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro

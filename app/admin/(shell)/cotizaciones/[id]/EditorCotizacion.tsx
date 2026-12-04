@@ -90,6 +90,19 @@ export function EditorCotizacion({ inicial, enlace }: { inicial: Cotizacion; enl
     router.refresh();
   }
 
+  // Una redacción que pasa de GENERANDO_CADUCA_MS (6 min) se da por perdida.
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  const colgada = cot.estado === "generando" && ahora - new Date(cot.updated_at).getTime() > 6 * 60_000;
+
+  async function reintentar() {
+    setOcupado(true);
+    const r = await llamar(`/api/admin/cotizaciones/${cot.id}/ajustar`, "POST", {});
+    setOcupado(false);
+    if (!r.ok) return setMsg({ tono: "error", t: String(r.json.message ?? "No se pudo reintentar.") });
+    setCot({ ...cot, estado: "generando", updated_at: new Date().toISOString() }); setMsg({ tono: "info", t: "Claude está redactando de nuevo…" });
+  }
+
   const faltan = faltantesParaAprobar(d);
   const e = ESTADOS[cot.estado];
 
@@ -104,7 +117,12 @@ export function EditorCotizacion({ inicial, enlace }: { inicial: Cotizacion; enl
 
     {msg && <InlineMessage tone={msg.tono}>{msg.t}</InlineMessage>}
 
-    {cot.estado === "generando" && <div className={caja}><p className="font-medium">Claude está redactando…</p><p className="text-xs text-zinc-500">Lee el contexto del lead y arma las opciones. Suele tardar entre 30 segundos y 2 minutos; esta página se actualiza sola.</p></div>}
+    {cot.estado === "generando" && <div className={caja}><p className="font-medium">Claude está redactando…</p><p className="text-xs text-zinc-500">Lee el contexto del lead y arma las opciones. Suele tardar entre 30 segundos y 2 minutos; esta página se actualiza sola.</p>
+      {colgada && <><p className="text-xs text-amber-700">Lleva demasiado tiempo; probablemente se interrumpió.</p><Button variant="secondary" onClick={reintentar} disabled={ocupado}>Reintentar</Button></>}</div>}
+
+    {cot.contexto && <details className={caja}><summary className={`${titulo} cursor-pointer`}>{cot.origen === "whatsapp" ? "LO QUE DETECTÓ EL ASISTENTE" : "CONTEXTO QUE RECIBIÓ CLAUDE"}</summary>
+      <p className="whitespace-pre-wrap text-xs text-zinc-600">{cot.contexto}</p>
+      {cot.contact_id && <Link href={`/admin/leads/${cot.contact_id}`} className="text-xs text-[#8c6a3b]">Ver lead y conversación →</Link>}</details>}
 
     {cot.estado === "error" && !d.opciones.length && <div className={caja}><p>Claude no pudo redactar el borrador{cot.error_generacion ? ` (${cot.error_generacion})` : ""}.</p><Button onClick={ajustar} disabled={ocupado}>Intentar de nuevo</Button></div>}
 

@@ -18,6 +18,7 @@ import type {
   ConsultarEstadoPagoInput,
   ConsultarPagosPendientesInput,
   RecuperarLinkPagoExistenteInput,
+  SolicitarCotizacionInput,
 } from "@/lib/llm/tools";
 
 import type {
@@ -30,11 +31,13 @@ import type {
   ConsultarEstadoPagoResult,
   ConsultarPagosPendientesResult,
   RecuperarLinkPagoExistenteResult,
+  SolicitarCotizacionResult,
   ToolResult,
 } from "@/lib/llm/tool-results";
 import { isHighIntentRequest, resolveGroqStage } from "@/lib/crm/domain";
 import { recordCrmActivity, suggestClientConversion } from "@/lib/crm/service";
 import { listPaymentsForContact, buildPublicPaymentUrl } from "@/lib/crm/payments";
+import { solicitarDesdeWhatsapp } from "@/lib/cotizaciones/store";
 
 // ─── Idempotencia Persistente (Supabase) ────────────────────────────────────
 
@@ -759,6 +762,22 @@ async function handleRecuperarLinkPagoExistente(input: RecuperarLinkPagoExistent
   return { encontrado: true, link_pago: buildPublicPaymentUrl(String(payment.public_token)), monto: Number(payment.amount), moneda: String(payment.currency), descripcion: String(payment.description) };
 }
 
+// ─── Tool 10: Solicitar Cotización ──────────────────────────────────────────
+
+async function handleSolicitarCotizacion(input: SolicitarCotizacionInput): Promise<SolicitarCotizacionResult> {
+  const necesidad = typeof input.necesidad === "string" ? input.necesidad.trim() : "";
+  if (!input.numero || necesidad.length < 10) {
+    return { exito: false, cotizacion_creada: false, mensaje: "Falta describir qué necesita el contacto. Pregúntale antes de pedir la cotización." };
+  }
+  const r = await solicitarDesdeWhatsapp({ numero: input.numero, necesidad, detalles: Array.isArray(input.detalles) ? input.detalles : [] });
+  if (!r.ok) {
+    return { exito: false, cotizacion_creada: false, mensaje: r.motivo === "sin_lead" ? "Primero guarda el lead con guardar_actualizar_lead." : "No se pudo registrar la solicitud; usa notificar_humano." };
+  }
+  return r.creada
+    ? { exito: true, cotizacion_creada: true, mensaje: "Solicitud registrada. Una persona del equipo revisará la cotización y se la enviará. Dile eso al contacto, sin dar precios ni fechas." }
+    : { exito: true, cotizacion_creada: false, ya_existia: true, mensaje: "Ya hay una cotización en preparación para este contacto. Dile que el equipo ya la está preparando; no prometas fechas." };
+}
+
 // ─── Dispatcher ────────────────────────────────────────────────────────────
 
 /**
@@ -814,6 +833,11 @@ export async function executeToolCall(
       case "recuperar_link_pago_existente":
         return await handleRecuperarLinkPagoExistente(
           toolInput as unknown as RecuperarLinkPagoExistenteInput
+        );
+
+      case "solicitar_cotizacion":
+        return await handleSolicitarCotizacion(
+          toolInput as unknown as SolicitarCotizacionInput
         );
 
       default:

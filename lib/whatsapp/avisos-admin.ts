@@ -288,3 +288,23 @@ async function ventanaAdmin(db: SupabaseClient, admin: string): Promise<{ abiert
   const edad = Date.now() - new Date(data.created_at as string).getTime();
   return { abierta: edad < VENTANA_ADMIN_MS, destino: data.numero as string };
 }
+
+/**
+ * Aviso suelto al admin, fuera del ciclo de recordatorios (p. ej. «cotización lista
+ * para validar»). Texto dentro de la ventana de 24 h; si no, la misma plantilla de avisos.
+ */
+export async function avisarAdmin(texto: string, plantilla: { motivo: string; contacto: string; enlace: string }): Promise<void> {
+  const db = createServiceClient();
+  if (!db) return;
+  const nombre = process.env.WHATSAPP_AVISO_TEMPLATE || "aviso_contacto";
+  const idioma = process.env.WHATSAPP_AVISO_TEMPLATE_LANG || "es_MX";
+  for (const admin of adminNumbers()) {
+    try {
+      const ventana = await ventanaAdmin(db, admin);
+      if (ventana.abierta) await sendWhatsAppText(ventana.destino, texto);
+      else await sendWhatsAppTemplate(ventana.destino, nombre, idioma, [plantilla.motivo, plantilla.contacto, plantilla.enlace]);
+    } catch (err) {
+      logError("avisarAdmin", err);
+    }
+  }
+}
