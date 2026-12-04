@@ -2,7 +2,7 @@ import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
 import {
-  EMAIL_RE, REMITENTE_DEFAULT, TOPE_DIARIO_DEFAULT, firmarBaja, motivoParaOmitir, primerNombre,
+  EMAIL_RE, FIRMA_DEFAULT, REMITENTE_DEFAULT, conFirma, TOPE_DIARIO_DEFAULT, firmarBaja, motivoParaOmitir, primerNombre,
   rellenar, textoAHtml, type CategoriaCorreo, type MotivoOmision,
 } from "./core";
 
@@ -93,9 +93,10 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
     const asunto = rellenar(p.asunto, vars);
     const texto = rellenar(p.cuerpo, vars);
 
+    const firma = await obtenerFirma();
     const headers: Record<string, string> = { "Idempotency-Key": input.idempotencyKey };
-    let html = textoAHtml(texto);
-    let textoFinal = texto;
+    let html = textoAHtml(texto, undefined, firma);
+    let textoFinal = conFirma(texto, firma);
     if (p.categoria === "marketing") {
       const secreto = secretoBaja();
       if (!secreto) {
@@ -104,8 +105,8 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
       }
       const enlace = `${siteUrl()}/baja?t=${firmarBaja(correo, input.contactId, secreto)}`;
       const aviso = "Recibes este correo porque aceptaste recibir novedades de Nasus.";
-      html = textoAHtml(texto, { texto: aviso, enlace });
-      textoFinal = `${texto}\n\n--\n${aviso}\nDarme de baja: ${enlace}`;
+      html = textoAHtml(texto, { texto: aviso, enlace }, firma);
+      textoFinal = `${textoFinal}\n\n--\n${aviso}\nDarme de baja: ${enlace}`;
       headers["List-Unsubscribe"] = `<${enlace}>`;
       headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
     }
@@ -137,6 +138,15 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
     await cerrar({ estado: "fallido", motivo: "error" });
     return { estado: "fallido", motivo: "error" };
   }
+}
+
+/** Firma editable desde /admin/correos (tabla email_ajustes). Vacía = sin firma; si falla la lectura, la de siempre. */
+export async function obtenerFirma(): Promise<string> {
+  const db = createServiceClient();
+  if (!db) return FIRMA_DEFAULT;
+  const { data, error } = await db.from("email_ajustes").select("valor").eq("clave", "firma").maybeSingle();
+  if (error) return FIRMA_DEFAULT;
+  return data ? String(data.valor) : FIRMA_DEFAULT;
 }
 
 async function permisoCorreo(correo: string): Promise<"granted" | "revoked" | null> {

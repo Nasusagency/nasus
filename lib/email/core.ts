@@ -47,12 +47,31 @@ function esc(s: string): string {
 }
 
 /** Texto plano → HTML sencillo (párrafos y saltos de línea), siempre escapado. */
-export function textoAHtml(texto: string, pie?: { texto: string; enlace: string }): string {
+export const FIRMA_DEFAULT = "Equipo Nasus\nSoluciones tecnológicas artesanales\nnasus.mx";
+export const FIRMA_MAX = 500;
+
+/** Firma → texto plano, separada del mensaje; vacía si no hay firma. */
+export function conFirma(texto: string, firma?: string | null): string {
+  const f = (firma ?? "").trim();
+  return f ? `${texto.trim()}\n\n${f}` : texto;
+}
+
+/** Firma → bloque HTML: dominios simples (nasus.mx) quedan como enlace. */
+export function firmaAHtml(firma?: string | null): string {
+  const f = (firma ?? "").trim();
+  if (!f) return "";
+  const cuerpo = esc(f).split("\n").map(l =>
+    l.replace(/\b((?:[a-z0-9-]+\.)+(?:mx|com|lat|online))\b(?![/@\w-])/gi, (d, dom: string) => `<a href="https://${dom}" style="color:#555">${dom}</a>`),
+  ).join("<br>");
+  return `<p style="margin:24px 0 0;padding-top:12px;border-top:1px solid #ddd;font-size:14px;line-height:1.5;color:#555">${cuerpo}</p>`;
+}
+
+export function textoAHtml(texto: string, pie?: { texto: string; enlace: string }, firma?: string | null): string {
   const parrafos = texto.trim().split(/\n{2,}/).map(p => `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const footer = pie
     ? `<p style="margin:24px 0 0;font-size:12px;color:#777">${esc(pie.texto)} <a href="${esc(pie.enlace)}" style="color:#777">Darme de baja</a></p>`
     : "";
-  return `<div style="font:16px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#111;max-width:560px">${parrafos}${footer}</div>`;
+  return `<div style="font:16px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#111;max-width:560px">${parrafos}${firmaAHtml(firma)}${footer}</div>`;
 }
 
 // ─── Enlace de baja firmado ──────────────────────────────────────────────────

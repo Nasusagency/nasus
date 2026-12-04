@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { enmascararCorreo, firmarBaja, motivoParaOmitir, primerNombre, rellenar, textoAHtml, verificarBaja, type ContextoEnvio } from "@/lib/email/core";
+import { conFirma, firmaAHtml, FIRMA_DEFAULT, enmascararCorreo, firmarBaja, motivoParaOmitir, primerNombre, rellenar, textoAHtml, verificarBaja, type ContextoEnvio } from "@/lib/email/core";
 import { validarPlantillaCorreo } from "@/lib/email/plantillas";
 
 const base: ContextoEnvio = { categoria: "marketing", plantillaActiva: true, correoValido: true, permiso: "granted", enviadosHoy: 0, tope: 100 };
@@ -50,5 +50,24 @@ describe("correos del CRM", () => {
     assert.ok(validarPlantillaCorreo({ slug: "Mal Id", nombre: "S", categoria: "marketing", asunto: "a", cuerpo: "b" }, true).length);
     assert.ok(validarPlantillaCorreo({ asunto: "Hola {{telefono}}" }, false).length);
     assert.ok(validarPlantillaCorreo({ cuerpo: "" }, false).length);
+  });
+});
+
+describe("firma de correos", () => {
+  test("se agrega al texto plano y se omite si está vacía", () => {
+    assert.equal(conFirma("Hola", "Equipo\nnasus.mx"), "Hola\n\nEquipo\nnasus.mx");
+    assert.equal(conFirma("Hola", "  "), "Hola");
+    assert.equal(conFirma("Hola", null), "Hola");
+  });
+  test("en HTML escapa y enlaza el dominio", () => {
+    const h = firmaAHtml(FIRMA_DEFAULT);
+    assert.match(h, /href="https:\/\/nasus\.mx"/);
+    assert.match(h, /Soluciones tecnológicas artesanales<br>/);
+    assert.ok(!firmaAHtml("<script>x</script>").includes("<script>"));
+    assert.equal(firmaAHtml(""), "");
+  });
+  test("textoAHtml la coloca antes del pie de baja", () => {
+    const h = textoAHtml("Hola", { texto: "Aviso.", enlace: "https://nasus.mx/baja?t=a" }, "Equipo");
+    assert.ok(h.indexOf("Equipo") < h.indexOf("Darme de baja"));
   });
 });

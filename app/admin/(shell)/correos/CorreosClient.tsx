@@ -8,8 +8,9 @@ interface Plantilla { id: string; slug: string; nombre: string; categoria: "tran
 
 const campo = "w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-200";
 
-export function CorreosClient({ plantillas }: { plantillas: Plantilla[] }) {
+export function CorreosClient({ plantillas, firma }: { plantillas: Plantilla[]; firma: string }) {
   return <div className="space-y-4">
+    <Firma inicial={firma} />
     <h2 className="text-sm font-bold text-zinc-300">Plantillas ({plantillas.length})</h2>
     {plantillas.map(p => <Editor key={p.id + p.asunto + p.cuerpo + p.activa} p={p} />)}
     <Nueva />
@@ -93,4 +94,25 @@ function Nueva() {
     {msg && <p className="text-red-400">{msg}</p>}
     <div className="flex gap-2"><button className="h-9 rounded-lg bg-[#c4a882] text-black px-4">Crear (apagada)</button><button type="button" onClick={() => setAbierta(false)} className="h-9 rounded-lg border border-zinc-700 px-4">Cancelar</button></div>
   </form>;
+}
+
+function Firma({ inicial }: { inicial: string }) {
+  const router = useRouter();
+  const [firma, setFirma] = useState(inicial);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  async function guardar() {
+    setOcupado(true);
+    const r = await llamar("/api/admin/correos/firma", "PUT", { firma });
+    setOcupado(false);
+    if (!r.ok) return setMsg({ ok: false, t: r.json.message ?? "No se pudo guardar." });
+    setMsg({ ok: true, t: firma.trim() ? "Firma guardada." : "Sin firma." });
+    router.refresh();
+  }
+  return <div className="rounded-xl border border-zinc-800 p-4 space-y-3 text-xs">
+    <div><strong className="text-sm text-zinc-200">Firma</strong><p className="text-[10px] text-zinc-600">Se agrega al final de todos los correos. Déjala vacía para no usar firma.</p></div>
+    <textarea value={firma} onChange={e => setFirma(e.target.value)} rows={4} maxLength={500} className={campo} />
+    {msg && <p className={msg.ok ? "text-emerald-400" : "text-red-400"}>{msg.t}</p>}
+    <button onClick={guardar} disabled={ocupado || firma === inicial} className="h-9 rounded-lg bg-[#c4a882] text-black px-4 disabled:opacity-40">Guardar firma</button>
+  </div>;
 }

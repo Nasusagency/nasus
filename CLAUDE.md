@@ -182,6 +182,7 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - Salen de `news@nasus.online` por Resend (dominio verificado con DKIM y CNAME `send`/`rsend`; sin MX, para no tocar el buzón de Google). Plantillas editables con `{{nombre}}` y `{{empresa}}`; cada una nace **apagada** y solo una sesión de admin la activa.
 - `transaccional` = respuesta a algo que la persona pidió (p. ej. `bienvenida` al llenar el formulario, una vez por contacto). `marketing` = solo con `crm_consent_status = granted` en canal correo; lleva enlace de baja firmado (`/baja`, HMAC con `EMAIL_UNSUBSCRIBE_SECRET` o `ADMIN_JWT_SECRET`) y `List-Unsubscribe` de un clic. Una baja se respeta en TODAS las categorías.
 - Tope diario `EMAIL_DAILY_CAP` (default 100) y clave de idempotencia por envío. `email_envios` no guarda correo ni contenido, solo plantilla, contacto, resultado e ID de Resend. RLS sin políticas, nada en consola.
+- Firma: texto único editable en `/admin/correos` (tabla `email_ajustes`, clave `firma`, migración 0031; API `GET/PUT /api/admin/correos/firma`). Se agrega a texto y HTML de todos los correos, antes del pie de baja; vacía = sin firma. Las plantillas no deben llevar su propia firma.
 - Un agente (Claude) puede crear y editar plantillas con `NASUS_AGENT_API_KEY`, pero **no** activarlas. **Nunca** enviar prospección a quien no dio permiso.
 
 **Prompt caching:**
