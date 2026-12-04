@@ -173,6 +173,11 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - El reloj es pg_cron en Supabase (Vercel Hobby solo permite crons diarios): cada minuto, y solo si hay un recordatorio vencido, llama a `/api/internal/whatsapp/avisos` con `x-avisos-token`, cuyo valor vive únicamente en Supabase Vault (`avisos_cron_token_valido`).
 - `whatsapp_avisos_admin` no guarda PII (solo `conversation_id`); RLS sin políticas.
 
+**Plantillas de WhatsApp (`/admin/whatsapp/plantillas`, `lib/whatsapp/templates.ts`):**
+- Lista, crea (encabezado, cuerpo con `{{n}}` + ejemplos, pie, respuestas rápidas, botón de enlace) y borra plantillas en Meta con el mismo `WHATSAPP_TOKEN`, que necesita el permiso `whatsapp_business_management`. La WABA sale de `WHATSAPP_BUSINESS_ACCOUNT_ID` o de los permisos del token (`debug_token`).
+- API: `GET/POST /api/admin/whatsapp/plantillas`, `DELETE /api/admin/whatsapp/plantillas/[name]`. Aceptan sesión de admin o `Authorization: Bearer NASUS_AGENT_API_KEY` (≥32 caracteres; solo en estas rutas) para que un agente (Claude) las administre.
+- Crear es gratis; enviar plantillas se cobra por mensaje y Meta exige método de pago en la cuenta de WhatsApp.
+
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
 
@@ -316,6 +321,8 @@ NEXT_PUBLIC_META_PIXEL_ID  — Opcional: ID del Pixel de Meta (solo dígitos). S
 NEXT_PUBLIC_META_DOMAIN_VERIFICATION — Opcional: código de verificación de nasus.lat en el Business Manager (meta tag facebook-domain-verification)
 META_ADS_ACCESS_TOKEN      — Token de un usuario del sistema con permiso ads_read (SENSIBLE: solo en Vercel). Con META_ADS_ACCOUNT_ID activa la sincronización diaria de gasto, impresiones y clics por campaña (cron 9:30 UTC → /api/internal/meta-ads/sync) a acquisition_campaign_metrics con platform='meta'. También resuelve el nombre de campaña de los anuncios clic-a-WhatsApp. Ver lib/meta-ads/
 META_ADS_ACCOUNT_ID        — ID de la cuenta publicitaria (con o sin prefijo act_)
+WHATSAPP_BUSINESS_ACCOUNT_ID — Opcional: ID de la cuenta de WhatsApp Business (si falta, se deduce del token)
+NASUS_AGENT_API_KEY        — Opcional, SENSIBLE: llave para que un agente administre plantillas por API. Sin ella solo entra la sesión de admin
 WHATSAPP_AVISO_TEMPLATE / WHATSAPP_AVISO_TEMPLATE_LANG — Opcionales: plantilla de Meta para avisos al admin fuera de la ventana de 24 h (default aviso_contacto / es_MX)
 MERCADOPAGO_INTEGRATOR_ID — Opcional: Integrator ID del Partners Program de Mercado Pago (default: el de Nasus, certificado en Checkout Pro, nov-2026). Se envía como `x-integrator-id` al crear preferencias (lib/payments/mercadopago.ts)
 META_ADS_CAMPAIGN_MAP / META_GRAPH_VERSION — Opcionales: JSON id→nombre canónico de campaña; versión de la Graph API (default v23.0)
