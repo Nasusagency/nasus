@@ -36,8 +36,10 @@ export function CotizacionDoc({ cot }: { cot: Cotizacion }) {
   const ops = d.opciones;
   const varias = ops.length > 1;
   const fecha = fechaMx(cot.aprobada_at ?? cot.created_at, { day: "numeric", month: "long", year: "numeric" });
-  const aceptar = varias
-    ? `${d.terminos.aceptar.replace(/\.$/, "")}: ${ops.map(o => `"Acepto Opción ${o.clave}"`).join(" u ")}.`
+  // Las opciones van tras la primera frase: «…con la opción elegida: "Acepto Opción A" u "Acepto Opción B". Esa respuesta…»
+  const corte = d.terminos.aceptar.search(/\.(\s|$)/);
+  const aceptar = varias && corte > 0
+    ? `${d.terminos.aceptar.slice(0, corte)}: ${ops.map(o => `"Acepto Opción ${o.clave}"`).join(" u ")}${d.terminos.aceptar.slice(corte)}`
     : d.terminos.aceptar;
 
   return <article className="cotizacion-doc" style={{ ...mono, background: C.papel, color: C.tinta, fontSize: 14, lineHeight: 1.6, maxWidth: 900, margin: "0 auto" }}>
