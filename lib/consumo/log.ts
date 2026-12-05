@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /**
@@ -33,23 +34,34 @@ export function usoAnthropic(usage: { input_tokens?: number | null; output_token
   };
 }
 
+async function insertar(registro: RegistroConsumo): Promise<void> {
+  try {
+    const supabase = createServiceClient();
+    if (!supabase) return;
+    await supabase.from("ai_usage_log").insert({
+      provider: registro.provider,
+      model: registro.model.slice(0, 80),
+      feature: registro.feature.slice(0, 48),
+      input_tokens: entero(registro.input),
+      output_tokens: entero(registro.output),
+      cache_read_tokens: entero(registro.cacheRead),
+      cache_write_tokens: entero(registro.cacheWrite),
+      seconds: registro.seconds === undefined ? null : entero(registro.seconds),
+    });
+  } catch {
+    // Sin consola a propósito.
+  }
+}
+
+/**
+ * No bloquea la respuesta, pero tampoco se pierde: una promesa suelta muere cuando Vercel congela
+ * la función al responder (por eso la tabla quedó vacía). Con after() la plataforma espera a que
+ * termine. Fuera de una petición (scripts, pruebas) after() lanza y se deja correr sola.
+ */
 export function registrarConsumo(registro: RegistroConsumo): void {
-  void (async () => {
-    try {
-      const supabase = createServiceClient();
-      if (!supabase) return;
-      await supabase.from("ai_usage_log").insert({
-        provider: registro.provider,
-        model: registro.model.slice(0, 80),
-        feature: registro.feature.slice(0, 48),
-        input_tokens: entero(registro.input),
-        output_tokens: entero(registro.output),
-        cache_read_tokens: entero(registro.cacheRead),
-        cache_write_tokens: entero(registro.cacheWrite),
-        seconds: registro.seconds === undefined ? null : entero(registro.seconds),
-      });
-    } catch {
-      // Sin consola a propósito.
-    }
-  })();
+  try {
+    after(() => insertar(registro));
+  } catch {
+    void insertar(registro);
+  }
 }
