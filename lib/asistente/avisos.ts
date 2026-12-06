@@ -2,7 +2,8 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { textoAvisoPrueba } from "./core";
-import { activarEspacio } from "./store";
+import { activarEspacio, marcarVencido } from "./store";
+import { permisoWhatsapp } from "./crm";
 import { cancelarSuscripcion } from "./suscripcion";
 
 /**
@@ -15,9 +16,9 @@ import { cancelarSuscripcion } from "./suscripcion";
  */
 const HORA = 3_600_000;
 
-export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number }> {
+export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number }> {
   const db = createServiceClient();
-  const out = { avisos: 0, activados: 0, cancelados: 0 };
+  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0 };
   if (!db) return out;
   const ahora = Date.now();
 
@@ -49,6 +50,32 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
   for (const a of (sinEmpezar ?? []) as Array<{ numero: string; mp_preapproval_id: string }>) {
     const ok = await cancelarSuscripcion(a.mp_preapproval_id).catch(() => false);
     if (ok) { await db.from("asistente_altas").delete().eq("numero", a.numero); out.cancelados++; }
+  }
+
+  // 4. Pruebas sin tarjeta que ya terminaron: pasan a vencido aunque la persona no vuelva a escribir (→ lead «cancelado»).
+  const { data: terminadas } = await db.from("asistente_espacios").select("id,mp_estado").eq("estado", "prueba").lte("prueba_vence_at", new Date(ahora).toISOString()).limit(50);
+  for (const e of (terminadas ?? []) as Array<{ id: string; mp_estado: string | null }>) {
+    if (e.mp_estado === "authorized") continue;
+    await marcarVencido(e.id).then(() => { out.vencidos++; }).catch(() => {});
+  }
+
+  // 5. Seguimiento posventa SOLO con permiso de WhatsApp: +2 días «qué más puedes hacer» y +15 «reactiva tu prueba».
+  //    Va con plantilla (la ventana de 24 h ya se cerró). Se marca antes de enviar: nunca se repite. Una baja se respeta.
+  const { data: cancelados } = await db.from("asistente_espacios").select("id,nombre,cancelado_at,seguimiento_2d_at,seguimiento_15d_at,reactivado_at").not("cancelado_at", "is", null).neq("estado", "activo").limit(50);
+  for (const e of (cancelados ?? []) as Array<{ id: string; nombre: string; cancelado_at: string; seguimiento_2d_at: string | null; seguimiento_15d_at: string | null; reactivado_at: string | null }>) {
+    const desde = ahora - new Date(e.cancelado_at).getTime();
+    const toca: "2d" | "15d" | null = !e.seguimiento_2d_at && desde >= 2 * 24 * HORA ? "2d" : !e.seguimiento_15d_at && !e.reactivado_at && desde >= 15 * 24 * HORA ? "15d" : null;
+    if (!toca) continue;
+    await db.from("asistente_espacios").update({ [`seguimiento_${toca}_at`]: new Date().toISOString() }).eq("id", e.id);
+    const { data: dueno } = await db.from("asistente_miembros").select("numero").eq("espacio_id", e.id).eq("rol", "dueno").maybeSingle();
+    if (!dueno || !(await permisoWhatsapp(dueno.numero))) continue;
+    const plantilla = toca === "2d" ? (process.env.ASISTENTE_SEGUIMIENTO_TEMPLATE || "asistente_seguimiento_2d") : (process.env.ASISTENTE_REACTIVAR_TEMPLATE || "asistente_reactivar_15d");
+    try {
+      await sendWhatsAppTemplate(dueno.numero, plantilla, "es_MX", [e.nombre.slice(0, 60)]);
+      out.seguimientos++;
+    } catch (err) {
+      console.error("[asistente/avisos] seguimiento", err instanceof Error ? err.message : "error");
+    }
   }
   return out;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CONSENT_TEXT } from "@/lib/crm/consent-text";
 
 const WA = "https://wa.me/523329621602?text=demo%20inventario";
 type Fase = { t: "form" } | { t: "listo"; pago: string | null; tarjeta: boolean; yaRegistrado: boolean } | { t: "tarjeta_ok" };
@@ -13,6 +14,9 @@ export default function Registro({ onCerrar, conTarjeta, precio, tarjetaOk }: { 
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [correo, setCorreo] = useState("");
+  const [negocio, setNegocio] = useState("");
+  const [sitio, setSitio] = useState("");
+  const [marketing, setMarketing] = useState(false);
   const [fase, setFase] = useState<Fase>(tarjetaOk ? { t: "tarjeta_ok" } : { t: "form" });
 
   async function registrar(e: React.FormEvent) {
@@ -26,9 +30,10 @@ export default function Registro({ onCerrar, conTarjeta, precio, tarjetaOk }: { 
     for (const k of ["source", "medium", "campaign", "content", "term"]) { const v = q.get(`utm_${k}`); if (v) atribucion[k] = v.slice(0, 120); }
     if (document.referrer) atribucion.referrer = document.referrer;
     try {
-      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero, acepto, correo, atribucion }) });
+      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero, acepto, correo, atribucion, negocio, sitio, marketing }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) setFase({ t: "listo", pago: data.pago ?? null, tarjeta: !!data.tarjeta, yaRegistrado: !!data.yaRegistrado });
+      else if (data.error === "negocio_invalido") setError("Escribe el nombre de tu negocio.");
       else if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago para tu tarjeta.");
       else if (data.error === "numero_invalido") setError("Revisa tu número: 10 dígitos, con lada.");
       else if (res.status === 429) setError("Demasiados intentos. Prueba más tarde.");
@@ -50,6 +55,12 @@ export default function Registro({ onCerrar, conTarjeta, precio, tarjetaOk }: { 
         {fase.t === "form" ? (
           <form onSubmit={registrar} className="space-y-3 text-sm">
             <p className="text-zinc-600">Es el número con el que hablarás con Nasus Assistant. {conTarjeta ? `5 días gratis; después ${mxn} al mes. Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA, sin llamadas.` : "5 días gratis, hasta 50 movimientos."}</p>
+            <label className="block"><span className="mb-1 block text-xs uppercase tracking-widest text-[#94702f]">Nombre de tu negocio</span>
+              <input value={negocio} onChange={(e) => setNegocio(e.target.value)} autoComplete="organization" placeholder="Distribuidora López" maxLength={120} className="w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 text-base focus:border-[#007f89] focus:outline-none" />
+            </label>
+            <label className="block"><span className="mb-1 block text-xs uppercase tracking-widest text-[#94702f]">Página web <span className="normal-case tracking-normal text-zinc-500">(opcional, le damos una revisada)</span></span>
+              <input value={sitio} onChange={(e) => setSitio(e.target.value)} inputMode="url" autoComplete="url" placeholder="tunegocio.com" maxLength={200} className="w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 text-base focus:border-[#007f89] focus:outline-none" />
+            </label>
             <label className="block"><span className="mb-1 block text-xs uppercase tracking-widest text-[#94702f]">Tu WhatsApp</span>
               <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="33 1234 5678" maxLength={20} className="w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 text-base focus:border-[#007f89] focus:outline-none" />
             </label>
@@ -63,8 +74,12 @@ export default function Registro({ onCerrar, conTarjeta, precio, tarjetaOk }: { 
               <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#007f89]" />
               <span>Acepto el <a href="/privacidad#asistente" target="_blank" rel="noopener" className="underline">aviso de privacidad</a>: Nasus usará mi número y lo que registre solo para operar mi prueba y mi inventario.</span>
             </label>
+            <label className="flex items-start gap-2 text-xs text-zinc-600">
+              <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#007f89]" />
+              <span>{CONSENT_TEXT.whatsapp} <span className="text-zinc-400">(opcional)</span></span>
+            </label>
             {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
-            <button disabled={!acepto || numero.replace(/\D/g, "").length < 10 || (conTarjeta && !correo.includes("@")) || enviando} className="w-full rounded-lg bg-[#0d0d14] px-4 py-3 font-semibold text-[#f6f3ec] disabled:opacity-40">{enviando ? "Registrando…" : conTarjeta ? "Continuar a mi tarjeta" : "Registrar y empezar"}</button>
+            <button disabled={!acepto || negocio.trim().length < 2 || numero.replace(/\D/g, "").length < 10 || (conTarjeta && !correo.includes("@")) || enviando} className="w-full rounded-lg bg-[#0d0d14] px-4 py-3 font-semibold text-[#f6f3ec] disabled:opacity-40">{enviando ? "Registrando…" : conTarjeta ? "Continuar a mi tarjeta" : "Registrar y empezar"}</button>
           </form>
         ) : fase.t === "tarjeta_ok" ? (
           <div className="space-y-3 text-sm">

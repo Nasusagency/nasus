@@ -32,7 +32,7 @@ async function handle(req: NextRequest) {
   try {
     const result = await procesarRecordatorios();
     const seguimientos = await procesarSeguimientos().catch(() => ({ enviados: 0 }));
-    const asistente = await procesarAsistente().catch(() => ({ avisos: 0, activados: 0, cancelados: 0 }));
+    const asistente = await procesarAsistente().catch(() => ({ avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0 }));
     return NextResponse.json({ ...result, seguimientos: seguimientos.enviados, asistente });
   } catch (err) {
     console.error("[whatsapp/avisos]", err instanceof Error ? err.message : "error");

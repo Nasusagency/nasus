@@ -7,7 +7,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
-  calcularSaldos, calcularStock, canonicoNumero, esAyuda, esCancelarMembresia, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
@@ -55,7 +55,13 @@ export async function manejarAsistente(input: { from: string; text: string; tien
     if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
     const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id).catch(() => false);
     if (hecho) await store.setMpEstadoEspacio(espacio.id, "cancelled");
-    await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
+    await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan.\n\n¿Nos cuentas en una frase qué faltó? Nos ayuda a mejorar. Y si quieres volver, escribe REACTIVAR." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
+    return true;
+  }
+  if (esReactivar(input.text)) {
+    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede reactivar la prueba."); return true; }
+    const hecho = await store.reactivarEspacio(espacio.id).catch(() => false);
+    await responder(hecho ? "Listo, reactivé tu prueba: 5 días y 50 movimientos más. Todo lo que ya tenías sigue ahí." : "Tu prueba ya se reactivó una vez. Para seguir, activa tu membresía o escríbenos y lo vemos.");
     return true;
   }
   if (esDeshacer(input.text)) {
@@ -97,6 +103,10 @@ async function atenderAlta(from: string, numero: string, text: string): Promise<
   const alta = await store.getAlta(numero);
   const responder = (t: string) => sendWhatsAppText(from, t);
   if (esPalabraAlta(text, palabraAlta())) {
+    if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio, solo falta qué quiere registrar
+      await responder(`¡Hola! Ya tengo tu negocio: ${alta.nombre}. ${TEXTO_PREGUNTA_REGISTRO}`);
+      return true;
+    }
     if (alta) await store.reiniciarPasoAlta(numero); // conserva atribución y tarjeta del registro web
     else await store.iniciarAlta(numero);
     await responder(TEXTO_PREGUNTA_NEGOCIO);

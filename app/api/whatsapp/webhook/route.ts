@@ -211,8 +211,8 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
-  // el flujo de Nasus sigue igual. No guarda nada en whatsapp_mensajes ni crea leads.
-  if (asistenteActivo()) {
+  // el flujo de Nasus sigue igual. No guarda mensajes en whatsapp_mensajes; el registro y su ciclo viven en el lead (lib/asistente/crm.ts). «BAJA» sigue el flujo normal de permisos.
+  if (asistenteActivo() && !(text && isOptOutMessage(text))) {
     const atendido = await manejarAsistente({ from, text, tieneMedia: !!mediaId }).catch((err) => { logError("asistente", err); return false; });
     if (atendido) return;
   }

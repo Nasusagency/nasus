@@ -24,7 +24,7 @@ export interface ConsultarContextoContactoResult {
     nombre_contacto?: string;
     nombre_empresa?: string;
     stage: "exploring" | "opportunity" | "qualified" | "proposal" | "won" | "lost";
-    lifecycle?: "lead" | "client" | "former_client";
+    lifecycle?: "lead" | "trial" | "client" | "former_client";
     high_intent?: boolean;
     problema_descrito?: string;
     servicio_probable?: string;

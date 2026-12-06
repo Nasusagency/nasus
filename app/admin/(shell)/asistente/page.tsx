@@ -27,6 +27,7 @@ export default async function AsistentePage() {
               <p className="text-sm font-medium text-zinc-900">{e.nombre} <span className="ml-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-normal text-zinc-600">{ESTADO[e.estado] ?? e.estado} · {PLAN[e.plan] ?? e.plan}{e.mp_estado ? ` · ${TARJETA[e.mp_estado] ?? e.mp_estado}` : ""}</span></p>
               <p className="mt-1 text-zinc-500">{e.dueno ? `+${e.dueno}` : "sin dueño"} · registro {e.registro_origen === "web" ? "web" : "WhatsApp"} · {fecha(e.created_at)} · llegó de: <b className="text-zinc-700">{origen(e.atribucion)}</b></p>
               <p className="mt-1 text-zinc-500">{e.sector ? `${e.sector.slice(0, 90)} · ` : ""}{n(e.movimientos)} movimientos · {e.miembros} persona(s) · {n(e.llamadasIa)} llamadas IA · {n(e.tokens)} tokens · {e.estado === "prueba" ? `vence ${fecha(e.prueba_vence_at)}` : ""}</p>
+              {e.cancelado_at && <p className="mt-1 text-amber-700">Canceló {fecha(e.cancelado_at)} · seguimiento +2 días: {e.seguimiento_2d_at ? "enviado/omitido" : "pendiente"} · +15 días: {e.reactivado_at ? "reactivó" : e.seguimiento_15d_at ? "enviado/omitido" : "pendiente"}</p>}
             </div>
             <Acciones id={e.id} plan={e.plan} />
           </div></li>)}</ul> : <p className="mt-3 text-xs text-zinc-400">Todavía nadie ha empezado una prueba.</p>}

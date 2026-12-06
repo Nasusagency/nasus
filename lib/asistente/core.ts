@@ -286,3 +286,5 @@ export function textoAvisoPrueba(nombre: string, conTarjeta: boolean, enlacePago
   if (conTarjeta) return `${base} Se cobrará tu membresía con la tarjeta que registraste y todo sigue igual. Si no quieres continuar, escribe CANCELAR MEMBRESÍA y no se cobra nada.`;
   return `${base} Para seguir usándolo ${enlacePago ? `activa tu membresía aquí: ${enlacePago}` : "escríbenos y te ayudamos a activarla"}.`;
 }
+
+export const esReactivar = (t: string) => /^(reactivar|reactivar prueba|reactivar mi prueba|quiero reactivar|quiero probar de nuevo|probar de nuevo)$/.test(limpio(t));

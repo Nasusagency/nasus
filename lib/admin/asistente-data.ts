@@ -3,7 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export interface FilaEspacio {
   id: string; nombre: string; sector: string | null; estado: string; plan: string; prueba_vence_at: string; created_at: string;
-  registro_origen: string; mp_estado: string | null; atribucion: Record<string, string> | null;
+  registro_origen: string; cancelado_at: string | null; seguimiento_2d_at: string | null; seguimiento_15d_at: string | null; reactivado_at: string | null; mp_estado: string | null; atribucion: Record<string, string> | null;
   dueno: string | null; miembros: number; movimientos: number; llamadasIa: number; tokens: number;
 }
 export interface FilaAlta { numero: string; updated_at: string; atribucion: Record<string, string> | null; tarjeta: string | null; origen: string | null }
@@ -14,7 +14,7 @@ export async function getAsistenteAdmin(): Promise<{ espacios: FilaEspacio[]; al
   if (!db) return null;
   const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const [esp, mie, mov, uso, alt] = await Promise.all([
-    db.from("asistente_espacios").select("id,nombre,sector,estado,plan,prueba_vence_at,created_at,registro_origen,mp_estado,atribucion").order("created_at", { ascending: false }).limit(300),
+    db.from("asistente_espacios").select("id,nombre,sector,estado,plan,prueba_vence_at,created_at,registro_origen,mp_estado,atribucion,cancelado_at,seguimiento_2d_at,seguimiento_15d_at,reactivado_at").order("created_at", { ascending: false }).limit(300),
     db.from("asistente_miembros").select("espacio_id,numero,rol").limit(3000),
     db.from("asistente_movimientos").select("espacio_id").is("anulado_at", null).limit(50000),
     db.from("ai_usage_log").select("cliente,input_tokens,output_tokens").gte("ts", desde).not("cliente", "is", null).limit(50000),

@@ -33,3 +33,19 @@ test("atribución: solo claves conocidas, referrer como dominio y canal normaliz
   assert.ok(!("extra" in (a ?? {})) && !("numero" in (a ?? {})));
   assert.equal(sanearAtribucion(null), null);
 });
+
+import { esReactivar } from "@/lib/asistente/core";
+test("reactivar: frases exactas", () => {
+  assert.ok(esReactivar("REACTIVAR"));
+  assert.ok(esReactivar("quiero probar de nuevo"));
+  assert.ok(!esReactivar("reactivarlo mañana tal vez"));
+});
+
+import { CRM_LIFECYCLES } from "@/lib/crm/domain";
+import { readFileSync } from "node:fs";
+test("CRM: existe el lifecycle trial y el registro web crea el lead y guarda permiso solo si lo marcó", () => {
+  assert.ok((CRM_LIFECYCLES as readonly string[]).includes("trial"));
+  const src = readFileSync("app/api/asistente/registro/route.ts", "utf8");
+  assert.match(src, /ciclo: "registrado"/);
+  assert.match(src, /cuerpo\.marketing === true/);
+});

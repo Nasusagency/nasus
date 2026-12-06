@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
+import { sincronizarLead, sincronizarPorEspacio } from "./crm";
 import {
   normalizar, ALTA_VIGENCIA_MS, ALTA_WEB_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
@@ -8,7 +9,7 @@ import {
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -21,7 +22,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,reactivado_at";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -41,7 +42,8 @@ export async function getEspacioPorToken(token: string): Promise<Espacio | null>
 }
 
 export async function marcarVencido(espacioId: string): Promise<void> {
-  await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", espacioId).eq("estado", "prueba");
+  const res = await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", espacioId).eq("estado", "prueba").select("id");
+  if ((res.data ?? []).length) await sincronizarPorEspacio(espacioId, "cancelado");
 }
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
@@ -84,6 +86,10 @@ export async function crearEspacio(input: { nombre: string; sector: string | nul
     await db().from("asistente_espacios").delete().eq("id", espacio.id);
     throw new Error("asistente_miembro_escritura");
   }
+  await sincronizarLead({
+    numero: input.numero, ciclo: "prueba", origen: alta?.acepto_privacidad_at ? "assistant_web" : "assistant_whatsapp",
+    empresa: espacio.nombre, espacioId: espacio.id, plan: espacio.plan, atribucion: alta?.atribucion ?? null,
+  });
   return espacio;
 }
 
@@ -213,6 +219,7 @@ export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNulla
     const f = filas[0];
     if (estado === "authorized" && f.estado === "prueba" && new Date(f.prueba_vence_at).getTime() <= Date.now()) await activarEspacio(f.id, null);
     if ((estado === "cancelled" || estado === "paused") && f.estado === "activo") await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", f.id);
+    if (estado === "cancelled" || estado === "paused") await sincronizarPorEspacio(f.id, "cancelado");
     return "espacio";
   }
   const a = await db().from("asistente_altas").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("numero");
@@ -222,12 +229,14 @@ export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNulla
 export async function activarEspacio(id: string, plan: Plan | null): Promise<void> {
   const res = await db().from("asistente_espacios").update({ estado: "activo", activado_at: new Date().toISOString(), ...(plan ? { plan } : {}) }).eq("id", id);
   if (res.error) throw new Error("asistente_espacio_escritura");
+  await sincronizarPorEspacio(id, "cliente");
 }
 export async function extenderPrueba(id: string, dias: number): Promise<void> {
   const { data } = await db().from("asistente_espacios").select("prueba_vence_at").eq("id", id).single();
   const base = Math.max(Date.now(), new Date((data as { prueba_vence_at: string } | null)?.prueba_vence_at ?? Date.now()).getTime());
   const res = await db().from("asistente_espacios").update({ estado: "prueba", prueba_vence_at: new Date(base + dias * 86_400_000).toISOString(), aviso_dia4_at: null }).eq("id", id);
   if (res.error) throw new Error("asistente_espacio_escritura");
+  await sincronizarPorEspacio(id, "prueba");
 }
 export async function reiniciarPasoAlta(numero: string): Promise<void> {
   const res = await db().from("asistente_altas").update({ paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString() }).eq("numero", numero);
@@ -235,4 +244,20 @@ export async function reiniciarPasoAlta(numero: string): Promise<void> {
 }
 export async function setMpEstadoEspacio(id: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<void> {
   await db().from("asistente_espacios").update({ mp_estado: estado }).eq("id", id);
+  if (estado === "cancelled" || estado === "paused") await sincronizarPorEspacio(id, "cancelado");
+}
+
+/** Reactivación única de la prueba (5 días y 50 movimientos más que los ya usados). */
+export async function reactivarEspacio(id: string): Promise<boolean> {
+  const { data } = await db().from("asistente_espacios").select("reactivado_at,estado").eq("id", id).single();
+  const e = data as { reactivado_at: string | null; estado: string } | null;
+  if (!e || e.reactivado_at || e.estado === "activo") return false;
+  const usados = await contarMovimientos(id);
+  const res = await db().from("asistente_espacios").update({
+    estado: "prueba", prueba_vence_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), limite_movimientos: usados + PRUEBA_MOVIMIENTOS,
+    reactivado_at: new Date().toISOString(), aviso_dia4_at: null,
+  }).eq("id", id);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+  await sincronizarPorEspacio(id, "prueba");
+  return true;
 }
