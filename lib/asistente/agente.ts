@@ -7,12 +7,13 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
-  calcularSaldos, calcularStock, canonicoNumero, esAyuda, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, canonicoNumero, esAyuda, esCancelarMembresia, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
+import { cancelarSuscripcion } from "./suscripcion";
 import type { Espacio, Miembro } from "./store";
 
 /**
@@ -37,11 +38,24 @@ export async function manejarAsistente(input: { from: string; text: string; tien
   const miembro = await store.getMiembro(numero);
   if (!miembro) return atenderAlta(input.from, numero, input.text);
 
-  const espacio = await store.getEspacio(miembro.espacio_id);
+  let espacio = await store.getEspacio(miembro.espacio_id);
+  // Prueba con tarjeta autorizada que ya terminó: el cobro ocurrió (o está en curso), el espacio pasa a activo.
+  if (espacio.estado === "prueba" && espacio.mp_estado === "authorized" && new Date(espacio.prueba_vence_at).getTime() <= Date.now()) {
+    await store.activarEspacio(espacio.id, null);
+    espacio = await store.getEspacio(espacio.id);
+  }
   const responder = (texto: string) => sendWhatsAppText(input.from, texto.slice(0, MAX_RESPUESTA));
 
   if (!input.text) {
     await responder("Por ahora solo entiendo texto. Escríbeme lo que entró o salió, por ejemplo: «Entraron 50 kg de azúcar».");
+    return true;
+  }
+  if (esCancelarMembresia(input.text)) {
+    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede cancelar la membresía."); return true; }
+    if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
+    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id).catch(() => false);
+    if (hecho) await store.setMpEstadoEspacio(espacio.id, "cancelled");
+    await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
     return true;
   }
   if (esDeshacer(input.text)) {
@@ -83,7 +97,8 @@ async function atenderAlta(from: string, numero: string, text: string): Promise<
   const alta = await store.getAlta(numero);
   const responder = (t: string) => sendWhatsAppText(from, t);
   if (esPalabraAlta(text, palabraAlta())) {
-    await store.iniciarAlta(numero);
+    if (alta) await store.reiniciarPasoAlta(numero); // conserva atribución y tarjeta del registro web
+    else await store.iniciarAlta(numero);
     await responder(TEXTO_PREGUNTA_NEGOCIO);
     return true;
   }
@@ -94,7 +109,7 @@ async function atenderAlta(from: string, numero: string, text: string): Promise<
     return true;
   }
   const detalle = text.trim().slice(0, 500);
-  const espacio = await store.crearEspacio({ nombre: alta.nombre || "Mi negocio", sector: detalle.slice(0, 200), queRegistrar: detalle, numero });
+  const espacio = await store.crearEspacio({ nombre: alta.nombre || "Mi negocio", sector: detalle.slice(0, 200), queRegistrar: detalle, numero, alta });
   await store.borrarAlta(numero);
   await responder(textoBienvenida(espacio.nombre, espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token)));
   return true;

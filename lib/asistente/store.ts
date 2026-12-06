@@ -8,7 +8,7 @@ import {
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -21,7 +21,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -46,20 +46,20 @@ export async function marcarVencido(espacioId: string): Promise<void> {
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
 
-export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null }
+export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; mp_estado: EspacioPrueba["mp_estado"] }
 
 export async function getAlta(numero: string): Promise<Alta | null> {
-  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at").eq("numero", numero).maybeSingle();
+  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,mp_estado").eq("numero", numero).maybeSingle();
   const alta = data as Alta | null;
   if (!alta) return null;
   const vigencia = alta.acepto_privacidad_at ? ALTA_WEB_VIGENCIA_MS : ALTA_VIGENCIA_MS;
   if (Date.now() - new Date(alta.updated_at).getTime() > vigencia) { await borrarAlta(numero); return null; }
   return alta;
 }
-export async function iniciarAlta(numero: string, origen: "whatsapp" | "web" = "whatsapp"): Promise<void> {
+export async function iniciarAlta(numero: string, origen: "whatsapp" | "web" = "whatsapp", atribucion: Record<string, string> | null = null): Promise<void> {
   const ahora = new Date().toISOString();
   const res = await db().from("asistente_altas").upsert(
-    { numero, paso: 1, nombre: null, sector: null, updated_at: ahora, origen, acepto_privacidad_at: origen === "web" ? ahora : null },
+    { numero, paso: 1, nombre: null, sector: null, updated_at: ahora, origen, acepto_privacidad_at: origen === "web" ? ahora : null, atribucion, pago_ref: null, mp_preapproval_id: null, mp_estado: null },
     { onConflict: "numero" },
   );
   if (res.error) throw new Error("asistente_alta_escritura");
@@ -72,9 +72,11 @@ export async function borrarAlta(numero: string): Promise<void> {
   await db().from("asistente_altas").delete().eq("numero", numero);
 }
 
-export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string }): Promise<Espacio> {
+export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null }): Promise<Espacio> {
+  const alta = input.alta ?? null;
   const espacio = ok(
-    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS }).select(COLS_ESPACIO).single(),
+    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS,
+      registro_origen: alta?.acepto_privacidad_at ? "web" : "whatsapp", atribucion: alta?.atribucion ?? null, pago_ref: alta?.pago_ref ?? null, mp_preapproval_id: alta?.mp_preapproval_id ?? null, mp_estado: alta?.mp_estado ?? null }).select(COLS_ESPACIO).single(),
     "asistente_espacio_escritura",
   ) as Espacio;
   const miembro = await db().from("asistente_miembros").insert({ espacio_id: espacio.id, numero: input.numero, rol: "dueno" });
@@ -194,4 +196,43 @@ export async function anularUltimo(espacioId: string, numero: string): Promise<s
     return `Anulé el pago de ${p.contraparte} por $${Number(p.monto)}.`;
   }
   return null;
+}
+
+// ── Suscripción (Mercado Pago) ──────────────────────────────────────────────
+
+export async function guardarPagoAlta(numero: string, pagoRef: string, preapprovalId: string): Promise<void> {
+  const res = await db().from("asistente_altas").update({ pago_ref: pagoRef, mp_preapproval_id: preapprovalId, mp_estado: "pending" }).eq("numero", numero);
+  if (res.error) throw new Error("asistente_alta_escritura");
+}
+
+/** Estado de la suscripción según Mercado Pago, aplicado a la alta o al espacio que lleve esa referencia. */
+export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<"espacio" | "alta" | "ninguno"> {
+  const e = await db().from("asistente_espacios").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("id,estado,prueba_vence_at");
+  const filas = (e.data ?? []) as Array<{ id: string; estado: string; prueba_vence_at: string }>;
+  if (filas.length) {
+    const f = filas[0];
+    if (estado === "authorized" && f.estado === "prueba" && new Date(f.prueba_vence_at).getTime() <= Date.now()) await activarEspacio(f.id, null);
+    if ((estado === "cancelled" || estado === "paused") && f.estado === "activo") await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", f.id);
+    return "espacio";
+  }
+  const a = await db().from("asistente_altas").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("numero");
+  return (a.data ?? []).length ? "alta" : "ninguno";
+}
+
+export async function activarEspacio(id: string, plan: Plan | null): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ estado: "activo", activado_at: new Date().toISOString(), ...(plan ? { plan } : {}) }).eq("id", id);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
+export async function extenderPrueba(id: string, dias: number): Promise<void> {
+  const { data } = await db().from("asistente_espacios").select("prueba_vence_at").eq("id", id).single();
+  const base = Math.max(Date.now(), new Date((data as { prueba_vence_at: string } | null)?.prueba_vence_at ?? Date.now()).getTime());
+  const res = await db().from("asistente_espacios").update({ estado: "prueba", prueba_vence_at: new Date(base + dias * 86_400_000).toISOString(), aviso_dia4_at: null }).eq("id", id);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
+export async function reiniciarPasoAlta(numero: string): Promise<void> {
+  const res = await db().from("asistente_altas").update({ paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString() }).eq("numero", numero);
+  if (res.error) throw new Error("asistente_alta_escritura");
+}
+export async function setMpEstadoEspacio(id: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<void> {
+  await db().from("asistente_espacios").update({ mp_estado: estado }).eq("id", id);
 }
