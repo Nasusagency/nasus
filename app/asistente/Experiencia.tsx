@@ -60,12 +60,12 @@ export default function Experiencia() {
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 px-5 pb-5 sm:px-8 lg:grid-cols-[.9fr_1.1fr] lg:grid-rows-1 lg:items-center lg:gap-10 lg:pb-8">
         <section className="asi-up">
           <p className="mb-2 text-[10px] uppercase tracking-[.25em] text-[#94702f] sm:text-xs">Para distribuidores y negocios con almacén</p>
-          <h1 className={`${display} text-[1.9rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl`}>
-            Tu inventario,{" "}
+          <h1 className={`${display} text-[1.55rem] font-bold leading-[1.1] sm:text-4xl lg:text-5xl`}>
+            Lo que entra, lo que sale y quién te debe,{" "}
             <span className="inline-block bg-[#00f2ff] px-2">por WhatsApp.</span>
           </h1>
           <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-zinc-700 sm:mt-5 sm:block sm:text-base">
-            Escríbele lo que entra y lo que sale, como a un empleado. Lo anota, te dice cuánto queda y quién te debe. Sin app nueva. Pruébalo aquí mismo →
+            Escríbele como a un empleado. Anota tus entradas, salidas, ventas y cobros, te dice cuánto queda y quién te debe. Sin app nueva. Pruébalo aquí mismo →
           </p>
           <ul className="mt-5 hidden max-w-md space-y-2 text-sm text-zinc-700 lg:block">
             <li>✓ Tu equipo ya usa WhatsApp: escriben como hablan.</li>
