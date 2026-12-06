@@ -80,6 +80,10 @@ create table if not exists public.asistente_pagos (
 );
 create index if not exists asistente_pagos_espacio_idx on public.asistente_pagos (espacio_id, created_at desc);
 
+-- Consumo de IA por cliente: el id del espacio (un uuid, sin datos personales) para saber cuánto cuesta cada uno.
+alter table public.ai_usage_log add column if not exists cliente uuid;
+create index if not exists ai_usage_log_cliente_ts_idx on public.ai_usage_log (cliente, ts desc) where cliente is not null;
+
 alter table public.asistente_espacios enable row level security;
 alter table public.asistente_miembros enable row level security;
 alter table public.asistente_altas enable row level security;

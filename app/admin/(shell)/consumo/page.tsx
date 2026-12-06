@@ -8,7 +8,7 @@ const DIAS = [7, 30, 90];
 const FUNCIONES: Record<string, string> = {
   whatsapp_agente: "WhatsApp · agente (Groq)", whatsapp_claude: "WhatsApp · respuesta Claude", whatsapp_master: "WhatsApp · agente maestro",
   whatsapp_observador: "WhatsApp · observador", whatsapp_ticket: "WhatsApp · detección de solicitud", asistente_texto: "Asistente de texto (sitio)",
-  voz_gpt_live: "Voz en vivo (GPT-Live)", propuestas_generar: "Propuestas (admin)", cotizaciones: "Cotizaciones", facturas: "Extractor de facturas",
+  asistente_inventario: "Nasus Assistant · inventario", voz_gpt_live: "Voz en vivo (GPT-Live)", propuestas_generar: "Propuestas (admin)", cotizaciones: "Cotizaciones", facturas: "Extractor de facturas",
   documentos: "Validador de documentos", fotos: "Validador de fotos", uag_validacion: "UAG (validación)", llm: "Otras llamadas",
 };
 const n = (v: number) => v.toLocaleString("es-MX");
@@ -42,6 +42,7 @@ export default async function ConsumoPage({ searchParams }: { searchParams: Prom
       <div className="grid gap-5 lg:grid-cols-2">
         <Tabla titulo="Por función" hint="Qué parte del producto gasta más." filas={data.porFuncion} etiqueta={(k) => FUNCIONES[k] ?? k} />
         <Tabla titulo="Por modelo" filas={data.porModelo} etiqueta={(k) => k} />
+        {data.porCliente.length > 0 && <Tabla titulo="Por cliente (Nasus Assistant)" hint="Qué negocio gasta más en IA." filas={data.porCliente} etiqueta={(k) => k} />}
         <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"><h2 className="text-sm font-semibold text-zinc-900">Por día (IA)</h2>
           {data.porDia.length ? <ul className="mt-4 divide-y divide-zinc-100">{data.porDia.slice(0, 31).map((d) => <li key={d.dia} className="flex justify-between gap-3 py-2 text-xs"><span className="font-mono text-zinc-700">{d.dia}</span><span className="text-zinc-500">{n(d.llamadas)} llamadas · {n(d.tokens)} tokens</span><b className="text-zinc-900">{usd(d.costo)}</b></li>)}</ul> : <p className="mt-4 text-xs text-zinc-400">Sin datos.</p>}</section>
         <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"><h2 className="text-sm font-semibold text-zinc-900">WhatsApp por día</h2><p className="mt-1 text-xs text-zinc-500">Mensajes entrantes y salientes (volumen). El costo real por conversación lo cobra Meta: ver Fase 2.</p>

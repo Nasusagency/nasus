@@ -4,7 +4,7 @@ import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/pro
 import type { LLMContentBlock, LLMToolDefinition, LLMToolUseBlock } from "@/lib/llm/provider";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
-  LLAMADAS_DIA_MAX, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
+  LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
   calcularSaldos, calcularStock, canonicoNumero, esAyuda, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
@@ -198,6 +198,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): P
     tools: TOOLS,
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
+    cliente: espacio.id,
   }, createGroqCallBudget());
 
   const usos = respuesta.content.filter((b): b is LLMToolUseBlock => b.type === "tool_use");
@@ -277,7 +278,22 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
   if (bloqueado) return textoBloqueo(estado.motivo ?? "limite", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
 
   const cupo = Number.isFinite(estado.restantes) ? estado.restantes : items.length;
-  const aplicar = items.slice(0, cupo);
+  const candidatos = items.slice(0, cupo);
+  // Política de catálogo: hasta MAX_PRODUCTOS productos distintos por negocio; uno nuevo que no cabe se rechaza.
+  const conocidos = new Set((await store.listarProductos(espacio.id)).map((p) => normalizar(p.nombre)));
+  const aplicar: typeof candidatos = [];
+  const nuevos = new Set<string>();
+  const rechazados: string[] = [];
+  for (const item of candidatos) {
+    const norm = normalizar(item.producto);
+    if (!conocidos.has(norm)) {
+      if (conocidos.size >= MAX_PRODUCTOS) { rechazados.push(item.producto); continue; }
+      conocidos.add(norm);
+      nuevos.add(norm);
+    }
+    aplicar.push(item);
+  }
+  if (!aplicar.length) return `No pude registrarlo: tu plan permite hasta ${MAX_PRODUCTOS} productos distintos y ya llegaste. Escribe TABLERO para revisarlos.`;
   const ids: string[] = [];
   for (const item of aplicar) {
     const producto = await store.productoPorNombre(espacio.id, item.producto, item.unidad);
@@ -291,10 +307,12 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
     return {
       tipo: item.tipo, cantidad: item.cantidad, unidad: fila?.producto.unidad ?? item.unidad, producto: fila?.producto.nombre ?? item.producto,
       contraparte: item.contraparte, monto: item.monto, fiado: item.fiado, stock: fila?.stock ?? 0, aviso: fila?.bajo ?? false,
+      nuevo: nuevos.has(normalizar(item.producto)),
     };
   });
   const limite = espacio.estado === "activo" ? null : espacio.limite_movimientos;
-  return formatearRegistro(lineas, usados + aplicar.length, limite, items.length - aplicar.length);
+  const texto = formatearRegistro(lineas, usados + aplicar.length, limite, items.length - candidatos.length);
+  return rechazados.length ? `${texto}\nNo agregué ${rechazados.slice(0, 5).join(", ")}: tu plan permite hasta ${MAX_PRODUCTOS} productos.` : texto;
 }
 
 async function registrarPago(entrada: Record<string, unknown>, miembro: Miembro, espacio: Espacio): Promise<string> {

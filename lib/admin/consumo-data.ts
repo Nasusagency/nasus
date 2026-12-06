@@ -46,6 +46,18 @@ export async function getConsumo(days: number) {
     dias.set(d, x);
   }
 
+  // Gasto por cliente de Nasus Assistant. Consulta aparte y sin error fatal: antes de la migración 0039
+  // la columna `cliente` no existe y el resto del tablero debe seguir funcionando.
+  let porCliente: Grupo[] = [];
+  const delCliente = await supabase.from("ai_usage_log").select("model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,cliente").gte("ts", desde).not("cliente", "is", null).limit(50000);
+  if (!delCliente.error && delCliente.data?.length) {
+    const rows = delCliente.data as Array<{ model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cliente: string }>;
+    const ids = [...new Set(rows.map((r) => r.cliente))];
+    const nombres = await supabase.from("asistente_espacios").select("id,nombre").in("id", ids);
+    const nombre = new Map(((nombres.data ?? []) as Array<{ id: string; nombre: string }>).map((e) => [e.id, e.nombre]));
+    porCliente = agrupar(rows.map((r) => ({ ts: "", provider: "anthropic", feature: "", seconds: null, ...r })), (f) => nombre.get((f as unknown as { cliente: string }).cliente) ?? (f as unknown as { cliente: string }).cliente.slice(0, 8));
+  }
+
   const voz = filas.filter((f) => f.seconds !== null);
   const wa = (mensajes.data ?? []) as Array<{ created_at: string; direccion: string; sender_type: string | null }>;
   const waDias = new Map<string, { dia: string; entrantes: number; salientesIa: number; salientesHumano: number }>();
@@ -64,7 +76,7 @@ export async function getConsumo(days: number) {
       costo: porFuncion.reduce((s, g) => s + (g.costo ?? 0), 0),
       sinPrecio: porFuncion.some((g) => g.sinPrecio),
     },
-    porFuncion, porModelo,
+    porFuncion, porModelo, porCliente,
     porDia: [...dias.values()].sort((a, b) => b.dia.localeCompare(a.dia)),
     voz: { sesiones: voz.length, segundosReservados: voz.reduce((s, f) => s + (f.seconds ?? 0), 0) },
     whatsapp: {

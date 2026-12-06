@@ -20,7 +20,11 @@ export type RegistroConsumo = {
   cacheWrite?: number;
   /** Solo voz: segundos reservados (tope máximo de la sesión), no el tiempo real. */
   seconds?: number;
+  /** Id (uuid) del cliente de Nasus Assistant al que se le atribuye el gasto. Sin datos personales. */
+  cliente?: string;
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const entero = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
 
@@ -47,6 +51,8 @@ async function insertar(registro: RegistroConsumo): Promise<void> {
       cache_read_tokens: entero(registro.cacheRead),
       cache_write_tokens: entero(registro.cacheWrite),
       seconds: registro.seconds === undefined ? null : entero(registro.seconds),
+      // Solo si hay cliente: antes de la migración 0039 la columna no existe y el resto no debe fallar.
+      ...(registro.cliente && UUID.test(registro.cliente) ? { cliente: registro.cliente } : {}),
     });
   } catch {
     // Sin consola a propósito.

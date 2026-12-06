@@ -9,6 +9,8 @@ export const PRUEBA_MOVIMIENTOS = 50;
 export type Plan = "basica" | "pro" | "promax";
 /** Personas por plan: Básica = quien se registró (admin) + 1; Pro = 6. Pro Max: por definir (igual que Pro). */
 export const MIEMBROS_POR_PLAN: Record<Plan, number> = { basica: 2, pro: 6, promax: 6 };
+/** Productos distintos por negocio (hasta que haya búsqueda en catálogos grandes). */
+export const MAX_PRODUCTOS = 100;
 export const LLAMADAS_DIA_MAX = 150;
 export const CONTEXTO_MAX_TURNOS = 4;
 export const CONTEXTO_VIGENCIA_MS = 30 * 60_000;
@@ -220,7 +222,7 @@ export function textoBloqueo(motivo: "vencida" | "limite", limite: number, enlac
   ].join("\n");
 }
 
-export interface LineaRegistro { tipo: "entrada" | "salida"; cantidad: number; unidad: string; producto: string; contraparte: string | null; monto: number | null; fiado: boolean; stock: number; aviso: boolean }
+export interface LineaRegistro { tipo: "entrada" | "salida"; cantidad: number; unidad: string; producto: string; contraparte: string | null; monto: number | null; fiado: boolean; stock: number; aviso: boolean; nuevo?: boolean }
 
 export function formatearRegistro(lineas: LineaRegistro[], usados: number, limite: number | null, omitidos = 0): string {
   const out: string[] = [];
@@ -228,7 +230,7 @@ export function formatearRegistro(lineas: LineaRegistro[], usados: number, limit
     const cabeza = l.tipo === "entrada" ? "📥 Entrada" : "📤 Salida";
     const quien = l.contraparte ? ` → ${l.contraparte}` : "";
     const dinero = l.monto != null ? `, ${fmtMonto(l.monto)}${l.fiado ? " a deber" : ""}` : "";
-    out.push(`${cabeza}: ${fmtCantidad(l.cantidad)} ${l.unidad} de ${l.producto}${quien}${dinero}`);
+    out.push(`${cabeza}: ${fmtCantidad(l.cantidad)} ${l.unidad} de ${l.producto}${l.nuevo ? " (producto nuevo)" : ""}${quien}${dinero}`);
     out.push(`   Ahora hay ${fmtCantidad(l.stock)} ${l.unidad}${l.aviso ? " ⚠️" : ""}`);
   }
   if (omitidos > 0) out.push(`(No cupieron ${omitidos} por el límite de la prueba.)`);
