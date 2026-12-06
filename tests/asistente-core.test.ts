@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import {
   calcularSaldos, calcularStock, canonicoNumero, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba, formatearRegistro,
-  inicioDiaMX, normalizar, rangoPeriodo, sanitizarMovimientos, recortarContexto,
+  inicioDiaMX, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, sanitizarMovimientos, recortarContexto,
   type Movimiento, type Pago, type Producto,
 } from "@/lib/asistente/core";
 
@@ -79,6 +79,13 @@ describe("prueba gratuita", () => {
   test("llegó a 50 movimientos", () => assert.deepEqual([evaluarPrueba(base, 50, ahora).permitido, evaluarPrueba(base, 50, ahora).motivo], [false, "limite"]));
   test("pasaron los 5 días", () => assert.equal(evaluarPrueba(base, 3, new Date("2026-12-11T12:00:01Z")).motivo, "vencida"));
   test("plan activo no tiene tope", () => assert.equal(evaluarPrueba({ ...base, estado: "activo" }, 9999, new Date("2027-01-01")).permitido, true));
+});
+
+describe("planes", () => {
+  test("Básica: quien se registró y una persona más; Pro: seis", () => {
+    assert.equal(MIEMBROS_POR_PLAN.basica, 2);
+    assert.equal(MIEMBROS_POR_PLAN.pro, 6);
+  });
 });
 
 describe("fechas de México (UTC-6)", () => {

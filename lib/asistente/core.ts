@@ -6,7 +6,9 @@ import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 
 export const PRUEBA_DIAS = 5;
 export const PRUEBA_MOVIMIENTOS = 50;
-export const MAX_MIEMBROS = 6;
+export type Plan = "basica" | "pro" | "promax";
+/** Personas por plan: Básica = quien se registró (admin) + 1; Pro = 6. Pro Max: por definir (igual que Pro). */
+export const MIEMBROS_POR_PLAN: Record<Plan, number> = { basica: 2, pro: 6, promax: 6 };
 export const LLAMADAS_DIA_MAX = 150;
 export const CONTEXTO_MAX_TURNOS = 4;
 export const CONTEXTO_VIGENCIA_MS = 30 * 60_000;
@@ -188,6 +190,7 @@ export function textoBienvenida(nombreNegocio: string, venceISO: string, limite:
     "• «Don Juan pagó $200»",
     "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?».",
     "",
+    "Puedes agregar a una persona más para que lo pruebe contigo: «Agrega a 33 1234 5678».",
     "Si me equivoco, escribe DESHACER. Para tu tablero y el Excel, escribe TABLERO.",
     `Tablero: ${enlace}`,
     "Al terminar la prueba te escribo para ver si seguimos con un plan.",

@@ -4,7 +4,7 @@ import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/pro
 import type { LLMContentBlock, LLMToolDefinition, LLMToolUseBlock } from "@/lib/llm/provider";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
-  LLAMADAS_DIA_MAX, MAX_MIEMBROS, PALABRA_ALTA_DEFAULT,
+  LLAMADAS_DIA_MAX, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
   calcularSaldos, calcularStock, canonicoNumero, esAyuda, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
@@ -246,7 +246,12 @@ async function ejecutar(uso: LLMToolUseBlock, miembro: Miembro, espacio: Espacio
       if (miembro.rol !== "dueno") return "Solo el dueño puede agregar personas.";
       const nuevo = canonicoNumero(String(entrada.numero ?? ""));
       if (!nuevo) return "Ese número no parece un celular. Escríbelo con 10 dígitos.";
-      if ((await store.contarMiembros(espacio.id)) >= MAX_MIEMBROS) return `Por ahora son máximo ${MAX_MIEMBROS} personas por negocio.`;
+      const tope = MIEMBROS_POR_PLAN[espacio.plan] ?? MIEMBROS_POR_PLAN.basica;
+      if ((await store.contarMiembros(espacio.id)) >= tope) {
+        return espacio.plan === "basica"
+          ? `Tu plan incluye ${tope} personas: tú y una más. Con el plan Pro pueden usarlo hasta ${MIEMBROS_POR_PLAN.pro}.`
+          : `Tu plan incluye hasta ${tope} personas.`;
+      }
       const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : null;
       const r = await store.agregarMiembro(espacio.id, nuevo, nombre || null);
       return r === "existe" ? "Ese número ya está registrado en un negocio." : `Listo${nombre ? `, agregué a ${nombre}` : ""}. Que me escriba por este mismo WhatsApp y ya queda dentro.`;

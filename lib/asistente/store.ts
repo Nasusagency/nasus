@@ -3,12 +3,12 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   normalizar, ALTA_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
-  type EspacioPrueba, type ItemMovimiento, type Movimiento, type Pago, type Producto, type Turno,
+  type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -21,7 +21,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,prueba_vence_at,limite_movimientos,token";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {

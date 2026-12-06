@@ -10,6 +10,8 @@ create table if not exists public.asistente_espacios (
   sector text check (char_length(sector) <= 200),
   que_registrar text check (char_length(que_registrar) <= 500),
   estado text not null default 'prueba' check (estado in ('prueba', 'activo', 'vencido')),
+  -- Plan contratado (en prueba rige el de la Básica). Define cuántas personas pueden usarlo.
+  plan text not null default 'basica' check (plan in ('basica', 'pro', 'promax')),
   prueba_vence_at timestamptz not null default (now() + interval '5 days'),
   limite_movimientos integer not null default 50 check (limite_movimientos between 1 and 100000),
   -- Enlace secreto del tablero (demo): 64 hex, sin extensiones.
