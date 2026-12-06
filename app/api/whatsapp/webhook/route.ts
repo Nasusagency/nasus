@@ -20,6 +20,7 @@ import { ALL_TOOLS } from "@/lib/llm/tools";
 import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handlers";
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
+import { asistenteActivo, manejarAsistente } from "@/lib/asistente/agente";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
 import type {
   ClienteContexto,
@@ -207,6 +208,14 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   );
 
   if (!markMessageSeen(messageId)) return;
+
+  // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
+  // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
+  // el flujo de Nasus sigue igual. No guarda nada en whatsapp_mensajes ni crea leads.
+  if (asistenteActivo()) {
+    const atendido = await manejarAsistente({ from, text, tieneMedia: !!mediaId }).catch((err) => { logError("asistente", err); return false; });
+    if (atendido) return;
+  }
 
   // Se resuelve el cliente antes del rate limit porque la cuota depende de si
   // está dado de alta: 100/hora para clientes, 30/hora para desconocidos.
