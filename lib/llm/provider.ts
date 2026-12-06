@@ -79,6 +79,8 @@ export interface LLMCreateParams {
   tool_choice?: { type: "tool"; name: string } | { type: "auto" } | { type: "required" };
   /** Función del producto que llama (para el tablero de consumo), p. ej. "whatsapp_agente". */
   feature?: string;
+  /** Cliente de Nasus Assistant (id del espacio) al que se atribuye el consumo. */
+  cliente?: string;
 }
 
 let anthropicClient: Anthropic | null = null;
@@ -403,7 +405,7 @@ async function callGroq(params: LLMCreateParams): Promise<LLMResponse> {
     }
   }
 
-  registrarConsumo({ provider: "groq", model: params.model, feature: params.feature ?? "llm", input: data.usage.prompt_tokens, output: data.usage.completion_tokens });
+  registrarConsumo({ provider: "groq", model: params.model, feature: params.feature ?? "llm", cliente: params.cliente, input: data.usage.prompt_tokens, output: data.usage.completion_tokens });
 
   return {
     content,
@@ -463,7 +465,7 @@ async function callClaude(params: LLMCreateParams): Promise<LLMResponse> {
   // Haiku 5.5 puede declinar por seguridad (sin respaldo del servidor): se
   // trata como error para que el que llama use su respuesta de respaldo.
   if ((response.stop_reason as string) === "refusal") {
-    registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", ...usoAnthropic(response.usage) });
+    registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", cliente: params.cliente, ...usoAnthropic(response.usage) });
     throw new Error("claude_refusal");
   }
 
@@ -484,7 +486,7 @@ async function callClaude(params: LLMCreateParams): Promise<LLMResponse> {
     return null;
   });
 
-  registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", ...usoAnthropic(response.usage) });
+  registrarConsumo({ provider: "anthropic", model: validClaudeModel, feature: params.feature ?? "llm", cliente: params.cliente, ...usoAnthropic(response.usage) });
 
   return {
     content: content.filter((c) => c !== null) as LLMContentBlock[],

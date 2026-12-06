@@ -1,0 +1,81 @@
+import type { LLMToolDefinition } from "@/lib/llm/provider";
+
+/** Reglas y herramientas del asistente de inventario: las comparten el WhatsApp real y la demo de la web. */
+
+export const PROMPT_REGLAS = `Eres el asistente de inventario de un negocio mexicano. Hablas por WhatsApp con el dueño o un empleado.
+Convierte cada mensaje en llamadas a herramientas. No contestes con texto suelto: usa "responder" solo para pedir un dato que falta, saludar o explicar qué puedes hacer.
+Reglas:
+- Entrada: "entraron", "llegó", "compré", "recibí". "Tengo 200 kg de azúcar" es inventario inicial: entrada con nota "inventario inicial".
+- Salida: "salieron", "vendí", "entregué", "se llevó", "mandé". contraparte = el cliente al que salió, si lo dicen.
+- Si dicen que quedó a deber, fiado o a crédito y dan el monto: fiado=true y monto. Si dan monto sin decir fiado: fiado=false. monto es el TOTAL de esa línea; si dan precio unitario, multiplícalo por la cantidad.
+- "X pagó $N" o "X abonó $N" es registrar_pago.
+- Si el producto ya está en la lista, usa EXACTAMENTE ese nombre aunque lo escriban distinto ("azucar" = "Azúcar"). Si es nuevo, nombre corto en singular y la unidad que dijeron (kg, caja, bolsa, pza, litro).
+- Varias cosas en un mensaje: una sola llamada a registrar_movimientos con varios movimientos.
+- Si falta producto o cantidad, no adivines: usa "responder" y pregunta solo lo que falta. Usa el contexto de los mensajes anteriores para completar respuestas cortas ("5" después de "¿cuántas cajas?").
+- Si el mensaje no trata de inventario, cobros o pedidos, usa "responder" para decir brevemente qué sabes hacer. No des consejos legales, fiscales ni médicos. No inventes cifras.`;
+
+export const TOOLS: LLMToolDefinition[] = [
+  {
+    name: "registrar_movimientos",
+    description: "Registra entradas y salidas de producto.",
+    input_schema: {
+      type: "object",
+      properties: {
+        movimientos: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              tipo: { type: "string", enum: ["entrada", "salida"] },
+              producto: { type: "string" },
+              cantidad: { type: "number" },
+              unidad: { type: "string", description: "kg, caja, bolsa, pza, litro…" },
+              contraparte: { type: "string", description: "Cliente al que salió o proveedor de quien entró." },
+              monto: { type: "number", description: "Total en pesos de esa línea." },
+              fiado: { type: "boolean", description: "true si quedó a deber." },
+              nota: { type: "string" },
+            },
+            required: ["tipo", "producto", "cantidad"],
+          },
+        },
+      },
+      required: ["movimientos"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "consultar_stock",
+    description: "Dice cuánto hay de un producto, o de todos si no se indica.",
+    input_schema: { type: "object", properties: { producto: { type: "string" } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "consultar_deudas",
+    description: "Dice quién debe y cuánto, o lo de una contraparte.",
+    input_schema: { type: "object", properties: { contraparte: { type: "string" } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "registrar_pago",
+    description: "Registra que una contraparte pagó o abonó dinero.",
+    input_schema: { type: "object", properties: { contraparte: { type: "string" }, monto: { type: "number" } }, required: ["contraparte", "monto"], additionalProperties: false },
+  },
+  {
+    name: "resumen",
+    description: "Resumen de movimientos, cobros y pendientes.",
+    input_schema: { type: "object", properties: { periodo: { type: "string", enum: ["hoy", "ayer", "semana"] } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "agregar_miembro",
+    description: "Agrega a un empleado al asistente por su celular (solo lo puede pedir el dueño).",
+    input_schema: { type: "object", properties: { numero: { type: "string" }, nombre: { type: "string" } }, required: ["numero"], additionalProperties: false },
+  },
+  {
+    name: "deshacer_ultimo",
+    description: "Anula lo último que registró esta persona.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "responder",
+    description: "Contesta con texto: pide un dato que falta, saluda o explica.",
+    input_schema: { type: "object", properties: { texto: { type: "string" } }, required: ["texto"], additionalProperties: false },
+  },
+];

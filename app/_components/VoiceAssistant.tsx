@@ -534,7 +534,7 @@ export default function VoiceAssistant() {
   // el FAB del asistente de voz no debe flotar ahí. Se prueba desde
   // /internal/voice-test (misma auth admin, fuera del nav del CRM).
   // En la landing la demo vive en una tarjeta (VoiceCard): sin botón flotante.
-  if (!soportado || pathname === "/" || pathname?.startsWith("/admin")) return null;
+  if (!soportado || pathname === "/" || pathname?.startsWith("/admin") || pathname?.startsWith("/asistente")) return null;
 
   const activo = estado === "listening" || estado === "live";
   const color = activo || estado === "speaking" ? CYAN : GOLD;
