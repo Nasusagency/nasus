@@ -15,6 +15,8 @@ export const LLAMADAS_DIA_MAX = 150;
 export const CONTEXTO_MAX_TURNOS = 4;
 export const CONTEXTO_VIGENCIA_MS = 30 * 60_000;
 export const ALTA_VIGENCIA_MS = 60 * 60_000;
+/** Quien se registró en la web tiene más tiempo para pagar y abrir WhatsApp. */
+export const ALTA_WEB_VIGENCIA_MS = 24 * 60 * 60_000;
 export const PALABRA_ALTA_DEFAULT = "demo inventario";
 
 export interface Producto { id: string; nombre: string; unidad: string; stock_minimo: number | null }

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
 import {
-  normalizar, ALTA_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
+  normalizar, ALTA_VIGENCIA_MS, ALTA_WEB_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
 
@@ -46,17 +46,22 @@ export async function marcarVencido(espacioId: string): Promise<void> {
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
 
-export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string }
+export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null }
 
 export async function getAlta(numero: string): Promise<Alta | null> {
-  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at").eq("numero", numero).maybeSingle();
+  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at").eq("numero", numero).maybeSingle();
   const alta = data as Alta | null;
   if (!alta) return null;
-  if (Date.now() - new Date(alta.updated_at).getTime() > ALTA_VIGENCIA_MS) { await borrarAlta(numero); return null; }
+  const vigencia = alta.acepto_privacidad_at ? ALTA_WEB_VIGENCIA_MS : ALTA_VIGENCIA_MS;
+  if (Date.now() - new Date(alta.updated_at).getTime() > vigencia) { await borrarAlta(numero); return null; }
   return alta;
 }
-export async function iniciarAlta(numero: string): Promise<void> {
-  const res = await db().from("asistente_altas").upsert({ numero, paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString() }, { onConflict: "numero" });
+export async function iniciarAlta(numero: string, origen: "whatsapp" | "web" = "whatsapp"): Promise<void> {
+  const ahora = new Date().toISOString();
+  const res = await db().from("asistente_altas").upsert(
+    { numero, paso: 1, nombre: null, sector: null, updated_at: ahora, origen, acepto_privacidad_at: origen === "web" ? ahora : null },
+    { onConflict: "numero" },
+  );
   if (res.error) throw new Error("asistente_alta_escritura");
 }
 export async function avanzarAlta(numero: string, nombre: string, sector: string): Promise<void> {
