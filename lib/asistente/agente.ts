@@ -6,7 +6,7 @@ import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
-  TEXTO_ALTA_NO_ENTENDI, TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida,
+  TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida,
   calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
@@ -14,6 +14,8 @@ import {
 } from "./core";
 import * as store from "./store";
 import { cancelarSuscripcion } from "./suscripcion";
+import { hashClave } from "./clave";
+import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
 import type { Espacio, Miembro } from "./store";
 
 /**
@@ -30,13 +32,23 @@ const palabraAlta = () => process.env.ASISTENTE_PALABRA_ALTA?.trim() || PALABRA_
 const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
 export const enlaceTablero = (token: string) => `${sitio()}/asistente/${token}`;
 
-export async function manejarAsistente(input: { from: string; text: string; tieneMedia: boolean }): Promise<boolean> {
+type Media = { id: string; mime: string };
+
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const numero = canonicoNumero(input.from);
   if (!numero) return false;
 
   const miembro = await store.getMiembro(numero);
-  if (!miembro) return atenderAlta(input.from, numero, input.text);
+  if (!miembro) {
+    // En el alta solo sirve el audio (dictar el negocio). Nunca se transcribe a quien no está en el asistente.
+    if (!input.text && input.audio && (await store.getAlta(numero))) {
+      const dicho = await transcribirAudio(input.audio.id, input.audio.mime);
+      if (!dicho) { await sendWhatsAppText(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
+      return atenderAlta(input.from, numero, dicho);
+    }
+    return atenderAlta(input.from, numero, input.text);
+  }
 
   let espacio = await store.getEspacio(miembro.espacio_id);
   // Prueba con tarjeta autorizada que ya terminó: el cobro ocurrió (o está en curso), el espacio pasa a activo.
@@ -46,10 +58,52 @@ export async function manejarAsistente(input: { from: string; text: string; tien
   }
   const responder = (texto: string) => sendWhatsAppText(input.from, texto.slice(0, MAX_RESPUESTA));
 
-  if (!input.text) {
-    await responder("Por ahora solo entiendo texto. Escríbeme lo que entró o salió, por ejemplo: «Entraron 50 kg de azúcar».");
+  // Contraseña del tablero: va antes que todo y nunca pasa por la IA ni se guarda en el contexto.
+  const clave = input.text ? parseComandoClave(input.text) : null;
+  if (clave) {
+    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede poner o quitar la contraseña del tablero."); return true; }
+    if (clave.accion === "ayuda") { await responder(TEXTO_CLAVE_AYUDA); return true; }
+    if (clave.accion === "invalida") { await responder(`La contraseña debe ir sin espacios y tener de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026».`); return true; }
+    if (clave.accion === "quitar") {
+      await store.setClaveTablero(espacio.id, null);
+      await responder("Listo, quité la contraseña. El tablero vuelve a abrirse solo con el enlace.");
+      return true;
+    }
+    await store.setClaveTablero(espacio.id, hashClave(clave.clave));
+    await responder(`Listo, tu tablero y tu Excel ahora piden contraseña: «${clave.clave}». En cada celular o compu se pone una sola vez y queda recordada. Si la cambias, se cierra en todos los dispositivos.\nTe recomiendo borrar tu mensaje con la contraseña de este chat.\n${enlaceTablero(espacio.token)}`);
     return true;
   }
+
+  // Audios y fotos se vuelven texto y siguen el mismo camino. El tope diario se cuenta antes, para no gastar en IA de más.
+  let texto = input.text;
+  let eco = "";
+  let contado = false;
+  const hoy = fechaMX();
+  if (input.audio || input.imagen) {
+    if ((await store.contarLlamadaDia(miembro, hoy)) > LLAMADAS_DIA_MAX) {
+      await responder("Hoy ya usaste muchos mensajes con el asistente. Mañana seguimos; lo que registraste está en tu tablero.");
+      return true;
+    }
+    contado = true;
+    if (input.audio) {
+      const dicho = await transcribirAudio(input.audio.id, input.audio.mime, espacio.id);
+      if (!dicho) { await responder("No pude escuchar el audio. ¿Me lo escribes o lo mandas de nuevo?"); return true; }
+      texto = dicho;
+      eco = `🎤 «${dicho.length > 300 ? `${dicho.slice(0, 300)}…` : dicho}»\n\n`;
+    } else if (input.imagen) {
+      const leido = await leerImagen(input.imagen.id, input.imagen.mime, input.text, espacio.id);
+      if (!leido) { await responder("No pude abrir la foto. Mándala de nuevo o escríbeme lo que entró o salió."); return true; }
+      if (leido.trim().toUpperCase() === NADA_EN_FOTO) { await responder("No encontré nada que registrar en la foto. Escríbeme lo que entró o salió, por ejemplo: «Entraron 50 kg de azúcar»."); return true; }
+      texto = input.text ? `${input.text}\nDe la foto: ${leido}` : leido;
+      eco = `📷 Leí: ${leido.length > 400 ? `${leido.slice(0, 400)}…` : leido}\n\n`;
+    }
+  }
+  if (!texto) {
+    await responder("Escríbeme o mándame un audio con lo que entró o salió, por ejemplo: «Entraron 50 kg de azúcar».");
+    return true;
+  }
+  input = { ...input, text: texto };
+
   if (esCancelarMembresia(input.text)) {
     if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede cancelar la membresía."); return true; }
     if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
@@ -78,8 +132,7 @@ export async function manejarAsistente(input: { from: string; text: string; tien
     return true;
   }
 
-  const hoy = fechaMX();
-  if ((await store.contarLlamadaDia(miembro, hoy)) > LLAMADAS_DIA_MAX) {
+  if (!contado && (await store.contarLlamadaDia(miembro, hoy)) > LLAMADAS_DIA_MAX) {
     await responder("Hoy ya usaste muchos mensajes con el asistente. Mañana seguimos; lo que registraste está en tu tablero.");
     return true;
   }
@@ -91,7 +144,7 @@ export async function manejarAsistente(input: { from: string; text: string; tien
     console.error("[asistente] agente:", err instanceof Error ? err.message : "error");
     respuesta = "No pude entender eso. ¿Me lo escribes con producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
   }
-  await responder(respuesta);
+  await responder(eco + respuesta);
   const turnos: Turno[] = [...store.contextoVigente(miembro), { r: "u" as const, t: input.text }, { r: "a" as const, t: respuesta }];
   await store.guardarContexto(miembro.id, recortarContexto(turnos));
   return true;
