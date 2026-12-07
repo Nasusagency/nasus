@@ -27,7 +27,12 @@ export default function PlanesAsistente() {
               <h2 className={`${display} text-xl font-bold`}>{p.nombre}</h2>
               <p className="mt-1 text-2xl font-semibold">{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></p>
               <p className="mt-1 text-xs text-zinc-500">{p.para}</p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-zinc-800">{p.incluye.map((i) => <li key={i}>✓ {i}</li>)}</ul>
+              <ul className="mt-4 space-y-2 text-sm text-zinc-800">{p.incluye.map((i) => <li key={i}>✓ {i}</li>)}</ul>
+              {p.proximamente.length > 0 && <div className="mt-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94702f]">Llega pronto</p>
+                <ul className="mt-2 space-y-2 text-sm text-zinc-500">{p.proximamente.map((i) => <li key={i}>○ {i}</li>)}</ul>
+              </div>}
+              <div className="flex-1" />
               <dl className="mt-4 space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-600">
                 <div><dt className="inline font-semibold">Personas: </dt><dd className="inline">{p.personas}</dd></div>
                 <div><dt className="inline font-semibold">Soporte: </dt><dd className="inline">{p.soporte}</dd></div>

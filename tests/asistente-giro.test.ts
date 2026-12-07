@@ -147,3 +147,17 @@ describe("reloj de avisos (0047)", () => {
     assert.doesNotMatch(cron, /resumen/);
   });
 });
+
+describe("planes: solo prometen lo que existe", () => {
+  test("lo pendiente va aparte y nunca en el correo de bienvenida", async () => {
+    const { PLANES, PRONTO } = await import("@/lib/asistente/planes");
+    const { MIEMBROS_POR_PLAN } = await import("@/lib/asistente/core");
+    const todo = PLANES.flatMap((p) => p.incluye).join(" ");
+    for (const pendiente of [/anuncios/i, /art[ií]culos/i, /tu propio n[uú]mero/i, /sin l[ií]mite/i, /cotizador/i]) assert.doesNotMatch(todo, pendiente);
+    assert.ok(PLANES.find((p) => p.id === "pro")!.proximamente.some((x) => /WhatsApp/.test(x)));
+    assert.ok(PLANES.find((p) => p.id === "promax")!.resumen.some((r) => r.startsWith(PRONTO)));
+    for (const p of PLANES) assert.match(p.personas, new RegExp(String(MIEMBROS_POR_PLAN[p.id])));
+    const b = bloqueBienvenidaPlan("promax", "inventario", false);
+    assert.doesNotMatch(b, /anuncios|art[ií]culos/i);
+  });
+});

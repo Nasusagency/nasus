@@ -10,47 +10,62 @@ export const PRECIO_PRO = 1500;
 export const PRECIO_PROMAX = 2500;
 export const DETALLE_PLANES_PATH = "/asistente/planes";
 
+/** Prefijo de una línea del resumen que aún no está lista: el registro la pinta distinto (○ en vez de ✓). */
+export const PRONTO = "Llega pronto: ";
+
 export interface PlanInfo {
   id: PlanId;
   nombre: string;
   para: string;
-  /** Resumen de 3 líneas para la pantalla de elección. */
+  /** Resumen de 3 líneas para la pantalla de elección. Solo lo que ya funciona. */
   resumen: string[];
-  /** Todo lo que incluye, para la página de detalle. */
+  /** Lo que incluye y YA funciona: página de detalle y correo de bienvenida. */
   incluye: string[];
+  /** Lo que viene en el plan y todavía no está listo. Se muestra aparte, como «Llega pronto»; nunca en el correo. */
+  proximamente: string[];
   soporte: string;
   personas: string;
   /** true: lo configura el equipo contigo (no hay cobro automático). */
   conEquipo: boolean;
 }
 
+/**
+ * Regla: `incluye` y `resumen` solo dicen lo que hoy hace el sistema (módulos en `modulos.ts`).
+ * Lo prometido va en `proximamente` hasta que exista. Personas: MIEMBROS_POR_PLAN en core.ts.
+ */
 export const PLANES: PlanInfo[] = [
   {
     id: "basica", nombre: "Básica", para: "Tu negocio, hoy: sin complicarte",
-    resumen: ["Entradas, salidas y cobros por WhatsApp", "Inventario y quién te debe", "Excel cuando lo quieras"],
+    resumen: ["Entradas, salidas y cobros por WhatsApp", "Inventario, quién te debe y recordatorios", "Tablero con Excel y PDF"],
     incluye: [
       "Registras entradas, salidas, ventas y cobros escribiendo como hablas",
-      "Inventario al momento y «quién me debe»",
-      "Resumen del día y descarga en Excel",
-      "Deshacer lo último con una palabra",
-      "Tú y una persona más",
-      "Hasta 100 productos",
+      "También por nota de voz o foto del ticket: lo entiende y lo registra",
+      "Inventario al momento, «¿qué me falta?» y «quién me debe»",
+      "Resumen del día y tablero con Excel y PDF",
       "Recordatorios: «recuérdame cobrarle a Don Juan el viernes» y te avisa por WhatsApp",
+      "Campos y tablas a tu medida: pídeselo al asistente y lo arma con tu confirmación",
+      "Deshacer lo último con una palabra",
+      "Tú y una persona más, hasta 100 productos",
     ],
+    proximamente: [],
     soporte: "Asistente 24/7 y ayuda por WhatsApp en horario laboral",
     personas: "2 personas",
     conEquipo: false,
   },
   {
     id: "pro", nombre: "Pro", para: "Empresa mediana: tu operación en un solo lugar",
-    resumen: ["Todo lo de Básica", "Prospectos, fichas de cliente y pedidos", "Hasta 6 personas y soporte 24/7"],
+    resumen: ["Todo lo de Básica", "Clientes y proveedores, costos y márgenes", "Te dice qué pedir y a quién"],
     incluye: [
       "Todo lo de Básica",
-      "CRM: los prospectos que te escriben y la ficha de cada cliente",
-      "Pedidos por WhatsApp con seguimiento",
+      "Clientes y proveedores: la ficha de cada uno se arma sola con lo que te compra o te surte, cuánto te debe y su teléfono",
+      "Costo, precio y margen de cada producto, y cuánto te dejó lo que vendiste",
+      "Te dice qué pedir, cuánto y a qué proveedor, con mínimos que calcula según lo que vendes",
       "Hasta 6 personas con su propio acceso",
-      "Inventario en su propio apartado: entradas, salidas y existencias",
+      "Enciendes o apagas cada función: solo ves lo que usas",
       "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
+    ],
+    proximamente: [
+      "Tu propio número de WhatsApp: el asistente atiende y califica a tus clientes, y tú tomas la conversación cuando hace falta",
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 6 personas",
@@ -58,19 +73,18 @@ export const PLANES: PlanInfo[] = [
   },
   {
     id: "promax", nombre: "Pro Max", para: "Empresa mediana que quiere vender también",
-    resumen: ["Todo lo de Pro", "Cotizador, llamadas, correos y reportes de anuncios", "Sin límite de personas y soporte 24/7"],
+    resumen: ["Todo lo de Pro", "Hasta 6 personas y soporte 24/7", `${PRONTO}reportes de anuncios y artículos para buscadores`],
     incluye: [
       "Todo lo de Pro",
-      "Cotizador con IA que redacta tus propuestas",
-      "Llamadas y reuniones registradas y resumidas",
-      "Correos automáticos a tus clientes (con su permiso)",
-      "Reporte de anuncios de Meta y Google hasta el cliente nuevo",
-      "Conexión con los sistemas que ya usas",
-      "Sin límite de personas en WhatsApp",
+      "Hasta 6 personas con su propio acceso",
       "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
+    proximamente: [
+      "Reporte de tus anuncios de Google y Meta: cuánto gastas y cuántos clientes te trae cada uno",
+      "Artículos para buscadores escritos con la información de tu negocio, publicados solo con tu aprobación",
+    ],
     soporte: "Soporte 24/7",
-    personas: "Sin límite en WhatsApp",
+    personas: "Hasta 6 personas",
     conEquipo: true,
   },
 ];
@@ -86,4 +100,5 @@ export const REGLAS = [
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",
   "Pro y Pro Max se configuran contigo: te contactamos durante tu prueba y se cobran una vez que quedan listos.",
+  "Lo marcado como «llega pronto» todavía no está disponible: te avisamos cuando lo esté.",
 ];

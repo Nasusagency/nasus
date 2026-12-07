@@ -62,7 +62,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
     blocks: [
       "Nasus Assistant tiene tres planes. Precios en pesos mexicanos al mes, IVA incluido:",
       PLANES.map((p) => `${p.nombre} (${mxn(PRECIO[p.id])} al mes): ${p.para.charAt(0).toLowerCase()}${p.para.slice(1)}. ${p.personas}; ${p.soporte.charAt(0).toLowerCase()}${p.soporte.slice(1)}.`),
-      ...PLANES.flatMap((p): (string | string[])[] => [`${p.nombre} incluye:`, p.incluye]),
+      ...PLANES.flatMap((p): (string | string[])[] => [`${p.nombre} incluye:`, p.incluye, ...(p.proximamente.length ? [`${p.nombre}, todavía no disponible (llega pronto):`, p.proximamente] : [])]),
       "Básica se contrata sola, con tarjeta, desde nasus.mx/asistente. Pro y Pro Max se configuran con el equipo de Nasus durante la prueba y se cobran una vez que quedan listos.",
       "El detalle completo de los planes está en nasus.mx/asistente/planes.",
     ],

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CONSENT_TEXT } from "@/lib/crm/consent-text";
-import { DETALLE_PLANES_PATH, PLANES, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
+import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 
@@ -122,7 +122,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                     <p className="flex items-baseline justify-between gap-2"><span className="font-[family-name:var(--font-display)] text-lg font-bold">{p.nombre}</span>
                       <span className="font-semibold">{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></span></p>
                     <p className="mt-1 text-[11px] text-zinc-500">{p.para}</p>
-                    <ul className="mt-2 space-y-1 text-xs text-zinc-700">{p.resumen.map((r) => <li key={r}>✓ {r}</li>)}</ul>
+                    <ul className="mt-2 space-y-1 text-xs text-zinc-700">{p.resumen.map((r) => r.startsWith(PRONTO) ? <li key={r} className="text-zinc-500">○ {r}</li> : <li key={r}>✓ {r}</li>)}</ul>
                   </button>
                 ))}
               </div>
