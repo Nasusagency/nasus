@@ -28,16 +28,17 @@ async function searchStream(query: string, accessToken: string, config: { develo
   try { const batches = JSON.parse(body) as Array<{ results?: any[] }>; return batches.flatMap(batch => batch.results ?? []); } catch { throw new GoogleAdsSyncError("api_error"); }
 }
 
-export async function fetchGoogleAdsMetrics(params: { days?: number; yesterday?: boolean; dryRun?: boolean; fetcher?: typeof fetch } = {}) {
+/** `customerId`: la cuenta de un cliente vinculada a la cuenta de administrador de Nasus; sin él, la de Nasus. */
+export async function fetchGoogleAdsMetrics(params: { days?: number; yesterday?: boolean; dryRun?: boolean; fetcher?: typeof fetch; customerId?: string } = {}) {
   const credentials = parseServiceAccountJson(process.env.GOOGLE_ADS_SERVICE_ACCOUNT_JSON);
   const developerToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN; if (!developerToken) throw new GoogleAdsSyncError("not_configured");
-  const config = { developerToken, loginCustomerId: cleanCustomerId(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID), customerId: cleanCustomerId(process.env.GOOGLE_ADS_CUSTOMER_ID) };
+  const config = { developerToken, loginCustomerId: cleanCustomerId(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID), customerId: cleanCustomerId(params.customerId ?? process.env.GOOGLE_ADS_CUSTOMER_ID) };
   const auth = new GoogleAuth({ credentials, scopes: [GOOGLE_ADS_SCOPE] });
   let accessToken: string; try { const token = await auth.getAccessToken(); if (!token) throw new Error("missing"); accessToken = token; } catch { throw new GoogleAdsSyncError("invalid_credentials"); }
   const fetcher = params.fetcher ?? fetch; const range = syncDateRange(params.yesterday ? 1 : params.days, new Date(), params.yesterday ? 1 : 0);
   const [results, customerResults] = await Promise.all([searchStream(buildCampaignMetricsGaql(range.start, range.end), accessToken, config, fetcher), searchStream("SELECT customer.currency_code FROM customer LIMIT 1", accessToken, config, fetcher)]);
   const currency = customerResults[0]?.customer?.currencyCode; if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) throw new GoogleAdsSyncError("api_error");
-  const mapping = parseCampaignMapping(process.env.GOOGLE_ADS_CAMPAIGN_MAP);
+  const mapping = params.customerId ? {} : parseCampaignMapping(process.env.GOOGLE_ADS_CAMPAIGN_MAP);
   const metrics = transformGoogleAdsResults(results, mapping);
   return { range, currency, metrics };
 }

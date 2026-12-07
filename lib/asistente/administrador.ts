@@ -4,7 +4,7 @@
  * El dueño pide en lenguaje normal; Opus diseña el cambio; el código lo valida; el dueño confirma.
  */
 import type { LLMToolDefinition } from "@/lib/llm/provider";
-import { TOOLS, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_RECORDATORIOS } from "./herramientas";
+import { TOOLS, TOOLS_ANUNCIOS, TOOLS_ARTICULOS, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_RECORDATORIOS } from "./herramientas";
 import { MODULOS, type ModuloId } from "./modulos";
 import { OBJETOS_BASE, TIPOS_CAMPO, type Cambio, type EsquemaNegocio, type TipoCampo } from "./esquema";
 
@@ -72,6 +72,7 @@ const POR_MODULO: Partial<Record<ModuloId, string[]>> = {
   recordatorios: TOOLS_RECORDATORIOS.map((t) => t.name),
   directorio: TOOLS_DIRECTORIO.map((t) => t.name),
   inventario_avanzado: TOOLS_INVENTARIO_AVANZADO.map((t) => t.name),
+  anuncios: TOOLS_ANUNCIOS.map((t) => t.name),
 };
 
 /**
@@ -83,7 +84,9 @@ export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: {
   for (const m of activos) for (const n of POR_MODULO[m] ?? []) permitidas.add(n);
   if (datos.tablas) { permitidas.add("registrar_en_tabla"); permitidas.add("consultar_tabla"); }
   if (datos.camposProducto && activos.includes("inventario")) permitidas.add("datos_producto");
-  const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DIRECTORIO, ...TOOLS_INVENTARIO_AVANZADO, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
+  // Artículos: solo el dueño (cuestan Sonnet y publican a nombre del negocio).
+  if (esDueno && activos.includes("seo")) permitidas.add("pedir_articulo");
+  const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DIRECTORIO, ...TOOLS_INVENTARIO_AVANZADO, ...TOOLS_ANUNCIOS, ...TOOLS_ARTICULOS, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
   return esDueno ? [...base, ...TOOLS_ADMIN] : base;
 }
 

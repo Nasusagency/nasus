@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "@/lib/asistente/esquema";
+import { DIAS_ANUNCIOS, desdeHace } from "@/lib/asistente/anuncios";
+import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import { filasAvanzadas } from "@/lib/asistente/inventario-avanzado";
@@ -30,11 +32,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
   }
 
-  const [productos, movs, pagos, esquema, tablas, contactos] = await Promise.all([
+  const [productos, movs, pagos, esquema, tablas, contactos, metricas] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 5000).catch(() => []),
     moduloActivo(espacio.plan, espacio.modulos, "directorio") || moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado") ? store.listarContactos(espacio.id).catch(() => []) : null,
+    moduloActivo(espacio.plan, espacio.modulos, "anuncios") ? listarMetricas(espacio.id, desdeHace(DIAS_ANUNCIOS)).catch(() => null) : null,
   ]);
   const avanzado = moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado");
   const conDirectorio = moduloActivo(espacio.plan, espacio.modulos, "directorio");
@@ -72,6 +75,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       Debe: f.debe, "Última vez": f.ultima ? fechaMX(f.ultima) : "", Nota: seguro(f.nota),
     }))), "Clientes y proveedores");
     usadas.add("Clientes y proveedores");
+  }
+  if (metricas) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metricas.map((m) => ({
+      Fecha: m.fecha, Plataforma: m.plataforma === "meta" ? "Meta" : "Google", "Campaña": seguro(m.campana), Impresiones: m.impresiones, Clics: m.clics, Gasto: m.gasto, Moneda: m.moneda,
+    }))), "Anuncios");
+    usadas.add("Anuncios");
   }
   for (const t of tablas) {
     const cols = camposActivos(esquema.campos, `o:${t.clave}`);

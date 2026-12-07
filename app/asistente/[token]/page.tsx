@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
+import { DIAS_ANUNCIOS, NOMBRE_PLATAFORMA, desdeHace, fmtGasto, resumirAnuncios } from "@/lib/asistente/anuncios";
+import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import { filasAvanzadas, fmtPorcentaje } from "@/lib/asistente/inventario-avanzado";
@@ -25,11 +27,12 @@ export default async function Tablero({ params, searchParams }: { params: Promis
     return <Candado token={token} nombre={espacio.nombre} error={e === "1" ? "Contraseña incorrecta." : e === "limite" ? "Demasiados intentos. Espera 15 minutos." : e === "config" ? "No pudimos validar el acceso. Escríbenos." : null} />;
   }
 
-  const [productos, movs, pagos, usados, esquema, tablas, contactos] = await Promise.all([
+  const [productos, movs, pagos, usados, esquema, tablas, contactos, metricas] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.contarMovimientos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 40).catch(() => []),
     moduloActivo(espacio.plan, espacio.modulos, "directorio") || moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado") ? store.listarContactos(espacio.id).catch(() => []) : null,
+    moduloActivo(espacio.plan, espacio.modulos, "anuncios") ? listarMetricas(espacio.id, desdeHace(DIAS_ANUNCIOS)).catch(() => null) : null,
   ]);
   const avanzado = moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado");
   const conDirectorio = moduloActivo(espacio.plan, espacio.modulos, "directorio");
@@ -44,6 +47,8 @@ export default async function Tablero({ params, searchParams }: { params: Promis
   const fichas = contactos ? calcularFichas(contactos, movs, pagos, productos) : [];
   const directorio = conDirectorio && contactos ? filasDirectorio(fichas) : null;
   const avanzadas = avanzado ? filasAvanzadas(productos, movs, fichas) : null;
+  const conAnuncios = moduloActivo(espacio.plan, espacio.modulos, "anuncios");
+  const anuncios = metricas ? resumirAnuncios(metricas, desdeHace(DIAS_ANUNCIOS)) : null;
 
   return <main className="min-h-screen bg-[#050508] text-[#f6f3ec] px-4 py-8">
     <div className="mx-auto max-w-3xl space-y-8">
@@ -133,6 +138,30 @@ export default async function Tablero({ params, searchParams }: { params: Promis
           </div>
         )}
         <p className="mt-2 text-xs text-zinc-500">* Mínimo sugerido con lo que vendes al día y 7 días de surtido. «Pedir» cubre 14 días.</p>
+      </section>}
+
+      {conAnuncios && <section>
+        <h2 className="mb-3 text-lg font-semibold">Anuncios <span className="text-sm font-normal text-zinc-400">· últimos {DIAS_ANUNCIOS} días</span></h2>
+        {!anuncios ? <p className="text-sm text-zinc-400">No pudimos leer tus anuncios ahora.</p> : anuncios.campanas.length === 0 ? <p className="text-sm text-zinc-400">Aún no hay datos. Nuestro equipo conecta tus cuentas de Meta y Google Ads contigo; después se actualizan solas cada día.</p> : <>
+          <div className="mb-3 grid gap-3 sm:grid-cols-2">{anuncios.porPlataforma.map((p) => <div key={p.plataforma} className="rounded-lg border border-white/10 p-3">
+            <p className="text-xs text-zinc-400">{NOMBRE_PLATAFORMA[p.plataforma]}</p>
+            <p className="mt-1 font-mono text-xl">{fmtGasto(p.gasto, p.moneda)}</p>
+            <p className="text-xs text-zinc-400">{p.impresiones.toLocaleString("es-MX")} impresiones · {p.clics.toLocaleString("es-MX")} clics{p.cpc != null ? ` · ${fmtGasto(p.cpc, p.moneda)} por clic` : ""}</p>
+          </div>)}</div>
+          <div className="overflow-x-auto rounded-lg border border-white/10">
+            <table className="w-full text-sm">
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Campaña</th><th className="px-3 py-2">Dónde</th><th className="px-3 py-2 text-right">Gasto</th><th className="px-3 py-2 text-right">Impresiones</th><th className="px-3 py-2 text-right">Clics</th><th className="px-3 py-2 text-right">Por clic</th></tr></thead>
+              <tbody>{anuncios.campanas.map((c) => <tr key={`${c.plataforma}:${c.campana}`} className="border-t border-white/5">
+                <td className="px-3 py-2">{c.campana}</td>
+                <td className="px-3 py-2 text-zinc-400">{c.plataforma === "meta" ? "Meta" : "Google"}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{fmtGasto(c.gasto, c.moneda)}</td>
+                <td className="px-3 py-2 text-right font-mono">{c.impresiones.toLocaleString("es-MX")}</td>
+                <td className="px-3 py-2 text-right font-mono">{c.clics.toLocaleString("es-MX")}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{c.cpc != null ? fmtGasto(c.cpc, c.moneda) : "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </>}
       </section>}
 
       {directorio && <section>

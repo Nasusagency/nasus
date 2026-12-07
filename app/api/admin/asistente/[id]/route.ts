@@ -2,8 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import * as store from "@/lib/asistente/store";
 import { cancelarSuscripcion } from "@/lib/asistente/suscripcion";
+import { conectarCuentas } from "@/lib/asistente/anuncios-sync";
+import { limpiarCuentaGoogle, limpiarCuentaMeta } from "@/lib/asistente/anuncios";
+import { retirarArticulo } from "@/lib/asistente/articulos-store";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 const PLANES = new Set(["basica", "pro", "promax"]);
 
 /** Acciones del admin sobre un espacio de Nasus Assistant: activar plan, extender prueba o cerrarlo. */
@@ -11,7 +14,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!(await isAdminRequest(req))) return new NextResponse(null, { status: 404 });
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "id_invalido" }, { status: 400 });
-  let body: { accion?: unknown; plan?: unknown };
+  let body: { accion?: unknown; plan?: unknown; meta?: unknown; google?: unknown; articulo?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   try {
     if (body.accion === "activar") {
@@ -24,6 +27,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       const e = await store.getEspacio(id);
       if (e.mp_preapproval_id && e.mp_estado !== "cancelled") await cancelarSuscripcion(e.mp_preapproval_id).then(() => store.setMpEstadoEspacio(id, "cancelled")).catch(() => {});
       await store.marcarVencido(id);
+    } else if (body.accion === "anuncios") {
+      // Alta manual: el cliente ya compartió su cuenta de Meta con el Business Manager de Nasus
+      // y vinculó su Google Ads a la cuenta de administrador.
+      const meta = limpiarCuentaMeta(body.meta), google = limpiarCuentaGoogle(body.google);
+      if (meta === undefined || google === undefined) return NextResponse.json({ error: "cuenta_invalida" }, { status: 400 });
+      const r = await conectarCuentas(id, { meta, google });
+      return NextResponse.json({ ok: true, filas: r.filas, error: r.error });
+    } else if (body.accion === "retirar_articulo") {
+      const articulo = typeof body.articulo === "string" && /^[0-9a-f-]{36}$/.test(body.articulo) ? body.articulo : null;
+      if (!articulo) return NextResponse.json({ error: "articulo_invalido" }, { status: 400 });
+      await retirarArticulo(id, articulo);
     } else {
       return NextResponse.json({ error: "accion_invalida" }, { status: 400 });
     }

@@ -17,7 +17,7 @@ export const MODULOS: ModuloInfo[] = [
   { id: "directorio", nombre: "Clientes y proveedores", descripcion: "Ficha de cada uno con lo que compra o vende", desde: "pro" },
   { id: "inventario_avanzado", nombre: "Inventario avanzado", descripcion: "SKU, costos, órdenes de compra y pedidos", desde: "pro" },
   { id: "whatsapp_propio", nombre: "Tu WhatsApp", descripcion: "Tu número con bandeja y asistente que atiende", desde: "pro" },
-  { id: "anuncios", nombre: "Anuncios", descripcion: "Reportes de Google y Meta hasta el cliente", desde: "promax" },
+  { id: "anuncios", nombre: "Anuncios", descripcion: "Gasto, clics y costo por clic de Google y Meta", desde: "promax" },
   { id: "seo", nombre: "Artículos", descripcion: "Artículos para buscadores, con tu aprobación", desde: "promax" },
 ];
 

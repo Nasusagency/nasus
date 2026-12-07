@@ -23,10 +23,12 @@ async function graphGet(url: string, token: string, fetcher: Fetcher): Promise<{
   try { return JSON.parse(body); } catch { throw new MetaAdsSyncError("api_error"); }
 }
 
-export async function fetchMetaAdsMetrics(params: { days?: number; yesterday?: boolean; fetcher?: Fetcher } = {}) {
-  assertMetaAdsConfigured();
-  const token = process.env.META_ADS_ACCESS_TOKEN!.trim();
-  const accountId = cleanAdAccountId(process.env.META_ADS_ACCOUNT_ID);
+/** `accountId`: otra cuenta publicitaria (la de un cliente que compartió acceso con Nasus); sin él, la de Nasus. */
+export async function fetchMetaAdsMetrics(params: { days?: number; yesterday?: boolean; fetcher?: Fetcher; accountId?: string } = {}) {
+  const token = process.env.META_ADS_ACCESS_TOKEN?.trim();
+  if (!token) throw new MetaAdsSyncError("not_configured", ["META_ADS_ACCESS_TOKEN"]);
+  if (!params.accountId) assertMetaAdsConfigured();
+  const accountId = cleanAdAccountId(params.accountId ?? process.env.META_ADS_ACCOUNT_ID);
   const fetcher = params.fetcher ?? fetch;
   const range = syncDateRange(params.yesterday ? 1 : params.days, new Date(), params.yesterday ? 1 : 0);
   const base = `https://graph.facebook.com/${META_GRAPH_VERSION}/act_${accountId}`;
@@ -49,7 +51,8 @@ export async function fetchMetaAdsMetrics(params: { days?: number; yesterday?: b
     rows.push(...(result.data ?? []));
     next = result.paging?.next;
   }
-  const metrics = transformMetaInsights(rows, parseCampaignMapping(process.env.META_ADS_CAMPAIGN_MAP));
+  // El mapa de nombres es de las campañas de Nasus: no aplica a cuentas de clientes.
+  const metrics = transformMetaInsights(rows, params.accountId ? {} : parseCampaignMapping(process.env.META_ADS_CAMPAIGN_MAP));
   return { range, currency, metrics };
 }
 

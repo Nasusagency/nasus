@@ -1,6 +1,7 @@
 import { getAsistenteAdmin } from "@/lib/admin/asistente-data";
 import { EmptyState } from "../_ui/EmptyState";
 import Acciones from "./Acciones";
+import AnunciosArticulos from "./Anuncios";
 
 const fecha = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const n = (v: number) => v.toLocaleString("es-MX");
@@ -30,7 +31,10 @@ export default async function AsistentePage() {
               {e.cancelado_at && <p className="mt-1 text-amber-700">Canceló {fecha(e.cancelado_at)} · seguimiento +2 días: {e.seguimiento_2d_at ? "enviado/omitido" : "pendiente"} · +15 días: {e.reactivado_at ? "reactivó" : e.seguimiento_15d_at ? "enviado/omitido" : "pendiente"}</p>}
             </div>
             <Acciones id={e.id} plan={e.plan} />
-          </div></li>)}</ul> : <p className="mt-3 text-xs text-zinc-400">Todavía nadie ha empezado una prueba.</p>}
+          </div>
+          {(e.plan === "promax" || e.meta_ad_account_id || e.google_ads_customer_id || e.articulos.length > 0) && <AnunciosArticulos id={e.id} meta={e.meta_ad_account_id} google={e.google_ads_customer_id} syncAt={e.anuncios_sync_at} error={e.anuncios_error}
+            articulos={e.articulos.map((a) => ({ id: a.id, titulo: a.titulo, tema: a.tema, estado: a.estado, url: a.estado === "publicado" && a.slug && e.slug_publico ? `/n/${e.slug_publico}/${a.slug}` : null }))} />}
+          </li>)}</ul> : <p className="mt-3 text-xs text-zinc-400">Todavía nadie ha empezado una prueba.</p>}
       </section>
       <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-zinc-900">Registrados que aún no escriben al WhatsApp</h2>

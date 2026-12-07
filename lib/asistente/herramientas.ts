@@ -156,3 +156,30 @@ export const TOOLS_INVENTARIO_AVANZADO: LLMToolDefinition[] = [
     input_schema: { type: "object", properties: { producto: { type: "string" } }, required: [], additionalProperties: false },
   },
 ];
+
+/** Solo con el módulo «anuncios» (Pro Max). */
+export const PROMPT_ANUNCIOS = `
+Anuncios:
+- «¿Cómo van mis anuncios?», «¿cuánto gasté en Facebook?», «¿qué campaña funciona mejor?»: consultar_anuncios (dias 7 si dicen «esta semana», si no 30).`;
+
+export const TOOLS_ANUNCIOS: LLMToolDefinition[] = [
+  {
+    name: "consultar_anuncios",
+    description: "Gasto, impresiones, clics y costo por clic de los anuncios del negocio en Meta y Google, por plataforma y campaña.",
+    input_schema: { type: "object", properties: { dias: { type: "number", enum: [7, 30] } }, required: [], additionalProperties: false },
+  },
+];
+
+/** Solo con el módulo «seo» (Pro Max) y solo para el dueño. */
+export const PROMPT_ARTICULOS = `
+Artículos para su sitio (solo el dueño):
+- «Escríbeme un artículo sobre cómo elegir café», «hazme un blog de nuestras promociones de diciembre»: pedir_articulo con el tema y, en detalles, todo lo que el dueño dijo (datos, promociones, tono). No inventes datos.
+- Para publicar o descartar un artículo listo, el dueño responde PUBLICAR o DESCARTAR.`;
+
+export const TOOLS_ARTICULOS: LLMToolDefinition[] = [
+  {
+    name: "pedir_articulo",
+    description: "Pide un artículo para el sitio del negocio. Se redacta en unos minutos y el dueño lo revisa antes de publicarlo.",
+    input_schema: { type: "object", properties: { tema: { type: "string" }, detalles: { type: "string" } }, required: ["tema"], additionalProperties: false },
+  },
+];

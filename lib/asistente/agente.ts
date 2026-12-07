@@ -2,7 +2,11 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
+import { DIAS_ANUNCIOS, desdeHace, formatearAnuncios, resumirAnuncios } from "./anuncios";
+import { cuentasAnuncios, listarMetricas } from "./anuncios-sync";
+import { esRespuestaArticulo, limpiarPedido } from "./articulos";
+import * as articulos from "./articulos-store";
 import { analizarInventario, calcularMargenes, formatearMargenes, formatearReorden, fmtPorcentaje, limpiarDatosBase } from "./inventario-avanzado";
 import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
@@ -21,7 +25,7 @@ import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
 import type { Espacio, Miembro } from "./store";
 import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
 import { PROMPT_ADMIN, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
-import { modulosActivos, esModuloId, incluido, MODULOS } from "./modulos";
+import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import * as esquemaStore from "./esquema-store";
 import { buscarObjeto, camposActivos, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
@@ -153,6 +157,19 @@ export async function manejarAsistente(input: { from: string; text: string; imag
       return true;
     }
   }
+  // Artículos (módulo «seo»): el dueño publica o descarta el borrador más reciente.
+  const respArticulo = miembro.rol === "dueno" && moduloActivo(espacio.plan, espacio.modulos, "seo") ? esRespuestaArticulo(input.text) : null;
+  if (respArticulo) {
+    const borrador = await articulos.borradorReciente(espacio.id);
+    if (!borrador) { await responder("No tengo ningún artículo pendiente de revisar. Pídeme uno con el tema, por ejemplo: «escríbeme un artículo sobre cómo elegir café»."); return true; }
+    if (respArticulo === "descartar") {
+      await articulos.descartarArticulo(espacio.id, borrador.id);
+      await responder("Listo, lo descarté. Si quieres otro, dime el tema y qué debe decir.");
+    } else {
+      await responder(await articulos.publicarArticulo(espacio.id, borrador, espacio.nombre).catch(() => "No pude publicarlo ahora. Inténtalo de nuevo en unos minutos."));
+    }
+    return true;
+  }
   if (esDeshacer(input.text)) {
     const r = await store.anularUltimo(espacio.id, numero);
     await responder(r ?? "No encontré nada reciente tuyo que anular.");
@@ -254,6 +271,8 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(esDueno ? [{ type: "text" as const, text: PROMPT_ADMIN }] : []),
       ...(activos.includes("directorio") ? [{ type: "text" as const, text: PROMPT_DIRECTORIO }] : []),
       ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
+      ...(activos.includes("anuncios") ? [{ type: "text" as const, text: PROMPT_ANUNCIOS }] : []),
+      ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
       ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
@@ -418,6 +437,17 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       return formatearMargenes(filas, filtro || undefined);
     }
     case "guardar_contacto": return guardarContacto(entrada, espacio);
+    case "consultar_anuncios": {
+      const dias = entrada.dias === 7 ? 7 : DIAS_ANUNCIOS;
+      const cuentas = await cuentasAnuncios(espacio.id);
+      const filas = await listarMetricas(espacio.id, desdeHace(dias));
+      return formatearAnuncios(resumirAnuncios(filas, desdeHace(dias)), dias, cuentas);
+    }
+    case "pedir_articulo": {
+      const pedido = limpiarPedido(entrada.tema, entrada.detalles);
+      if (!pedido) return "¿Sobre qué tema quieres el artículo?";
+      return articulos.pedirArticulo(espacio.id, miembro.numero, pedido);
+    }
     case "recordar": return crearRecordatorioDesdeHerramienta(entrada, miembro, espacio);
     case "consultar_recordatorios": {
       const lista = await store.listarRecordatorios(espacio.id);

@@ -153,11 +153,15 @@ describe("planes: solo prometen lo que existe", () => {
     const { PLANES, PRONTO } = await import("@/lib/asistente/planes");
     const { MIEMBROS_POR_PLAN } = await import("@/lib/asistente/core");
     const todo = PLANES.flatMap((p) => p.incluye).join(" ");
-    for (const pendiente of [/anuncios/i, /art[ií]culos/i, /tu propio n[uú]mero/i, /sin l[ií]mite/i, /cotizador/i]) assert.doesNotMatch(todo, pendiente);
+    for (const pendiente of [/tu propio n[uú]mero/i, /sin l[ií]mite/i, /cotizador/i, /clientes te trae/i]) assert.doesNotMatch(todo, pendiente);
+    // Anuncios y artículos ya existen, solo en Pro Max.
+    const soloPromax = PLANES.filter((p) => p.id !== "promax").flatMap((p) => p.incluye).join(" ");
+    assert.doesNotMatch(soloPromax, /anuncios|art[ií]culos/i);
     assert.ok(PLANES.find((p) => p.id === "pro")!.proximamente.some((x) => /WhatsApp/.test(x)));
-    assert.ok(PLANES.find((p) => p.id === "promax")!.resumen.some((r) => r.startsWith(PRONTO)));
+    assert.ok(PLANES.find((p) => p.id === "promax")!.proximamente.length > 0);
+    assert.ok(PRONTO.length > 0);
     for (const p of PLANES) assert.match(p.personas, new RegExp(String(MIEMBROS_POR_PLAN[p.id])));
     const b = bloqueBienvenidaPlan("promax", "inventario", false);
-    assert.doesNotMatch(b, /anuncios|art[ií]culos/i);
+    assert.doesNotMatch(b, /clientes te trae/i);
   });
 });
