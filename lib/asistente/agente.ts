@@ -2,12 +2,13 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_DIRECTORIO } from "./herramientas";
+import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
-  calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
@@ -240,6 +241,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     esquemaStore.cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
   ]);
   const propios = promptCamposPropios(esquema);
+  const activos = modulosActivos(espacio.plan, espacio.modulos);
   const lista = productos.length ? productos.slice(0, 120).map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const previos = store.contextoVigente(miembro);
   while (previos.length && previos[0].r !== "u") previos.shift();
@@ -249,6 +251,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     system: [
       { type: "text", text: PROMPT_AGENTE, cache_control: { type: "ephemeral" } },
       ...(esDueno ? [{ type: "text" as const, text: PROMPT_ADMIN }] : []),
+      ...(activos.includes("directorio") ? [{ type: "text" as const, text: PROMPT_DIRECTORIO }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
       ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
@@ -256,7 +259,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...previos.map((t) => ({ role: (t.r === "u" ? "user" : "assistant") as "user" | "assistant", content: t.t })),
       { role: "user", content: text.slice(0, 1500) },
     ],
-    tools: herramientasPara(modulosActivos(espacio.plan, espacio.modulos), esDueno, datosDe(esquema)),
+    tools: herramientasPara(activos, esDueno, datosDe(esquema)),
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
     cliente: espacio.id,
@@ -395,6 +398,8 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       const r = await store.agregarMiembro(espacio.id, nuevo, nombre || null);
       return r === "existe" ? "Ese número ya está registrado en un negocio." : `Listo${nombre ? `, agregué a ${nombre}` : ""}. Que me escriba por este mismo WhatsApp y ya queda dentro.`;
     }
+    case "consultar_contacto": return consultarContacto(entrada, espacio);
+    case "guardar_contacto": return guardarContacto(entrada, espacio);
     case "recordar": return crearRecordatorioDesdeHerramienta(entrada, miembro, espacio);
     case "consultar_recordatorios": {
       const lista = await store.listarRecordatorios(espacio.id);
@@ -413,6 +418,50 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
     case "responder": return typeof entrada.texto === "string" ? entrada.texto.slice(0, 600) : "";
     default: return "";
   }
+}
+
+async function fichasDe(espacioId: string) {
+  const [contactos, movs, pagos, productos] = await Promise.all([store.listarContactos(espacioId), store.listarMovimientos(espacioId), store.listarPagos(espacioId), store.listarProductos(espacioId)]);
+  return calcularFichas(contactos, movs, pagos, productos);
+}
+
+async function consultarContacto(entrada: Record<string, unknown>, espacio: Espacio): Promise<string> {
+  const fichas = await fichasDe(espacio.id);
+  const tipo = entrada.tipo === "cliente" || entrada.tipo === "proveedor" ? entrada.tipo : undefined;
+  const producto = typeof entrada.producto === "string" ? entrada.producto.trim().slice(0, 80) : "";
+  if (producto) {
+    const t = tipo ?? "proveedor";
+    const r = fichasPorProducto(fichas, producto, t);
+    if (!r.length) return t === "proveedor" ? `No tengo registrado de quién te llega «${producto}». Cuando registres la entrada dime de quién, por ejemplo: «Llegaron 10 kg de ${producto} de Abarrotes Lupe».` : `Nadie tiene registradas compras de «${producto}».`;
+    return `${t === "proveedor" ? `🚚 Te surten ${producto}` : `🛒 Te compran ${producto}`}:\n${r.slice(0, 8).map(({ ficha, linea }, i) => `${i + 1}. ${ficha.nombre} · ${fmtCantidad(linea.cantidad)} ${linea.unidad} en ${linea.veces} ${linea.veces === 1 ? "vez" : "veces"}`).join("\n")}`;
+  }
+  const nombre = limpiarNombre(entrada.nombre);
+  if (!nombre) return formatearDirectorio(fichas, tipo);
+  const r = buscarFichas(fichas, nombre);
+  if (!r.length) return `No tengo a «${nombre}» en tu directorio. Se agrega solo cuando registras algo con su nombre, o dime su teléfono para guardarlo.`;
+  if (r.length > 1) return `Encontré a varios: ${r.slice(0, 6).map((f) => f.nombre).join(", ")}. ¿Cuál?`;
+  return formatearFicha(r[0]);
+}
+
+async function guardarContacto(entrada: Record<string, unknown>, espacio: Espacio): Promise<string> {
+  const nombre = limpiarNombre(entrada.nombre);
+  if (!nombre) return "¿De quién es el dato?";
+  const datos: { tipo?: "cliente" | "proveedor" | "ambos"; telefono?: string; nota?: string } = {};
+  if (typeof entrada.telefono === "string" && entrada.telefono.trim()) {
+    const tel = canonicoNumero(entrada.telefono);
+    if (!tel) return "Ese teléfono no parece un número válido. Escríbelo con 10 dígitos.";
+    datos.telefono = tel;
+  }
+  if (esTipoContacto(entrada.tipo)) datos.tipo = entrada.tipo;
+  const nota = limpiarNota(entrada.nota);
+  if (nota) datos.nota = nota;
+  if (!Object.keys(datos).length) return `¿Qué guardo de ${nombre}? Puede ser su teléfono, si es cliente o proveedor, o una nota.`;
+  const fichas = await fichasDe(espacio.id);
+  const existente = buscarFichas(fichas, nombre).find((f) => f.clave === normalizar(nombre));
+  if (!existente && (await store.listarContactos(espacio.id)).length >= MAX_CONTACTOS) return `Ya tienes ${MAX_CONTACTOS} contactos guardados. Escríbenos para ampliarlo.`;
+  await store.guardarContacto(espacio.id, existente?.nombre ?? nombre, datos);
+  const hecho = [datos.telefono && "teléfono", datos.tipo && etiquetaTipo(datos.tipo).toLowerCase(), datos.nota && "nota"].filter(Boolean).join(", ");
+  return `📇 Guardé ${hecho} de ${existente?.nombre ?? nombre}.`;
 }
 
 async function permitirEscritura(espacio: Espacio, soloVigencia = false) {

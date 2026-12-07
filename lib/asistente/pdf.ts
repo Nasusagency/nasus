@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { calcularSaldos, calcularStock, fmtCantidad, fmtMonto, type Movimiento, type Pago, type Producto } from "./core";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "./esquema";
+import type { FilaDirectorio } from "./directorio";
 
 /**
  * PDF del tablero (inventario, por cobrar y movimientos). Fuentes estándar (Helvetica, WinAnsi): los caracteres
@@ -36,7 +37,7 @@ export function columnasConPropias(base: Columna[], propias: CampoDef[]): { colu
 
 const celdasPropias = (campos: CampoDef[], extra: Record<string, unknown> | null | undefined) => campos.map((c) => mostrarValor(c, extra?.[c.clave]));
 
-export interface DatosPropios { esquema: EsquemaNegocio; tablas: Array<{ clave: string; nombre: string; registros: Array<{ datos: Record<string, unknown>; created_at: string }> }> }
+export interface DatosPropios { esquema: EsquemaNegocio; directorio?: FilaDirectorio[]; tablas: Array<{ clave: string; nombre: string; registros: Array<{ datos: Record<string, unknown>; created_at: string }> }> }
 
 /** Deja solo lo que Helvetica estándar puede dibujar (ASCII + Latin-1: acentos, ñ, ¿, ¡). */
 export const textoPdf = (v: string | null | undefined) => (v ?? "").replace(/[\r\n\t\u202f\u2009]+/g, " ").replace(/[\u2026]/g, "...").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/ {2,}/g, " ").trim();
@@ -130,6 +131,14 @@ export async function generarPdfTablero(nombre: string, productos: Producto[], m
   if (pagosVivos.length) {
     tabla("Pagos recibidos", [{ t: "Fecha", w: 120 }, { t: "Cliente", w: 260 }, { t: "Monto", w: 152, der: true }],
       pagosVivos.slice(0, MAX_MOVIMIENTOS).map((p) => [fechaTabla(p.created_at), p.contraparte, fmtMonto(p.monto)]), "");
+  }
+
+  if (propios?.directorio) {
+    const d = propios.directorio;
+    tabla(d.length > MAX_MOVIMIENTOS ? `Clientes y proveedores (${MAX_MOVIMIENTOS} de ${d.length}; todos en el Excel)` : "Clientes y proveedores",
+      [{ t: "Nombre", w: 120 }, { t: "Tipo", w: 70 }, { t: "Teléfono", w: 70 }, { t: "Productos", w: 104 }, { t: "Vendido", w: 60, der: true }, { t: "Debe", w: 54, der: true }, { t: "Última", w: 54 }],
+      d.slice(0, MAX_MOVIMIENTOS).map((f) => [f.nombre, f.tipo, f.telefono, f.productos, f.vendido ? fmtMonto(f.vendido) : "", f.debe > 0 ? fmtMonto(f.debe) : "", f.ultima ? fechaCorta(f.ultima).split(",")[0] : ""]),
+      "Se agregan solos cuando registras con quién fue.");
   }
 
   // Tablas propias del negocio: fecha + hasta 6 campos repartidos en el ancho de la hoja.

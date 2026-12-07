@@ -81,7 +81,8 @@ test("recordatorios: el agente real y la demo web (todos los giros) los ofrecen"
   const agente = readFileSync("lib/asistente/agente.ts", "utf8");
   const demo = readFileSync("lib/asistente/demo.ts", "utf8");
   // El agente real arma sus herramientas por módulos: en todos los planes los recordatorios vienen encendidos.
-  assert.match(agente, /herramientasPara\(modulosActivos\(/);
+  assert.match(agente, /const activos = modulosActivos\(espacio\.plan, espacio\.modulos\)/);
+  assert.match(agente, /tools: herramientasPara\(activos,/);
   assert.match(demo, /tools: \[\.\.\.TOOLS, \.\.\.TOOLS_RECORDATORIOS\]/);
 });
 

@@ -109,3 +109,25 @@ export const TOOLS_RECORDATORIOS: LLMToolDefinition[] = [
     input_schema: { type: "object", properties: { posicion: { type: "number" }, texto: { type: "string" } }, required: [], additionalProperties: false },
   },
 ];
+
+/** Solo con el módulo «directorio» (Pro y Pro Max). */
+export const PROMPT_DIRECTORIO = `
+Clientes y proveedores:
+- Cada contraparte de un movimiento ya queda en el directorio: no hace falta guardarla aparte.
+- «¿Qué me compra Don Juan?», «¿cuánto me ha comprado…?», «pásame el teléfono de…»: consultar_contacto con nombre.
+- «¿Quiénes son mis clientes/proveedores?»: consultar_contacto con tipo.
+- «¿A quién le compro el azúcar?»: consultar_contacto con producto y tipo "proveedor". «¿Quién me compra el azúcar?»: producto y tipo "cliente".
+- «El teléfono de Don Juan es 3312345678», «anota que Don Juan paga los viernes», «Abarrotes Lupe es mi proveedor»: guardar_contacto con solo lo que dijeron.`;
+
+export const TOOLS_DIRECTORIO: LLMToolDefinition[] = [
+  {
+    name: "consultar_contacto",
+    description: "Ficha de un cliente o proveedor (qué compra o vende, cuánto, teléfono, cuánto debe), la lista por tipo, o quién compra o surte un producto.",
+    input_schema: { type: "object", properties: { nombre: { type: "string" }, tipo: { type: "string", enum: ["cliente", "proveedor"] }, producto: { type: "string" } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "guardar_contacto",
+    description: "Guarda teléfono, nota o tipo de un cliente o proveedor. Solo los datos que dijeron.",
+    input_schema: { type: "object", properties: { nombre: { type: "string" }, telefono: { type: "string" }, tipo: { type: "string", enum: ["cliente", "proveedor", "ambos"] }, nota: { type: "string" } }, required: ["nombre"], additionalProperties: false },
+  },
+];

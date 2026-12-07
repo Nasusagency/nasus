@@ -5,6 +5,8 @@ import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { generarPdfTablero } from "@/lib/asistente/pdf";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import type { EsquemaNegocio } from "@/lib/asistente/esquema";
+import { moduloActivo } from "@/lib/asistente/modulos";
+import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +18,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
     return Response.redirect(new URL(`/asistente/${token}`, req.url), 303);
   }
-  const [productos, movs, pagos, esquema, tablas] = await Promise.all([
+  const [productos, movs, pagos, esquema, tablas, contactos] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 300).catch(() => []),
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
   let pdf: Uint8Array;
   try {
-    pdf = await generarPdfTablero(espacio.nombre, productos, movs, pagos, new Date(), { esquema, tablas });
+    pdf = await generarPdfTablero(espacio.nombre, productos, movs, pagos, new Date(), { esquema, tablas, directorio: contactos ? filasDirectorio(calcularFichas(contactos, movs, pagos, productos)) : undefined });
   } catch (err) {
     console.error("[asistente/pdf]", err instanceof Error ? err.name : "error");
     return new Response("No se pudo generar el PDF", { status: 500 });

@@ -7,6 +7,7 @@ import {
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
 import type { Giro } from "./giro";
+import type { Contacto, TipoContacto } from "./directorio";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
@@ -331,4 +332,29 @@ export async function listarObjetosConRegistros(espacioId: string, limite = 200)
   const { data, error } = await db().from("asistente_objetos").select("id,clave,nombre").eq("espacio_id", espacioId).is("archivado_at", null).order("created_at");
   if (error) throw new Error("asistente_objetos_lectura");
   return Promise.all((data ?? []).map(async (o) => ({ ...o, registros: await listarRegistros(espacioId, o.id, limite) })));
+}
+
+// ── Directorio (módulo «directorio») ─────────────────────────────────────────
+
+export async function listarContactos(espacioId: string): Promise<Contacto[]> {
+  const { data, error } = await db().from("asistente_contactos").select("id,nombre,clave,tipo,telefono,nota").eq("espacio_id", espacioId).is("archivado_at", null).order("nombre").limit(1000);
+  if (error) throw new Error("asistente_contactos_lectura");
+  return (data ?? []) as Contacto[];
+}
+
+/** Crea o completa la ficha. Solo cambia los campos que vienen (undefined = no tocar). */
+export async function guardarContacto(espacioId: string, nombre: string, datos: { tipo?: TipoContacto; telefono?: string; nota?: string }): Promise<"creado" | "actualizado"> {
+  const clave = normalizar(nombre).slice(0, 80);
+  if (!clave) throw new Error("asistente_contacto_nombre");
+  const previo = await db().from("asistente_contactos").select("id").eq("espacio_id", espacioId).eq("clave", clave).maybeSingle();
+  if (previo.error) throw new Error("asistente_contacto_lectura");
+  const cambios = { ...datos, updated_at: new Date().toISOString(), archivado_at: null };
+  if (previo.data) {
+    const res = await db().from("asistente_contactos").update(cambios).eq("id", (previo.data as { id: string }).id).eq("espacio_id", espacioId);
+    if (res.error) throw new Error("asistente_contacto_guardar");
+    return "actualizado";
+  }
+  const res = await db().from("asistente_contactos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), clave, ...cambios });
+  if (res.error) throw new Error("asistente_contacto_guardar");
+  return "creado";
 }

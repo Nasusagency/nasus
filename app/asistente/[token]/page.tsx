@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
+import { moduloActivo } from "@/lib/asistente/modulos";
+import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 
 export const metadata: Metadata = { title: "Tu tablero · Nasus Assistant", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -22,10 +24,11 @@ export default async function Tablero({ params, searchParams }: { params: Promis
     return <Candado token={token} nombre={espacio.nombre} error={e === "1" ? "Contraseña incorrecta." : e === "limite" ? "Demasiados intentos. Espera 15 minutos." : e === "config" ? "No pudimos validar el acceso. Escríbenos." : null} />;
   }
 
-  const [productos, movs, pagos, usados, esquema, tablas] = await Promise.all([
+  const [productos, movs, pagos, usados, esquema, tablas, contactos] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.contarMovimientos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 40).catch(() => []),
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
   // Campos propios del negocio: columnas extra en inventario y movimientos.
   const colsProd = camposActivos(esquema.campos, "productos");
@@ -35,6 +38,7 @@ export default async function Tablero({ params, searchParams }: { params: Promis
   const prueba = evaluarPrueba(espacio, usados);
   const nombreProducto = new Map(productos.map((p) => [p.id, p]));
   const total = saldos.reduce((s, x) => s + x.saldo, 0);
+  const directorio = contactos ? filasDirectorio(calcularFichas(contactos, movs, pagos, productos)) : null;
 
   return <main className="min-h-screen bg-[#050508] text-[#f6f3ec] px-4 py-8">
     <div className="mx-auto max-w-3xl space-y-8">
@@ -100,6 +104,27 @@ export default async function Tablero({ params, searchParams }: { params: Promis
           </div>
         )}
       </section>
+
+      {directorio && <section>
+        <h2 className="mb-3 text-lg font-semibold">Clientes y proveedores</h2>
+        {directorio.length === 0 ? <p className="text-sm text-zinc-400">Se agregan solos cuando registras con quién fue, por ejemplo: «Le vendí 3 cajas a Don Juan».</p> : (
+          <div className="overflow-x-auto rounded-lg border border-white/10">
+            <table className="w-full text-sm">
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Nombre</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Teléfono</th><th className="px-3 py-2">Productos</th><th className="px-3 py-2 text-right">Vendido</th><th className="px-3 py-2 text-right">Comprado</th><th className="px-3 py-2 text-right">Debe</th><th className="px-3 py-2">Última vez</th></tr></thead>
+              <tbody>{directorio.slice(0, 100).map((f) => <tr key={f.nombre} className="border-t border-white/5">
+                <td className="px-3 py-2">{f.nombre}{f.nota && <span className="block text-xs text-zinc-500">{f.nota}</span>}</td>
+                <td className="px-3 py-2 text-zinc-400">{f.tipo}</td>
+                <td className="whitespace-nowrap px-3 py-2 font-mono">{f.telefono}</td>
+                <td className="px-3 py-2">{f.productos}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.vendido ? fmtMonto(f.vendido) : ""}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.comprado ? fmtMonto(f.comprado) : ""}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.debe > 0 ? fmtMonto(f.debe) : ""}</td>
+                <td className="whitespace-nowrap px-3 py-2">{f.ultima ? fecha(f.ultima) : ""}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>}
 
       {tablas.map((t) => {
         const cols = camposActivos(esquema.campos, `o:${t.clave}`);

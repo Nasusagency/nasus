@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "@/lib/asistente/esquema";
+import { moduloActivo } from "@/lib/asistente/modulos";
+import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 
 /** Columnas de campos propios para una fila (texto neutralizado contra fórmulas). */
 const extras = (cols: CampoDef[], extra: Record<string, unknown> | null | undefined) =>
@@ -27,10 +29,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
   }
 
-  const [productos, movs, pagos, esquema, tablas] = await Promise.all([
+  const [productos, movs, pagos, esquema, tablas, contactos] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 5000).catch(() => []),
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
   const nombre = new Map(productos.map((p) => [p.id, p]));
   const colsProd = camposActivos(esquema.campos, "productos");
@@ -51,6 +54,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 
   // Una hoja por tabla propia (Excel limita el nombre a 31 caracteres y no admite : \ / ? * [ ]).
   const usadas = new Set(["Inventario", "Movimientos", "Por cobrar"]);
+  if (contactos) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasDirectorio(calcularFichas(contactos, movs, pagos, productos)).map((f) => ({
+      Nombre: seguro(f.nombre), Tipo: f.tipo, "Teléfono": f.telefono, Productos: seguro(f.productos), Vendido: f.vendido, Comprado: f.comprado,
+      Debe: f.debe, "Última vez": f.ultima ? fechaMX(f.ultima) : "", Nota: seguro(f.nota),
+    }))), "Clientes y proveedores");
+    usadas.add("Clientes y proveedores");
+  }
   for (const t of tablas) {
     const cols = camposActivos(esquema.campos, `o:${t.clave}`);
     let hoja = t.nombre.replace(/[:\\/?*[\]]/g, " ").slice(0, 31).trim() || t.clave.slice(0, 31);
