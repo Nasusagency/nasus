@@ -8,8 +8,9 @@ import SpaceSketch from "./_components/SpaceSketch";
 import VoiceCard from "./_components/VoiceCard";
 import ContactForm from "./_components/ContactForm";
 import type { ReactNode } from "react";
-import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, promocionVigente, precioBasicaHoy, mxn } from "@/lib/asistente/planes";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, promocionVigente, precioBasicaHoy, descuentoLanzamiento, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
+import BandaPromo from "./_components/BandaPromo";
 
 const GOLD = "text-[#c4a882]";
 const CYAN = "text-[#00f2ff]";
@@ -322,37 +323,47 @@ const FLAGSHIP_ASISTENTE: Tool = {
   ctaSecundario: { text: "Ver planes y detalles →", href: DETALLE_PLANES_PATH },
 };
 
-/** Eslogan de Nasus Assistant (producto principal). */
-const ESLOGAN_ASISTENTE = "Tu negocio, en un mensaje.";
-
-/** Tarjeta del Inicio: Nasus Assistant como producto principal, con precios y salida a la prueba y al tríptico. */
-function AsistenteSpotlight() {
+/** Precio del día en una línea, con lista tachada si hay promoción. */
+function PreciosAsistente() {
   const promo = promocionVigente();
   return (
-    <div className="relative z-10 rounded-2xl border border-[#00f2ff]/50 bg-[#0b0b12]/90 p-6 backdrop-blur">
-      <span className="font-pixel text-[10px] uppercase tracking-[0.22em] text-[#00f2ff]">Producto principal</span>
-      <h3 className="mt-3 font-display text-[24px] font-bold leading-tight text-white">Nasus Assistant</h3>
-      <p className={`mt-1 font-display text-[18px] font-bold leading-snug ${GOLD}`}>{ESLOGAN_ASISTENTE}</p>
-      <p className="mt-2 text-[14px] leading-relaxed text-zinc-300">
-        Le escribes o le mandas un audio por WhatsApp, como a un empleado, y lleva tu inventario, pedidos, cobros y citas.
-      </p>
-      <ul className="mt-4 space-y-1.5 text-[13px] text-zinc-400">
-        <li><span className={GOLD}>✓</span> «¿Qué me falta?» · «¿Quién me debe?»</li>
-        <li><span className={GOLD}>✓</span> Recordatorios y resumen del día</li>
-        <li><span className={GOLD}>✓</span> Tablero, Excel y PDF</li>
-      </ul>
-      <p className="mt-4 font-mono text-[12px] text-zinc-400">
-        {promo
-          ? <><span className="text-[#c4a882]">{promo.emoji} {promo.etiqueta} hasta el {promo.hastaTexto}:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(precioBasica())} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>
-          : <>Básica {mxn(precioBasica())} · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>}
-      </p>
-      <div className="mt-5 flex flex-col gap-2">
-        <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-4 py-3 text-center font-mono text-[13px] font-bold text-[#050508] transition-colors hover:bg-white">
-          Probar 5 días gratis →
-        </Link>
-        <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-4 py-3 text-center font-mono text-[13px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
-          Ver planes y detalles
-        </Link>
+    <p className="font-mono text-[12px] leading-relaxed text-zinc-400">
+      {promo
+        ? <>Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> <b className="text-white">{mxn(precioBasica())}</b> · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes, IVA incluido</span></>
+        : <>Básica <b className="text-white">{mxn(precioBasica())}</b> · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes, IVA incluido</span></>}
+    </p>
+  );
+}
+
+/** Conversación de ejemplo (ilustrativa) para el hero de Nasus Assistant. */
+const CHAT_EJEMPLO: { de: "tu" | "asistente"; texto: string }[] = [
+  { de: "tu", texto: "Vendí 3 cajas de refresco a Don Juan, me queda a deber 1" },
+  { de: "asistente", texto: "✅ Salida: 3 cajas de refresco → Don Juan\n💰 Te debe: 1 caja" },
+  { de: "tu", texto: "🎤 ¿Qué me falta?" },
+  { de: "asistente", texto: "📉 Bajo tu mínimo: azúcar (4 kg) y café (1 bolsa)" },
+  { de: "tu", texto: "Recuérdame el viernes cobrarle a Don Juan" },
+  { de: "asistente", texto: "⏰ Listo: el viernes te aviso por aquí" },
+];
+
+function ChatAsistente() {
+  return (
+    <div aria-label="Ejemplo de conversación con Nasus Assistant" role="img" className="relative z-10 mx-auto w-full max-w-[380px] overflow-hidden rounded-[28px] border border-white/10 bg-[#0b141a] shadow-[0_30px_80px_-20px_rgba(0,242,255,0.25)]">
+      <div className="flex items-center gap-3 bg-[#1f2c34] px-4 py-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00f2ff] font-display text-[15px] font-bold text-[#050508]">N</span>
+        <div className="leading-tight">
+          <p className="text-[14px] font-semibold text-white">Nasus Assistant</p>
+          <p className="text-[11px] text-emerald-400">en línea</p>
+        </div>
+      </div>
+      <div className="space-y-2 px-3 py-4 text-[13px] leading-snug">
+        {CHAT_EJEMPLO.map((m, i) => (
+          <p
+            key={i}
+            className={`w-fit max-w-[85%] whitespace-pre-line rounded-lg px-3 py-2 ${m.de === "tu" ? "ml-auto rounded-tr-none bg-[#005c4b] text-white" : "rounded-tl-none bg-[#1f2c34] text-zinc-100"}`}
+          >
+            {m.texto}
+          </p>
+        ))}
       </div>
     </div>
   );
@@ -686,6 +697,22 @@ const MODULE_ALIASES: Record<string, string> = {
   porque: "proceso",
 };
 
+/** Banda de la promoción vigente (nada fuera de fechas). */
+function BandaPromoVigente() {
+  const promo = promocionVigente();
+  if (!promo) return null;
+  return (
+    <BandaPromo
+      emoji={promo.emoji}
+      etiqueta={promo.etiqueta}
+      hasta={promo.hasta}
+      hastaTexto={promo.hastaTexto}
+      descuento={descuentoLanzamiento("basica", precioBasica())}
+      precio={mxn(precioBasica())}
+    />
+  );
+}
+
 /** El precio de lanzamiento termina solo: la página se regenera cada hora. */
 export const revalidate = 3600;
 
@@ -694,6 +721,7 @@ export default function LandingPage() {
     <div className="site-modules bg-[#050508] text-white min-h-screen relative">
       <SiteChrome />
       <SpaceSketch />
+      <BandaPromoVigente />
 
       <SiteShell
         modules={MODULES}
@@ -704,31 +732,30 @@ export default function LandingPage() {
         panels={{
           inicio: (
             <div>
-      {/* ── Hero ───────────────────────────────────────────────────────── */}
+      {/* ── Hero: Nasus Assistant (producto principal) ─────────────────── */}
       {/* data-hero excluye este bloque del dissolve por scroll: su entrada es
           una animación de carga escalonada, no de viewport. Ver globals.css. */}
       <section
         data-hero
-        className="relative flex flex-col justify-center pt-14 pb-12 md:pt-20 md:pb-16 overflow-clip"
+        className="relative flex flex-col justify-center pt-12 pb-14 md:pt-16 md:pb-20 overflow-clip"
       >
-        <div className="relative mx-auto w-full max-w-6xl px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:gap-10 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-14">
+        <div className="relative mx-auto w-full max-w-6xl px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-16">
           <div className="relative">
             <p
               data-reveal
-              className={`${GOLD} text-[11px] max-md:text-[10px] font-pixel tracking-[0.22em] max-md:tracking-[0.16em] uppercase mb-6`}
+              className="mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] text-[#00f2ff] max-md:text-[10px] max-md:tracking-[0.16em]"
             >
-              Agencia de tecnología artesanal
+              Nasus Assistant <span className="text-zinc-600">|</span> <span className={GOLD}>tu nuevo empleado por WhatsApp</span>
             </p>
 
             <h1
               data-reveal
               style={{ ["--reveal-delay" as string]: "0.08s" }}
-              className="font-display font-extrabold text-white leading-[1.08] max-md:leading-[1.15] text-[clamp(32px,4.2vw,56px)] max-md:text-[clamp(26px,7.2vw,40px)] max-w-[1100px] text-balance"
+              className="font-display font-extrabold text-white leading-[1.05] max-md:leading-[1.12] text-[clamp(38px,5.2vw,68px)] max-md:text-[clamp(32px,9vw,44px)] text-balance"
             >
-              Menos trabajo manual.
-              <br />
+              Tu negocio,{" "}
               <span className={`relative inline-block ${GOLD}`}>
-                Más clientes atendidos.
+                en un mensaje.
                 {/* Subrayado a lápiz: se dibuja solo al cargar. */}
                 <svg
                   aria-hidden="true"
@@ -751,26 +778,60 @@ export default function LandingPage() {
 
             <p
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.22s" }}
-              className="max-w-[560px] mt-8 max-md:mt-7 font-mono text-[15px] max-md:text-[14px] leading-[1.9] text-white/65"
+              style={{ ["--reveal-delay" as string]: "0.18s" }}
+              className="mt-7 max-w-[540px] font-mono text-[15px] leading-[1.85] text-white/70 max-md:text-[14px]"
             >
-              Agentes de IA que atienden al instante y automatizan lo manual. Listos
-              en semanas, no en medio año.
+              Le escribes o le mandas un audio, como a un empleado, y lleva tu inventario,
+              pedidos, cobros y citas. Tablero, Excel y PDF cuando los necesites.
             </p>
 
             <div
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.3s" }}
-              className="mt-9 hidden lg:block"
+              style={{ ["--reveal-delay" as string]: "0.26s" }}
+              className="mt-8 flex flex-wrap gap-3 max-md:flex-col"
             >
-              <ContactoHero />
+              <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-7 py-4 text-center font-mono text-[14px] font-bold text-[#050508] transition-colors hover:bg-white">
+                Probar 5 días gratis →
+              </Link>
+              <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-7 py-4 text-center font-mono text-[14px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
+                Ver planes
+              </Link>
             </div>
 
             <div
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.38s" }}
-              className="mt-12 max-md:hidden flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] sm:text-xs text-zinc-600 uppercase tracking-[0.2em]"
+              style={{ ["--reveal-delay" as string]: "0.32s" }}
+              className="mt-5 max-w-[560px]"
             >
+              <PreciosAsistente />
+            </div>
+          </div>
+
+          <div className="relative z-20 mt-12 lg:mt-0">
+            <OrbitSketch className="pointer-events-none absolute left-1/2 top-1/2 hidden w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-50 lg:block" />
+            <ChatAsistente />
+          </div>
+        </div>
+      </section>
+
+      {/* ── La agencia: soluciones a la medida ─────────────────────────── */}
+      <section className="pb-16 md:pb-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="border-t border-white/10 pt-12 md:pt-16">
+            <p className={`${GOLD} mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] max-md:text-[10px]`}>
+              Nasus · agencia de tecnología artesanal
+            </p>
+            <h2 className="font-display text-[clamp(26px,3.4vw,44px)] font-extrabold leading-[1.1] text-white text-balance">
+              ¿Necesitas algo a la medida? <span className={GOLD}>Menos trabajo manual, más clientes atendidos.</span>
+            </h2>
+            <p className="mt-6 max-w-[600px] font-mono text-[14px] leading-[1.9] text-white/65">
+              Agentes de IA que atienden al instante y automatizan lo manual, conectados a tus
+              sistemas. Listos en semanas, no en medio año.
+            </p>
+            <div className="mt-8">
+              <ContactoHero />
+            </div>
+            <div className="mt-10 max-md:hidden flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] sm:text-xs text-zinc-600 uppercase tracking-[0.2em]">
               {CAPABILITIES.map((c, i) => (
                 <span key={c} className="flex items-center gap-3">
                   {i > 0 && (
@@ -782,18 +843,6 @@ export default function LandingPage() {
                 </span>
               ))}
             </div>
-          </div>
-
-          {/* Producto principal: Nasus Assistant, pegado al titular y con las órbitas de fondo.
-              En móvil va debajo del texto. La prueba de voz vive en Productos. */}
-          <div className="relative z-20 mt-10 lg:mt-0">
-            <OrbitSketch className="pointer-events-none absolute left-1/2 top-1/2 hidden w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-60 lg:block" />
-            <AsistenteSpotlight />
-          </div>
-
-          {/* En móvil, el contacto va después de la tarjeta del producto principal. */}
-          <div className="mt-8 lg:hidden">
-            <ContactoHero />
           </div>
         </div>
       </section>
