@@ -61,9 +61,10 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
 
   // 5. Seguimiento posventa SOLO con permiso de WhatsApp: +2 días «qué más puedes hacer» y +15 «reactiva tu prueba».
   //    Va con plantilla (la ventana de 24 h ya se cerró). Se marca antes de enviar: nunca se repite. Una baja se respeta.
-  const { data: cancelados } = await db.from("asistente_espacios").select("id,nombre,cancelado_at,seguimiento_2d_at,seguimiento_15d_at,reactivado_at").not("cancelado_at", "is", null).neq("estado", "activo").limit(50);
-  for (const e of (cancelados ?? []) as Array<{ id: string; nombre: string; cancelado_at: string; seguimiento_2d_at: string | null; seguimiento_15d_at: string | null; reactivado_at: string | null }>) {
-    const desde = ahora - new Date(e.cancelado_at).getTime();
+  const { data: cancelados } = await db.from("asistente_espacios").select("id,nombre,cancelado_at,prueba_vence_at,seguimiento_2d_at,seguimiento_15d_at,reactivado_at").not("cancelado_at", "is", null).neq("estado", "activo").limit(50);
+  for (const e of (cancelados ?? []) as Array<{ id: string; nombre: string; cancelado_at: string; prueba_vence_at: string; seguimiento_2d_at: string | null; seguimiento_15d_at: string | null; reactivado_at: string | null }>) {
+    // Se cuenta desde lo último entre la cancelación y el fin de la prueba: quien cancela el día 1 sigue usándolo hasta el 5.
+    const desde = ahora - Math.max(new Date(e.cancelado_at).getTime(), new Date(e.prueba_vence_at).getTime());
     const toca: "2d" | "15d" | null = !e.seguimiento_2d_at && desde >= 2 * 24 * HORA ? "2d" : !e.seguimiento_15d_at && !e.reactivado_at && desde >= 15 * 24 * HORA ? "15d" : null;
     if (!toca) continue;
     await db.from("asistente_espacios").update({ [`seguimiento_${toca}_at`]: new Date().toISOString() }).eq("id", e.id);

@@ -49,6 +49,16 @@ export function esPalabraAlta(texto: string, palabra: string = PALABRA_ALTA_DEFA
 }
 
 const limpio = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z\s]/g, "").trim();
+/** Respuesta útil en el alta (negocio o qué registrar): ni saludos, ni monosílabos, ni relleno como «xxx». */
+const RELLENO_ALTA = /^(hola|holi|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|hey|hi|hello|ok|okay|va|si|no|gracias|nada|test|prueba|demo|demo inventario|asdf|x+|a+)$/;
+export function respuestaAltaValida(t: string): boolean {
+  const l = limpio(t).replace(/\s+/g, " ");
+  if (l.replace(/ /g, "").length < 3) return false;
+  if (RELLENO_ALTA.test(l)) return false;
+  if (new Set(l.replace(/ /g, "")).size < 2) return false; // «xxx», «aaaa»
+  return true;
+}
+export const TEXTO_ALTA_NO_ENTENDI = "No te entendí bien. ";
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
 export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|exportar)$/.test(limpio(t));
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
