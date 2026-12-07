@@ -61,7 +61,7 @@ export const PLANES: PlanInfo[] = [
       "Costo, precio y margen de cada producto, y cuánto te dejó lo que vendiste",
       "Te dice qué pedir, cuánto y a qué proveedor, con mínimos que calcula según lo que vendes",
       "Campos y tablas a tu medida sin tope semanal: el asistente los arma con tu confirmación",
-      "Hasta 6 personas con su propio acceso",
+      "Hasta 6 personas con su propio acceso y 300 productos",
       "Enciendes o apagas cada función: solo ves lo que usas",
       "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
@@ -77,7 +77,7 @@ export const PLANES: PlanInfo[] = [
     resumen: ["Todo lo de Pro", "Hasta 20 personas y soporte 24/7", "Anuncios, artículos y automatizaciones"],
     incluye: [
       "Todo lo de Pro",
-      "Hasta 20 personas con su propio acceso: todo tu equipo registra desde su WhatsApp",
+      "Hasta 20 personas con su propio acceso y 1,000 productos: todo tu equipo registra desde su WhatsApp",
       "Reporte de tus anuncios de Google y Meta: cuánto gastas, clics y costo por clic de cada campaña, en tu WhatsApp, tablero, Excel y PDF",
       "Artículos para buscadores escritos con la información de tu negocio, publicados solo con tu aprobación",
       "Automatizaciones: pídele por WhatsApp «cada lunes mándame qué pedir» o «avísame cuando alguien me pague» y lo arma con tu confirmación",

@@ -143,7 +143,7 @@ const aNum = (v: Num | undefined) => (v == null ? null : Number(v));
 const aProducto = (p: FilaProducto): Producto => ({ ...p, stock_minimo: aNum(p.stock_minimo), costo: aNum(p.costo), precio: aNum(p.precio), sku: p.sku ?? null });
 
 export async function listarProductos(espacioId: string): Promise<Producto[]> {
-  const { data, error } = await db().from("asistente_productos").select(COLS_PRODUCTO).eq("espacio_id", espacioId).order("nombre").limit(500);
+  const { data, error } = await db().from("asistente_productos").select(COLS_PRODUCTO).eq("espacio_id", espacioId).order("nombre").limit(1000);
   if (error) throw new Error("asistente_productos_lectura");
   return ((data ?? []) as FilaProducto[]).map(aProducto);
 }

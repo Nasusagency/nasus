@@ -12,6 +12,8 @@ export type Plan = "basica" | "pro" | "promax";
 export const MIEMBROS_POR_PLAN: Record<Plan, number> = { basica: 2, pro: 6, promax: 20 };
 /** Productos distintos por negocio (hasta que haya búsqueda en catálogos grandes). */
 export const MAX_PRODUCTOS = 100;
+/** Productos distintos por plan (Básica = MAX_PRODUCTOS). */
+export const PRODUCTOS_POR_PLAN: Record<Plan, number> = { basica: MAX_PRODUCTOS, pro: 300, promax: 1000 };
 export const LLAMADAS_DIA_MAX = 150;
 export const CONTEXTO_MAX_TURNOS = 4;
 export const CONTEXTO_VIGENCIA_MS = 30 * 60_000;

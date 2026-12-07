@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import {
   calcularSaldos, calcularStock, canonicoNumero, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba, formatearRegistro,
-  inicioDiaMX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, respuestaAltaValida, parseComandoClave, sanitizarMovimientos, recortarContexto,
+  inicioDiaMX, MAX_PRODUCTOS, PRODUCTOS_POR_PLAN, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, respuestaAltaValida, parseComandoClave, sanitizarMovimientos, recortarContexto,
   type Movimiento, type Pago, type Producto,
 } from "@/lib/asistente/core";
 
@@ -84,6 +84,7 @@ describe("prueba gratuita", () => {
 describe("catálogo", () => {
   test("máximo 100 productos y el nuevo se avisa", () => {
     assert.equal(MAX_PRODUCTOS, 100);
+    assert.deepEqual(PRODUCTOS_POR_PLAN, { basica: 100, pro: 300, promax: 1000 });
     const t = formatearRegistro([{ tipo: "entrada", cantidad: 5, unidad: "kg", producto: "Sal", contraparte: null, monto: null, fiado: false, stock: 5, aviso: false, nuevo: true }], 1, 50);
     assert.match(t, /Sal \(producto nuevo\)/);
   });

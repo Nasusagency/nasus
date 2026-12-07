@@ -13,7 +13,7 @@ import { analizarInventario, calcularMargenes, formatearMargenes, formatearReord
 import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
-  LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
+  LLAMADAS_DIA_MAX, PRODUCTOS_POR_PLAN, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
@@ -583,7 +583,8 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
 
   const cupo = Number.isFinite(estado.restantes) ? estado.restantes : items.length;
   const candidatos = items.slice(0, cupo);
-  // Política de catálogo: hasta MAX_PRODUCTOS productos distintos por negocio; uno nuevo que no cabe se rechaza.
+  // Política de catálogo: hasta PRODUCTOS_POR_PLAN productos distintos por negocio; uno nuevo que no cabe se rechaza.
+  const MAX_PRODUCTOS = PRODUCTOS_POR_PLAN[espacio.plan] ?? PRODUCTOS_POR_PLAN.basica;
   const conocidos = new Set((await store.listarProductos(espacio.id)).map((p) => normalizar(p.nombre)));
   const aplicar: typeof candidatos = [];
   const nuevos = new Set<string>();
