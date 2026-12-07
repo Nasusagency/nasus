@@ -9,6 +9,9 @@ import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistent
 import { DIAS_ANUNCIOS, NOMBRE_PLATAFORMA, desdeHace, fmtGasto, resumirAnuncios, textoResultados } from "@/lib/asistente/anuncios";
 import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { moduloActivo } from "@/lib/asistente/modulos";
+import { agruparConversaciones } from "@/lib/asistente/whatsapp-propio";
+import { cuentaDe, listarMensajes, whatsappPropioListo } from "@/lib/asistente/whatsapp-propio-store";
+import ConectarWhatsapp from "./ConectarWhatsapp";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import { filasAvanzadas, fmtPorcentaje } from "@/lib/asistente/inventario-avanzado";
 
@@ -48,6 +51,9 @@ export default async function Tablero({ params, searchParams }: { params: Promis
   const directorio = conDirectorio && contactos ? filasDirectorio(fichas) : null;
   const avanzadas = avanzado ? filasAvanzadas(productos, movs, fichas) : null;
   const conAnuncios = moduloActivo(espacio.plan, espacio.modulos, "anuncios");
+  const conWhatsapp = moduloActivo(espacio.plan, espacio.modulos, "whatsapp_propio");
+  const cuentaWa = conWhatsapp ? await cuentaDe(espacio.id).catch(() => null) : null;
+  const sinResponder = cuentaWa ? agruparConversaciones(await listarMensajes(espacio.id).catch(() => [])).filter((c) => c.sinResponder > 0).length : 0;
   const anuncios = metricas ? resumirAnuncios(metricas, desdeHace(DIAS_ANUNCIOS)) : null;
 
   return <main className="min-h-screen bg-[#050508] text-[#f6f3ec] px-4 py-8">
@@ -138,6 +144,20 @@ export default async function Tablero({ params, searchParams }: { params: Promis
           </div>
         )}
         <p className="mt-2 text-xs text-zinc-500">* Mínimo sugerido con lo que vendes al día y 7 días de surtido. «Pedir» cubre 14 días.</p>
+      </section>}
+
+      {conWhatsapp && <section>
+        <h2 className="mb-3 text-lg font-semibold">Tu WhatsApp del negocio</h2>
+        {cuentaWa && cuentaWa.estado !== "desconectada" ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 p-3">
+          <p className="text-sm">{cuentaWa.nombre_verificado ?? "Número conectado"} <span className="font-mono text-zinc-400">{cuentaWa.numero_visible}</span>{cuentaWa.estado === "error" && <span className="ml-2 text-amber-400">hay que reconectar</span>}</p>
+          <a href={`/asistente/${token}/whatsapp`} className="rounded-lg bg-[#25D366] px-4 py-2 text-sm font-semibold text-[#050508]">Abrir bandeja{sinResponder ? ` (${sinResponder})` : ""}</a>
+        </div> : !whatsappPropioListo() ? <p className="text-sm text-zinc-400">Muy pronto podrás conectar aquí el número de WhatsApp de tu negocio. Te avisamos.</p>
+          : !espacio.tablero_clave_hash ? <p className="text-sm text-zinc-400">Para conectar tu número, primero protege tu tablero: escríbele a tu asistente <b>CONTRASEÑA</b> seguido de la clave que quieras.</p>
+          : <div className="space-y-2 rounded-lg border border-white/10 p-3 text-sm text-zinc-300">
+            <p>Conecta el número de tu negocio: tus clientes te escriben ahí y tú respondes desde aquí, con todo tu equipo.</p>
+            <p className="text-xs text-zinc-500">Importante: el número deja de funcionar en la app de WhatsApp del teléfono (se usa desde aquí). Usa un número dedicado al negocio. Meta te pedirá agregar una tarjeta para sus tarifas de mensajes.</p>
+            <ConectarWhatsapp token={token} appId={process.env.NEXT_PUBLIC_META_APP_ID ?? ""} configId={process.env.NEXT_PUBLIC_META_ES_CONFIG_ID ?? ""} />
+          </div>}
       </section>}
 
       {conAnuncios && <section>
