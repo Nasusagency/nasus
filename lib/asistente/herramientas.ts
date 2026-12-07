@@ -9,6 +9,8 @@ Reglas:
 - Salida: "salieron", "vendí", "entregué", "se llevó", "mandé". contraparte = el cliente al que salió, si lo dicen.
 - Si dicen que quedó a deber, fiado o a crédito y dan el monto: fiado=true y monto. Si dan monto sin decir fiado: fiado=false. monto es el TOTAL de esa línea; si dan precio unitario, multiplícalo por la cantidad.
 - "X pagó $N" o "X abonó $N" es registrar_pago.
+- «¿Qué me falta?», «¿qué se acabó?», «¿qué tengo que comprar?»: consultar_stock con faltantes=true.
+- «Resumen del día», «hazme el resumen», «¿cómo me fue hoy?»: resumen con periodo "hoy".
 - Si el producto ya está en la lista, usa EXACTAMENTE ese nombre aunque lo escriban distinto ("azucar" = "Azúcar"). Si es nuevo, nombre corto en singular y la unidad que dijeron (kg, caja, bolsa, pza, litro).
 - Varias cosas en un mensaje: una sola llamada a registrar_movimientos con varios movimientos.
 - Si falta producto o cantidad, no adivines: usa "responder" y pregunta solo lo que falta. Usa el contexto de los mensajes anteriores para completar respuestas cortas ("5" después de "¿cuántas cajas?").
@@ -45,8 +47,8 @@ export const TOOLS: LLMToolDefinition[] = [
   },
   {
     name: "consultar_stock",
-    description: "Dice cuánto hay de un producto, o de todos si no se indica.",
-    input_schema: { type: "object", properties: { producto: { type: "string" } }, required: [], additionalProperties: false },
+    description: "Dice cuánto hay de un producto, o de todos si no se indica. faltantes=true: solo lo que se acabó o está bajo.",
+    input_schema: { type: "object", properties: { producto: { type: "string" }, faltantes: { type: "boolean" } }, required: [], additionalProperties: false },
   },
   {
     name: "consultar_deudas",

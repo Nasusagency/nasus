@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { canonicoNumero } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
 import { crearSuscripcion, tarjetaDisponible } from "@/lib/asistente/suscripcion";
@@ -6,7 +6,9 @@ import { sanearAtribucion } from "@/lib/asistente/atribucion";
 import { sincronizarLead } from "@/lib/asistente/crm";
 import { recordConsents } from "@/lib/crm/consents";
 import { esPlanId } from "@/lib/asistente/planes";
-import { esGiroAlta } from "@/lib/asistente/giro";
+import { enlaceWhatsappAlta, esGiroAlta } from "@/lib/asistente/giro";
+import { bloqueBienvenidaPlan } from "@/lib/asistente/correo-bienvenida";
+import { enviarCorreoCrm } from "@/lib/email/send";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 
 export const maxDuration = 15;
@@ -77,6 +79,19 @@ export async function POST(req: NextRequest) {
     if (cuerpo.marketing === true && leadId) await recordConsents({ contactId: leadId, grants: [{ channel: "whatsapp", address: numero }], source: "web_form", campaign: atribucion?.campaign ?? null });
     let pago: string | null = process.env.ASISTENTE_ENLACE_PAGO?.trim() || null;
     if (conTarjeta) pago = await crearSuscripcion(numero, correo).catch((e) => { console.error("[asistente/registro:pago]", e instanceof Error ? e.message : "error"); return null; });
+    // Correo de bienvenida con lo que puede hacer en su plan y el botón a WhatsApp (una vez por número).
+    if (correoOk) {
+      const tarjeta = conTarjeta && !!pago;
+      after(async () => {
+        const r = await enviarCorreoCrm({
+          plantillaSlug: "asistente_bienvenida", correo, contactId: leadId, vars: { empresa: negocio || null },
+          idempotencyKey: `asistente_bienvenida:${numero}`,
+          bloque: bloqueBienvenidaPlan(plan, giro, tarjeta),
+          boton: { texto: "Abrir WhatsApp", url: enlaceWhatsappAlta(giro) },
+        }).catch(() => null);
+        if (r && r.estado !== "enviado" && r.motivo !== "plantilla_inactiva" && r.motivo !== "duplicado") console.error("[asistente/registro:correo]", r.motivo);
+      });
+    }
     // Si Mercado Pago rechazó crear la suscripción, no se finge que todo quedó bien.
     const aviso = conTarjeta && !pago ? "Tu número quedó registrado, pero no pudimos abrir Mercado Pago. Puedes empezar la prueba en WhatsApp (sin tarjeta, hasta 50 movimientos) o volver a intentarlo en unos minutos." : null;
     return NextResponse.json({ ok: true, yaRegistrado: false, pago, tarjeta: conTarjeta && !!pago, plan, aviso });

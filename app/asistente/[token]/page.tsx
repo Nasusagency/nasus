@@ -39,7 +39,10 @@ export default async function Tablero({ params, searchParams }: { params: Promis
             {espacio.estado === "activo" ? "Plan activo" : prueba.motivo === "vencida" ? "Prueba terminada: tus datos siguen aquí" : `Prueba: ${prueba.diasRestantes} ${prueba.diasRestantes === 1 ? "día" : "días"}${Number.isFinite(prueba.restantes) ? ` y ${prueba.restantes} movimientos restantes` : ""}`}
           </p>
         </div>
-        <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-5 py-3 text-sm font-semibold text-black">Descargar Excel</a>
+        <div className="flex gap-2">
+          <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-5 py-3 text-sm font-semibold text-black">Descargar Excel</a>
+          <a href={`/api/asistente/${token}/pdf`} className="rounded-lg border border-[#c4a882] px-5 py-3 text-sm font-semibold text-[#c4a882]">Descargar PDF</a>
+        </div>
       </header>
 
       <section>

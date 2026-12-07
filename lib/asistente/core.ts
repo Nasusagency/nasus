@@ -80,14 +80,7 @@ export function parseComandoClave(texto: string): ComandoClave | null {
 export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CONTRASEÑA y tu clave, sin espacios y de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026». Para quitarla: QUITAR CONTRASEÑA.`;
 
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
-export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|exportar)$/.test(limpio(t));
-/** «SIN RESUMEN» apaga el resumen de las 8 p.m.; «CON RESUMEN» lo vuelve a prender. */
-export function comandoResumenDiario(t: string): "apagar" | "prender" | null {
-  const l = limpio(t).replace(/\s+/g, " ");
-  if (/^(sin|no|quitar|apagar|cancelar) (el )?resumen( diario| de la noche)?$/.test(l)) return "apagar";
-  if (/^(con|si|prender|activar) (el )?resumen( diario| de la noche)?$/.test(l)) return "prender";
-  return null;
-}
+export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|descargar pdf|pdf|exportar)$/.test(limpio(t));
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
 
 // ── Cálculos ────────────────────────────────────────────────────────────────
@@ -228,26 +221,30 @@ export function textoPreguntaNegocio(giro: Giro | null | undefined): string {
 export const TEXTO_PREGUNTA_REGISTRO =
   "Gracias. ¿A qué se dedica y qué te gustaría registrar por aquí? (por ejemplo: lo que entra, lo que sale, pedidos de clientes, cobros pendientes)";
 
-const EJEMPLOS_GIRO: Record<Giro, string[]> = {
+/** Lo que puede pedirle al asistente, por giro: bienvenida de WhatsApp y correo de bienvenida. */
+export const EJEMPLOS_GIRO: Record<Giro, string[]> = {
   inventario: [
     "• «Tengo 200 kg de azúcar» (para empezar tu inventario)",
-    "• «Entraron 50 kg de azúcar»",
-    "• «Salieron 3 cajas de bolsas a Don Juan, quedó a deber $450»",
-    "• «Don Juan pagó $200»",
-    "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?». También puedes mandarme audios o fotos de tus notas.",
+    "• «Entraron 50 kg de azúcar» · «Salieron 3 cajas a Don Juan, a deber $450»",
+    "• «¿Qué me falta?» · «¿Cuánto azúcar queda?» · «¿Quién me debe?»",
+    "• «Recuérdame en 1 hora cobrarle a Don Juan»",
+    "• «Hazme el resumen del día»",
+    "También puedes mandarme audios o fotos de tus notas.",
   ],
   pedidos: [
     "• «Pedido de Laura: 2 pasteles de chocolate, $900, me dejó $300»",
-    "• «Vendí 5 docenas de tamales a Don Juan, a deber»",
-    "• «Laura pagó $600»",
-    "• «Recuérdame entregarle a Laura el sábado a las 10»",
-    "Y pregunta: «¿quién me debe?» o «resumen de hoy». También puedes mandarme audios o fotos de tus notas.",
+    "• «Vendí 5 docenas de tamales a Don Juan, a deber» · «Laura pagó $600»",
+    "• «¿Quién me debe?» · «¿Qué me falta?»",
+    "• «Recuérdame en 1 hora entregar el pedido de Laura»",
+    "• «Hazme el resumen del día»",
+    "También puedes mandarme audios o fotos de tus notas.",
   ],
   citas: [
     "• «Cita con Laura el viernes a las 4»",
-    "• «Recuérdame confirmarle a Don Juan mañana a las 9»",
+    "• «Recuérdame en 1 hora confirmarle a Don Juan»",
     "• «¿Qué citas tengo?» · «Cancela la cita de Laura»",
-    "• «Laura pagó $350» (para llevar tus cobros)",
+    "• «Laura pagó $350» · «¿Quién me debe?»",
+    "• «Hazme el resumen del día»",
     "Te aviso por aquí a la hora de cada recordatorio. También puedes mandarme audios.",
   ],
 };
@@ -260,9 +257,8 @@ export function textoBienvenida(nombreNegocio: string, venceISO: string, limite:
     ...EJEMPLOS_GIRO[giro ?? "inventario"],
     "",
     "Puedes agregar a una persona más para que lo pruebe contigo: «Agrega a 33 1234 5678».",
-    "Si me equivoco, escribe DESHACER. Para tu tablero y el Excel, escribe TABLERO.",
+    "Si me equivoco, escribe DESHACER. Para tu tablero (Excel y PDF), escribe TABLERO.",
     `Tablero: ${enlace}`,
-    "Las noches que registres algo te mando el resumen del día a las 8 (SIN RESUMEN lo apaga).",
     "Al terminar la prueba te escribo para ver si seguimos con un plan.",
   ].join("\n");
 }
@@ -276,9 +272,8 @@ export function textoAyuda(enlace: string): string {
     "• «¿Cuánto azúcar queda?» · «¿Quién me debe?» · «Resumen de hoy»",
     "• «Recuérdame cobrarle a Don Juan el viernes» · «¿Qué recordatorios tengo?»",
     "• También entiendo notas de voz y fotos de tus notas o remisiones.",
-    "• DESHACER anula lo último. TABLERO te manda el enlace y el Excel.",
+    "• DESHACER anula lo último. TABLERO te manda el enlace, el Excel y el PDF.",
     "• CONTRASEÑA y tu clave protege el tablero (solo el dueño). QUITAR CONTRASEÑA la quita.",
-    "• A las 8 p.m. te mando el resumen del día si hubo movimientos. SIN RESUMEN lo apaga; CON RESUMEN lo prende.",
     `Tablero: ${enlace}`,
   ].join("\n");
 }
@@ -316,6 +311,16 @@ export function formatearRegistro(lineas: LineaRegistro[], usados: number, limit
   return out.join("\n");
 }
 
+/** «¿Qué me falta?»: lo que se acabó (0 o menos) o quedó bajo su mínimo. */
+export const esFaltante = (f: FilaStock) => f.bajo || f.stock <= 0;
+export function formatearFaltantes(filas: FilaStock[]): string {
+  if (!filas.length) return "Todavía no hay productos. Dime lo que tienes, por ejemplo: «Tengo 200 kg de azúcar».";
+  const faltan = filas.filter(esFaltante);
+  if (!faltan.length) return "No te falta nada por ahora: todo tiene existencias. ✅";
+  const lista = faltan.slice(0, 25).map((f) => `• ${f.producto.nombre}: ${f.stock <= 0 ? "se acabó" : `quedan ${fmtCantidad(f.stock)} ${f.producto.unidad}`}`);
+  return ["Te falta:", ...lista, ...(faltan.length > 25 ? [`…y ${faltan.length - 25} más (están en el tablero).`] : [])].join("\n");
+}
+
 export function formatearStock(filas: FilaStock[], filtro?: string): string {
   if (!filas.length) return "Todavía no hay productos. Dime lo que tienes, por ejemplo: «Tengo 200 kg de azúcar».";
   const lista = filas.slice(0, 25).map((f) => `• ${f.producto.nombre}: ${fmtCantidad(f.stock)} ${f.producto.unidad}${f.bajo ? " ⚠️ bajo" : ""}`);
@@ -329,8 +334,6 @@ export function formatearDeudas(saldos: Saldo[], filtro?: string): string {
   const lista = saldos.slice(0, 25).map((s) => `• ${s.contraparte}: ${fmtMonto(s.saldo)}`);
   return [filtro ? `Lo que debe ${filtro}:` : "Te deben:", ...lista, ...(filtro ? [] : [`Total: ${fmtMonto(total)}`])].join("\n");
 }
-
-export const PIE_RESUMEN_DIARIO = "Te lo mando cada noche que haya movimientos. Escribe SIN RESUMEN si no lo quieres.";
 
 export function formatearResumen(titulo: string, movimientos: Movimiento[], pagos: Pago[], productos: Producto[], saldos: Saldo[], filasStock: FilaStock[]): string {
   const nombre = new Map(productos.map((p) => [p.id, p]));

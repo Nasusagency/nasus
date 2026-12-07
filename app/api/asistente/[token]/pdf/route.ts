@@ -1,0 +1,35 @@
+import { cookies } from "next/headers";
+import { normalizar } from "@/lib/asistente/core";
+import * as store from "@/lib/asistente/store";
+import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { generarPdfTablero } from "@/lib/asistente/pdf";
+
+export const dynamic = "force-dynamic";
+
+/** PDF del espacio: mismo acceso que el Excel (enlace secreto + contraseña si el dueño puso una). */
+export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const espacio = await store.getEspacioPorToken(token);
+  if (!espacio) return new Response("No encontrado", { status: 404 });
+  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
+    return Response.redirect(new URL(`/asistente/${token}`, req.url), 303);
+  }
+  const [productos, movs, pagos] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);
+  let pdf: Uint8Array;
+  try {
+    pdf = await generarPdfTablero(espacio.nombre, productos, movs, pagos);
+  } catch (err) {
+    console.error("[asistente/pdf]", err instanceof Error ? err.name : "error");
+    return new Response("No se pudo generar el PDF", { status: 500 });
+  }
+  const archivo = `inventario-${normalizar(espacio.nombre).replace(/\s+/g, "-").slice(0, 40) || "nasus"}.pdf`;
+  return new Response(new Uint8Array(pdf), {
+    headers: {
+      "content-type": "application/pdf",
+      "content-disposition": `attachment; filename="${archivo}"`,
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}

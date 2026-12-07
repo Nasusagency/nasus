@@ -145,7 +145,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 </div></div>
               <label className="block"><span className={etiqueta}>Tu correo {pideTarjeta ? <span className="normal-case tracking-normal text-zinc-500">(para Mercado Pago y tu acceso)</span> : <span className="normal-case tracking-normal text-zinc-500">(opcional)</span>}</span>
                 <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.com" maxLength={120} className={campo} />
-                <span className="mt-1 block text-[11px] text-zinc-500">Si no le escribes al asistente, te mandamos ahí el botón para abrir WhatsApp. Lo borramos en cuanto escribes.</span></label>
+                <span className="mt-1 block text-[11px] text-zinc-500">Te mandamos ahí lo que incluye tu plan y el botón para abrir WhatsApp.</span></label>
               <label className="block"><span className={etiqueta}>Tu negocio <span className="normal-case tracking-normal text-zinc-500">(opcional)</span></span>
                 <input value={negocio} onChange={(e) => setNegocio(e.target.value)} autoComplete="organization" placeholder="Distribuidora López" maxLength={120} className={campo} /></label>
               <label className="flex items-start gap-2 text-xs text-zinc-600">

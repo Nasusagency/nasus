@@ -1,8 +1,8 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
-import { PIE_RESUMEN_DIARIO, calcularSaldos, calcularStock, fechaMX, formatearResumen, rangoPeriodo, textoAvisoPrueba } from "./core";
-import { activarEspacio, listarMovimientos, listarPagos, listarProductos, marcarVencido } from "./store";
+import { textoAvisoPrueba } from "./core";
+import { activarEspacio, marcarVencido } from "./store";
 import { enviarCorreoCrm } from "@/lib/email/send";
 import { enlaceWhatsappAlta, esGiroAlta } from "./giro";
 import { leadIdPorNumero, permisoWhatsapp } from "./crm";
@@ -15,14 +15,13 @@ import { cancelarSuscripcion } from "./suscripcion";
  *  2. Prueba con tarjeta autorizada que terminó → espacio activo.
  *  3. Registro web con tarjeta que nunca empezó (72 h) → se cancela la suscripción para no cobrar sin servicio.
  *  4. Registro web que no escribió en 1 h → un correo (plantilla asistente_activa_prueba) con botón a WhatsApp; el correo se borra.
- *  5. 20:00–22:59 (México): resumen del día al dueño si hubo movimientos y habló en las últimas 23 h.
  * Sin PII en consola: solo códigos.
  */
 const HORA = 3_600_000;
 
-export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number; recordatorios: number; correos: number; resumenes: number }> {
+export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number; recordatorios: number; correos: number }> {
   const db = createServiceClient();
-  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0, recordatorios: 0, correos: 0, resumenes: 0 };
+  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0, recordatorios: 0, correos: 0 };
   if (!db) return out;
   const ahora = Date.now();
 
@@ -117,35 +116,5 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
     else console.error("[asistente/avisos] correo", r.motivo);
   }
 
-  // 5. Resumen del día a las 8 p.m. (solo con la ventana de 24 h abierta: sin plantilla, sin costo).
-  const horaMX = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Mexico_City" }).format(new Date(ahora)));
-  if (horaMX >= 20 && horaMX < 23) {
-    const hoy = fechaMX(new Date(ahora));
-    const { desde, hasta } = rangoPeriodo("hoy", new Date(ahora));
-    const { data: movsHoy } = await db.from("asistente_movimientos").select("espacio_id").gte("created_at", desde.toISOString()).lt("created_at", hasta.toISOString()).limit(2000);
-    const ids = [...new Set(((movsHoy ?? []) as Array<{ espacio_id: string }>).map((m) => m.espacio_id))];
-    if (ids.length) {
-      const { data: esps } = await db.from("asistente_espacios").select("id,estado,mp_estado,prueba_vence_at")
-        .in("id", ids.slice(0, 200)).eq("resumen_diario", true).in("estado", ["prueba", "activo"]).or(`resumen_dia.is.null,resumen_dia.lt.${hoy}`).limit(40);
-      for (const e of (esps ?? []) as Array<{ id: string; estado: string; mp_estado: string | null; prueba_vence_at: string }>) {
-        await db.from("asistente_espacios").update({ resumen_dia: hoy }).eq("id", e.id);
-        if (e.estado === "prueba" && e.mp_estado !== "authorized" && new Date(e.prueba_vence_at).getTime() <= ahora) continue;
-        const { data: dueno } = await db.from("asistente_miembros").select("numero,contexto_at").eq("espacio_id", e.id).eq("rol", "dueno").maybeSingle();
-        const d = dueno as { numero: string; contexto_at: string | null } | null;
-        if (!d?.contexto_at || ahora - new Date(d.contexto_at).getTime() >= 23 * HORA) continue;
-        try {
-          const [productos, todos, delDia, pagosDia, pagosTodos] = await Promise.all([
-            listarProductos(e.id), listarMovimientos(e.id), listarMovimientos(e.id, { desde, hasta }), listarPagos(e.id, { desde, hasta }), listarPagos(e.id),
-          ]);
-          if (!delDia.some((m) => !m.anulado_at)) continue;
-          const texto = formatearResumen("de hoy", delDia, pagosDia, productos, calcularSaldos(todos, pagosTodos), calcularStock(productos, todos));
-          await sendWhatsAppText(d.numero, `🌙 ${texto}\n\n${PIE_RESUMEN_DIARIO}`.slice(0, 3800));
-          out.resumenes++;
-        } catch (err) {
-          console.error("[asistente/avisos] resumen", err instanceof Error ? err.message : "error");
-        }
-      }
-    }
-  }
   return out;
 }

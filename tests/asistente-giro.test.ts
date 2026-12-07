@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { enlaceWhatsappAlta, esGiroAlta, giroDePalabraAlta, QUE_REGISTRAR_GIRO } from "@/lib/asistente/giro";
-import { comandoResumenDiario, PIE_RESUMEN_DIARIO, TEXTO_PREGUNTA_NEGOCIO, textoBienvenida, textoPreguntaNegocio } from "@/lib/asistente/core";
+import { calcularStock, formatearFaltantes, TEXTO_PREGUNTA_NEGOCIO, textoBienvenida, textoPreguntaNegocio, type Movimiento } from "@/lib/asistente/core";
+import { bloqueBienvenidaPlan } from "@/lib/asistente/correo-bienvenida";
+import { generarPdfTablero, textoPdf } from "@/lib/asistente/pdf";
 import { textoAHtml } from "@/lib/email/core";
 
 describe("giro de la web a WhatsApp", () => {
@@ -44,25 +46,58 @@ describe("giro de la web a WhatsApp", () => {
   });
 });
 
-describe("resumen de las 8 p.m.", () => {
-  test("SIN RESUMEN / CON RESUMEN", () => {
-    assert.equal(comandoResumenDiario("SIN RESUMEN"), "apagar");
-    assert.equal(comandoResumenDiario("no resumen diario"), "apagar");
-    assert.equal(comandoResumenDiario("Con resumen"), "prender");
-    assert.equal(comandoResumenDiario("resumen de hoy"), null);
-    assert.equal(comandoResumenDiario("resumen"), null);
-    assert.match(PIE_RESUMEN_DIARIO, /SIN RESUMEN/);
+describe("¿qué me falta?", () => {
+  const prods = [{ id: "a", nombre: "Azúcar", unidad: "kg", stock_minimo: null }, { id: "b", nombre: "Bolsa", unidad: "caja", stock_minimo: 10 }, { id: "c", nombre: "Café", unidad: "kg", stock_minimo: null }];
+  const m = (producto_id: string, tipo: "entrada" | "salida", cantidad: number): Movimiento => ({ id: producto_id + tipo + cantidad, producto_id, tipo, cantidad, contraparte: null, monto: null, fiado: false, nota: null, registrado_por: null, anulado_at: null, created_at: new Date().toISOString() });
+  test("lista lo que se acabó o quedó bajo su mínimo", () => {
+    const t = formatearFaltantes(calcularStock(prods, [m("a", "entrada", 5), m("a", "salida", 5), m("b", "entrada", 8), m("c", "entrada", 3)]));
+    assert.match(t, /Azúcar: se acabó/);
+    assert.match(t, /Bolsa: quedan 8 caja/);
+    assert.doesNotMatch(t, /Café/);
   });
-  test("el reloj solo manda dentro de la ventana de 24 h y marca el día", () => {
-    const src = readFileSync("lib/asistente/avisos.ts", "utf8");
-    assert.match(src, /horaMX >= 20 && horaMX < 23/);
-    assert.match(src, /resumen_dia: hoy/);
-    assert.match(src, /23 \* HORA\) continue/);
+  test("sin faltantes", () => {
+    assert.match(formatearFaltantes(calcularStock(prods.slice(2), [m("c", "entrada", 3)])), /No te falta nada/);
   });
-  test("la migración corrige el seguimiento con greatest()", () => {
-    const sql = readFileSync("supabase/migrations/0046_asistente_giro_correo_resumen.sql", "utf8");
-    assert.match(sql, /greatest\(cancelado_at, prueba_vence_at\) <= now\(\) - interval '2 days'/);
-    assert.match(sql, /correo is not null and updated_at <= now\(\) - interval '1 hour'/);
+  test("el prompt lo manda a consultar_stock con faltantes", () => {
+    const src = readFileSync("lib/asistente/herramientas.ts", "utf8");
+    assert.match(src, /¿Qué me falta\?».*faltantes=true/);
+  });
+  test("las sugerencias del chat de prueba son lo que puede hacer", () => {
+    const src = readFileSync("app/asistente/Demo.tsx", "utf8");
+    for (const s of ["Recuérdame en 1 hora", "¿Qué me falta?", "Hazme el resumen del día", "Entrada de 50 kg de azúcar"]) assert.ok(src.includes(s), s);
+    assert.doesNotMatch(readFileSync("lib/asistente/demo.ts", "utf8"), /citas \? \[/); // recordatorios en todos los giros
+  });
+});
+
+describe("correo de bienvenida por plan", () => {
+  test("Básica con tarjeta: precio, cancelar y ejemplos del giro", () => {
+    const b = bloqueBienvenidaPlan("basica", "citas", true);
+    assert.match(b, /Cita con Laura/);
+    assert.match(b, /Tu plan Básica incluye/);
+    assert.match(b, /CANCELAR MEMBRESÍA/);
+  });
+  test("Pro: lo configura el equipo", () => {
+    const b = bloqueBienvenidaPlan("pro", null, false);
+    assert.match(b, /Tu plan Pro incluye/);
+    assert.match(b, /Nuestro equipo te escribe/);
+    assert.match(b, /200 kg de azúcar/);
+  });
+  test("el registro lo manda una vez por número", () => {
+    const src = readFileSync("app/api/asistente/registro/route.ts", "utf8");
+    assert.match(src, /plantillaSlug: "asistente_bienvenida"/);
+    assert.match(src, /idempotencyKey: `asistente_bienvenida:\$\{numero\}`/);
+  });
+});
+
+describe("PDF del tablero", () => {
+  test("quita lo que Helvetica no puede dibujar", () => {
+    assert.equal(textoPdf("Bolsa 🛍️ grande\nÑandú"), "Bolsa grande Ñandú");
+  });
+  test("genera un PDF válido aun con emojis y muchos movimientos", async () => {
+    const movs = Array.from({ length: 120 }, (_, i) => ({ id: String(i), producto_id: "a", tipo: i % 2 ? "salida" : "entrada", cantidad: i + 1, contraparte: "Don Juan 😀", monto: 10, fiado: true, nota: null, registrado_por: null, anulado_at: null, created_at: new Date().toISOString() })) as Movimiento[];
+    const pdf = await generarPdfTablero("Tienda 🏪", [{ id: "a", nombre: "Azúcar", unidad: "kg", stock_minimo: null }], movs, []);
+    assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
+    assert.ok(pdf.length > 2000);
   });
 });
 
@@ -77,5 +112,15 @@ describe("correo con botón a WhatsApp", () => {
     const src = readFileSync("lib/asistente/avisos.ts", "utf8");
     assert.match(src, /update\(\{ correo: null, correo_recordatorio_at/);
     assert.match(src, /plantillaSlug: "asistente_activa_prueba"/);
+  });
+});
+
+describe("reloj de avisos (0047)", () => {
+  test("seguimiento con greatest() y sin el resumen de la noche", () => {
+    const sql = readFileSync("supabase/migrations/0047_asistente_bienvenida_sin_resumen.sql", "utf8");
+    const cron = sql.slice(sql.indexOf("cron.schedule"));
+    assert.match(cron, /greatest\(cancelado_at, prueba_vence_at\) <= now\(\) - interval '2 days'/);
+    assert.match(cron, /correo is not null and updated_at <= now\(\) - interval '1 hour'/);
+    assert.doesNotMatch(cron, /resumen/);
   });
 });

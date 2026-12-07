@@ -36,6 +36,8 @@ export interface EnvioInput {
   contactId: string | null;
   vars: { nombre?: string | null; empresa?: string | null };
   idempotencyKey: string;
+  /** Texto que arma el código (p. ej. lo que incluye un plan) y va después del cuerpo de la plantilla. */
+  bloque?: string;
   /** Botón (enlace https) al final del cuerpo; en el texto plano va como línea con la URL. */
   boton?: BotonCorreo;
   /** Solo para la prueba al administrador: ignora si la plantilla está inactiva y no cuenta para el tope. */
@@ -94,11 +96,11 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
     const vars = { nombre: primerNombre(input.vars.nombre) || "", empresa: input.vars.empresa?.trim() || "tu empresa" };
     const asunto = rellenar(p.asunto, vars);
     const boton = input.boton && /^https:\/\//.test(input.boton.url) ? input.boton : null;
-    const texto = rellenar(p.cuerpo, vars) + (boton ? `\n\n${boton.texto}: ${boton.url}` : "");
+    const cuerpoHtml = rellenar(p.cuerpo, vars) + (input.bloque?.trim() ? `\n\n${input.bloque.trim()}` : "");
+    const texto = cuerpoHtml + (boton ? `\n\n${boton.texto}: ${boton.url}` : "");
 
     const firma = await obtenerFirma();
     const headers: Record<string, string> = { "Idempotency-Key": input.idempotencyKey };
-    const cuerpoHtml = rellenar(p.cuerpo, vars);
     let html = textoAHtml(cuerpoHtml, undefined, firma, boton);
     let textoFinal = conFirma(texto, firma);
     if (p.categoria === "marketing") {

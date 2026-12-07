@@ -6,16 +6,16 @@ import { DEMO_MAX_MENSAJES, estadoVacio, type DemoEstado, type Giro } from "@/li
 /** Saludo y ejemplos según lo que la persona quiere llevar. */
 const GUION: Record<Giro, { hola: string; sugerencias: string[] }> = {
   inventario: {
-    hola: "Hola 👋 Soy tu asistente de inventario. Dime lo que entró o salió, como se lo dirías a un empleado.",
-    sugerencias: ["Entraron 50 kg de azúcar", "Salieron 3 cajas de bolsas a Don Juan, fiado $450", "¿Cuánto azúcar queda?", "Don Juan pagó $200"],
+    hola: "Hola 👋 Soy tu asistente. Anoto lo que entra y sale, te digo qué te falta y quién te debe, te recuerdo pendientes y te hago el resumen del día. Escríbeme como a un empleado o toca una opción:",
+    sugerencias: ["Entrada de 50 kg de azúcar", "Recuérdame en 1 hora cobrarle a Don Juan", "¿Qué me falta?", "Hazme el resumen del día"],
   },
   pedidos: {
-    hola: "Hola 👋 Cuéntame qué vendiste o compraste hoy y llevo la cuenta: lo que te queda y quién te debe.",
-    sugerencias: ["Hoy vendí 10 cajas de refresco a Don Juan, fiado $350", "Compré 5 cajas de refresco", "Resumen de hoy", "¿Quién me debe?"],
+    hola: "Hola 👋 Soy tu asistente. Anoto tus pedidos y ventas, llevo quién te debe, te recuerdo entregas y te hago el resumen del día. Escríbeme como a un empleado o toca una opción:",
+    sugerencias: ["Vendí 10 cajas de refresco a Don Juan, fiado $350", "Recuérdame en 1 hora entregar el pedido de Laura", "¿Quién me debe?", "Hazme el resumen del día"],
   },
   citas: {
-    hola: "Hola 👋 Dime a quién agendas y cuándo. Te aviso por WhatsApp a la hora de la cita.",
-    sugerencias: ["Agenda a Laura mañana a las 5 pm, corte de cabello", "Cita con Don Juan el viernes a las 10", "¿Qué citas tengo?", "Cancela la cita de Laura"],
+    hola: "Hola 👋 Soy tu asistente. Agendo tus citas, te aviso por WhatsApp a la hora, te recuerdo pendientes y llevo tus cobros. Escríbeme como a un empleado o toca una opción:",
+    sugerencias: ["Agenda a Laura mañana a las 5 pm, corte de cabello", "Recuérdame en 1 hora confirmarle a Don Juan", "¿Qué citas tengo?", "Hazme el resumen del día"],
   },
 };
 type Mensaje = { r: "u" | "a"; t: string };

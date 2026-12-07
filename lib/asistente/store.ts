@@ -10,7 +10,7 @@ import type { Giro } from "./giro";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; resumen_diario?: boolean }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -23,7 +23,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,reactivado_at,tablero_clave_hash,giro,resumen_diario";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,reactivado_at,tablero_clave_hash,giro";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -81,10 +81,6 @@ export async function avanzarAlta(numero: string, nombre: string, sector: string
 /** Ya escribió por WhatsApp: el correo del registro web ya no hace falta y se borra. */
 export async function olvidarCorreoAlta(numero: string): Promise<void> {
   await db().from("asistente_altas").update({ correo: null }).eq("numero", numero).not("correo", "is", null);
-}
-export async function setResumenDiario(espacioId: string, activo: boolean): Promise<void> {
-  const res = await db().from("asistente_espacios").update({ resumen_diario: activo }).eq("id", espacioId);
-  if (res.error) throw new Error("asistente_espacio_escritura");
 }
 export async function borrarAlta(numero: string): Promise<void> {
   await db().from("asistente_altas").delete().eq("numero", numero);

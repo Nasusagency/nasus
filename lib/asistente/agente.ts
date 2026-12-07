@@ -6,9 +6,9 @@ import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
-  TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio, comandoResumenDiario,
+  TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
-  fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
+  fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
 } from "./core";
@@ -124,15 +124,8 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await responder(r ?? "No encontré nada reciente tuyo que anular.");
     return true;
   }
-  const resumenCmd = comandoResumenDiario(input.text);
-  if (resumenCmd) {
-    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio recibe el resumen de la noche."); return true; }
-    await store.setResumenDiario(espacio.id, resumenCmd === "prender");
-    await responder(resumenCmd === "prender" ? "Listo, te mando el resumen del día a las 8 p.m. cuando haya movimientos." : "Listo, ya no te mando el resumen de la noche. Si lo quieres de vuelta, escribe CON RESUMEN.");
-    return true;
-  }
   if (esTablero(input.text)) {
-    await responder(`Tu tablero y el Excel (botón «Descargar Excel»):\n${enlaceTablero(espacio.token)}`);
+    await responder(`Tu tablero, con Excel y PDF para descargar:\n${enlaceTablero(espacio.token)}`);
     return true;
   }
   if (esAyuda(input.text)) {
@@ -255,6 +248,7 @@ async function ejecutar(uso: LLMToolUseBlock, miembro: Miembro, espacio: Espacio
       const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
       const filtro = typeof entrada.producto === "string" ? entrada.producto.trim() : "";
       let filas = calcularStock(productos, movs);
+      if (entrada.faltantes === true && !filtro) return formatearFaltantes(filas);
       if (filtro) {
         const q = normalizar(filtro);
         filas = filas.filter((f) => normalizar(f.producto.nombre).includes(q) || q.includes(normalizar(f.producto.nombre)));
