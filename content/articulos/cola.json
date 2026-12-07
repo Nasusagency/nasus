@@ -1,12 +1,177 @@
 [
-  { "palabra_clave": "agente de WhatsApp con IA para empresas", "enfoque": "Qué es, qué hace distinto a un chatbot de menú y cuándo conviene a una empresa mediana.", "enlazar": ["/atencion-y-ventas/whatsapp-prospectos", "/casos/whatsapp-assistant"], "hecho": true },
-  { "palabra_clave": "cómo automatizar la atención al cliente por WhatsApp", "enfoque": "Pasos prácticos: qué automatizar primero, cuándo pasar a una persona.", "enlazar": ["/atencion-y-ventas/paso-a-humano", "/automatizacion/flujos-de-trabajo"], "hecho": true },
-  { "palabra_clave": "CRM con inteligencia artificial para pymes", "enfoque": "Qué cambia cuando el CRM se actualiza solo con cada conversación.", "enlazar": ["/atencion-y-ventas/crm-agentic"], "hecho": true },
-  { "palabra_clave": "cómo saber qué campaña trajo a cada cliente", "enfoque": "Atribución de campañas de Google Ads y Meta hasta el prospecto en WhatsApp.", "enlazar": ["/automatizacion/captacion-y-atribucion"], "hecho": true },
-  { "palabra_clave": "extraer facturas de Google Ads y Meta Ads a Excel", "enfoque": "El problema de conciliar facturas de publicidad y cómo se automatiza.", "enlazar": ["/documentos/facturas-ads"], "hecho": true },
-  { "palabra_clave": "validar INE y CURP automáticamente", "enfoque": "Qué se puede validar con IA en documentos de identidad y qué límites tiene.", "enlazar": ["/documentos/identidad", "/documentos/privacidad-de-documentos"], "hecho": true },
-  { "palabra_clave": "qué afecta el costo de una página web para empresa", "enfoque": "Factores de alcance y plazo. Sin cifras ni tarifas.", "enlazar": ["/precios/que-afecta-el-costo", "/software-a-la-medida/paginas-web"], "hecho": true },
-  { "palabra_clave": "cuándo usar inteligencia artificial y cuándo software tradicional", "enfoque": "Criterio para decidir; no todo problema necesita IA.", "enlazar": ["/preguntas-frecuentes/ia-o-software-tradicional"], "hecho": true },
-  { "palabra_clave": "integrar IA en el software que ya usa mi empresa", "enfoque": "Agregar IA sin reemplazar sistemas existentes.", "enlazar": ["/software-a-la-medida/integrar-ia", "/automatizacion/integraciones"], "hecho": true },
-  { "palabra_clave": "asistente de voz con IA para sitio web", "enfoque": "Qué aporta un asistente de voz en una página comercial y sus límites.", "enlazar": ["/atencion-y-ventas/asistente-de-voz"], "hecho": true }
+  {
+    "palabra_clave": "agente de WhatsApp con IA para empresas",
+    "enfoque": "Qué es, qué hace distinto a un chatbot de menú y cuándo conviene a una empresa mediana.",
+    "enlazar": [
+      "/atencion-y-ventas/whatsapp-prospectos",
+      "/casos/whatsapp-assistant"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "cómo automatizar la atención al cliente por WhatsApp",
+    "enfoque": "Pasos prácticos: qué automatizar primero, cuándo pasar a una persona.",
+    "enlazar": [
+      "/atencion-y-ventas/paso-a-humano",
+      "/automatizacion/flujos-de-trabajo"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "CRM con inteligencia artificial para pymes",
+    "enfoque": "Qué cambia cuando el CRM se actualiza solo con cada conversación.",
+    "enlazar": [
+      "/atencion-y-ventas/crm-agentic"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "cómo saber qué campaña trajo a cada cliente",
+    "enfoque": "Atribución de campañas de Google Ads y Meta hasta el prospecto en WhatsApp.",
+    "enlazar": [
+      "/automatizacion/captacion-y-atribucion"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "extraer facturas de Google Ads y Meta Ads a Excel",
+    "enfoque": "El problema de conciliar facturas de publicidad y cómo se automatiza.",
+    "enlazar": [
+      "/documentos/facturas-ads"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "validar INE y CURP automáticamente",
+    "enfoque": "Qué se puede validar con IA en documentos de identidad y qué límites tiene.",
+    "enlazar": [
+      "/documentos/identidad",
+      "/documentos/privacidad-de-documentos"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "qué afecta el costo de una página web para empresa",
+    "enfoque": "Factores de alcance y plazo. Sin cifras ni tarifas.",
+    "enlazar": [
+      "/precios/que-afecta-el-costo",
+      "/software-a-la-medida/paginas-web"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "cuándo usar inteligencia artificial y cuándo software tradicional",
+    "enfoque": "Criterio para decidir; no todo problema necesita IA.",
+    "enlazar": [
+      "/preguntas-frecuentes/ia-o-software-tradicional"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "integrar IA en el software que ya usa mi empresa",
+    "enfoque": "Agregar IA sin reemplazar sistemas existentes.",
+    "enlazar": [
+      "/software-a-la-medida/integrar-ia",
+      "/automatizacion/integraciones"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "asistente de voz con IA para sitio web",
+    "enfoque": "Qué aporta un asistente de voz en una página comercial y sus límites.",
+    "enlazar": [
+      "/atencion-y-ventas/asistente-de-voz"
+    ],
+    "hecho": true
+  },
+  {
+    "palabra_clave": "asistente de WhatsApp para llevar el inventario de un negocio",
+    "enfoque": "Cómo llevar inventario mandando mensajes, notas de voz o fotos; cuándo basta una hoja de Excel.",
+    "enlazar": [
+      "/nasus-assistant/que-puede-hacer",
+      "/nasus-assistant/prueba-gratis"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "cómo llevar pedidos y cobros por WhatsApp",
+    "enfoque": "Ordenar pedidos y cobros que hoy viven en chats; límites y cuándo conviene un sistema más formal.",
+    "enlazar": [
+      "/nasus-assistant/que-puede-hacer",
+      "/atencion-y-ventas/whatsapp-prospectos"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "agenda de citas por WhatsApp con recordatorios",
+    "enfoque": "Citas y recordatorios para negocios pequeños; cuándo una agenda simple es suficiente.",
+    "enlazar": [
+      "/nasus-assistant/que-puede-hacer",
+      "/nasus-assistant/prueba-gratis"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "qué datos guarda un asistente de negocio por WhatsApp",
+    "enfoque": "Privacidad: qué se guarda, quién lo ve y qué preguntar a cualquier proveedor.",
+    "enlazar": [
+      "/nasus-assistant/datos-y-privacidad",
+      "/preguntas-frecuentes/seguridad-y-datos"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "cuándo pasar un prospecto de WhatsApp a una persona",
+    "enfoque": "Señales de intención para escalar a un asesor y cuándo el bot debe seguir solo.",
+    "enlazar": [
+      "/atencion-y-ventas/paso-a-humano",
+      "/atencion-y-ventas/calificacion-de-leads"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "cómo calificar prospectos antes de cotizar",
+    "enfoque": "Etapas de un prospecto y preguntas clave; riesgos de calificar de más.",
+    "enlazar": [
+      "/atencion-y-ventas/calificacion-de-leads",
+      "/como-trabajamos/diagnostico"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "qué preparar antes de pedir una cotización de software",
+    "enfoque": "Qué tener claro antes de cotizar un sistema o sitio. Sin cifras ni tarifas.",
+    "enlazar": [
+      "/software-a-la-medida/por-donde-empezar",
+      "/precios/como-se-cotiza"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "automatizar reportes de ventas y marketing",
+    "enfoque": "Reunir datos dispersos en un solo reporte; cuándo no vale la pena automatizar.",
+    "enlazar": [
+      "/automatizacion/reportes-y-analitica",
+      "/automatizacion/integraciones"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "validar fotografías para pasaporte y visa con IA",
+    "enfoque": "Qué requisitos puede revisar una IA en una foto y qué sigue decidiendo la autoridad.",
+    "enlazar": [
+      "/documentos/fotografias",
+      "/validador"
+    ],
+    "hecho": false
+  },
+  {
+    "palabra_clave": "cómo funciona una página web que capta clientes",
+    "enfoque": "Elementos que convierten visitas en contactos y cuándo basta una página sencilla.",
+    "enlazar": [
+      "/software-a-la-medida/paginas-web",
+      "/casos/ceemi"
+    ],
+    "hecho": false
+  }
 ]
