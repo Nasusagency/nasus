@@ -152,10 +152,10 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                   </select>
                   <input value={formatearNumero(digitos, lada)} onChange={(e) => setDigitos(limpiarNumero(e.target.value, lada))} inputMode="tel" autoComplete="tel-national" placeholder={lada === "52" ? "33 1234 5678" : "Tu número"} aria-label="Número de WhatsApp" className={`${campo} min-w-0 flex-1`} />
                 </div></div>
-              <label className="block"><span className={etiqueta}>Tu correo {pideTarjeta ? <span className="normal-case tracking-normal text-zinc-500">(para Mercado Pago y tu acceso)</span> : <span className="normal-case tracking-normal text-zinc-500">(opcional)</span>}</span>
+              <label className="block"><span className={etiqueta}>Tu correo</span>
                 <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.com" maxLength={120} className={campo} />
                 <span className="mt-1 block text-[11px] text-zinc-500">Te mandamos ahí lo que incluye tu plan y el botón para abrir WhatsApp.</span></label>
-              <label className="block"><span className={etiqueta}>Tu negocio <span className="normal-case tracking-normal text-zinc-500">(opcional)</span></span>
+              <label className="block"><span className={etiqueta}>Tu negocio</span>
                 <input value={negocio} onChange={(e) => setNegocio(e.target.value)} autoComplete="organization" placeholder="Distribuidora López" maxLength={120} className={campo} /></label>
               <label className="flex items-start gap-2 text-xs text-zinc-600">
                 <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#007f89]" />
