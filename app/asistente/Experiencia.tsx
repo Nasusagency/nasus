@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Demo from "./Demo";
-import Registro from "./Registro";
+import Registro, { MARCA_REGISTRO } from "./Registro";
 import { useTip } from "./tips";
 import type { Giro } from "@/lib/asistente/demo-core";
 
@@ -31,8 +31,9 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
 
 /** Una sola pantalla, sin scroll: 1) eliges qué llevar, 2) lo pruebas en el chat, 3) te registras y vas directo al pago. */
 export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean }) {
-  const [intro, setIntro] = useState<"carga" | "sale" | "fin">("carga");
+  const [intro, setIntro] = useState<"carga" | "sale" | "fin">(tarjetaOk ? "fin" : "carga");
   const [registro, setRegistro] = useState(tarjetaOk);
+  const [activada, setActivada] = useState(tarjetaOk);
   const [giro, setGiro] = useState<Giro | null>(null);
   const tip = useTip();
   const [t1, t2] = TITULO[giro ?? "inicio"];
@@ -42,6 +43,18 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
     const a = setTimeout(() => setIntro("sale"), reducido ? 0 : 1500);
     const b = setTimeout(() => setIntro("fin"), reducido ? 0 : 2100);
     return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+
+  // Volvió de Mercado Pago (o se salió con «atrás»): ya está registrado, se le dice y se le da el WhatsApp.
+  useEffect(() => {
+    const revisar = () => {
+      let marcado = false;
+      try { marcado = sessionStorage.getItem(MARCA_REGISTRO) === "1"; sessionStorage.removeItem(MARCA_REGISTRO); } catch { /* sin almacenamiento */ }
+      if (marcado || new URLSearchParams(window.location.search).get("tarjeta") === "ok") { setActivada(true); setRegistro(true); }
+    };
+    const t = setTimeout(revisar, 0);
+    window.addEventListener("pageshow", revisar);
+    return () => { clearTimeout(t); window.removeEventListener("pageshow", revisar); };
   }, []);
 
   return (
@@ -109,7 +122,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
         </section>
       </div>
 
-      {registro && <Registro onCerrar={() => setRegistro(false)} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={tarjetaOk} />}
+      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={activada} />}
     </main>
   );
 }
