@@ -1,17 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEMO_MAX_MENSAJES, estadoVacio, type DemoEstado } from "@/lib/asistente/demo-core";
+import { DEMO_MAX_MENSAJES, estadoVacio, type DemoEstado, type Giro } from "@/lib/asistente/demo-core";
 
-const SUGERENCIAS = ["Entraron 50 kg de azúcar", "Salieron 3 cajas de bolsas a Don Juan, fiado $450", "¿Cuánto azúcar queda?", "Don Juan pagó $200"];
+/** Saludo y ejemplos según lo que la persona quiere llevar. */
+const GUION: Record<Giro, { hola: string; sugerencias: string[] }> = {
+  inventario: {
+    hola: "Hola 👋 Soy tu asistente de inventario. Dime lo que entró o salió, como se lo dirías a un empleado.",
+    sugerencias: ["Entraron 50 kg de azúcar", "Salieron 3 cajas de bolsas a Don Juan, fiado $450", "¿Cuánto azúcar queda?", "Don Juan pagó $200"],
+  },
+  pedidos: {
+    hola: "Hola 👋 Cuéntame qué vendiste o compraste hoy y llevo la cuenta: lo que te queda y quién te debe.",
+    sugerencias: ["Hoy vendí 10 cajas de refresco a Don Juan, fiado $350", "Compré 5 cajas de refresco", "Resumen de hoy", "¿Quién me debe?"],
+  },
+  citas: {
+    hola: "Hola 👋 Dime a quién agendas y cuándo. Te aviso por WhatsApp a la hora de la cita.",
+    sugerencias: ["Agenda a Laura mañana a las 5 pm, corte de cabello", "Cita con Don Juan el viernes a las 10", "¿Qué citas tengo?", "Cancela la cita de Laura"],
+  },
+};
 type Mensaje = { r: "u" | "a"; t: string };
 
 const num = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(n);
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 
-/** Demo inmediata: sin registro. El estado vive aquí y viaja en cada mensaje; el servidor no guarda nada. */
-export default function Demo({ onProbar }: { onProbar: () => void }) {
-  const [mensajes, setMensajes] = useState<Mensaje[]>([{ r: "a", t: "Hola 👋 Soy tu asistente de inventario. Dime lo que entró o salió, como se lo dirías a un empleado." }]);
+/** Demo inmediata: sin registro. El estado vive aquí y viaja en cada mensaje; el servidor no guarda nada. Se remonta (key) al cambiar de giro. */
+export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: Giro }) {
+  const guion = GUION[giro];
+  const [mensajes, setMensajes] = useState<Mensaje[]>([{ r: "a", t: guion.hola }]);
   const [estado, setEstado] = useState<DemoEstado>(estadoVacio());
   const [texto, setTexto] = useState("");
   const [cargando, setCargando] = useState(false);
@@ -28,7 +43,7 @@ export default function Demo({ onProbar }: { onProbar: () => void }) {
     setMensajes((m) => [...m, { r: "u", t: mensaje }]);
     setCargando(true);
     try {
-      const res = await fetch("/api/asistente/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mensaje, estado }) });
+      const res = await fetch("/api/asistente/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mensaje, estado, giro }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.respuesta) {
         setMensajes((m) => [...m, { r: "a", t: data.respuesta }]);
@@ -54,6 +69,7 @@ export default function Demo({ onProbar }: { onProbar: () => void }) {
   const resumen = [
     ...estado.productos.map((p) => `${p.nombre}: ${num(p.stock)} ${p.unidad}`),
     ...estado.deudas.map((d) => `${d.contraparte} debe ${pesos(d.saldo)}`),
+    ...(estado.citas.length ? [`📅 ${estado.citas.length} ${estado.citas.length === 1 ? "cita" : "citas"}`] : []),
   ];
 
   return (
@@ -76,7 +92,7 @@ export default function Demo({ onProbar }: { onProbar: () => void }) {
       )}
       {!bloqueo && enviados === 0 && (
         <div className="flex flex-wrap gap-2 px-4 pb-2">
-          {SUGERENCIAS.map((s) => (
+          {guion.sugerencias.map((s) => (
             <button key={s} type="button" onClick={() => enviar(s)} className="rounded-full border border-white/20 px-3 py-1 text-xs text-zinc-200 transition hover:border-[#00f2ff] hover:text-[#00f2ff]">{s}</button>
           ))}
         </div>

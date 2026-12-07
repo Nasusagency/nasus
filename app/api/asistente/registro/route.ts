@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   const numero = typeof cuerpo.numero === "string" ? canonicoNumero(cuerpo.numero.slice(0, 30)) : "";
   if (!numero) return NextResponse.json({ error: "numero_invalido" }, { status: 400 });
   const negocio = typeof cuerpo.negocio === "string" ? cuerpo.negocio.trim().replace(/\s+/g, " ").slice(0, 120) : "";
-  if (negocio.length < 2) return NextResponse.json({ error: "negocio_invalido" }, { status: 400 });
+  // El negocio es opcional: si no lo dio, el asistente se lo pregunta en WhatsApp.
   const sitioRaw = typeof cuerpo.sitio === "string" ? cuerpo.sitio.trim().slice(0, 200) : "";
   const sitio = /^(https?:\/\/)?[^\s/]+\.[^\s/]{2,}(\/\S*)?$/i.test(sitioRaw) ? sitioRaw : "";
   const plan = esPlanId(cuerpo.plan) ? cuerpo.plan : "basica";
@@ -64,11 +64,11 @@ export async function POST(req: NextRequest) {
     const atribucion = sanearAtribucion(cuerpo.atribucion);
     await store.iniciarAlta(numero, "web", atribucion);
     await store.guardarPlanAlta(numero, plan);
-    await store.avanzarAlta(numero, negocio, ""); // el negocio ya se dijo en la web: en WhatsApp solo falta qué quiere registrar
-    const leadId = await sincronizarLead({ numero, ciclo: "registrado", origen: "assistant_web", empresa: negocio, sitioWeb: sitio || null, atribucion, plan, interes: plan === "basica" ? null : plan });
+    if (negocio.length >= 2) await store.avanzarAlta(numero, negocio, ""); // ya lo dijo en la web: en WhatsApp solo falta qué quiere registrar
+    const leadId = await sincronizarLead({ numero, ciclo: "registrado", origen: "assistant_web", empresa: negocio || null, sitioWeb: sitio || null, atribucion, plan, interes: plan === "basica" ? null : plan });
     if (plan !== "basica" && leadId) {
       const sitioUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx";
-      await avisarAdmin(`Interés en Nasus Assistant ${plan === "pro" ? "Pro" : "Pro Max"}: ${negocio} (+${numero}). Contáctalo durante su prueba.`, { motivo: `Assistant ${plan === "pro" ? "Pro" : "Pro Max"}`, contacto: `${negocio} +${numero}`, enlace: `${sitioUrl}/admin/leads/${leadId}` }).catch(() => {});
+      await avisarAdmin(`Interés en Nasus Assistant ${plan === "pro" ? "Pro" : "Pro Max"}: ${negocio || "sin nombre de negocio"} (+${numero}). Contáctalo durante su prueba.`, { motivo: `Assistant ${plan === "pro" ? "Pro" : "Pro Max"}`, contacto: `${negocio || "Sin nombre"} +${numero}`, enlace: `${sitioUrl}/admin/leads/${leadId}` }).catch(() => {});
     }
     if (cuerpo.marketing === true && leadId) await recordConsents({ contactId: leadId, grants: [{ channel: "whatsapp", address: numero }], source: "web_form", campaign: atribucion?.campaign ?? null });
     let pago: string | null = process.env.ASISTENTE_ENLACE_PAGO?.trim() || null;
