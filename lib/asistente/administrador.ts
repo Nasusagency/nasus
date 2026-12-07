@@ -47,6 +47,25 @@ export const TOOLS_ADMIN: LLMToolDefinition[] = [
   },
 ];
 
+/** Herramientas de datos propios: se ofrecen solo si el negocio ya tiene esas tablas o campos. */
+export const TOOLS_DATOS: LLMToolDefinition[] = [
+  {
+    name: "registrar_en_tabla",
+    description: "Guarda un registro en una tabla propia del negocio.",
+    input_schema: { type: "object", properties: { tabla: { type: "string" }, datos: { type: "object", description: "clave del campo → valor" } }, required: ["tabla", "datos"], additionalProperties: false },
+  },
+  {
+    name: "consultar_tabla",
+    description: "Busca o lista los últimos registros de una tabla propia.",
+    input_schema: { type: "object", properties: { tabla: { type: "string" }, buscar: { type: "string" } }, required: ["tabla"], additionalProperties: false },
+  },
+  {
+    name: "datos_producto",
+    description: "Guarda campos propios de un producto existente (p. ej. SKU, proveedor, precio).",
+    input_schema: { type: "object", properties: { producto: { type: "string" }, datos: { type: "object", description: "clave del campo → valor" } }, required: ["producto", "datos"], additionalProperties: false },
+  },
+];
+
 const POR_MODULO: Partial<Record<ModuloId, string[]>> = {
   inventario: ["registrar_movimientos", "consultar_stock", "resumen"],
   cobros: ["consultar_deudas", "registrar_pago"],
@@ -57,10 +76,12 @@ const POR_MODULO: Partial<Record<ModuloId, string[]>> = {
  * Herramientas que ve la IA: solo las de módulos encendidos (lo apagado no se ofrece ni gasta tokens),
  * más las comunes, y las de administración si escribe el dueño.
  */
-export function herramientasPara(activos: ModuloId[], esDueno: boolean): LLMToolDefinition[] {
+export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: { tablas?: boolean; camposProducto?: boolean } = {}): LLMToolDefinition[] {
   const permitidas = new Set<string>(["agregar_miembro", "deshacer_ultimo", "responder"]);
   for (const m of activos) for (const n of POR_MODULO[m] ?? []) permitidas.add(n);
-  const base = [...TOOLS, ...TOOLS_RECORDATORIOS].filter((t) => permitidas.has(t.name));
+  if (datos.tablas) { permitidas.add("registrar_en_tabla"); permitidas.add("consultar_tabla"); }
+  if (datos.camposProducto && activos.includes("inventario")) permitidas.add("datos_producto");
+  const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
   return esDueno ? [...base, ...TOOLS_ADMIN] : base;
 }
 

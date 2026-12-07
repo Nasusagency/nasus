@@ -22,6 +22,7 @@ import { PROMPT_ADMIN, esConfirmacion, esDeshacerCambio, herramientasPara, texto
 import { modulosActivos, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import * as esquemaStore from "./esquema-store";
+import { buscarObjeto, camposActivos, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
 
 /**
  * Nasus Assistant · Básica. El webhook de WhatsApp le pasa primero cada mensaje:
@@ -229,9 +230,16 @@ async function darBienvenida(responder: (t: string) => Promise<unknown>, numero:
 
 type Uso = [gastoMxn: number, mensajesHoy: number] | null;
 
+/** Qué herramientas de datos propios tiene sentido ofrecer según lo que ya creó el negocio. */
+const datosDe = (e: EsquemaNegocio) => ({ tablas: e.objetos.some((o) => !o.archivado), camposProducto: camposActivos(e.campos, "productos").length > 0 });
+
 async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso): Promise<string> {
   const esDueno = miembro.rol === "dueno";
-  const productos = await store.listarProductos(espacio.id);
+  const [productos, esquema] = await Promise.all([
+    store.listarProductos(espacio.id),
+    esquemaStore.cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
+  ]);
+  const propios = promptCamposPropios(esquema);
   const lista = productos.length ? productos.slice(0, 120).map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const previos = store.contextoVigente(miembro);
   while (previos.length && previos[0].r !== "u") previos.shift();
@@ -242,12 +250,13 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       { type: "text", text: PROMPT_AGENTE, cache_control: { type: "ephemeral" } },
       ...(esDueno ? [{ type: "text" as const, text: PROMPT_ADMIN }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
+      ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
     messages: [
       ...previos.map((t) => ({ role: (t.r === "u" ? "user" : "assistant") as "user" | "assistant", content: t.t })),
       { role: "user", content: text.slice(0, 1500) },
     ],
-    tools: herramientasPara(modulosActivos(espacio.plan, espacio.modulos), esDueno),
+    tools: herramientasPara(modulosActivos(espacio.plan, espacio.modulos), esDueno, datosDe(esquema)),
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
     cliente: espacio.id,
@@ -259,7 +268,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     return libre.slice(0, 600) || "¿Me lo escribes con producto y cantidad?";
   }
   const partes: string[] = [];
-  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso));
+  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso, esquema));
   return partes.filter(Boolean).join("\n\n");
 }
 
@@ -274,14 +283,47 @@ async function crearRecordatorioDesdeHerramienta(entrada: Record<string, unknown
   return `⏰ Listo, te lo recuerdo el ${formatearFechaMX(cuando)}:\n${texto}`;
 }
 
-async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso): Promise<string> {
+async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso, esquema: EsquemaNegocio): Promise<string> {
   const entrada = llamada.input ?? {};
   // Defensa: aunque la IA no recibe herramientas de módulos apagados ni de administración si no es el dueño,
   // aquí se vuelve a comprobar.
   const activos = modulosActivos(espacio.plan, espacio.modulos);
   const esDueno = miembro.rol === "dueno";
-  if (!herramientasPara(activos, esDueno).some((t) => t.name === llamada.name)) return "";
+  if (!herramientasPara(activos, esDueno, datosDe(esquema)).some((t) => t.name === llamada.name)) return "";
   switch (llamada.name) {
+    case "registrar_en_tabla": {
+      const obj = buscarObjeto(esquema, entrada.tabla);
+      if (!obj) return "No encontré esa tabla. Escribe «¿qué tablas tengo?» para verlas.";
+      const datos = limpiarExtra(esquema.campos, `o:${obj.clave}`, entrada.datos);
+      if (!Object.keys(datos).length) return `¿Qué datos guardo en ${obj.nombre}? Campos: ${camposActivos(esquema.campos, `o:${obj.clave}`).map((c) => c.nombre).join(", ")}.`;
+      const objetoId = await store.objetoIdPorClave(espacio.id, obj.clave);
+      if (!objetoId) return "No encontré esa tabla.";
+      const { bloqueado, estado } = await permitirEscritura(espacio, true);
+      if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
+      await store.insertarRegistro(espacio.id, objetoId, datos, miembro.numero);
+      return `📋 Guardé en ${obj.nombre}:\n${resumenExtra(esquema.campos, `o:${obj.clave}`, datos)}`;
+    }
+    case "consultar_tabla": {
+      const obj = buscarObjeto(esquema, entrada.tabla);
+      if (!obj) return "No encontré esa tabla. Escribe «¿qué tablas tengo?» para verlas.";
+      const objetoId = await store.objetoIdPorClave(espacio.id, obj.clave);
+      if (!objetoId) return "No encontré esa tabla.";
+      const q = typeof entrada.buscar === "string" ? normalizar(entrada.buscar) : "";
+      const todos = await store.listarRegistros(espacio.id, objetoId);
+      const filas = q ? todos.filter((r) => normalizar(Object.values(r.datos).map(String).join(" ")).includes(q)) : todos;
+      if (!filas.length) return q ? `No encontré «${entrada.buscar}» en ${obj.nombre}.` : `${obj.nombre} todavía no tiene registros.`;
+      const lineas = filas.slice(0, 10).map((r, i) => `${i + 1}. ${resumenExtra(esquema.campos, `o:${obj.clave}`, r.datos)}`);
+      return `📋 ${obj.nombre}${q ? ` (${filas.length} con «${entrada.buscar}»)` : ` · últimos ${Math.min(filas.length, 10)} de ${filas.length}`}:\n${lineas.join("\n")}`;
+    }
+    case "datos_producto": {
+      const nombre = typeof entrada.producto === "string" ? normalizar(entrada.producto) : "";
+      const producto = nombre ? (await store.listarProductos(espacio.id)).find((p) => normalizar(p.nombre) === nombre) : undefined;
+      if (!producto) return "No tengo ese producto registrado todavía. Primero dime cuánto tienes, por ejemplo: «Tengo 20 cajas de aceite».";
+      const datos = limpiarExtra(esquema.campos, "productos", entrada.datos);
+      if (!Object.keys(datos).length) return `¿Qué dato guardo de ${producto.nombre}?`;
+      await store.guardarExtraProducto(espacio.id, producto, datos);
+      return `🏷️ ${producto.nombre}: ${resumenExtra(esquema.campos, "productos", datos)}`;
+    }
     case "personalizar": {
       const pedido = typeof entrada.pedido === "string" ? entrada.pedido.trim() : "";
       if (!pedido) return "¿Qué quieres cambiar? Por ejemplo: «agrega código de cliente a mis ventas».";
@@ -309,7 +351,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       await esquemaStore.solicitarDesarrollo({ numero: miembro.numero, negocio: espacio.nombre, descripcion, tipo });
       return "Listo, se lo pasé al equipo de Nasus. Te escriben por aquí para revisarlo y, si lleva desarrollo, te mandan la cotización.";
     }
-    case "registrar_movimientos": return registrarMovimientos(entrada.movimientos, miembro, espacio);
+    case "registrar_movimientos": return registrarMovimientos(entrada.movimientos, miembro, espacio, esquema);
     case "registrar_pago": return registrarPago(entrada, miembro, espacio);
     case "consultar_stock": {
       const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
@@ -381,7 +423,7 @@ async function permitirEscritura(espacio: Espacio, soloVigencia = false) {
   return { usados, estado, bloqueado };
 }
 
-async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Espacio): Promise<string> {
+async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Espacio, esquema: EsquemaNegocio): Promise<string> {
   const items = sanitizarMovimientos(raw);
   if (!items.length) return "No alcancé a entender qué registrar. ¿Me dices producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
   const { usados, estado, bloqueado } = await permitirEscritura(espacio);
@@ -405,10 +447,14 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
   }
   if (!aplicar.length) return `No pude registrarlo: tu plan permite hasta ${MAX_PRODUCTOS} productos distintos y ya llegaste. Escribe TABLERO para revisarlos.`;
   const ids: string[] = [];
+  const etiquetas: string[] = [];
   for (const item of aplicar) {
     const producto = await store.productoPorNombre(espacio.id, item.producto, item.unidad);
-    await store.insertarMovimiento(espacio.id, producto.id, item, miembro.numero);
+    const extra = limpiarExtra(esquema.campos, "movimientos", item.extra);
+    await store.insertarMovimiento(espacio.id, producto.id, item, miembro.numero, extra);
     ids.push(producto.id);
+    const r = resumenExtra(esquema.campos, "movimientos", extra);
+    if (r) etiquetas.push(`🏷️ ${producto.nombre}: ${r}`);
   }
   const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
   const filas = new Map(calcularStock(productos, movs).map((f) => [f.producto.id, f]));
@@ -421,7 +467,7 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
     };
   });
   const limite = espacio.estado === "activo" ? null : espacio.limite_movimientos;
-  const texto = formatearRegistro(lineas, usados + aplicar.length, limite, items.length - candidatos.length);
+  const texto = formatearRegistro(lineas, usados + aplicar.length, limite, items.length - candidatos.length) + (etiquetas.length ? `\n${etiquetas.join("\n")}` : "");
   return rechazados.length ? `${texto}\nNo agregué ${rechazados.slice(0, 5).join(", ")}: tu plan permite hasta ${MAX_PRODUCTOS} productos.` : texto;
 }
 

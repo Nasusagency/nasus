@@ -4,6 +4,8 @@ import { calcularSaldos, calcularStock, evaluarPrueba, fmtCantidad, fmtMonto } f
 import * as store from "@/lib/asistente/store";
 import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { cargarEsquema } from "@/lib/asistente/esquema-store";
+import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
 
 export const metadata: Metadata = { title: "Tu tablero · Nasus Assistant", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -20,9 +22,14 @@ export default async function Tablero({ params, searchParams }: { params: Promis
     return <Candado token={token} nombre={espacio.nombre} error={e === "1" ? "Contraseña incorrecta." : e === "limite" ? "Demasiados intentos. Espera 15 minutos." : e === "config" ? "No pudimos validar el acceso. Escríbenos." : null} />;
   }
 
-  const [productos, movs, pagos, usados] = await Promise.all([
+  const [productos, movs, pagos, usados, esquema, tablas] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.contarMovimientos(espacio.id),
+    cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
+    store.listarObjetosConRegistros(espacio.id, 40).catch(() => []),
   ]);
+  // Campos propios del negocio: columnas extra en inventario y movimientos.
+  const colsProd = camposActivos(esquema.campos, "productos");
+  const colsMov = camposActivos(esquema.campos, "movimientos");
   const stock = calcularStock(productos, movs);
   const saldos = calcularSaldos(movs, pagos);
   const prueba = evaluarPrueba(espacio, usados);
@@ -50,11 +57,12 @@ export default async function Tablero({ params, searchParams }: { params: Promis
         {stock.length === 0 ? <p className="text-sm text-zinc-400">Aún no hay productos. Escríbele al asistente: «Tengo 200 kg de azúcar».</p> : (
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Hay</th><th className="px-3 py-2">Unidad</th><th className="px-3 py-2"></th></tr></thead>
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Hay</th><th className="px-3 py-2">Unidad</th>{colsProd.map((c) => <th key={c.clave} className="px-3 py-2">{c.nombre}</th>)}<th className="px-3 py-2"></th></tr></thead>
               <tbody>{stock.map((f) => <tr key={f.producto.id} className="border-t border-white/5">
                 <td className="px-3 py-2">{f.producto.nombre}</td>
                 <td className="px-3 py-2 text-right font-mono">{fmtCantidad(f.stock)}</td>
                 <td className="px-3 py-2 text-zinc-400">{f.producto.unidad}</td>
+                {colsProd.map((c) => <td key={c.clave} className="px-3 py-2">{mostrarValor(c, f.producto.extra?.[c.clave])}</td>)}
                 <td className="px-3 py-2 text-amber-400">{f.bajo ? "⚠️ bajo" : ""}</td>
               </tr>)}</tbody>
             </table>
@@ -78,7 +86,7 @@ export default async function Tablero({ params, searchParams }: { params: Promis
         {movs.length === 0 ? <p className="text-sm text-zinc-400">Todavía no hay movimientos.</p> : (
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Cant.</th><th className="px-3 py-2">Con</th><th className="px-3 py-2 text-right">Monto</th></tr></thead>
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Cant.</th><th className="px-3 py-2">Con</th><th className="px-3 py-2 text-right">Monto</th>{colsMov.map((c) => <th key={c.clave} className="px-3 py-2">{c.nombre}</th>)}</tr></thead>
               <tbody>{movs.slice(0, 40).map((m) => <tr key={m.id} className={`border-t border-white/5 ${m.anulado_at ? "text-zinc-600 line-through" : ""}`}>
                 <td className="whitespace-nowrap px-3 py-2">{fecha(m.created_at)}</td>
                 <td className="px-3 py-2">{m.tipo === "entrada" ? "📥 Entrada" : "📤 Salida"}</td>
@@ -86,11 +94,30 @@ export default async function Tablero({ params, searchParams }: { params: Promis
                 <td className="px-3 py-2 text-right font-mono">{fmtCantidad(m.cantidad)}</td>
                 <td className="px-3 py-2">{m.contraparte ?? ""}</td>
                 <td className="px-3 py-2 text-right font-mono">{m.monto != null ? `${fmtMonto(m.monto)}${m.fiado ? " (a deber)" : ""}` : ""}</td>
+                {colsMov.map((c) => <td key={c.clave} className="px-3 py-2">{mostrarValor(c, m.extra?.[c.clave])}</td>)}
               </tr>)}</tbody>
             </table>
           </div>
         )}
       </section>
+
+      {tablas.map((t) => {
+        const cols = camposActivos(esquema.campos, `o:${t.clave}`);
+        return <section key={t.id}>
+          <h2 className="mb-3 text-lg font-semibold">{t.nombre}</h2>
+          {t.registros.length === 0 ? <p className="text-sm text-zinc-400">Sin registros todavía. Díselo al asistente, por ejemplo: «guarda en {t.nombre.toLowerCase()} …».</p> : (
+            <div className="overflow-x-auto rounded-lg border border-white/10">
+              <table className="w-full text-sm">
+                <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Fecha</th>{cols.map((c) => <th key={c.clave} className="px-3 py-2">{c.nombre}</th>)}</tr></thead>
+                <tbody>{t.registros.map((r) => <tr key={r.id} className="border-t border-white/5">
+                  <td className="whitespace-nowrap px-3 py-2">{fecha(r.created_at)}</td>
+                  {cols.map((c) => <td key={c.clave} className="px-3 py-2">{mostrarValor(c, r.datos[c.clave])}</td>)}
+                </tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </section>;
+      })}
 
       <p className="text-xs text-zinc-500">Para corregir algo, escríbele al asistente (DESHACER anula lo último). Este enlace es privado: no lo compartas.</p>
     </div>

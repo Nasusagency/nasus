@@ -3,6 +3,13 @@ import { calcularSaldos, calcularStock, normalizar } from "@/lib/asistente/core"
 import * as store from "@/lib/asistente/store";
 import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { cargarEsquema } from "@/lib/asistente/esquema-store";
+import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "@/lib/asistente/esquema";
+
+/** Columnas de campos propios para una fila (texto neutralizado contra fórmulas). */
+const extras = (cols: CampoDef[], extra: Record<string, unknown> | null | undefined) =>
+  Object.fromEntries(cols.map((c) => [c.nombre, seguroTexto(mostrarValor(c, extra?.[c.clave]))]));
+const seguroTexto = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 
 export const dynamic = "force-dynamic";
 
@@ -20,19 +27,37 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
   }
 
-  const [productos, movs, pagos] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);
+  const [productos, movs, pagos, esquema, tablas] = await Promise.all([
+    store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
+    cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
+    store.listarObjetosConRegistros(espacio.id, 5000).catch(() => []),
+  ]);
   const nombre = new Map(productos.map((p) => [p.id, p]));
+  const colsProd = camposActivos(esquema.campos, "productos");
+  const colsMov = camposActivos(esquema.campos, "movimientos");
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calcularStock(productos, movs).map((f) => ({
     Producto: seguro(f.producto.nombre), Unidad: seguro(f.producto.unidad), Hay: f.stock, Estado: f.bajo ? "Bajo" : "OK",
+    ...extras(colsProd, f.producto.extra),
   }))), "Inventario");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movs.map((m) => ({
     Fecha: fechaMX(m.created_at), Tipo: m.tipo === "entrada" ? "Entrada" : "Salida", Producto: seguro(nombre.get(m.producto_id)?.nombre),
     Cantidad: m.cantidad, Unidad: seguro(nombre.get(m.producto_id)?.unidad), Con: seguro(m.contraparte), Monto: m.monto ?? "",
     "A deber": m.fiado ? "Sí" : "", Nota: seguro(m.nota), Anulado: m.anulado_at ? "Sí" : "",
+    ...extras(colsMov, m.extra),
   }))), "Movimientos");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calcularSaldos(movs, pagos).map((s) => ({ Cliente: seguro(s.contraparte), Debe: s.saldo }))), "Por cobrar");
+
+  // Una hoja por tabla propia (Excel limita el nombre a 31 caracteres y no admite : \ / ? * [ ]).
+  const usadas = new Set(["Inventario", "Movimientos", "Por cobrar"]);
+  for (const t of tablas) {
+    const cols = camposActivos(esquema.campos, `o:${t.clave}`);
+    let hoja = t.nombre.replace(/[:\\/?*[\]]/g, " ").slice(0, 31).trim() || t.clave.slice(0, 31);
+    while (usadas.has(hoja)) hoja = `${hoja.slice(0, 28)} ${usadas.size}`;
+    usadas.add(hoja);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(t.registros.map((r) => ({ Fecha: fechaMX(r.created_at), ...extras(cols, r.datos) }))), hoja);
+  }
 
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
   const archivo = `inventario-${normalizar(espacio.nombre).replace(/\s+/g, "-").slice(0, 40) || "nasus"}.xlsx`;

@@ -135,7 +135,7 @@ export async function contarLlamadaDia(m: Miembro, hoy: string): Promise<number>
 // ── Productos, movimientos, pagos ───────────────────────────────────────────
 
 export async function listarProductos(espacioId: string): Promise<Producto[]> {
-  const { data, error } = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo").eq("espacio_id", espacioId).order("nombre").limit(500);
+  const { data, error } = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).order("nombre").limit(500);
   if (error) throw new Error("asistente_productos_lectura");
   return ((data ?? []) as Array<Omit<Producto, "stock_minimo"> & { stock_minimo: number | string | null }>).map((p) => ({ ...p, stock_minimo: p.stock_minimo == null ? null : Number(p.stock_minimo) }));
 }
@@ -143,22 +143,22 @@ export async function listarProductos(espacioId: string): Promise<Producto[]> {
 /** Busca por nombre normalizado y, si no existe, lo crea. */
 export async function productoPorNombre(espacioId: string, nombre: string, unidad: string): Promise<Producto> {
   const norm = normalizar(nombre);
-  const existente = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
+  const existente = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
   if (existente.data) return { ...(existente.data as Producto), stock_minimo: existente.data.stock_minimo == null ? null : Number(existente.data.stock_minimo) };
-  const creado = await db().from("asistente_productos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), nombre_norm: norm, unidad: unidad.slice(0, 20) }).select("id,nombre,unidad,stock_minimo").single();
+  const creado = await db().from("asistente_productos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), nombre_norm: norm, unidad: unidad.slice(0, 20) }).select("id,nombre,unidad,stock_minimo,extra").single();
   if (creado.error || !creado.data) {
     // Carrera: otro mensaje lo creó entre la lectura y la escritura.
-    const otra = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
+    const otra = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
     if (otra.data) return { ...(otra.data as Producto), stock_minimo: otra.data.stock_minimo == null ? null : Number(otra.data.stock_minimo) };
     throw new Error("asistente_producto_escritura");
   }
   return { ...(creado.data as Producto), stock_minimo: null };
 }
 
-export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string): Promise<void> {
+export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string, extra: Record<string, unknown> = {}): Promise<void> {
   const res = await db().from("asistente_movimientos").insert({
     espacio_id: espacioId, producto_id: productoId, tipo: item.tipo, cantidad: item.cantidad,
-    contraparte: item.contraparte, monto: item.monto, fiado: item.fiado, nota: item.nota, registrado_por: numero,
+    contraparte: item.contraparte, monto: item.monto, fiado: item.fiado, nota: item.nota, registrado_por: numero, extra,
   });
   if (res.error) throw new Error("asistente_movimiento_escritura");
 }
@@ -177,7 +177,7 @@ export async function contarMovimientos(espacioId: string): Promise<number> {
 const num = (v: unknown) => Number(v);
 
 export async function listarMovimientos(espacioId: string, opciones: { desde?: Date; hasta?: Date; limite?: number } = {}): Promise<Movimiento[]> {
-  let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at").eq("espacio_id", espacioId).order("created_at", { ascending: false }).limit(opciones.limite ?? 5000);
+  let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at,extra").eq("espacio_id", espacioId).order("created_at", { ascending: false }).limit(opciones.limite ?? 5000);
   if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
   if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
   const { data, error } = await q;
@@ -296,4 +296,39 @@ export async function crearRecordatorio(espacioId: string, numero: string, texto
 }
 export async function cancelarRecordatorio(id: string): Promise<void> {
   await db().from("asistente_recordatorios").update({ cancelado_at: new Date().toISOString() }).eq("id", id).is("enviado_at", null);
+}
+
+// ── Datos propios del negocio (campos y tablas personalizadas) ──────────────
+
+/** Une campos propios a un producto (los valores ya vienen validados). */
+export async function guardarExtraProducto(espacioId: string, producto: Producto, extra: Record<string, unknown>): Promise<void> {
+  const res = await db().from("asistente_productos").update({ extra: { ...(producto.extra ?? {}), ...extra } }).eq("espacio_id", espacioId).eq("id", producto.id);
+  if (res.error) throw new Error("asistente_producto_escritura");
+}
+
+export interface Registro { id: string; datos: Record<string, unknown>; created_at: string }
+
+export async function objetoIdPorClave(espacioId: string, clave: string): Promise<string | null> {
+  const { data, error } = await db().from("asistente_objetos").select("id").eq("espacio_id", espacioId).eq("clave", clave).is("archivado_at", null).maybeSingle();
+  if (error) throw new Error("asistente_objetos_lectura");
+  return data?.id ?? null;
+}
+
+export async function insertarRegistro(espacioId: string, objetoId: string, datos: Record<string, unknown>, numero: string | null): Promise<void> {
+  const res = await db().from("asistente_registros").insert({ espacio_id: espacioId, objeto_id: objetoId, datos, registrado_por: numero });
+  if (res.error) throw new Error("asistente_registro_escritura");
+}
+
+export async function listarRegistros(espacioId: string, objetoId: string, limite = 200): Promise<Registro[]> {
+  const { data, error } = await db().from("asistente_registros").select("id,datos,created_at").eq("espacio_id", espacioId).eq("objeto_id", objetoId)
+    .is("anulado_at", null).order("created_at", { ascending: false }).limit(limite);
+  if (error) throw new Error("asistente_registros_lectura");
+  return (data ?? []) as Registro[];
+}
+
+/** Todas las tablas propias activas con sus registros (para tablero y Excel). */
+export async function listarObjetosConRegistros(espacioId: string, limite = 200): Promise<Array<{ id: string; clave: string; nombre: string; registros: Registro[] }>> {
+  const { data, error } = await db().from("asistente_objetos").select("id,clave,nombre").eq("espacio_id", espacioId).is("archivado_at", null).order("created_at");
+  if (error) throw new Error("asistente_objetos_lectura");
+  return Promise.all((data ?? []).map(async (o) => ({ ...o, registros: await listarRegistros(espacioId, o.id, limite) })));
 }

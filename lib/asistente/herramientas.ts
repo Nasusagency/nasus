@@ -36,6 +36,7 @@ export const TOOLS: LLMToolDefinition[] = [
               monto: { type: "number", description: "Total en pesos de esa línea." },
               fiado: { type: "boolean", description: "true si quedó a deber." },
               nota: { type: "string" },
+              extra: { type: "object", description: "Solo si el negocio tiene campos propios de movimiento: clave → valor." },
             },
             required: ["tipo", "producto", "cantidad"],
           },
