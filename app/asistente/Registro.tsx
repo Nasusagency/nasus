@@ -122,13 +122,15 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
               : "Número registrado. Tienes 5 días de prueba."}</p>
             {fase.tarjeta && fase.pago ? (
               <a href={fase.pago} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">Agregar tarjeta (hoy $0)</a>
+            ) : fase.yaRegistrado ? (
+              <a href={DETALLE_PLANES_PATH} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">¿Quieres saber más de los planes?</a>
             ) : (
               <>
                 {fase.pago && <a href={fase.pago} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">1 · Activar membresía</a>}
                 <a href={WA} className="block rounded-lg bg-[#0d0d14] px-4 py-3 text-center font-semibold text-[#f6f3ec]">{fase.pago ? "2 · " : ""}Abrir WhatsApp y empezar</a>
               </>
             )}
-            <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>
+            {!fase.yaRegistrado && <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>}
           </div>
         )}
       </div>

@@ -49,8 +49,8 @@ export const PLANES: PlanInfo[] = [
       "CRM: los prospectos que te escriben y la ficha de cada cliente",
       "Pedidos por WhatsApp con seguimiento",
       "Hasta 6 personas con su propio acceso",
-      "Tu Excel o Google Sheets revisado por IA, con reglas claras de qué se puede cambiar",
-      "Configuración acompañada con nuestro equipo",
+      "Inventario en su propio apartado: entradas, salidas y existencias",
+      "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 6 personas",
@@ -58,7 +58,7 @@ export const PLANES: PlanInfo[] = [
   },
   {
     id: "promax", nombre: "Pro Max", para: "Empresa mediana que quiere vender también",
-    resumen: ["Todo lo de Pro", "Cotizador, llamadas, correos y reportes de anuncios", "Soporte 24/7 y conexión con tus sistemas"],
+    resumen: ["Todo lo de Pro", "Cotizador, llamadas, correos y reportes de anuncios", "Sin límite de personas y soporte 24/7"],
     incluye: [
       "Todo lo de Pro",
       "Cotizador con IA que redacta tus propuestas",
@@ -66,10 +66,11 @@ export const PLANES: PlanInfo[] = [
       "Correos automáticos a tus clientes (con su permiso)",
       "Reporte de anuncios de Meta y Google hasta el cliente nuevo",
       "Conexión con los sistemas que ya usas",
-      "Configuración acompañada con nuestro equipo",
+      "Sin límite de personas en WhatsApp",
+      "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
     soporte: "Soporte 24/7",
-    personas: "Hasta 6 personas",
+    personas: "Sin límite en WhatsApp",
     conEquipo: true,
   },
 ];
