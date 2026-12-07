@@ -16,6 +16,8 @@ export interface WhatsAppTextMessage {
   type: string;
   text?: { body?: string };
   image?: WhatsAppMediaObject;
+  /** Nota de voz o audio (lo usa solo Nasus Assistant). */
+  audio?: WhatsAppMediaObject;
   /** Solo en el primer mensaje que llega desde un anuncio "clic a WhatsApp" de Meta. */
   referral?: WhatsAppAdReferral;
 }
@@ -67,6 +69,9 @@ export interface IncomingMessage {
   /** Media id de Meta cuando el mensaje trae imagen. */
   mediaId?: string;
   mediaMime?: string;
+  /** Media id de una nota de voz o audio. Solo lo usa Nasus Assistant; el flujo de Nasus la ignora como antes. */
+  audioId?: string;
+  audioMime?: string;
   /** Anuncio de Meta que originó la conversación (si vino de uno). */
   adReferral?: AdReferral;
 }

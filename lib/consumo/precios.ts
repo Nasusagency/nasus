@@ -15,6 +15,7 @@ const PRECIOS: Array<[string, Precio]> = [
   ["claude-sonnet-4-5", { entrada: 3, salida: 15, cacheLectura: 0.3, cacheEscritura: 3.75 }],
   ["claude-sonnet", { entrada: 3, salida: 15, cacheLectura: 0.3, cacheEscritura: 3.75 }],
   ["openai/gpt-oss-120b", { entrada: 0.15, salida: 0.75 }],
+  ["gpt-4o-mini-transcribe", { entrada: 3, salida: 5 }], // audio de entrada / texto de salida (~US$0.003 por minuto)
 ];
 
 export type UsoTokens = { input: number; output: number; cacheRead?: number; cacheWrite?: number };

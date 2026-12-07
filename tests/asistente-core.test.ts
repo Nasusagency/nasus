@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import {
   calcularSaldos, calcularStock, canonicoNumero, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba, formatearRegistro,
-  inicioDiaMX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, respuestaAltaValida, sanitizarMovimientos, recortarContexto,
+  inicioDiaMX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, respuestaAltaValida, parseComandoClave, sanitizarMovimientos, recortarContexto,
   type Movimiento, type Pago, type Producto,
 } from "@/lib/asistente/core";
 
@@ -127,12 +127,19 @@ describe("sanitizarMovimientos", () => {
 });
 
 describe("textos y contexto", () => {
-  test("registro muestra el avance de la prueba y avisa stock bajo", () => {
+  test("registro avisa stock bajo sin contador ni DESHACER mientras sobran movimientos", () => {
     const t = formatearRegistro([{ tipo: "salida", cantidad: 3, unidad: "caja", producto: "Bolsa", contraparte: "Don Juan", monto: 450, fiado: true, stock: -3, aviso: true }], 12, 50);
     assert.match(t, /Salida: 3 caja de Bolsa → Don Juan/);
     assert.match(t, /a deber/);
     assert.match(t, /⚠️/);
-    assert.match(t, /12 de 50/);
+    assert.doesNotMatch(t, /de 50|quedan|DESHACER/);
+  });
+  test("el contador aparece solo al final de la prueba", () => {
+    const l = [{ tipo: "entrada" as const, cantidad: 1, unidad: "kg", producto: "Sal", contraparte: null, monto: null, fiado: false, stock: 1, aviso: false }];
+    assert.match(formatearRegistro(l, 42, 50), /Te quedan 8 movimientos de la prueba/);
+    assert.match(formatearRegistro(l, 49, 50), /Te queda 1 movimiento/);
+    assert.match(formatearRegistro(l, 50, 50), /Llegaste al límite/);
+    assert.doesNotMatch(formatearRegistro(l, 999, null), /quedan|límite|DESHACER/);
   });
   test("contexto conserva solo los últimos turnos", () => {
     const turnos = Array.from({ length: 9 }, (_, i) => ({ r: (i % 2 ? "a" : "u") as "u" | "a", t: `m${i}` }));
@@ -163,5 +170,35 @@ describe("seguimiento posventa", () => {
   test("cuenta desde lo último entre cancelación y fin de prueba", () => {
     const src = readFileSync("lib/asistente/avisos.ts", "utf8");
     assert.match(src, /Math\.max\(new Date\(e\.cancelado_at\)\.getTime\(\), new Date\(e\.prueba_vence_at\)\.getTime\(\)\)/);
+  });
+});
+
+describe("contraseña del tablero", () => {
+  test("pone, quita, pide ayuda o rechaza", () => {
+    assert.deepEqual(parseComandoClave("CONTRASEÑA tienda2026"), { accion: "poner", clave: "tienda2026" });
+    assert.deepEqual(parseComandoClave("contrasena: Tienda-2026"), { accion: "poner", clave: "Tienda-2026" });
+    assert.deepEqual(parseComandoClave("Contraseña"), { accion: "ayuda" });
+    assert.deepEqual(parseComandoClave("contraseña 123"), { accion: "invalida" });
+    assert.deepEqual(parseComandoClave("contraseña mi clave"), { accion: "invalida" });
+    assert.deepEqual(parseComandoClave("QUITAR CONTRASEÑA"), { accion: "quitar" });
+    assert.deepEqual(parseComandoClave("quitar la contraseña del tablero"), { accion: "quitar" });
+  });
+  test("no se confunde con mensajes normales", () => {
+    for (const t of ["Entraron 50 kg de azúcar", "contraseñas", "Clave de producto 123", "¿cuál es la contraseña?"]) assert.equal(parseComandoClave(t), null, t);
+  });
+});
+
+describe("audios, fotos y contraseña en el agente", () => {
+  const agente = readFileSync("lib/asistente/agente.ts", "utf8");
+  test("la contraseña se atiende antes de la IA y no se guarda en el contexto", () => {
+    const iClave = agente.indexOf("parseComandoClave(input.text)");
+    assert.ok(iClave > 0 && iClave < agente.indexOf("correrAgente(input.text"));
+    assert.ok(iClave < agente.indexOf("guardarContexto"));
+  });
+  test("solo se transcribe a miembros o a quien está en el alta", () => {
+    assert.match(agente, /input\.audio && \(await store\.getAlta\(numero\)\)/);
+  });
+  test("tablero y Excel revisan la cookie cuando hay contraseña", () => {
+    for (const f of ["app/asistente/[token]/page.tsx", "app/api/asistente/[token]/excel/route.ts"]) assert.match(readFileSync(f, "utf8"), /accesoTablero\(token, espacio\.tablero_clave_hash/);
   });
 });

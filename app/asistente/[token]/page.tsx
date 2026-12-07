@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { calcularSaldos, calcularStock, evaluarPrueba, fmtCantidad, fmtMonto } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
+import { cookies } from "next/headers";
+import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 
 export const metadata: Metadata = { title: "Tu tablero · Nasus Assistant", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -9,10 +11,14 @@ export const dynamic = "force-dynamic";
 const fecha = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(iso));
 
 /** Tablero de demo: el enlace secreto (64 hex) es el acceso. Roles y login llegan con el plan de pago. */
-export default async function Tablero({ params }: { params: Promise<{ token: string }> }) {
+export default async function Tablero({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
   const { token } = await params;
   const espacio = await store.getEspacioPorToken(token);
   if (!espacio) notFound();
+  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
+    const { e } = await searchParams;
+    return <Candado token={token} nombre={espacio.nombre} error={e === "1" ? "Contraseña incorrecta." : e === "limite" ? "Demasiados intentos. Espera 15 minutos." : e === "config" ? "No pudimos validar el acceso. Escríbenos." : null} />;
+  }
 
   const [productos, movs, pagos, usados] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.contarMovimientos(espacio.id),
@@ -30,7 +36,7 @@ export default async function Tablero({ params }: { params: Promise<{ token: str
           <p className="text-xs uppercase tracking-widest text-[#c4a882]">Nasus Assistant · Básica</p>
           <h1 className="text-2xl font-bold">{espacio.nombre}</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            {espacio.estado === "activo" ? "Plan activo" : prueba.motivo === "vencida" ? "Prueba terminada: tus datos siguen aquí" : `Prueba: ${prueba.diasRestantes} ${prueba.diasRestantes === 1 ? "día" : "días"} y ${prueba.restantes} movimientos restantes`}
+            {espacio.estado === "activo" ? "Plan activo" : prueba.motivo === "vencida" ? "Prueba terminada: tus datos siguen aquí" : `Prueba: ${prueba.diasRestantes} ${prueba.diasRestantes === 1 ? "día" : "días"}${Number.isFinite(prueba.restantes) ? ` y ${prueba.restantes} movimientos restantes` : ""}`}
           </p>
         </div>
         <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-5 py-3 text-sm font-semibold text-black">Descargar Excel</a>
@@ -85,5 +91,22 @@ export default async function Tablero({ params }: { params: Promise<{ token: str
 
       <p className="text-xs text-zinc-500">Para corregir algo, escríbele al asistente (DESHACER anula lo último). Este enlace es privado: no lo compartas.</p>
     </div>
+  </main>;
+}
+
+function Candado({ token, nombre, error }: { token: string; nombre: string; error: string | null }) {
+  return <main className="flex min-h-screen items-center justify-center bg-[#050508] px-4 text-[#f6f3ec]">
+    <form method="post" action={`/api/asistente/${token}/acceso`} className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 p-6">
+      <div>
+        <p className="text-xs uppercase tracking-widest text-[#c4a882]">Nasus Assistant</p>
+        <h1 className="mt-1 text-xl font-bold">{nombre}</h1>
+        <p className="mt-2 text-sm text-zinc-400">Este tablero tiene contraseña. En este dispositivo solo la pones una vez.</p>
+      </div>
+      <input name="clave" type="password" required autoFocus autoComplete="current-password" maxLength={128} aria-label="Contraseña" placeholder="Contraseña"
+        className="w-full rounded-lg border border-white/20 bg-transparent px-3 py-3 text-base focus:border-[#00f2ff] focus:outline-none" />
+      {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+      <button className="w-full rounded-lg bg-[#c4a882] px-4 py-3 font-semibold text-black">Entrar</button>
+      <p className="text-xs text-zinc-500">¿La olvidaste? El dueño puede cambiarla por WhatsApp escribiendo CONTRASEÑA y la nueva clave.</p>
+    </form>
   </main>;
 }

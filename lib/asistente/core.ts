@@ -59,6 +59,25 @@ export function respuestaAltaValida(t: string): boolean {
   return true;
 }
 export const TEXTO_ALTA_NO_ENTENDI = "No te entendí bien. ";
+/**
+ * Contraseña del tablero por WhatsApp. «CONTRASEÑA tienda2026» la pone; «QUITAR CONTRASEÑA» la quita;
+ * «CONTRASEÑA» sola pide ayuda. La clave conserva mayúsculas: se toma tal cual del mensaje.
+ */
+export const CLAVE_MIN = 6, CLAVE_MAX = 64;
+export type ComandoClave = { accion: "poner"; clave: string } | { accion: "quitar" } | { accion: "ayuda" } | { accion: "invalida" };
+export function parseComandoClave(texto: string): ComandoClave | null {
+  const t = texto.trim();
+  const sinAcentos = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  if (/^(quitar|borrar|eliminar|sin) (la |mi )?(contrasena|password)( del tablero)?[.!]?$/.test(sinAcentos)) return { accion: "quitar" };
+  const m = /^(?:contrase[ñn]a|password)(?: del tablero)?(?:\s*[:=]\s*|\s+|$)([\s\S]*)$/i.exec(t.normalize("NFC"));
+  if (!m) return null;
+  const clave = m[1].trim();
+  if (!clave) return { accion: "ayuda" };
+  if (/\s/.test(clave) || clave.length < CLAVE_MIN || clave.length > CLAVE_MAX) return { accion: "invalida" };
+  return { accion: "poner", clave };
+}
+export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CONTRASEÑA y tu clave, sin espacios y de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026». Para quitarla: QUITAR CONTRASEÑA.`;
+
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
 export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|exportar)$/.test(limpio(t));
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
@@ -204,7 +223,7 @@ export function textoBienvenida(nombreNegocio: string, venceISO: string, limite:
     "• «Entraron 50 kg de azúcar»",
     "• «Salieron 3 cajas de bolsas a Don Juan, quedó a deber $450»",
     "• «Don Juan pagó $200»",
-    "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?».",
+    "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?». También puedes mandarme audios o fotos de tus notas.",
     "",
     "Puedes agregar a una persona más para que lo pruebe contigo: «Agrega a 33 1234 5678».",
     "Si me equivoco, escribe DESHACER. Para tu tablero y el Excel, escribe TABLERO.",
@@ -221,7 +240,9 @@ export function textoAyuda(enlace: string): string {
     "• «Don Juan pagó $200»",
     "• «¿Cuánto azúcar queda?» · «¿Quién me debe?» · «Resumen de hoy»",
     "• «Recuérdame cobrarle a Don Juan el viernes» · «¿Qué recordatorios tengo?»",
+    "• También entiendo notas de voz y fotos de tus notas o remisiones.",
     "• DESHACER anula lo último. TABLERO te manda el enlace y el Excel.",
+    "• CONTRASEÑA y tu clave protege el tablero (solo el dueño). QUITAR CONTRASEÑA la quita.",
     `Tablero: ${enlace}`,
   ].join("\n");
 }
@@ -238,6 +259,9 @@ export function textoBloqueo(motivo: "vencida" | "limite", limite: number, enlac
   ].join("\n");
 }
 
+/** Desde cuántos movimientos restantes se avisa en cada registro. */
+export const AVISO_MOVIMIENTOS_RESTANTES = 10;
+
 export interface LineaRegistro { tipo: "entrada" | "salida"; cantidad: number; unidad: string; producto: string; contraparte: string | null; monto: number | null; fiado: boolean; stock: number; aviso: boolean; nuevo?: boolean }
 
 export function formatearRegistro(lineas: LineaRegistro[], usados: number, limite: number | null, omitidos = 0): string {
@@ -250,7 +274,9 @@ export function formatearRegistro(lineas: LineaRegistro[], usados: number, limit
     out.push(`   Ahora hay ${fmtCantidad(l.stock)} ${l.unidad}${l.aviso ? " ⚠️" : ""}`);
   }
   if (omitidos > 0) out.push(`(No cupieron ${omitidos} por el límite de la prueba.)`);
-  out.push(limite == null ? "Escribe DESHACER si algo quedó mal." : `Movimientos de tu prueba: ${usados} de ${limite}. DESHACER si algo quedó mal.`);
+  // El contador de la prueba solo aparece cuando ya importa; DESHACER se explica en la bienvenida y en AYUDA.
+  const quedan = limite == null ? Infinity : Math.max(0, limite - usados);
+  if (quedan <= AVISO_MOVIMIENTOS_RESTANTES) out.push(quedan === 0 ? "Llegaste al límite de movimientos de la prueba." : `Te ${quedan === 1 ? "queda 1 movimiento" : `quedan ${quedan} movimientos`} de la prueba.`);
   return out.join("\n");
 }
 

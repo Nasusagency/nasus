@@ -1,6 +1,8 @@
 import * as XLSX from "xlsx";
 import { calcularSaldos, calcularStock, normalizar } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
+import { cookies } from "next/headers";
+import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +10,15 @@ const fechaMX = (iso: string) => new Intl.DateTimeFormat("es-MX", { dateStyle: "
 // Una celda que empieza con = + - @ se interpreta como fórmula en Excel: se neutraliza con comilla.
 const seguro = (v: string | null | undefined) => (v && /^[=+\-@\t\r]/.test(v) ? `'${v}` : (v ?? ""));
 
-/** Excel del espacio (demo): el enlace secreto del tablero es el acceso. */
+/** Excel del espacio: el enlace secreto del tablero es el acceso, más la contraseña si el dueño puso una. */
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const espacio = await store.getEspacioPorToken(token);
   if (!espacio) return new Response("No encontrado", { status: 404 });
+  // Con contraseña, el Excel exige la misma cookie que el tablero: sin ella se manda a ponerla.
+  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
+    return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
+  }
 
   const [productos, movs, pagos] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);
   const nombre = new Map(productos.map((p) => [p.id, p]));

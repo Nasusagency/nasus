@@ -175,6 +175,8 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
           profileName: nombres.get(msg.from),
           mediaId: esImagen ? msg.image?.id : undefined,
           mediaMime: esImagen ? msg.image?.mime_type : undefined,
+          audioId: msg.type === "audio" ? msg.audio?.id : undefined,
+          audioMime: msg.type === "audio" ? msg.audio?.mime_type : undefined,
           adReferral: msg.referral
             ? {
                 adId: msg.referral.source_id ?? null,
@@ -195,7 +197,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 // ─── Procesamiento ────────────────────────────────────────────────────────────
 
 async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
-  const { messageId, from, profileName, mediaId, mediaMime } = mensaje;
+  const { messageId, from, profileName, mediaId, mediaMime, audioId, audioMime } = mensaje;
   const tokenResult = extractAttributionToken(mensaje.text);
   const hidden = extractInvisibleId(tokenResult.cleanText);
   const text = hidden.cleanText;
@@ -213,7 +215,11 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
   // el flujo de Nasus sigue igual. No guarda mensajes en whatsapp_mensajes; el registro y su ciclo viven en el lead (lib/asistente/crm.ts). «BAJA» sigue el flujo normal de permisos.
   if (asistenteActivo() && !(text && isOptOutMessage(text))) {
-    const atendido = await manejarAsistente({ from, text, tieneMedia: !!mediaId }).catch((err) => { logError("asistente", err); return false; });
+    const atendido = await manejarAsistente({
+      from, text,
+      imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
+      audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+    }).catch((err) => { logError("asistente", err); return false; });
     if (atendido) return;
   }
 
