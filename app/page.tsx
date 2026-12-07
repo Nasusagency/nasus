@@ -8,7 +8,7 @@ import SpaceSketch from "./_components/SpaceSketch";
 import VoiceCard from "./_components/VoiceCard";
 import ContactForm from "./_components/ContactForm";
 import type { ReactNode } from "react";
-import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, mxn } from "@/lib/asistente/planes";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, LANZAMIENTO, lanzamientoVigente, precioBasicaHoy, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
 
 const GOLD = "text-[#c4a882]";
@@ -294,8 +294,8 @@ const MOBILE_VISIBLE_FEATURES = 2;
  * técnicas sueltas. Acentos cian (WhatsApp) y dorado (CRM) para que se
  * distingan entre sí sin salirse de la paleta de marca.
  */
-/** Precio de la Básica: el mismo que cobra Mercado Pago (ASISTENTE_PRECIO_MXN). */
-const PRECIO_BASICA = Number(process.env.ASISTENTE_PRECIO_MXN) || PRECIO_BASICA_DEFAULT;
+/** Precio de la Básica: el mismo que cobra Mercado Pago (ASISTENTE_PRECIO_MXN, con el de lanzamiento mientras dure). */
+const precioBasica = () => precioBasicaHoy(Number(process.env.ASISTENTE_PRECIO_MXN) || PRECIO_BASICA_DEFAULT);
 
 /** Producto principal: Nasus Assistant, el asistente de negocio por WhatsApp (autoservicio con prueba de 5 días). */
 const FLAGSHIP_ASISTENTE: Tool = {
@@ -306,7 +306,7 @@ const FLAGSHIP_ASISTENTE: Tool = {
   meta: "// NASUS ASSISTANT",
   title: "Nasus Assistant: tu negocio por WhatsApp",
   tagline: "Lo que entra, lo que sale y quién te debe, sin estar pegado a la compu.",
-  desc: `Le escribes o le mandas un audio a tu asistente como a un empleado y él lleva las cuentas: inventario, pedidos, cobros, citas y recordatorios, con tablero, Excel y PDF. Prueba gratis 5 días. Desde ${mxn(PRECIO_BASICA)} al mes.`,
+  desc: `Le escribes o le mandas un audio a tu asistente como a un empleado y él lleva las cuentas: inventario, pedidos, cobros, citas y recordatorios, con tablero, Excel y PDF. Prueba gratis 5 días. Desde ${mxn(precioBasica())} al mes.`,
   features: [
     "«Entraron 50 kg de azúcar»: registra entradas, salidas y ventas como hablas",
     "«¿Qué me falta?» · «¿Quién me debe?»: inventario y cobros al momento",
@@ -337,7 +337,9 @@ function AsistenteSpotlight() {
         <li><span className={GOLD}>✓</span> Tablero, Excel y PDF</li>
       </ul>
       <p className="mt-4 font-mono text-[12px] text-zinc-400">
-        <span className="text-[#c4a882]">Precio de lanzamiento:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(PRECIO_BASICA)} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span>
+        {lanzamientoVigente()
+          ? <><span className="text-[#c4a882]">🔥 Precio de lanzamiento hasta el {LANZAMIENTO.hastaTexto}:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(precioBasica())} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>
+          : <>Básica {mxn(precioBasica())} · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>}
       </p>
       <div className="mt-5 flex flex-col gap-2">
         <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-4 py-3 text-center font-mono text-[13px] font-bold text-[#050508] transition-colors hover:bg-white">
@@ -655,6 +657,9 @@ const MODULE_ALIASES: Record<string, string> = {
   construimos: "servicios",
   porque: "proceso",
 };
+
+/** El precio de lanzamiento termina solo: la página se regenera cada hora. */
+export const revalidate = 3600;
 
 export default function LandingPage() {
   return (

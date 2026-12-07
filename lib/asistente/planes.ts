@@ -5,19 +5,30 @@
  */
 export type PlanId = "basica" | "pro" | "promax";
 
-export const PRECIO_BASICA_DEFAULT = 140;
+/** Precio normal de Básica (ASISTENTE_PRECIO_MXN lo fija; con él se activa el paso de tarjeta). */
+export const PRECIO_BASICA_DEFAULT = 280;
 export const PRECIO_PRO = 1500;
 export const PRECIO_PROMAX = 2500;
 
 /**
- * Precio de lanzamiento (dic-2026): se muestra el precio de lista tachado y el % de descuento.
- * Básica baja de verdad (280 → 140) para que todos entren; Pro y Pro Max cobran lo mismo de siempre.
+ * Precio de lanzamiento: hasta la fecha, Básica cuesta 140 (−50 %) y se muestra el precio de lista tachado
+ * con su % y un contador. Pro y Pro Max cobran lo mismo de siempre. Al pasar la fecha todo regresa solo.
+ * Precio congelado: la suscripción de Mercado Pago guarda el monto con el que se creó; quien entra en el
+ * lanzamiento lo conserva mientras siga activo. Para una promoción de temporada: cambiar `hasta` y precios.
  */
+export const LANZAMIENTO = { hasta: "2027-01-31T23:59:59-06:00", hastaTexto: "31 de enero", basica: 140, etiqueta: "Precio de lanzamiento" } as const;
 export const PRECIO_LISTA: Record<PlanId, number> = { basica: 280, pro: 2730, promax: 5000 };
-export const ETIQUETA_LANZAMIENTO = "Precio de lanzamiento";
-/** % de descuento contra el precio de lista (entero). 0 si el precio no es menor. */
-export const descuentoLanzamiento = (id: PlanId, precio: number) =>
-  precio < PRECIO_LISTA[id] ? Math.round((1 - precio / PRECIO_LISTA[id]) * 100) : 0;
+export const ETIQUETA_LANZAMIENTO = LANZAMIENTO.etiqueta;
+export const FIN_LANZAMIENTO_MS = Date.parse(LANZAMIENTO.hasta);
+export const lanzamientoVigente = (ahora: number = Date.now()) => ahora <= FIN_LANZAMIENTO_MS;
+
+/** Lo que se cobra hoy por Básica: el de lanzamiento mientras dure (nunca más que el normal); luego el normal. */
+export const precioBasicaHoy = (normal: number, ahora: number = Date.now()) =>
+  lanzamientoVigente(ahora) ? Math.min(LANZAMIENTO.basica, normal) : normal;
+
+/** % de descuento contra el precio de lista (entero). 0 fuera del lanzamiento o si el precio no es menor. */
+export const descuentoLanzamiento = (id: PlanId, precio: number, ahora: number = Date.now()) =>
+  lanzamientoVigente(ahora) && precio < PRECIO_LISTA[id] ? Math.round((1 - precio / PRECIO_LISTA[id]) * 100) : 0;
 export const DETALLE_PLANES_PATH = "/asistente/planes";
 
 /** Prefijo de una línea del resumen que aún no está lista: el registro la pinta distinto (○ en vez de ✓). */
@@ -113,6 +124,7 @@ export const REGLAS = [
   "Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA al asistente. Sin llamadas ni permanencia.",
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",
+  `${LANZAMIENTO.etiqueta}: válido para registros hasta el ${LANZAMIENTO.hastaTexto} de 2027. Si entras con ese precio, lo conservas mientras sigas activo.`,
   "Pro y Pro Max se configuran contigo: te contactamos durante tu prueba y se cobran una vez que quedan listos.",
   "Lo marcado como «llega pronto» todavía no está disponible: te avisamos cuando lo esté.",
 ];

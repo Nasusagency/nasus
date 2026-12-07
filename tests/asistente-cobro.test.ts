@@ -50,16 +50,23 @@ test("CRM: existe el lifecycle trial y el registro web crea el lead y guarda per
   assert.match(src, /cuerpo\.marketing === true/);
 });
 
-import { PLANES, PRECIO_PRO, PRECIO_PROMAX, PRECIO_BASICA_DEFAULT, REGLAS, esPlanId, descuentoLanzamiento } from "@/lib/asistente/planes";
+import { PLANES, PRECIO_PRO, PRECIO_PROMAX, PRECIO_BASICA_DEFAULT, REGLAS, esPlanId, descuentoLanzamiento, lanzamientoVigente, precioBasicaHoy } from "@/lib/asistente/planes";
 test("planes: Básica $140 de lanzamiento, Pro y Pro Max con soporte 24/7 y configuración con el equipo", () => {
-  assert.equal(PRECIO_BASICA_DEFAULT, 140);
-  // Lanzamiento: lista tachada y % (−50 Básica, −45 Pro, −50 Pro Max); Pro y Pro Max cobran igual.
-  assert.equal(descuentoLanzamiento("basica", PRECIO_BASICA_DEFAULT), 50);
-  assert.equal(descuentoLanzamiento("pro", PRECIO_PRO), 45);
-  assert.equal(descuentoLanzamiento("promax", PRECIO_PROMAX), 50);
+  assert.equal(PRECIO_BASICA_DEFAULT, 280);
+  // Lanzamiento (hasta el 31 de enero de 2027, hora de México): Básica 140, lista tachada y %.
+  const antes = Date.parse("2027-01-31T23:00:00-06:00"), despues = Date.parse("2027-02-01T00:00:01-06:00");
+  assert.equal(lanzamientoVigente(antes), true);
+  assert.equal(lanzamientoVigente(despues), false);
+  assert.equal(precioBasicaHoy(280, antes), 140);
+  assert.equal(precioBasicaHoy(280, despues), 280);
+  assert.equal(precioBasicaHoy(100, antes), 100); // nunca más caro que el normal
+  assert.equal(descuentoLanzamiento("basica", 140, antes), 50);
+  assert.equal(descuentoLanzamiento("pro", PRECIO_PRO, antes), 45);
+  assert.equal(descuentoLanzamiento("promax", PRECIO_PROMAX, antes), 50);
+  assert.equal(descuentoLanzamiento("pro", PRECIO_PRO, despues), 0);
   assert.equal(PRECIO_PRO, 1500);
   assert.equal(PRECIO_PROMAX, 2500);
-  assert.equal(descuentoLanzamiento("basica", 300), 0);
+  assert.ok(REGLAS.some((r) => r.includes("conservas mientras sigas activo")));
   assert.ok(PRECIO_PRO > PRECIO_BASICA_DEFAULT && PRECIO_PROMAX > PRECIO_PRO);
   assert.deepEqual(PLANES.map((p) => p.id), ["basica", "pro", "promax"]);
   for (const p of PLANES.filter((x) => x.id !== "basica")) { assert.match(p.soporte, /24\/7/); assert.ok(p.conEquipo); }

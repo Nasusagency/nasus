@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, ETIQUETA_LANZAMIENTO, descuentoLanzamiento, REGLAS, mxn } from "@/lib/asistente/planes";
+import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, ETIQUETA_LANZAMIENTO, descuentoLanzamiento, precioBasicaHoy, REGLAS, mxn } from "@/lib/asistente/planes";
+import BarraLanzamiento from "../BarraLanzamiento";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 
 export const metadata: Metadata = {
@@ -11,22 +12,29 @@ export const metadata: Metadata = {
 
 const display = "font-[family-name:var(--font-display)]";
 
+export const revalidate = 3600;
+
 /** El «tríptico»: detalle completo de los tres planes y sus reglas. Se llega desde el registro y los mensajes del asistente. */
 export default function PlanesAsistente() {
-  const precios = { basica: precioMensual() ?? PRECIO_BASICA_DEFAULT, pro: PRECIO_PRO, promax: PRECIO_PROMAX };
+  const precios = { basica: precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT), pro: PRECIO_PRO, promax: PRECIO_PROMAX };
   return (
     <main className="min-h-dvh bg-[#f6f3ec] px-5 py-8 text-[#0d0d14] sm:px-8">
       <div className="mx-auto max-w-5xl">
         <Link href="/asistente" className="text-xs uppercase tracking-[.2em] text-[#94702f]">← Nasus Assistant</Link>
         <h1 className={`${display} mt-3 text-3xl font-bold sm:text-4xl`}>Elige cómo quieres crecer</h1>
         <p className="mt-2 max-w-xl text-sm text-zinc-700">Empiezas con 5 días de prueba, sea cual sea el plan. Cancelas cuando quieras.</p>
+        <BarraLanzamiento className="mt-5" />
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {PLANES.map((p) => (
             <section key={p.id} className="flex flex-col rounded-2xl border border-[#0d0d14]/20 bg-white p-5">
               <h2 className={`${display} text-xl font-bold`}>{p.nombre}</h2>
-              {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-2 text-xs"><span className="rounded bg-[#c4a882]/25 px-1.5 py-0.5 font-semibold uppercase tracking-wide text-[#94702f]">{ETIQUETA_LANZAMIENTO} −{descuentoLanzamiento(p.id, precios[p.id])}%</span> <span className="ml-1 text-zinc-400 line-through">{mxn(PRECIO_LISTA[p.id])}</span></p>}
-              <p className="mt-1 text-2xl font-semibold">{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></p>
+              {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded bg-[#c4a882] px-2 py-0.5 font-bold text-[#0d0d14]">−{descuentoLanzamiento(p.id, precios[p.id])}%</span>
+                <span className="font-semibold uppercase tracking-wide text-[#94702f]">{ETIQUETA_LANZAMIENTO}</span></p>}
+              <p className="mt-1 flex items-baseline gap-2">
+                {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <span className="text-lg text-zinc-400 line-through decoration-[#c4a882] decoration-2">{mxn(PRECIO_LISTA[p.id])}</span>}
+                <span className="text-3xl font-bold">{mxn(precios[p.id])}</span><span className="text-xs text-zinc-500">al mes</span></p>
               <p className="mt-1 text-xs text-zinc-500">{p.para}</p>
               <ul className="mt-4 space-y-2 text-sm text-zinc-800">{p.incluye.map((i) => <li key={i}>✓ {i}</li>)}</ul>
               {p.proximamente.length > 0 && <div className="mt-4">

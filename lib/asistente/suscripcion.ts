@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import * as store from "./store";
 import type { EspacioPrueba } from "./core";
+import { precioBasicaHoy } from "./planes";
 
 /**
  * Suscripción de Nasus Assistant en Mercado Pago (preapproval): 5 días de prueba con tarjeta y cobro
@@ -16,6 +17,8 @@ export const precioMensual = (): number | null => {
   const n = Number(process.env.ASISTENTE_PRECIO_MXN);
   return Number.isFinite(n) && n >= 10 && n <= 100000 ? n : null;
 };
+/** Lo que se cobra hoy (precio de lanzamiento mientras dure). Mercado Pago lo congela en la suscripción. */
+export const precioCobro = (): number | null => { const n = precioMensual(); return n === null ? null : precioBasicaHoy(n); };
 export const tarjetaDisponible = (): boolean => precioMensual() !== null && !!process.env.MERCADOPAGO_ACCESS_TOKEN;
 
 const cab = () => ({ authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN ?? ""}`, "content-type": "application/json", "x-integrator-id": INTEGRATOR });
@@ -25,7 +28,7 @@ export const limpiarMensajeMp = (m: string) => m.replace(/\S+@\S+/g, "<correo>")
 
 /** `espacioId`: el número ya tiene espacio (prueba sin tarjeta); si no, la referencia se guarda en la alta. */
 export async function crearSuscripcion(numero: string, correo: string, espacioId?: string): Promise<string> {
-  const precio = precioMensual();
+  const precio = precioCobro();
   if (!precio || !process.env.MERCADOPAGO_ACCESS_TOKEN) throw new Error("asistente_pago_sin_config");
   const ref = `asi_${randomBytes(12).toString("hex")}`;
   const res = await fetch("https://api.mercadopago.com/preapproval", {

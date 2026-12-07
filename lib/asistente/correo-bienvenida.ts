@@ -1,6 +1,6 @@
 import "server-only";
 import { EJEMPLOS_GIRO, PRUEBA_DIAS, PRUEBA_MOVIMIENTOS } from "./core";
-import { PRECIO_BASICA_DEFAULT, planPorId, type PlanId } from "./planes";
+import { PRECIO_BASICA_DEFAULT, planPorId, precioBasicaHoy, type PlanId } from "./planes";
 import type { Giro } from "./giro";
 
 /**
@@ -9,7 +9,7 @@ import type { Giro } from "./giro";
  */
 export function bloqueBienvenidaPlan(plan: PlanId, giro: Giro | null, conTarjeta: boolean): string {
   const info = planPorId(plan) ?? planPorId("basica")!;
-  const precio = Number(process.env.ASISTENTE_PRECIO_MXN) || PRECIO_BASICA_DEFAULT;
+  const precio = precioBasicaHoy(Number(process.env.ASISTENTE_PRECIO_MXN) || PRECIO_BASICA_DEFAULT);
   const condiciones = plan === "basica"
     ? conTarjeta
       ? `Tu prueba: ${PRUEBA_DIAS} días gratis. Después ${"$"}${precio} al mes con la tarjeta que registraste; cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA.`

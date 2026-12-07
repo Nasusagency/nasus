@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Experiencia from "./Experiencia";
 import { precioMensual, tarjetaDisponible } from "@/lib/asistente/suscripcion";
-import { PRECIO_BASICA_DEFAULT } from "@/lib/asistente/planes";
+import { PRECIO_BASICA_DEFAULT, precioBasicaHoy } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
   title: "Nasus Assistant · Lo que entra, lo que sale y quién te debe",
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 
 export default async function Asistente({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  return <Experiencia conTarjeta={tarjetaDisponible()} precioBasica={precioMensual() ?? PRECIO_BASICA_DEFAULT} tarjetaOk={q.tarjeta === "ok"} />;
+  return <Experiencia conTarjeta={tarjetaDisponible()} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} />;
 }
