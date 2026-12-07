@@ -107,3 +107,27 @@ export async function logVisit(input: VisitInput): Promise<void> {
     // registro no debe ensuciar los logs ni tumbar la página.
   }
 }
+
+/** Slug de un artículo (`/articulos/<slug>`), o null si la ruta no es de un artículo. */
+export function articuloSlugFromPath(path: string): string | null {
+  const m = /^\/articulos\/([a-z0-9-]{1,120})\/?$/.exec(path);
+  return m ? m[1] : null;
+}
+
+/** Registra la lectura de un artículo en `articulo_visitas`. Mismas reglas que logVisit: sin IP, sin consola, nunca lanza. */
+export async function logArticuloVisit(input: { slug: string; userAgent: string | null; ip: string | null; referer: string | null }): Promise<void> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) return;
+    const { tipo, agente } = classifyVisitor(input.userAgent);
+    const row = { slug: input.slug, tipo_visitante: tipo, agente: agente?.slice(0, 60) ?? null, referer_host: refererHost(input.referer), ip_hash: await hashIp(input.ip) };
+    await fetch(`${url}/rest/v1/articulo_visitas`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row),
+    });
+  } catch {
+    // Igual que logVisit: el registro nunca tumba la página ni escribe en consola.
+  }
+}

@@ -38,7 +38,7 @@
 | `/` | Landing en **módulos** (Inicio, Productos, Servicios, Casos, Proceso, Contacto) con menú fijo. Un módulo visible a la vez; todos están en el HTML y se abren por hash (`/#casos`). Ver `app/_components/SiteShell.tsx` |
 | `/validador` | Validador de documentos (requiere auth Supabase) |
 | `/facturas` | Extractor de facturas (requiere auth Supabase) |
-| `/articulos`, `/articulos/[slug]` | Artículos SEO: archivos `content/articulos/*.md` con `estado: publicado`. Los genera `npm run articulo:generar` (Claude) o la tarea programada de Claude (diaria, 2 a.m. CDMX), que abre un PR; el merge los publica. **No usar `/blog`** (ruta sensor del Laberinto) |
+| `/articulos`, `/articulos/[slug]` | Artículos SEO: archivos `content/articulos/*.md` con `estado: publicado`. Los genera `npm run articulo:generar` (Claude) o la tarea programada de Claude (diaria, 2 a.m. CDMX), que abre un PR; el merge los publica. **No usar `/blog`** (ruta sensor del Laberinto) Visitas por artículo (personas, IA, buscadores y de dónde llegan) en `/admin/articulos`: el middleware escribe en `articulo_visitas` (migración 0048, aparte del Laberinto; sin IP, solo HMAC de IP + día; no cuenta la sesión de admin; RLS sin políticas) |
 | `/fotos` | Validador de fotografías (requiere auth Supabase) |
 
 #### Públicas (noindex — compartidas con clientes)

@@ -1,5 +1,6 @@
 import { listarArticulos, leerCola } from "@/lib/articulos/store";
 import { EmptyState } from "../_ui/EmptyState";
+import { DIAS_VISITAS, visitasArticulos, type ResumenArticulo } from "@/lib/articulos/visitas";
 
 const PRS_ABIERTOS = "https://github.com/Nasusagency/nasus/pulls";
 
@@ -8,8 +9,21 @@ export const dynamic = "force-dynamic";
 
 const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { dateStyle: "medium" });
 
-export default function ArticulosAdminPage() {
+function Visitas({ v }: { v: ResumenArticulo | undefined }) {
+  if (!v) return <p className="mt-2 text-[11px] text-zinc-400">Sin visitas en {DIAS_VISITAS} días.</p>;
+  const ia = v.agentesUsuario + v.rastreadoresIa;
+  return <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
+    <span><b className="text-zinc-900">{v.personas}</b> visitas de personas ({v.personasUnicas} distintas)</span>
+    {ia > 0 && <span><b className="text-zinc-900">{ia}</b> de IA{v.agentesUsuario ? ` (${v.agentesUsuario} pedidas por una persona)` : ""}</span>}
+    {v.buscadores > 0 && <span><b className="text-zinc-900">{v.buscadores}</b> de buscadores</span>}
+    {v.fuentes.length > 0 && <span className="text-zinc-500">Llegan de: {v.fuentes.slice(0, 4).map(([f, n]) => `${f} ${n}`).join(" · ")}</span>}
+  </div>;
+}
+
+export default async function ArticulosAdminPage() {
   const publicados = listarArticulos();
+  const visitas = await visitasArticulos();
+  const totalPersonas = visitas ? [...visitas.values()].reduce((s, v) => s + v.personas, 0) : 0;
   const pendientes = leerCola().filter((e) => !e.hecho);
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
@@ -25,7 +39,8 @@ export default function ArticulosAdminPage() {
     </div>
 
     <section className="mb-8">
-      <h2 className="mb-3 text-sm font-semibold text-zinc-900">Publicados ({publicados.length})</h2>
+      <h2 className="mb-1 text-sm font-semibold text-zinc-900">Publicados ({publicados.length})</h2>
+      <p className="mb-3 text-xs text-zinc-500">{visitas ? `Visitas de los últimos ${DIAS_VISITAS} días: ${totalPersonas} de personas en total. No cuentan tus visitas con sesión de admin.` : "Las visitas no se pudieron leer (revisa la migración 0048)."} Las impresiones en Google (cuántas veces sale en resultados) se ven en Search Console.</p>
       {publicados.length === 0
         ? <EmptyState title="Todavía no hay artículos publicados" description="El primero llega como pull request en GitHub; al hacer merge aparece aquí y en /articulos." />
         : <ul className="space-y-3">{publicados.map((a) => <li key={a.slug} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -36,6 +51,7 @@ export default function ArticulosAdminPage() {
             {a.modelo && <span className="rounded-md bg-[#f7f5f0] px-2 py-0.5 uppercase tracking-wider text-[#76582f]">{a.modelo}</span>}
             {a.palabraClave && <span>«{a.palabraClave}»</span>}
           </p>
+          {visitas && <Visitas v={visitas.get(a.slug)} />}
         </li>)}</ul>}
     </section>
 

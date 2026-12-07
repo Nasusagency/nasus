@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { guiaSlugFromPath } from "@/lib/guia/routes";
-import { AGENT_FILES, clientIp, logVisit } from "@/lib/guia/log";
+import { AGENT_FILES, articuloSlugFromPath, clientIp, logArticuloVisit, logVisit } from "@/lib/guia/log";
 import { classifyVisitor } from "@/lib/guia/classify";
 
 const PROTECTED = ["/fotos"];
@@ -30,6 +30,21 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.next();
   }
 
+
+  // ── Artículos: se cuenta cada lectura (personas, buscadores y agentes de IA). Sin la sesión de admin,
+  //    para que las revisiones propias no inflen los números. Ver lib/guia/log.ts. ──
+  const articuloSlug = articuloSlugFromPath(path);
+  if (articuloSlug && request.method === "GET" && !request.cookies.get(ADMIN_COOKIE)) {
+    const isPrefetch = request.headers.get("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
+    if (!isPrefetch) {
+      event.waitUntil(logArticuloVisit({
+        slug: articuloSlug,
+        userAgent: request.headers.get("user-agent"),
+        ip: clientIp(request.headers),
+        referer: request.headers.get("referer"),
+      }));
+    }
+  }
 
   // ── Inicio: solo se registra si lo visita un bot o agente (no personas). Es la
   //    puerta de entrada del estudio; la visita sigue su curso normal. ──
