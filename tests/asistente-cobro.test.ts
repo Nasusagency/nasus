@@ -83,3 +83,10 @@ test("recordatorios: el agente real y la demo web (todos los giros) los ofrecen"
   assert.match(agente, /TOOLS_RECORDATORIOS/);
   assert.match(demo, /tools: \[\.\.\.TOOLS, \.\.\.TOOLS_RECORDATORIOS\]/);
 });
+
+test("el mensaje de error de Mercado Pago no lleva correos ni números", async () => {
+  const { limpiarMensajeMp } = await import("@/lib/asistente/suscripcion");
+  const m = limpiarMensajeMp("Invalid payer_email ana.lopez@gmail.com for user 1234567890  x");
+  assert.doesNotMatch(m, /@|1234567890/);
+  assert.match(m, /Invalid payer_email <correo> for user <n> x/);
+});

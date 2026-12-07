@@ -774,39 +774,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Plazos ─────────────────────────────────────────────────────── */}
-      <section className="pb-12 md:pb-16">
-        <div className="mx-auto max-w-6xl px-6">
-          {/* Comparación de plazos. Los 1 a 2 meses salen de los proyectos reales
-              (CEEMI: 1 mes de inicio a entrega). El plazo de la agencia tradicional
-              es la referencia que Nasus usa al cotizar: mantenerlo defendible. */}
-          <div
-            data-dissolve
-            className="grid md:grid-cols-2 gap-px bg-zinc-900 border border-zinc-900 rounded-2xl overflow-hidden"
-          >
-            <div className="bg-[#050508] p-6 md:p-8">
-              <p className="font-mono text-[11px] tracking-[0.25em] uppercase text-zinc-600 mb-4">
-                Agencia tradicional
-              </p>
-              <p className="text-white text-3xl md:text-4xl font-bold">4 a 6 meses</p>
-              <p className="text-zinc-500 text-sm mt-3 leading-relaxed">
-                Más personas y más traspasos entre etapas, de la idea a la entrega.
-              </p>
-            </div>
-            <div className="bg-[#c4a882]/[0.04] p-6 md:p-8">
-              <p className={`${CYAN} font-mono text-[11px] tracking-[0.25em] uppercase mb-4`}>
-                Nasus
-              </p>
-              <p className="text-white text-3xl md:text-4xl font-bold">1 a 2 meses</p>
-              <p className="text-zinc-300 text-sm mt-3 leading-relaxed">
-                Agentes de IA trabajando junto a nuestro equipo. CEEMI: de inicio a
-                entrega en un mes.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ── Mundo Nasus: acceso visible, no solo en el pie ──────────────── */}
       <section className="pb-16 md:pb-24">
         <div className="mx-auto max-w-6xl px-6">
