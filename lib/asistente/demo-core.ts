@@ -3,7 +3,7 @@
  * Nada se guarda en el servidor. Parte pura (sin red): aplica lo que decidió la IA sobre el estado.
  */
 import {
-  fmtCantidad, fmtMonto, formatearFechaMX, parseFechaRecordatorio, formatearDeudas, formatearRegistro, formatearStock, normalizar, redondear, sanitizarMovimientos,
+  fmtCantidad, fmtMonto, formatearFaltantes, formatearFechaMX, parseFechaRecordatorio, formatearDeudas, formatearRegistro, formatearStock, normalizar, redondear, sanitizarMovimientos,
   type FilaStock, type LineaRegistro, type Saldo,
 } from "./core";
 
@@ -93,6 +93,7 @@ export function aplicarUsos(entrada: DemoEstado, usos: UsoHerramienta[], ahora: 
       case "consultar_stock": {
         const filtro = filtrar(input.producto);
         let filas: FilaStock[] = estado.productos.map((p) => ({ producto: { id: p.nombre, nombre: p.nombre, unidad: p.unidad, stock_minimo: null }, stock: p.stock, bajo: p.stock < 0 }));
+        if (input.faltantes === true && !filtro) { partes.push(formatearFaltantes(filas)); break; }
         if (filtro) {
           filas = filas.filter((f) => coincide(f.producto.nombre, filtro));
           if (!filas.length) { partes.push(`No tengo registrado «${filtro}». Dime cuánto tienes, por ejemplo: «Tengo 20 kg de ${filtro}».`); break; }
@@ -119,7 +120,13 @@ export function aplicarUsos(entrada: DemoEstado, usos: UsoHerramienta[], ahora: 
       }
       case "resumen": {
         const total = estado.deudas.reduce((s, d) => s + d.saldo, 0);
-        partes.push([`Resumen de la demo: ${estado.n} movimientos, ${estado.productos.length} productos.`, estado.deudas.length ? `Pendiente de cobro: ${fmtMonto(redondear(total, 2))} (${estado.deudas.length}).` : "Nadie te debe nada."].join("\n"));
+        const faltan = estado.productos.filter((p) => p.stock <= 0).length;
+        partes.push([
+          `📊 Resumen del día: ${estado.n} movimientos, ${estado.productos.length} productos.`,
+          ...(faltan ? [`Se acabaron ${faltan} producto${faltan === 1 ? "" : "s"}.`] : []),
+          estado.deudas.length ? `Pendiente de cobro: ${fmtMonto(redondear(total, 2))} (${estado.deudas.length}).` : "Nadie te debe nada.",
+          ...(estado.citas.length ? [`Pendientes en tu agenda: ${estado.citas.length}.`] : []),
+        ].join("\n"));
         break;
       }
       case "recordar": {

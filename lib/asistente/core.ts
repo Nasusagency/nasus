@@ -3,6 +3,7 @@
  * Stock, saldos por cobrar, límites de la prueba y textos de respuesta.
  */
 import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
+import type { Giro } from "./demo-core";
 
 export const PRUEBA_DIAS = 5;
 export const PRUEBA_MOVIMIENTOS = 50;
@@ -79,7 +80,7 @@ export function parseComandoClave(texto: string): ComandoClave | null {
 export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CONTRASEÑA y tu clave, sin espacios y de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026». Para quitarla: QUITAR CONTRASEÑA.`;
 
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
-export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|exportar)$/.test(limpio(t));
+export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|descargar pdf|pdf|exportar)$/.test(limpio(t));
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
 
 // ── Cálculos ────────────────────────────────────────────────────────────────
@@ -211,22 +212,52 @@ export function fmtFecha(iso: string): string {
 
 export const TEXTO_PREGUNTA_NEGOCIO =
   "¡Hola! Soy el asistente de inventario de Nasus. Voy a armar tu prueba gratis de 5 días.\n\nPrimero dime: ¿cómo se llama tu negocio?";
+const QUE_LLEVA: Record<Giro, string> = { inventario: "tu inventario", pedidos: "tus pedidos y ventas", citas: "tus citas" };
+/** Pregunta del negocio según lo que eligió en la web («demo pedidos», «demo citas»…). */
+export function textoPreguntaNegocio(giro: Giro | null | undefined): string {
+  if (!giro || giro === "inventario") return TEXTO_PREGUNTA_NEGOCIO;
+  return `¡Hola! Soy el asistente de Nasus para llevar ${QUE_LLEVA[giro]}. Voy a armar tu prueba gratis de 5 días.\n\nPrimero dime: ¿cómo se llama tu negocio?`;
+}
 export const TEXTO_PREGUNTA_REGISTRO =
   "Gracias. ¿A qué se dedica y qué te gustaría registrar por aquí? (por ejemplo: lo que entra, lo que sale, pedidos de clientes, cobros pendientes)";
 
-export function textoBienvenida(nombreNegocio: string, venceISO: string, limite: number, enlace: string): string {
+/** Lo que puede pedirle al asistente, por giro: bienvenida de WhatsApp y correo de bienvenida. */
+export const EJEMPLOS_GIRO: Record<Giro, string[]> = {
+  inventario: [
+    "• «Tengo 200 kg de azúcar» (para empezar tu inventario)",
+    "• «Entraron 50 kg de azúcar» · «Salieron 3 cajas a Don Juan, a deber $450»",
+    "• «¿Qué me falta?» · «¿Cuánto azúcar queda?» · «¿Quién me debe?»",
+    "• «Recuérdame en 1 hora cobrarle a Don Juan»",
+    "• «Hazme el resumen del día»",
+    "También puedes mandarme audios o fotos de tus notas.",
+  ],
+  pedidos: [
+    "• «Pedido de Laura: 2 pasteles de chocolate, $900, me dejó $300»",
+    "• «Vendí 5 docenas de tamales a Don Juan, a deber» · «Laura pagó $600»",
+    "• «¿Quién me debe?» · «¿Qué me falta?»",
+    "• «Recuérdame en 1 hora entregar el pedido de Laura»",
+    "• «Hazme el resumen del día»",
+    "También puedes mandarme audios o fotos de tus notas.",
+  ],
+  citas: [
+    "• «Cita con Laura el viernes a las 4»",
+    "• «Recuérdame en 1 hora confirmarle a Don Juan»",
+    "• «¿Qué citas tengo?» · «Cancela la cita de Laura»",
+    "• «Laura pagó $350» · «¿Quién me debe?»",
+    "• «Hazme el resumen del día»",
+    "Te aviso por aquí a la hora de cada recordatorio. También puedes mandarme audios.",
+  ],
+};
+
+export function textoBienvenida(nombreNegocio: string, venceISO: string, limite: number, enlace: string, giro?: Giro | null): string {
   return [
     `Listo, ${nombreNegocio} ya tiene su prueba: ${PRUEBA_DIAS} días (hasta el ${fmtFecha(venceISO)}) y hasta ${limite} movimientos.`,
     "",
     "Escríbeme como a un empleado:",
-    "• «Tengo 200 kg de azúcar» (para empezar tu inventario)",
-    "• «Entraron 50 kg de azúcar»",
-    "• «Salieron 3 cajas de bolsas a Don Juan, quedó a deber $450»",
-    "• «Don Juan pagó $200»",
-    "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?». También puedes mandarme audios o fotos de tus notas.",
+    ...EJEMPLOS_GIRO[giro ?? "inventario"],
     "",
     "Puedes agregar a una persona más para que lo pruebe contigo: «Agrega a 33 1234 5678».",
-    "Si me equivoco, escribe DESHACER. Para tu tablero y el Excel, escribe TABLERO.",
+    "Si me equivoco, escribe DESHACER. Para tu tablero (Excel y PDF), escribe TABLERO.",
     `Tablero: ${enlace}`,
     "Al terminar la prueba te escribo para ver si seguimos con un plan.",
   ].join("\n");
@@ -241,7 +272,7 @@ export function textoAyuda(enlace: string): string {
     "• «¿Cuánto azúcar queda?» · «¿Quién me debe?» · «Resumen de hoy»",
     "• «Recuérdame cobrarle a Don Juan el viernes» · «¿Qué recordatorios tengo?»",
     "• También entiendo notas de voz y fotos de tus notas o remisiones.",
-    "• DESHACER anula lo último. TABLERO te manda el enlace y el Excel.",
+    "• DESHACER anula lo último. TABLERO te manda el enlace, el Excel y el PDF.",
     "• CONTRASEÑA y tu clave protege el tablero (solo el dueño). QUITAR CONTRASEÑA la quita.",
     `Tablero: ${enlace}`,
   ].join("\n");
@@ -278,6 +309,16 @@ export function formatearRegistro(lineas: LineaRegistro[], usados: number, limit
   const quedan = limite == null ? Infinity : Math.max(0, limite - usados);
   if (quedan <= AVISO_MOVIMIENTOS_RESTANTES) out.push(quedan === 0 ? "Llegaste al límite de movimientos de la prueba." : `Te ${quedan === 1 ? "queda 1 movimiento" : `quedan ${quedan} movimientos`} de la prueba.`);
   return out.join("\n");
+}
+
+/** «¿Qué me falta?»: lo que se acabó (0 o menos) o quedó bajo su mínimo. */
+export const esFaltante = (f: FilaStock) => f.bajo || f.stock <= 0;
+export function formatearFaltantes(filas: FilaStock[]): string {
+  if (!filas.length) return "Todavía no hay productos. Dime lo que tienes, por ejemplo: «Tengo 200 kg de azúcar».";
+  const faltan = filas.filter(esFaltante);
+  if (!faltan.length) return "No te falta nada por ahora: todo tiene existencias. ✅";
+  const lista = faltan.slice(0, 25).map((f) => `• ${f.producto.nombre}: ${f.stock <= 0 ? "se acabó" : `quedan ${fmtCantidad(f.stock)} ${f.producto.unidad}`}`);
+  return ["Te falta:", ...lista, ...(faltan.length > 25 ? [`…y ${faltan.length - 25} más (están en el tablero).`] : [])].join("\n");
 }
 
 export function formatearStock(filas: FilaStock[], filtro?: string): string {

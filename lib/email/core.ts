@@ -66,8 +66,13 @@ export function firmaAHtml(firma?: string | null): string {
   return `<p style="margin:24px 0 0;padding-top:12px;border-top:1px solid #ddd;font-size:14px;line-height:1.5;color:#555">${cuerpo}</p>`;
 }
 
-export function textoAHtml(texto: string, pie?: { texto: string; enlace: string }, firma?: string | null): string {
-  const parrafos = texto.trim().split(/\n{2,}/).map(p => `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+export interface BotonCorreo { texto: string; url: string }
+
+export function textoAHtml(texto: string, pie?: { texto: string; enlace: string }, firma?: string | null, boton?: BotonCorreo | null): string {
+  const parrafos = texto.trim().split(/\n{2,}/).map(p => `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")
+    + (boton && /^https:\/\//.test(boton.url)
+      ? `<p style="margin:8px 0 24px"><a href="${esc(boton.url)}" style="display:inline-block;background:#25d366;color:#0d0d14;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:8px">${esc(boton.texto)}</a></p>`
+      : "");
   const footer = pie
     ? `<p style="margin:24px 0 0;font-size:12px;color:#777">${esc(pie.texto)} <a href="${esc(pie.enlace)}" style="color:#777">Darme de baja</a></p>`
     : "";

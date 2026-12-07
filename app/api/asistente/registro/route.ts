@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { canonicoNumero } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
 import { crearSuscripcion, tarjetaDisponible } from "@/lib/asistente/suscripcion";
@@ -6,6 +6,9 @@ import { sanearAtribucion } from "@/lib/asistente/atribucion";
 import { sincronizarLead } from "@/lib/asistente/crm";
 import { recordConsents } from "@/lib/crm/consents";
 import { esPlanId } from "@/lib/asistente/planes";
+import { enlaceWhatsappAlta, esGiroAlta } from "@/lib/asistente/giro";
+import { bloqueBienvenidaPlan } from "@/lib/asistente/correo-bienvenida";
+import { enviarCorreoCrm } from "@/lib/email/send";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 
 export const maxDuration = 15;
@@ -30,7 +33,7 @@ function permitir(ip: string): boolean {
 export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "apagado" }, { status: 503 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "desconocida";
-  let cuerpo: { numero?: unknown; acepto?: unknown; correo?: unknown; atribucion?: unknown; negocio?: unknown; sitio?: unknown; marketing?: unknown; plan?: unknown };
+  let cuerpo: { numero?: unknown; acepto?: unknown; correo?: unknown; atribucion?: unknown; negocio?: unknown; sitio?: unknown; marketing?: unknown; plan?: unknown; giro?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   if (cuerpo.acepto !== true) return NextResponse.json({ error: "falta_aceptar" }, { status: 400 });
   const numero = typeof cuerpo.numero === "string" ? canonicoNumero(cuerpo.numero.slice(0, 30)) : "";
@@ -43,7 +46,9 @@ export async function POST(req: NextRequest) {
   // Solo la Básica se autoatiende con tarjeta; Pro y Pro Max se configuran con el equipo.
   const conTarjeta = plan === "basica" && tarjetaDisponible();
   const correo = typeof cuerpo.correo === "string" ? cuerpo.correo.trim().slice(0, 120) : "";
-  if (conTarjeta && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return NextResponse.json({ error: "correo_invalido" }, { status: 400 });
+  const correoOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo);
+  if (conTarjeta && !correoOk) return NextResponse.json({ error: "correo_invalido" }, { status: 400 });
+  const giro = esGiroAlta(cuerpo.giro) ? cuerpo.giro : null;
   if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
   try {
     const miembro = await store.getMiembro(numero);
@@ -62,7 +67,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, yaRegistrado: true, pago, tarjeta: !!pago, plan, aviso });
     }
     const atribucion = sanearAtribucion(cuerpo.atribucion);
-    await store.iniciarAlta(numero, "web", atribucion);
+    // El correo se guarda solo para avisarle una vez si no escribe por WhatsApp; se borra al escribir o al enviarlo.
+    await store.iniciarAlta(numero, "web", atribucion, { giro, correo: correoOk ? correo.toLowerCase() : null });
     await store.guardarPlanAlta(numero, plan);
     if (negocio.length >= 2) await store.avanzarAlta(numero, negocio, ""); // ya lo dijo en la web: en WhatsApp solo falta qué quiere registrar
     const leadId = await sincronizarLead({ numero, ciclo: "registrado", origen: "assistant_web", empresa: negocio || null, sitioWeb: sitio || null, atribucion, plan, interes: plan === "basica" ? null : plan });
@@ -73,6 +79,19 @@ export async function POST(req: NextRequest) {
     if (cuerpo.marketing === true && leadId) await recordConsents({ contactId: leadId, grants: [{ channel: "whatsapp", address: numero }], source: "web_form", campaign: atribucion?.campaign ?? null });
     let pago: string | null = process.env.ASISTENTE_ENLACE_PAGO?.trim() || null;
     if (conTarjeta) pago = await crearSuscripcion(numero, correo).catch((e) => { console.error("[asistente/registro:pago]", e instanceof Error ? e.message : "error"); return null; });
+    // Correo de bienvenida con lo que puede hacer en su plan y el botón a WhatsApp (una vez por número).
+    if (correoOk) {
+      const tarjeta = conTarjeta && !!pago;
+      after(async () => {
+        const r = await enviarCorreoCrm({
+          plantillaSlug: "asistente_bienvenida", correo, contactId: leadId, vars: { empresa: negocio || null },
+          idempotencyKey: `asistente_bienvenida:${numero}`,
+          bloque: bloqueBienvenidaPlan(plan, giro, tarjeta),
+          boton: { texto: "Abrir WhatsApp", url: enlaceWhatsappAlta(giro) },
+        }).catch(() => null);
+        if (r && r.estado !== "enviado" && r.motivo !== "plantilla_inactiva" && r.motivo !== "duplicado") console.error("[asistente/registro:correo]", r.motivo);
+      });
+    }
     // Si Mercado Pago rechazó crear la suscripción, no se finge que todo quedó bien.
     const aviso = conTarjeta && !pago ? "Tu número quedó registrado, pero no pudimos abrir Mercado Pago. Puedes empezar la prueba en WhatsApp (sin tarjeta, hasta 50 movimientos) o volver a intentarlo en unos minutos." : null;
     return NextResponse.json({ ok: true, yaRegistrado: false, pago, tarjeta: conTarjeta && !!pago, plan, aviso });

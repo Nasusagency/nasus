@@ -92,6 +92,14 @@ export async function sincronizarPorEspacio(espacioId: string, ciclo: CicloAsist
 }
 
 /** ¿El contacto dio permiso vigente de novedades por WhatsApp? (la decisión más reciente entre las variantes del número) */
+/** Id del lead de ese número (o null). */
+export async function leadIdPorNumero(numero: string): Promise<string | null> {
+  const db = createServiceClient();
+  if (!db) return null;
+  const { data } = await db.from("whatsapp_leads").select("id").in("numero", buildLookupCandidates(numero)).limit(1).maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}
+
 export async function permisoWhatsapp(numero: string): Promise<boolean> {
   try {
     const db = createServiceClient();

@@ -3,7 +3,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { textoAvisoPrueba } from "./core";
 import { activarEspacio, marcarVencido } from "./store";
-import { permisoWhatsapp } from "./crm";
+import { enviarCorreoCrm } from "@/lib/email/send";
+import { enlaceWhatsappAlta, esGiroAlta } from "./giro";
+import { leadIdPorNumero, permisoWhatsapp } from "./crm";
 import { cancelarSuscripcion } from "./suscripcion";
 
 /**
@@ -12,13 +14,14 @@ import { cancelarSuscripcion } from "./suscripcion";
  *     `ASISTENTE_AVISO_TEMPLATE` (default asistente_aviso_prueba, es_MX; {{1}} negocio, {{2}} mensaje).
  *  2. Prueba con tarjeta autorizada que terminó → espacio activo.
  *  3. Registro web con tarjeta que nunca empezó (72 h) → se cancela la suscripción para no cobrar sin servicio.
+ *  4. Registro web que no escribió en 1 h → un correo (plantilla asistente_activa_prueba) con botón a WhatsApp; el correo se borra.
  * Sin PII en consola: solo códigos.
  */
 const HORA = 3_600_000;
 
-export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number; recordatorios: number }> {
+export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number; recordatorios: number; correos: number }> {
   const db = createServiceClient();
-  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0, recordatorios: 0 };
+  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0, recordatorios: 0, correos: 0 };
   if (!db) return out;
   const ahora = Date.now();
 
@@ -96,5 +99,22 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
       console.error("[asistente/avisos] recordatorio", err instanceof Error ? err.message : "error");
     }
   }
+
+  // 4. Se registró en la web y en una hora no escribió: un solo correo con el botón a WhatsApp.
+  const { data: sinEscribir } = await db.from("asistente_altas").select("numero,correo,giro,updated_at")
+    .not("correo", "is", null).lte("updated_at", new Date(ahora - HORA).toISOString()).limit(25);
+  for (const a of (sinEscribir ?? []) as Array<{ numero: string; correo: string; giro: string | null; updated_at: string }>) {
+    // Se borra primero: el correo solo servía para esto y un fallo no debe repetirlo.
+    await db.from("asistente_altas").update({ correo: null, correo_recordatorio_at: new Date().toISOString() }).eq("numero", a.numero);
+    if (ahora - new Date(a.updated_at).getTime() > 23 * HORA) continue; // el alta ya caducó
+    const r = await enviarCorreoCrm({
+      plantillaSlug: "asistente_activa_prueba", correo: a.correo, contactId: await leadIdPorNumero(a.numero), vars: {},
+      idempotencyKey: `asistente_activa:${a.numero}:${a.updated_at}`,
+      boton: { texto: "Abrir WhatsApp", url: enlaceWhatsappAlta(esGiroAlta(a.giro) ? a.giro : null) },
+    });
+    if (r.estado === "enviado") out.correos++;
+    else console.error("[asistente/avisos] correo", r.motivo);
+  }
+
   return out;
 }

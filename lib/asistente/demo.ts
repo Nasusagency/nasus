@@ -6,19 +6,18 @@ import { PROMPT_RECORDATORIOS, PROMPT_REGLAS, TOOLS, TOOLS_RECORDATORIOS } from 
 import { aplicarUsos, type DemoEstado, type Giro } from "./demo-core";
 import { ahoraMXTexto } from "./core";
 
-/** Demo de la página: misma IA y mismas herramientas que el WhatsApp real, con el estado en el navegador. */
+/** Demo de la página: misma IA y mismas herramientas que el WhatsApp real (recordatorios incluidos), con el estado en el navegador. */
 export async function responderDemo(mensaje: string, estado: DemoEstado, giro: Giro = "inventario"): Promise<{ respuesta: string; estado: DemoEstado }> {
-  const citas = giro === "citas";
   const lista = estado.productos.length ? estado.productos.map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const resp = await callLLM({
     model: CLAUDE_HAIKU_MODEL,
     max_tokens: 600,
     system: [
-      { type: "text", text: citas ? PROMPT_REGLAS + PROMPT_RECORDATORIOS : PROMPT_REGLAS, cache_control: { type: "ephemeral" } },
+      { type: "text", text: PROMPT_REGLAS + PROMPT_RECORDATORIOS, cache_control: { type: "ephemeral" } },
       { type: "text", text: `Negocio: demostración (${giro === "pedidos" ? "pedidos y ventas: vender = salida, comprar = entrada" : giro}). Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
     ],
     messages: [{ role: "user", content: mensaje }],
-    tools: citas ? [...TOOLS, ...TOOLS_RECORDATORIOS] : TOOLS,
+    tools: [...TOOLS, ...TOOLS_RECORDATORIOS],
     tool_choice: { type: "required" },
     feature: "asistente_demo_web",
   }, createGroqCallBudget());

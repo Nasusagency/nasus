@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Demo from "./Demo";
 import Registro, { MARCA_REGISTRO } from "./Registro";
 import { useTip } from "./tips";
-import type { Giro } from "@/lib/asistente/demo-core";
+import { esGiroAlta, type Giro } from "@/lib/asistente/giro";
 
 const GIROS: Array<{ id: Giro; icono: string; nombre: string; detalle: string }> = [
   { id: "inventario", icono: "📦", nombre: "Inventario", detalle: "Lo que entra, lo que sale y cuánto queda" },
@@ -49,7 +49,12 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
   useEffect(() => {
     const revisar = () => {
       let marcado = false;
-      try { marcado = sessionStorage.getItem(MARCA_REGISTRO) === "1"; sessionStorage.removeItem(MARCA_REGISTRO); } catch { /* sin almacenamiento */ }
+      try {
+        const v = sessionStorage.getItem(MARCA_REGISTRO);
+        marcado = !!v;
+        if (esGiroAlta(v)) setGiro(v); // el WhatsApp de la pantalla final lleva el texto de su giro
+        sessionStorage.removeItem(MARCA_REGISTRO);
+      } catch { /* sin almacenamiento */ }
       if (marcado || new URLSearchParams(window.location.search).get("tarjeta") === "ok") { setActivada(true); setRegistro(true); }
     };
     const t = setTimeout(revisar, 0);
@@ -122,7 +127,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
         </section>
       </div>
 
-      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={activada} />}
+      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={activada} giro={giro} />}
     </main>
   );
 }

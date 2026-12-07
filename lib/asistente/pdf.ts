@@ -1,0 +1,107 @@
+import "server-only";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { calcularSaldos, calcularStock, fmtCantidad, fmtMonto, type Movimiento, type Pago, type Producto } from "./core";
+
+/**
+ * PDF del tablero (inventario, por cobrar y movimientos). Fuentes estándar (Helvetica, WinAnsi): los caracteres
+ * fuera de ese juego (emojis, etc.) se quitan para que nunca falle. Sin datos en consola.
+ */
+
+const ANCHO = 612, ALTO = 792, MARGEN = 40; // carta
+const TINTA = rgb(0.05, 0.05, 0.08), GRIS = rgb(0.45, 0.45, 0.45), DORADO = rgb(0.58, 0.44, 0.18), LINEA = rgb(0.85, 0.85, 0.85);
+const MAX_MOVIMIENTOS = 300;
+
+/** Deja solo lo que Helvetica estándar puede dibujar (ASCII + Latin-1: acentos, ñ, ¿, ¡). */
+export const textoPdf = (v: string | null | undefined) => (v ?? "").replace(/[\r\n\t\u202f\u2009]+/g, " ").replace(/[\u2026]/g, "...").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/ {2,}/g, " ").trim();
+
+const fechaTabla = (iso: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Mexico_City" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+};
+const fechaCorta = (iso: string) => new Intl.DateTimeFormat("es-MX", { dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
+
+export async function generarPdfTablero(nombre: string, productos: Producto[], movs: Movimiento[], pagos: Pago[], ahora: Date = new Date()): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(textoPdf(`Inventario ${nombre}`));
+  doc.setProducer("Nasus Assistant");
+  const normal = await doc.embedFont(StandardFonts.Helvetica);
+  const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
+  let page: PDFPage = doc.addPage([ANCHO, ALTO]);
+  let y = ALTO - MARGEN;
+
+  const recortar = (t: string, font: PDFFont, size: number, max: number) => {
+    let s = textoPdf(t);
+    if (font.widthOfTextAtSize(s, size) <= max) return s;
+    while (s && font.widthOfTextAtSize(`${s}...`, size) > max) s = s.slice(0, -1);
+    return `${s}...`;
+  };
+  const nuevaPagina = () => { page = doc.addPage([ANCHO, ALTO]); y = ALTO - MARGEN; };
+  const espacio = (alto: number) => { if (y - alto < MARGEN) nuevaPagina(); };
+  const escribir = (t: string, x: number, size = 9, font = normal, color = TINTA, max = ANCHO - MARGEN - x) =>
+    page.drawText(recortar(t, font, size, max), { x, y, size, font, color });
+
+  // Encabezado
+  escribir("NASUS ASSISTANT", MARGEN, 8, negrita, DORADO);
+  y -= 22;
+  escribir(nombre || "Mi negocio", MARGEN, 18, negrita);
+  y -= 16;
+  escribir(`Generado el ${fechaCorta(ahora.toISOString())} (hora de México)`, MARGEN, 9, normal, GRIS);
+  y -= 26;
+
+  const tabla = (titulo: string, columnas: Array<{ t: string; w: number; der?: boolean }>, filas: string[][], vacio: string) => {
+    espacio(50);
+    escribir(titulo, MARGEN, 12, negrita);
+    y -= 18;
+    const cabecera = () => {
+      let x = MARGEN;
+      for (const c of columnas) { const tx = recortar(c.t, negrita, 8, c.w - 6); page.drawText(tx, { x: c.der ? x + c.w - 6 - negrita.widthOfTextAtSize(tx, 8) : x, y, size: 8, font: negrita, color: GRIS }); x += c.w; }
+      y -= 5;
+      page.drawLine({ start: { x: MARGEN, y }, end: { x: ANCHO - MARGEN, y }, thickness: 0.6, color: LINEA });
+      y -= 12;
+    };
+    cabecera();
+    if (!filas.length) { escribir(vacio, MARGEN, 9, normal, GRIS); y -= 14; }
+    for (const fila of filas) {
+      if (y - 14 < MARGEN) { nuevaPagina(); cabecera(); }
+      let x = MARGEN;
+      fila.forEach((celda, i) => {
+        const c = columnas[i];
+        const tx = recortar(celda, normal, 9, c.w - 6);
+        page.drawText(tx, { x: c.der ? x + c.w - 6 - normal.widthOfTextAtSize(tx, 9) : x, y, size: 9, font: normal, color: TINTA });
+        x += c.w;
+      });
+      y -= 14;
+    }
+    y -= 14;
+  };
+
+  const nombreProd = new Map(productos.map((p) => [p.id, p]));
+  tabla("Inventario", [{ t: "Producto", w: 260 }, { t: "Hay", w: 90, der: true }, { t: "Unidad", w: 90 }, { t: "Estado", w: 92 }],
+    calcularStock(productos, movs).map((f) => [f.producto.nombre, fmtCantidad(f.stock), f.producto.unidad, f.bajo ? "Bajo" : "OK"]),
+    "Todavía no hay productos.");
+
+  const saldos = calcularSaldos(movs, pagos);
+  const total = saldos.reduce((s, x) => s + x.saldo, 0);
+  tabla("Por cobrar", [{ t: "Cliente", w: 350 }, { t: "Debe", w: 182, der: true }],
+    [...saldos.map((s) => [s.contraparte, fmtMonto(s.saldo)]), ...(saldos.length ? [["Total", fmtMonto(total)]] : [])],
+    "Nadie te debe nada.");
+
+  const vivos = movs.filter((m) => !m.anulado_at).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  tabla(vivos.length > MAX_MOVIMIENTOS ? `Movimientos (últimos ${MAX_MOVIMIENTOS}; todos están en el Excel)` : "Movimientos",
+    [{ t: "Fecha", w: 82 }, { t: "Tipo", w: 50 }, { t: "Producto", w: 140 }, { t: "Cantidad", w: 70, der: true }, { t: "Con", w: 110 }, { t: "Monto", w: 80, der: true }],
+    vivos.slice(0, MAX_MOVIMIENTOS).map((m) => {
+      const p = nombreProd.get(m.producto_id);
+      return [fechaTabla(m.created_at), m.tipo === "entrada" ? "Entrada" : "Salida", p?.nombre ?? "", `${fmtCantidad(m.cantidad)} ${p?.unidad ?? ""}`, m.contraparte ?? "", m.monto != null ? `${fmtMonto(m.monto)}${m.fiado ? " (a deber)" : ""}` : ""];
+    }),
+    "Sin movimientos todavía.");
+
+  const pagosVivos = pagos.filter((p) => !p.anulado_at).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  if (pagosVivos.length) {
+    tabla("Pagos recibidos", [{ t: "Fecha", w: 120 }, { t: "Cliente", w: 260 }, { t: "Monto", w: 152, der: true }],
+      pagosVivos.slice(0, MAX_MOVIMIENTOS).map((p) => [fechaTabla(p.created_at), p.contraparte, fmtMonto(p.monto)]), "");
+  }
+
+  const paginas = doc.getPages();
+  paginas.forEach((pg, i) => pg.drawText(`${i + 1} / ${paginas.length}`, { x: ANCHO - MARGEN - 30, y: 20, size: 8, font: normal, color: GRIS }));
+  return doc.save();
+}

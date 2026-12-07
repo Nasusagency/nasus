@@ -5,8 +5,7 @@ import { CONSENT_TEXT } from "@/lib/crm/consent-text";
 import { DETALLE_PLANES_PATH, PLANES, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 
-const WA = "https://wa.me/523329621602?text=demo%20inventario";
-const WA_NUMERO = "+52 33 2962 1602";
+import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
 export const MARCA_REGISTRO = "nasus_asistente_registrado";
 type Fase =
@@ -44,7 +43,8 @@ function formatearNumero(d: string, lada: string): string {
 const numeroValido = (d: string, lada: string) => (lada === "52" ? d.length === 10 : d.length >= 7 && d.length <= 12);
 
 /** Registro: 1) plan, 2) datos, 3) directo a Mercado Pago (Básica) o listo (Pro / Pro Max). El botón de avanzar siempre se ve. */
-export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk }: { onCerrar: () => void; conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean }) {
+export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk, giro }: { onCerrar: () => void; conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean; giro: Giro | null }) {
+  const WA = enlaceWhatsappAlta(giro);
   const [plan, setPlan] = useState<PlanId>("basica");
   const [lada, setLada] = useState("52");
   const [digitos, setDigitos] = useState("");
@@ -73,12 +73,12 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     for (const k of ["source", "medium", "campaign", "content", "term"]) { const v = q.get(`utm_${k}`); if (v) atribucion[k] = v.slice(0, 120); }
     if (document.referrer) atribucion.referrer = document.referrer;
     try {
-      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan }) });
+      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
         if (data.tarjeta && typeof data.pago === "string") {
-          try { sessionStorage.setItem(MARCA_REGISTRO, "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
+          try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
           setFase({ t: "pago" });
           window.location.assign(data.pago);
           return;
@@ -143,9 +143,9 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                   </select>
                   <input value={formatearNumero(digitos, lada)} onChange={(e) => setDigitos(limpiarNumero(e.target.value, lada))} inputMode="tel" autoComplete="tel-national" placeholder={lada === "52" ? "33 1234 5678" : "Tu número"} aria-label="Número de WhatsApp" className={`${campo} min-w-0 flex-1`} />
                 </div></div>
-              <label className="block"><span className={etiqueta}>Tu correo {pideTarjeta ? <span className="normal-case tracking-normal text-zinc-500">(para Mercado Pago)</span> : <span className="normal-case tracking-normal text-zinc-500">(opcional)</span>}</span>
+              <label className="block"><span className={etiqueta}>Tu correo {pideTarjeta ? <span className="normal-case tracking-normal text-zinc-500">(para Mercado Pago y tu acceso)</span> : <span className="normal-case tracking-normal text-zinc-500">(opcional)</span>}</span>
                 <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.com" maxLength={120} className={campo} />
-                {pideTarjeta && <span className="mt-1 block text-[11px] text-zinc-500">Solo lo ve Mercado Pago; nosotros no lo guardamos.</span>}</label>
+                <span className="mt-1 block text-[11px] text-zinc-500">Te mandamos ahí lo que incluye tu plan y el botón para abrir WhatsApp.</span></label>
               <label className="block"><span className={etiqueta}>Tu negocio <span className="normal-case tracking-normal text-zinc-500">(opcional)</span></span>
                 <input value={negocio} onChange={(e) => setNegocio(e.target.value)} autoComplete="organization" placeholder="Distribuidora López" maxLength={120} className={campo} /></label>
               <label className="flex items-start gap-2 text-xs text-zinc-600">
@@ -173,7 +173,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
                   <a href={WA} className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
-                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «demo inventario» para empezar.</p>
+                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «{PALABRA_GIRO[giro ?? "inventario"]}» para empezar.</p>
                 </div>
               </>
             )}
