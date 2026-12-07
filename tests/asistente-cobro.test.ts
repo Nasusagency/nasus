@@ -80,8 +80,17 @@ test("recordatorios: texto en hora de México", () => {
 test("recordatorios: el agente real y la demo web (todos los giros) los ofrecen", () => {
   const agente = readFileSync("lib/asistente/agente.ts", "utf8");
   const demo = readFileSync("lib/asistente/demo.ts", "utf8");
-  assert.match(agente, /TOOLS_RECORDATORIOS/);
+  // El agente real arma sus herramientas por módulos: en todos los planes los recordatorios vienen encendidos.
+  assert.match(agente, /herramientasPara\(modulosActivos\(/);
   assert.match(demo, /tools: \[\.\.\.TOOLS, \.\.\.TOOLS_RECORDATORIOS\]/);
+});
+
+test("recordatorios: encendidos por defecto en todos los planes", async () => {
+  const { herramientasPara } = await import("@/lib/asistente/administrador");
+  const { modulosActivos } = await import("@/lib/asistente/modulos");
+  for (const plan of ["basica", "pro", "promax"] as const) {
+    assert.ok(herramientasPara(modulosActivos(plan, {}), false).some((t) => t.name === "recordar"), plan);
+  }
 });
 
 test("el mensaje de error de Mercado Pago no lleva correos ni números", async () => {

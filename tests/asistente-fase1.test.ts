@@ -92,3 +92,41 @@ test("esquema: valores por tipo", () => {
   assert.deepEqual(validarValor({ tipo: "telefono", opciones: [] }, "33 1234 5678"), { ok: true, valor: "523312345678" });
   assert.deepEqual(validarValor({ tipo: "texto", opciones: [] }, ""), { ok: true, valor: null });
 });
+
+import { aCambio, esConfirmacion, esDeshacerCambio, herramientasPara, textoPersonalizacion } from "@/lib/asistente/administrador";
+
+test("administrador: herramientas según módulos y rol", () => {
+  const nombres = (t: { name: string }[]) => t.map((x) => x.name);
+  const dueno = nombres(herramientasPara(["inventario", "cobros", "recordatorios"], true));
+  assert.ok(dueno.includes("personalizar") && dueno.includes("registrar_pago") && dueno.includes("recordar"));
+  const empleado = nombres(herramientasPara(["inventario", "cobros", "recordatorios"], false));
+  assert.ok(!empleado.includes("personalizar") && !empleado.includes("solicitar_desarrollo"));
+  const sinRecordatorios = nombres(herramientasPara(["inventario", "cobros"], false));
+  assert.ok(!sinRecordatorios.includes("recordar") && sinRecordatorios.includes("responder"));
+});
+
+test("administrador: confirmaciones y deshacer cambio", () => {
+  assert.equal(esConfirmacion("Sí"), "si");
+  assert.equal(esConfirmacion("dale!"), "si");
+  assert.equal(esConfirmacion("NO"), "no");
+  assert.equal(esConfirmacion("sí, pásalo"), null, "no confunde con otra respuesta");
+  assert.equal(esConfirmacion("entraron 5 cajas"), null);
+  assert.ok(esDeshacerCambio("DESHACER CAMBIO"));
+  assert.ok(!esDeshacerCambio("deshacer"));
+});
+
+test("administrador: traduce la salida de Opus y respeta 'no cabe'", () => {
+  assert.deepEqual(aCambio({ accion: "cambio", tipo: "crear_campo", objeto: "movimientos", nombre: "Código de cliente", tipo_campo: "texto" }),
+    { cambio: { tipo: "crear_campo", objeto: "movimientos", nombre: "Código de cliente", tipo_campo: "texto", opciones: undefined } });
+  assert.deepEqual(aCambio({ accion: "cambio", tipo: "archivar_objeto", clave: "o:mascotas" }), { cambio: { tipo: "archivar_objeto", clave: "mascotas" } });
+  assert.deepEqual(aCambio({ accion: "no_cabe", motivo: "Conectar con tu sistema de facturas es desarrollo." }), { noCabe: "Conectar con tu sistema de facturas es desarrollo." });
+  assert.equal(aCambio({ accion: "borrar_todo" }), null);
+  assert.equal(aCambio("texto"), null);
+});
+
+test("administrador: lista lo activo y lo propio", () => {
+  const t = textoPersonalizacion(["inventario"], { objetos: [{ clave: "mascotas", nombre: "Mascotas", archivado: false }], campos: [{ objeto: "movimientos", clave: "codigo", nombre: "Código", tipo: "texto", opciones: [], archivado: false }] });
+  assert.match(t, /Inventario/);
+  assert.match(t, /Movimientos: Código/);
+  assert.match(t, /Mascotas \(sin campos\)/);
+});
