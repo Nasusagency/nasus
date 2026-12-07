@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { completeTrackedWhatsAppClick } from "@/lib/acquisition/whatsapp-click";
 import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
-import { GOOGLE_ADS_WHATSAPP_CONVERSION_ID, reportGoogleAdsWhatsAppConversion, type GoogleAdsGtag } from "@/lib/google-ads/conversions";
+import { GOOGLE_ADS_REGISTRO_CONVERSION_ID, GOOGLE_ADS_WHATSAPP_CONVERSION_ID, reportGoogleAdsRegistroConversion, reportGoogleAdsWhatsAppConversion, type GoogleAdsGtag } from "@/lib/google-ads/conversions";
 
 const DUMMY_TIMER = {} as ReturnType<typeof setTimeout>;
 
@@ -100,5 +100,14 @@ describe("Google Ads WhatsApp conversion", () => {
     assert.deepEqual(Object.keys(payload ?? {}).sort(), ["event_callback", "send_to"]);
     assert.equal(payload?.send_to, GOOGLE_ADS_WHATSAPP_CONVERSION_ID);
     assert.doesNotMatch(JSON.stringify(payload), /phone|name|email|message|attribution|session/i);
+  });
+
+  test("el registro usa su propia etiqueta y no manda datos personales", () => {
+    let payload: Record<string, unknown> | undefined;
+    const gtag: GoogleAdsGtag = (_c, _e, params) => { payload = params; };
+    reportGoogleAdsRegistroConversion(() => {}, { gtag, setTimer: () => DUMMY_TIMER, clearTimer: () => {} });
+    assert.equal(payload?.send_to, GOOGLE_ADS_REGISTRO_CONVERSION_ID);
+    assert.notEqual(GOOGLE_ADS_REGISTRO_CONVERSION_ID, GOOGLE_ADS_WHATSAPP_CONVERSION_ID);
+    assert.deepEqual(Object.keys(payload ?? {}).sort(), ["event_callback", "send_to"]);
   });
 });

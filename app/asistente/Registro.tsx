@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CONSENT_TEXT } from "@/lib/crm/consent-text";
 import { DETALLE_PLANES_PATH, PLANES, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
+import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 
 import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
@@ -80,9 +81,12 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
         if (data.tarjeta && typeof data.pago === "string") {
           try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
           setFase({ t: "pago" });
-          window.location.assign(data.pago);
+          const destino = data.pago;
+          // La conversión sale antes de irse a Mercado Pago (sin datos personales; con respaldo de 500 ms).
+          reportGoogleAdsRegistroConversion(() => window.location.assign(destino));
           return;
         }
+        reportGoogleAdsRegistroConversion();
         setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null });
       } else if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago.");
       else if (data.error === "numero_invalido") setError("Revisa tu número de WhatsApp.");
