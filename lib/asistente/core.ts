@@ -20,11 +20,13 @@ export const ALTA_VIGENCIA_MS = 60 * 60_000;
 export const ALTA_WEB_VIGENCIA_MS = 24 * 60 * 60_000;
 export const PALABRA_ALTA_DEFAULT = "demo inventario";
 
-export interface Producto { id: string; nombre: string; unidad: string; stock_minimo: number | null }
+export interface Producto { id: string; nombre: string; unidad: string; stock_minimo: number | null; extra?: Record<string, unknown> | null }
 export interface Movimiento {
   id: string; producto_id: string; tipo: "entrada" | "salida"; cantidad: number;
   contraparte: string | null; monto: number | null; fiado: boolean; nota: string | null;
   registrado_por: string | null; anulado_at: string | null; created_at: string;
+  /** Campos propios del negocio (clave → valor), ya validados al guardar. */
+  extra?: Record<string, unknown> | null;
 }
 export interface Pago { id: string; contraparte: string; monto: number; anulado_at: string | null; created_at: string }
 export interface EspacioPrueba { estado: "prueba" | "activo" | "vencido"; prueba_vence_at: string; limite_movimientos: number; mp_estado?: "pending" | "authorized" | "paused" | "cancelled" | null }
@@ -164,6 +166,8 @@ export function rangoPeriodo(periodo: "hoy" | "ayer" | "semana", ahora: Date = n
 export interface ItemMovimiento {
   tipo: "entrada" | "salida"; producto: string; cantidad: number; unidad: string;
   contraparte: string | null; monto: number | null; fiado: boolean; nota: string | null;
+  /** Campos propios tal como los mandó la IA: se validan contra el esquema antes de guardar. */
+  extra?: unknown;
 }
 
 const texto = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
@@ -187,6 +191,7 @@ export function sanitizarMovimientos(raw: unknown): ItemMovimiento[] {
       tipo, producto, cantidad: redondear(cantidad), unidad: texto(o.unidad, 20) ?? "pza",
       contraparte: texto(o.contraparte, 80), monto: monto == null ? null : redondear(monto, 2),
       fiado: tipo === "salida" && o.fiado === true && monto != null, nota: texto(o.nota, 200),
+      ...(o.extra && typeof o.extra === "object" ? { extra: o.extra } : {}),
     });
   }
   return out;

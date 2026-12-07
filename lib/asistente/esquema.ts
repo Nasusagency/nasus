@@ -211,3 +211,68 @@ export function validarValor(campo: Pick<CampoDef, "tipo" | "opciones">, valor: 
     }
   }
 }
+
+// ── Valores en los registros ────────────────────────────────────────────────
+
+export type ValorCampo = string | number | boolean;
+
+/** Campos activos de un objeto, en orden de creación. */
+export const camposActivos = (campos: CampoDef[], objeto: string) => campos.filter((c) => c.objeto === objeto && !c.archivado);
+
+/**
+ * Deja solo campos activos de ese objeto y valores válidos para su tipo. Acepta la clave o el nombre
+ * visible («Código de cliente»), porque la IA a veces usa uno u otro. Lo inválido se descarta en silencio.
+ */
+export function limpiarExtra(campos: CampoDef[], objeto: string, raw: unknown): Record<string, ValorCampo> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const activos = camposActivos(campos, objeto);
+  const out: Record<string, ValorCampo> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_CAMPOS_POR_OBJETO)) {
+    const campo = activos.find((c) => c.clave === k || c.clave === claveDe(k));
+    if (!campo) continue;
+    const r = validarValor(campo, v);
+    if (r.ok && r.valor !== null) out[campo.clave] = r.valor;
+  }
+  return out;
+}
+
+/** Valor para mostrar en tablero, Excel y mensajes. */
+export function mostrarValor(campo: Pick<CampoDef, "tipo">, v: unknown): string {
+  if (v === null || v === undefined || v === "") return "";
+  if (campo.tipo === "si_no") return v === true ? "Sí" : v === false ? "No" : "";
+  if (campo.tipo === "dinero" && typeof v === "number") return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(v);
+  if (campo.tipo === "fecha" && typeof v === "string") {
+    const d = new Date(`${v}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? v : new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: "UTC" }).format(d);
+  }
+  return String(v);
+}
+
+/** «Código de cliente: A12 · Especie: Perro» con los campos que tienen valor. */
+export function resumenExtra(campos: CampoDef[], objeto: string, extra: Record<string, unknown> | null | undefined): string {
+  if (!extra) return "";
+  return camposActivos(campos, objeto).filter((c) => extra[c.clave] !== undefined && extra[c.clave] !== null && extra[c.clave] !== "")
+    .map((c) => `${c.nombre}: ${mostrarValor(c, extra[c.clave])}`).join(" · ");
+}
+
+/** Lo que la IA necesita saber de los campos y tablas propias del negocio (vacío si no hay). */
+export function promptCamposPropios(esquema: EsquemaNegocio): string {
+  const desc = (c: CampoDef) => `${c.clave} «${c.nombre}» (${c.tipo}${c.opciones.length ? `: ${c.opciones.join(", ")}` : ""})`;
+  const partes: string[] = [];
+  const mov = camposActivos(esquema.campos, "movimientos");
+  const prod = camposActivos(esquema.campos, "productos");
+  if (mov.length) partes.push(`Campos propios de cada movimiento: ${mov.map(desc).join("; ")}. Si el mensaje los menciona, ponlos en "extra" de ese movimiento con su clave. No los inventes ni los pidas si no los dicen.`);
+  if (prod.length) partes.push(`Campos propios de cada producto: ${prod.map(desc).join("; ")}. Para guardarlos usa datos_producto.`);
+  const tablas = esquema.objetos.filter((o) => !o.archivado);
+  if (tablas.length) {
+    partes.push(`Tablas propias del negocio (usa registrar_en_tabla para guardar y consultar_tabla para buscar):\n${tablas.map((o) => `- ${o.clave} «${o.nombre}»: ${camposActivos(esquema.campos, `o:${o.clave}`).map(desc).join("; ") || "sin campos"}`).join("\n")}`);
+  }
+  return partes.join("\n");
+}
+
+/** Busca una tabla propia por clave o por nombre. */
+export function buscarObjeto(esquema: EsquemaNegocio, q: unknown): ObjetoDef | null {
+  if (typeof q !== "string" || !q.trim()) return null;
+  const k = claveDe(q.replace(/^o:/, ""));
+  return esquema.objetos.find((o) => !o.archivado && (o.clave === k || claveDe(o.nombre) === k)) ?? null;
+}

@@ -130,3 +130,47 @@ test("administrador: lista lo activo y lo propio", () => {
   assert.match(t, /Movimientos: Código/);
   assert.match(t, /Mascotas \(sin campos\)/);
 });
+
+import { limpiarExtra, mostrarValor, promptCamposPropios, resumenExtra, buscarObjeto } from "@/lib/asistente/esquema";
+
+const negocio: EsquemaNegocio = {
+  objetos: [{ clave: "mascotas", nombre: "Mascotas", archivado: false }, { clave: "viejas", nombre: "Viejas", archivado: true }],
+  campos: [
+    { objeto: "movimientos", clave: "codigo_de_cliente", nombre: "Código de cliente", tipo: "texto", opciones: [], archivado: false },
+    { objeto: "movimientos", clave: "quitado", nombre: "Quitado", tipo: "texto", opciones: [], archivado: true },
+    { objeto: "o:mascotas", clave: "nombre", nombre: "Nombre", tipo: "texto", opciones: [], archivado: false },
+    { objeto: "o:mascotas", clave: "especie", nombre: "Especie", tipo: "opcion", opciones: ["Perro", "Gato"], archivado: false },
+    { objeto: "o:mascotas", clave: "vacunada", nombre: "Vacunada", tipo: "si_no", opciones: [], archivado: false },
+  ],
+};
+
+test("valores propios: solo campos activos del objeto, por clave o por nombre, y válidos", () => {
+  assert.deepEqual(limpiarExtra(negocio.campos, "movimientos", { "Código de cliente": "A12", quitado: "x", inventado: 1 }), { codigo_de_cliente: "A12" });
+  assert.deepEqual(limpiarExtra(negocio.campos, "o:mascotas", { nombre: "Firulais", especie: "perro", vacunada: "sí" }), { nombre: "Firulais", especie: "Perro", vacunada: true });
+  assert.deepEqual(limpiarExtra(negocio.campos, "o:mascotas", { especie: "Loro" }), {});
+  assert.deepEqual(limpiarExtra(negocio.campos, "movimientos", "texto"), {});
+});
+
+test("valores propios: se muestran legibles", () => {
+  assert.equal(mostrarValor({ tipo: "si_no" }, true), "Sí");
+  assert.equal(mostrarValor({ tipo: "dinero" }, 1250.5), "$1,250.50");
+  assert.equal(resumenExtra(negocio.campos, "o:mascotas", { nombre: "Firulais", especie: "Perro" }), "Nombre: Firulais · Especie: Perro");
+});
+
+test("prompt de campos propios: vacío sin personalización y sin tablas archivadas", () => {
+  assert.equal(promptCamposPropios({ objetos: [], campos: [] }), "");
+  const p = promptCamposPropios(negocio);
+  assert.match(p, /codigo_de_cliente «Código de cliente»/);
+  assert.match(p, /mascotas «Mascotas»: nombre/);
+  assert.doesNotMatch(p, /Viejas|quitado/);
+  assert.equal(buscarObjeto(negocio, "Mascotas")?.clave, "mascotas");
+  assert.equal(buscarObjeto(negocio, "viejas"), null);
+});
+
+test("herramientas de datos propios solo si existen", () => {
+  const n = (d: Parameters<typeof herramientasPara>[2]) => herramientasPara(["inventario"], false, d).map((t) => t.name);
+  assert.ok(!n({}).includes("registrar_en_tabla"));
+  assert.ok(n({ tablas: true }).includes("consultar_tabla"));
+  assert.ok(n({ camposProducto: true }).includes("datos_producto"));
+  assert.ok(!herramientasPara(["cobros"], false, { camposProducto: true }).some((t) => t.name === "datos_producto"), "sin inventario no hay datos de producto");
+});
