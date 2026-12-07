@@ -21,7 +21,7 @@ export default async function BajaPage({ searchParams }: { searchParams: Promise
           <button className="rounded-lg bg-[#c4a882] text-black px-6 py-3 text-sm font-semibold">Sí, darme de baja</button>
         </form>
       </>}
-      {!listo && !datos && <p className="text-sm text-zinc-400">Este enlace no es válido. Escríbenos a nasusagency@gmail.com y te damos de baja.</p>}
+      {!listo && !datos && <p className="text-sm text-zinc-400">Este enlace no es válido. Escríbenos a contacto@nasus.mx y te damos de baja.</p>}
     </div>
   </main>;
 }

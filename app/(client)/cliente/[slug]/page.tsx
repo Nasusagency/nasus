@@ -144,7 +144,7 @@ export default async function ClientePanelPage({
           <p className="text-xs text-zinc-500 leading-relaxed">
             ¿Tienes preguntas sobre el estado de tu proyecto?{" "}
             <a
-              href="mailto:nasusagency@gmail.com"
+              href="mailto:contacto@nasus.mx"
               className="text-[#c4a882] hover:underline"
             >
               Contacta a Nasus Agency

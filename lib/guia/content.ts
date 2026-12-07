@@ -412,7 +412,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
       "Formas de contactar a Nasus:",
       [
         `WhatsApp comercial: ${WA} (wa.me/523329621602).`,
-        "Correo: contacto@nasus.lat.",
+        "Correo: contacto@nasus.mx.",
         "Formulario: nasus.mx/#contacto.",
       ],
     ],
