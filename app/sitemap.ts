@@ -9,6 +9,8 @@ const UPDATED = "2026-11-23";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${BASE}/`, lastModified: UPDATED, changeFrequency: "weekly", priority: 1 },
+    { url: `${BASE}/asistente`, lastModified: UPDATED, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${BASE}/asistente/planes`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/validador`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/facturas`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     ...(PUBLICADA ? [

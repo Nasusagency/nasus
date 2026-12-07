@@ -6,7 +6,7 @@ import { precioMensual } from "@/lib/asistente/suscripcion";
 export const metadata: Metadata = {
   title: "Planes de Nasus Assistant",
   description: "Básica, Pro y Pro Max: qué incluye cada plan, soporte, personas y reglas de la prueba de 5 días.",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/asistente/planes" },
 };
 
 const display = "font-[family-name:var(--font-display)]";
