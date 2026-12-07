@@ -16,9 +16,9 @@ import { cancelarSuscripcion } from "./suscripcion";
  */
 const HORA = 3_600_000;
 
-export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number }> {
+export async function procesarAsistente(): Promise<{ avisos: number; activados: number; cancelados: number; vencidos: number; seguimientos: number; recordatorios: number }> {
   const db = createServiceClient();
-  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0 };
+  const out = { avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0, recordatorios: 0 };
   if (!db) return out;
   const ahora = Date.now();
 
@@ -36,7 +36,7 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
     try {
       const ventanaAbierta = d.contexto_at && ahora - new Date(d.contexto_at).getTime() < 23 * HORA;
       if (ventanaAbierta) await sendWhatsAppText(d.numero, texto);
-      else await sendWhatsAppTemplate(d.numero, process.env.ASISTENTE_AVISO_TEMPLATE || "asistente_aviso_prueba", "es_MX", [e.nombre.slice(0, 60), texto.replace(/\s+/g, " ").slice(0, 600)]);
+      else await sendWhatsAppTemplate(d.numero, process.env.ASISTENTE_AVISO_TEMPLATE || "asistente_aviso_prueba", "es_MX", [e.nombre.slice(0, 60)]);
       out.avisos++;
     } catch (err) {
       console.error("[asistente/avisos] aviso", err instanceof Error ? err.message : "error");
@@ -75,6 +75,24 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
       out.seguimientos++;
     } catch (err) {
       console.error("[asistente/avisos] seguimiento", err instanceof Error ? err.message : "error");
+    }
+  }
+
+  // 6. Recordatorios vencidos: texto si quien lo pidió habló hace < 23 h; si no, plantilla `asistente_recordatorio`.
+  //    Se marca antes de enviar (nunca se repite). Un espacio vencido ya no recibe recordatorios.
+  const { data: vencidosR } = await db.from("asistente_recordatorios").select("id,espacio_id,numero,texto").is("enviado_at", null).is("cancelado_at", null).lte("vence_at", new Date(ahora).toISOString()).order("vence_at").limit(50);
+  for (const r of (vencidosR ?? []) as Array<{ id: string; espacio_id: string; numero: string; texto: string }>) {
+    await db.from("asistente_recordatorios").update({ enviado_at: new Date().toISOString() }).eq("id", r.id).is("enviado_at", null);
+    const { data: esp } = await db.from("asistente_espacios").select("estado,mp_estado,prueba_vence_at").eq("id", r.espacio_id).maybeSingle();
+    if (!esp || esp.estado === "vencido" || (esp.estado === "prueba" && esp.mp_estado !== "authorized" && new Date(esp.prueba_vence_at).getTime() <= ahora)) continue;
+    const { data: m } = await db.from("asistente_miembros").select("contexto_at").eq("numero", r.numero).maybeSingle();
+    try {
+      const abierta = m?.contexto_at && ahora - new Date(m.contexto_at).getTime() < 23 * HORA;
+      if (abierta) await sendWhatsAppText(r.numero, `⏰ Recordatorio: ${r.texto}`);
+      else await sendWhatsAppTemplate(r.numero, process.env.ASISTENTE_RECORDATORIO_TEMPLATE || "asistente_recordatorio", "es_MX", [r.texto.replace(/\s+/g, " ").slice(0, 200)]);
+      out.recordatorios++;
+    } catch (err) {
+      console.error("[asistente/avisos] recordatorio", err instanceof Error ? err.message : "error");
     }
   }
   return out;

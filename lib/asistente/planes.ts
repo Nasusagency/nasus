@@ -35,7 +35,7 @@ export const PLANES: PlanInfo[] = [
       "Deshacer lo último con una palabra",
       "Tú y una persona más",
       "Hasta 100 productos",
-      "Recordatorios de cobro y entregas (próximamente)",
+      "Recordatorios: «recuérdame cobrarle a Don Juan el viernes» y te avisa por WhatsApp",
     ],
     soporte: "Asistente 24/7 y ayuda por WhatsApp en horario laboral",
     personas: "2 personas",

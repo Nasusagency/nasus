@@ -60,3 +60,26 @@ test("planes: Básica $280, Pro y Pro Max con soporte 24/7 y configuración con 
   assert.ok(REGLAS.some((r) => /5 días/.test(r)));
   assert.ok(esPlanId("pro") && !esPlanId("gratis"));
 });
+
+import { parseFechaRecordatorio, formatearFechaMX, ahoraMXTexto } from "@/lib/asistente/core";
+// 2026-12-10 (jueves) 22:00 en México = 2026-12-11T04:00Z
+const AHORA = new Date("2026-12-11T04:00:00Z");
+test("recordatorios: la fecha en hora de México se convierte a UTC y se valida", () => {
+  assert.equal(parseFechaRecordatorio("2026-12-12T09:00", AHORA)?.toISOString(), "2026-12-12T15:00:00.000Z");
+  assert.equal(parseFechaRecordatorio("2026-12-12", AHORA)?.toISOString(), "2026-12-12T15:00:00.000Z"); // sin hora = 9:00
+  assert.equal(parseFechaRecordatorio("2026-12-10T21:00", AHORA), null); // ya pasó
+  assert.equal(parseFechaRecordatorio("2026-02-31T09:00", AHORA), null); // día inexistente
+  assert.equal(parseFechaRecordatorio("2028-01-01T09:00", AHORA), null); // más de un año
+  assert.equal(parseFechaRecordatorio("mañana", AHORA), null);
+  assert.equal(parseFechaRecordatorio(undefined, AHORA), null);
+});
+test("recordatorios: texto en hora de México", () => {
+  assert.equal(formatearFechaMX(new Date("2026-12-12T15:00:00Z")), "sábado 12 de dic, 9:00 a. m.");
+  assert.match(ahoraMXTexto(AHORA), /^jueves 2026-12-10, 22:00 \(hora de México\)$/);
+});
+test("recordatorios: el agente real los ofrece y la demo web no", () => {
+  const agente = readFileSync("lib/asistente/agente.ts", "utf8");
+  const demo = readFileSync("lib/asistente/demo.ts", "utf8");
+  assert.match(agente, /TOOLS_RECORDATORIOS/);
+  assert.ok(!/RECORDATORIOS/.test(demo));
+});

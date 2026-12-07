@@ -264,3 +264,19 @@ export async function reactivarEspacio(id: string): Promise<boolean> {
 export async function guardarPlanAlta(numero: string, plan: Plan): Promise<void> {
   await db().from("asistente_altas").update({ plan }).eq("numero", numero);
 }
+
+// ── Recordatorios ───────────────────────────────────────────────────────────
+
+export interface Recordatorio { id: string; numero: string; texto: string; vence_at: string }
+
+export async function listarRecordatorios(espacioId: string): Promise<Recordatorio[]> {
+  const { data } = await db().from("asistente_recordatorios").select("id,numero,texto,vence_at").eq("espacio_id", espacioId).is("enviado_at", null).is("cancelado_at", null).order("vence_at", { ascending: true }).limit(50);
+  return (data ?? []) as Recordatorio[];
+}
+export async function crearRecordatorio(espacioId: string, numero: string, texto: string, venceAt: Date): Promise<void> {
+  const res = await db().from("asistente_recordatorios").insert({ espacio_id: espacioId, numero, texto: texto.slice(0, 200), vence_at: venceAt.toISOString() });
+  if (res.error) throw new Error("asistente_recordatorio_escritura");
+}
+export async function cancelarRecordatorio(id: string): Promise<void> {
+  await db().from("asistente_recordatorios").update({ cancelado_at: new Date().toISOString() }).eq("id", id).is("enviado_at", null);
+}

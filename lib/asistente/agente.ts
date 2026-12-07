@@ -2,12 +2,12 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_REGLAS, TOOLS } from "./herramientas";
+import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
-  calcularSaldos, calcularStock, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
@@ -136,14 +136,14 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): P
     model: CLAUDE_HAIKU_MODEL,
     max_tokens: 800,
     system: [
-      { type: "text", text: PROMPT_REGLAS, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `Negocio: ${espacio.nombre}. Hoy es ${fechaMX()}. Productos existentes: ${lista}.` },
+      { type: "text", text: PROMPT_AGENTE, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
     ],
     messages: [
       ...previos.map((t) => ({ role: (t.r === "u" ? "user" : "assistant") as "user" | "assistant", content: t.t })),
       { role: "user", content: text.slice(0, 1500) },
     ],
-    tools: TOOLS,
+    tools: [...TOOLS, ...TOOLS_RECORDATORIOS],
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
     cliente: espacio.id,
@@ -157,6 +157,17 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): P
   const partes: string[] = [];
   for (const uso of usos.slice(0, 4)) partes.push(await ejecutar(uso, miembro, espacio));
   return partes.filter(Boolean).join("\n\n");
+}
+
+async function crearRecordatorioDesdeHerramienta(entrada: Record<string, unknown>, miembro: Miembro, espacio: Espacio): Promise<string> {
+  const texto = typeof entrada.texto === "string" ? entrada.texto.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  if (!texto) return "¿Qué quieres que te recuerde?";
+  const cuando = parseFechaRecordatorio(entrada.cuando);
+  if (!cuando) return "No pude entender cuándo. Dímelo con día y hora, por ejemplo: «mañana a las 10» o «el viernes a las 9».";
+  const pendientes = await store.listarRecordatorios(espacio.id);
+  if (pendientes.length >= MAX_RECORDATORIOS_PENDIENTES) return `Ya tienes ${MAX_RECORDATORIOS_PENDIENTES} recordatorios pendientes. Cancela alguno para agregar otro («¿Qué recordatorios tengo?»).`;
+  await store.crearRecordatorio(espacio.id, miembro.numero, texto, cuando);
+  return `⏰ Listo, te lo recuerdo el ${formatearFechaMX(cuando)}:\n${texto}`;
 }
 
 async function ejecutar(uso: LLMToolUseBlock, miembro: Miembro, espacio: Espacio): Promise<string> {
@@ -204,6 +215,20 @@ async function ejecutar(uso: LLMToolUseBlock, miembro: Miembro, espacio: Espacio
       const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : null;
       const r = await store.agregarMiembro(espacio.id, nuevo, nombre || null);
       return r === "existe" ? "Ese número ya está registrado en un negocio." : `Listo${nombre ? `, agregué a ${nombre}` : ""}. Que me escriba por este mismo WhatsApp y ya queda dentro.`;
+    }
+    case "recordar": return crearRecordatorioDesdeHerramienta(entrada, miembro, espacio);
+    case "consultar_recordatorios": {
+      const lista = await store.listarRecordatorios(espacio.id);
+      return lista.length ? `⏰ Recordatorios pendientes:\n${lista.map((r, i) => `${i + 1}. ${formatearFechaMX(new Date(r.vence_at))} — ${r.texto}`).join("\n")}` : "No tienes recordatorios pendientes. Dime, por ejemplo: «Recuérdame cobrarle a Don Juan el viernes».";
+    }
+    case "cancelar_recordatorio": {
+      const lista = await store.listarRecordatorios(espacio.id);
+      const pos = typeof entrada.posicion === "number" ? Math.round(entrada.posicion) : 0;
+      const q = typeof entrada.texto === "string" ? normalizar(entrada.texto) : "";
+      const objetivo = pos >= 1 && pos <= lista.length ? lista[pos - 1] : q ? lista.find((r) => normalizar(r.texto).includes(q)) : undefined;
+      if (!objetivo) return lista.length ? "No encontré ese recordatorio. Escribe «¿Qué recordatorios tengo?» y dime el número a cancelar." : "No tienes recordatorios pendientes.";
+      await store.cancelarRecordatorio(objetivo.id);
+      return `Listo, cancelé: ${objetivo.texto}`;
     }
     case "deshacer_ultimo": return (await store.anularUltimo(espacio.id, miembro.numero)) ?? "No encontré nada reciente tuyo que anular.";
     case "responder": return typeof entrada.texto === "string" ? entrada.texto.slice(0, 600) : "";

@@ -79,3 +79,29 @@ export const TOOLS: LLMToolDefinition[] = [
     input_schema: { type: "object", properties: { texto: { type: "string" } }, required: ["texto"], additionalProperties: false },
   },
 ];
+
+/** Solo el WhatsApp real (la demo web no guarda nada, así que no ofrece recordatorios). */
+export const PROMPT_RECORDATORIOS = `
+Recordatorios:
+- «Recuérdame…», «avísame…», «no se me vaya…»: usa "recordar". texto = la acción corta en infinitivo («Cobrarle a Don Juan $450», «Llevar el pedido a La Esperanza»). cuando = fecha y hora en hora de México, formato AAAA-MM-DDTHH:MM, calculada con la fecha de hoy que se te da («mañana», «el viernes», «en 3 días»). Sin hora, usa las 09:00. Si no queda claro CUÁNDO, usa "responder" y pregunta.
+- «¿Qué recordatorios tengo?» → consultar_recordatorios. «Cancela el recordatorio 2» o «ya no me recuerdes lo de Don Juan» → cancelar_recordatorio.`;
+
+export const PROMPT_AGENTE = PROMPT_REGLAS + PROMPT_RECORDATORIOS;
+
+export const TOOLS_RECORDATORIOS: LLMToolDefinition[] = [
+  {
+    name: "recordar",
+    description: "Programa un recordatorio que se le manda por WhatsApp a quien lo pidió.",
+    input_schema: { type: "object", properties: { texto: { type: "string" }, cuando: { type: "string", description: "AAAA-MM-DDTHH:MM, hora de México." } }, required: ["texto", "cuando"], additionalProperties: false },
+  },
+  {
+    name: "consultar_recordatorios",
+    description: "Lista los recordatorios pendientes.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "cancelar_recordatorio",
+    description: "Cancela un recordatorio pendiente por su número en la lista o por una palabra de su texto.",
+    input_schema: { type: "object", properties: { posicion: { type: "number" }, texto: { type: "string" } }, required: [], additionalProperties: false },
+  },
+];
