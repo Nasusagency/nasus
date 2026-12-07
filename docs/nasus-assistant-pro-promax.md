@@ -88,6 +88,54 @@ Base: `asistente_productos` y `asistente_movimientos`. Mínimo a sumar:
 - Lo que el plan incluye siempre es visible en la cuenta y en `/asistente/planes`, aunque no esté activado.
 - Un módulo apagado no cuesta IA. Comunicación: «pagas el plan y solo gastas IA en lo que usas».
 
+## 5b. Administrador IA del negocio (funciona solo)
+
+Objetivo: el cliente nunca necesita a un programador ni a Nasus para usar, configurar o ajustar su espacio.
+Nasus (persona) solo entra por facturación, costos, temas legales o desarrollo realmente a la medida.
+
+**Canal:** el dueño habla con «su administrador» por el WhatsApp de Nasus (1602) o dentro de la app.
+El 1602 queda como canal entre Nasus y el dueño; los clientes del negocio hablan con el número del negocio.
+
+**Qué hace:**
+1. **Ayuda:** «¿dónde agrego un proveedor?», «¿cómo saco el reporte del mes?». Lee la configuración del
+   espacio (módulos activos, campos) y una base de ayuda escrita a mano.
+2. **Instalación guiada, sin Nasus:**
+   - WhatsApp API: botón «Conectar WhatsApp» = Embedded Signup (el cliente entra con su Facebook y elige o
+     registra su número). El chat lo acompaña paso a paso.
+   - Meta y Google Ads: botones «Conectar Meta» / «Conectar Google» (OAuth). Requiere revisión de Meta
+     (`ads_read` de terceros) y acceso estándar a la API de Google Ads; mientras no estén, alta manual.
+   - Pixel: para leads que llegan por WhatsApp se usa **Conversions API desde nuestro servidor** (no hay que
+     instalar nada). Si tiene sitio propio, el chat da el código y las instrucciones según su plataforma.
+3. **Personalización sin programar:** «me falta una columna de código de cliente en pedidos», «necesito
+   una tabla de citas por mascota».
+
+**Regla de seguridad: la IA nunca escribe SQL ni crea tablas reales.** La personalización vive como datos:
+- Campos personalizados: definición por espacio (`asistente_campos`: objeto, nombre, tipo, opciones) y
+  valores en una columna `extra jsonb` de pedidos, productos, contactos, citas.
+- Objetos personalizados («tablas» nuevas): definición en `asistente_objetos` y registros en una tabla
+  genérica `asistente_registros` (`espacio_id`, `objeto_id`, `datos jsonb`).
+- Vistas y reportes guardados como configuración.
+- La IA propone un cambio estructurado; **el código lo valida** (tipos permitidos, máximo de campos y
+  objetos por plan) y lo aplica. Sin migraciones, sin despliegue, sin riesgo para otros espacios.
+- El dueño confirma antes de aplicar («¿Agrego "Código de cliente" a Pedidos? Sí / No»). Todo cambio queda
+  en una bitácora con **deshacer**.
+- Solo miembros con rol `dueno` pueden pedir cambios. Lo que escriben los clientes del negocio en su chat
+  es dato, nunca una orden para el administrador (protección contra inyección de instrucciones).
+
+**Modelos:** ayuda y guía con Haiku 5.5; diseñar un cambio de estructura con Opus 5.5 (pocas veces al mes,
+centavos por cambio).
+
+**Cuándo entra una persona de Nasus:** lo que no cabe en campos, objetos, vistas o módulos (integración con
+otro sistema, lógica nueva, algo legal o de cobro). El administrador lo convierte en **requerimiento** y,
+si es desarrollo, en **cotización** (`crm_cotizaciones`): así entra al funnel de Nasus. Cualquier cambio de
+código que afecte a un cliente se registra antes en `/admin/cambios` (regla §6.1 de `CLAUDE.md`).
+
+**Cobro:** la personalización dentro de la plataforma va **incluida** (cuenta para el tope de uso justo; con
+un máximo de campos y objetos por plan). El desarrollo a la medida se cotiza aparte.
+
+**Responsabilidad:** los datos y la configuración son del cliente; Nasus responde por la plataforma.
+Se agrega a `/terminos`.
+
 ## 6. Costos y topes
 
 Medición real (30 días, muestra mínima: 3 llamadas, casi todas pruebas): una llamada del asistente de
@@ -134,7 +182,8 @@ Pasos y dependencias (según la documentación de Meta; verificar tiempos vigent
 ## 9. Fases
 
 1. **Base multi-negocio**: `espacio_id` en tablas del CRM y WhatsApp, login por negocio, pruebas de aislamiento,
-   módulos por espacio, perfil del negocio.
+   módulos por espacio, perfil del negocio, campos y objetos personalizados (§5b) y el administrador IA
+   (ayuda + personalización con confirmación y deshacer).
 2. **Directorio e inventario de Pro** (no depende de Meta; se puede vender mientras Meta resuelve).
 3. **WhatsApp propio**: Tech Provider, Embedded Signup, webhook multi-número, piloto con 1 cliente de confianza.
 4. **Pro Max**: reportes de anuncios (alta manual) y artículos de SEO.
@@ -149,3 +198,5 @@ Pasos y dependencias (según la documentación de Meta; verificar tiempos vigent
 - Si Pro y Pro Max mantienen los precios actuales una vez medido el costo real con clientes.
 - Reescribir `lib/asistente/planes.ts` y `/asistente/planes` con esta escalera **después** de aprobar el documento.
 - Excepciones nuevas en `CLAUDE.md` §6.4 (contactos de terceros, tokens de WhatsApp por negocio).
+- Máximo de campos y objetos personalizados por plan (§5b).
+- Texto de responsabilidad del cliente en `/terminos`.
