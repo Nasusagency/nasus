@@ -32,6 +32,12 @@ const node = (slug: string, title: string, summary: string): GuiaNode => ({
 export const GUIA_NODES: GuiaNode[] = [
   node("", "Guía de Nasus", "Qué hace Nasus, cómo trabaja y cómo contactarla, organizado por tema."),
 
+  node("nasus-assistant", "Nasus Assistant", "El asistente de negocio por WhatsApp de Nasus: inventario, pedidos, cobros y citas."),
+  node("nasus-assistant/que-puede-hacer", "Qué puede hacer Nasus Assistant", "Lo que registra y responde por texto, nota de voz o foto."),
+  node("nasus-assistant/planes-y-precios", "Planes y precios de Nasus Assistant", "Básica, Pro y Pro Max: qué incluye cada plan y cuánto cuesta al mes."),
+  node("nasus-assistant/prueba-gratis", "Prueba gratis de 5 días", "Cómo se empieza, qué incluye la prueba y cómo se cancela."),
+  node("nasus-assistant/datos-y-privacidad", "Datos y privacidad en Nasus Assistant", "Qué se guarda de cada negocio y quién puede verlo."),
+
   node("atencion-y-ventas", "Atención y ventas", "Agentes de WhatsApp, CRM y asistente de voz para atender y vender."),
   node("atencion-y-ventas/whatsapp-prospectos", "Agente de WhatsApp para prospectos", "Cómo un agente conectado a la WhatsApp Cloud API atiende y registra prospectos."),
   node("atencion-y-ventas/calificacion-de-leads", "Calificación de leads", "Las etapas por las que avanza un prospecto y qué señales las mueven."),

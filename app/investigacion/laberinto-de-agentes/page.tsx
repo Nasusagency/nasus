@@ -48,7 +48,7 @@ export default function LaberintoPage() {
 
     <h2 className={H2}>Qué se montó</h2>
     <ul className={UL}>
-      <li>Una <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/guia">guía de 46 páginas</a> en nasus.mx con la información pública de Nasus. Es el mismo contenido para personas y agentes.</li>
+      <li>Una <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/guia">guía de 51 páginas</a> en nasus.mx con la información pública de Nasus. Es el mismo contenido para personas y agentes.</li>
       <li>El archivo <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/llms.txt">llms.txt</a>, el <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/robots.txt">robots.txt</a> y el <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/sitemap.xml">sitemap</a>, que los agentes suelen leer primero.</li>
       <li>Un registro de cada petición a la guía y a esos archivos, y de las rutas inexistentes (404) de todo el sitio.</li>
     </ul>
