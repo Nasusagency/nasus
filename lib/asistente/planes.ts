@@ -6,7 +6,7 @@
 export type PlanId = "basica" | "pro" | "promax";
 
 /** Precio normal de Básica (ASISTENTE_PRECIO_MXN lo fija; con él se activa el paso de tarjeta). */
-export const PRECIO_BASICA_DEFAULT = 280;
+export const PRECIO_BASICA_DEFAULT = 235;
 export const PRECIO_PRO = 1500;
 export const PRECIO_PROMAX = 2500;
 
@@ -22,7 +22,7 @@ export const PROMOCIONES: Promocion[] = [
   { id: "navidad", desde: "2026-12-15T00:00:00-06:00", hasta: "2026-12-25T23:59:59-06:00", hastaTexto: "25 de diciembre", etiqueta: "Precio de Navidad", emoji: "🎄", basica: 140 },
   { id: "ano-nuevo", desde: "2026-12-26T00:00:00-06:00", hasta: "2027-01-06T23:59:59-06:00", hastaTexto: "6 de enero", etiqueta: "Precio de Año Nuevo", emoji: "🎆", basica: 140 },
 ];
-export const PRECIO_LISTA: Record<PlanId, number> = { basica: 280, pro: 2730, promax: 5000 };
+export const PRECIO_LISTA: Record<PlanId, number> = { basica: 235, pro: 2730, promax: 5000 };
 
 /** La promoción que corre ahora (hora de México), o null. */
 export const promocionVigente = (ahora: number = Date.now()): Promocion | null =>

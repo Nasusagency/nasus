@@ -52,7 +52,7 @@ test("CRM: existe el lifecycle trial y el registro web crea el lead y guarda per
 
 import { PLANES, PRECIO_PRO, PRECIO_PROMAX, PRECIO_BASICA_DEFAULT, REGLAS, esPlanId, descuentoLanzamiento, lanzamientoVigente, precioBasicaHoy, promocionVigente } from "@/lib/asistente/planes";
 test("planes: Básica $140 de lanzamiento, Pro y Pro Max con soporte 24/7 y configuración con el equipo", () => {
-  assert.equal(PRECIO_BASICA_DEFAULT, 280);
+  assert.equal(PRECIO_BASICA_DEFAULT, 235);
   // Promociones (hora de México): lanzamiento hasta el 14-dic, Navidad y Año Nuevo hasta el 6-ene-2027.
   const antes = Date.parse("2026-12-14T23:00:00-06:00"), despues = Date.parse("2027-01-07T00:00:01-06:00");
   assert.equal(promocionVigente(antes)?.id, "lanzamiento");
@@ -61,10 +61,10 @@ test("planes: Básica $140 de lanzamiento, Pro y Pro Max con soporte 24/7 y conf
   assert.equal(promocionVigente(despues), null);
   assert.equal(lanzamientoVigente(antes), true);
   assert.equal(lanzamientoVigente(despues), false);
-  assert.equal(precioBasicaHoy(280, antes), 140);
-  assert.equal(precioBasicaHoy(280, despues), 280);
+  assert.equal(precioBasicaHoy(235, antes), 140);
+  assert.equal(precioBasicaHoy(235, despues), 235);
   assert.equal(precioBasicaHoy(100, antes), 100); // nunca más caro que el normal
-  assert.equal(descuentoLanzamiento("basica", 140, antes), 50);
+  assert.equal(descuentoLanzamiento("basica", 140, antes), 40);
   assert.equal(descuentoLanzamiento("pro", PRECIO_PRO, antes), 45);
   assert.equal(descuentoLanzamiento("promax", PRECIO_PROMAX, antes), 50);
   assert.equal(descuentoLanzamiento("pro", PRECIO_PRO, despues), 0);
