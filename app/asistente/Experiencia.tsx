@@ -16,7 +16,7 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
 }
 
 /** Una sola pantalla, sin scroll: entras y ya estás probando. Intro corta con rayo, luego demo + registro. */
-export default function Experiencia({ conTarjeta, precio, tarjetaOk }: { conTarjeta: boolean; precio: number | null; tarjetaOk: boolean }) {
+export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean }) {
   const [intro, setIntro] = useState<"carga" | "sale" | "fin">("carga");
   const [registro, setRegistro] = useState(tarjetaOk);
 
@@ -79,7 +79,7 @@ export default function Experiencia({ conTarjeta, precio, tarjetaOk }: { conTarj
         </section>
       </div>
 
-      {registro && <Registro onCerrar={() => setRegistro(false)} conTarjeta={conTarjeta} precio={precio} tarjetaOk={tarjetaOk} />}
+      {registro && <Registro onCerrar={() => setRegistro(false)} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={tarjetaOk} />}
     </main>
   );
 }

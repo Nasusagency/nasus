@@ -48,10 +48,10 @@ export async function marcarVencido(espacioId: string): Promise<void> {
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
 
-export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; mp_estado: EspacioPrueba["mp_estado"] }
+export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; mp_estado: EspacioPrueba["mp_estado"]; plan: Plan | null }
 
 export async function getAlta(numero: string): Promise<Alta | null> {
-  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,mp_estado").eq("numero", numero).maybeSingle();
+  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,mp_estado,plan").eq("numero", numero).maybeSingle();
   const alta = data as Alta | null;
   if (!alta) return null;
   const vigencia = alta.acepto_privacidad_at ? ALTA_WEB_VIGENCIA_MS : ALTA_VIGENCIA_MS;
@@ -77,7 +77,7 @@ export async function borrarAlta(numero: string): Promise<void> {
 export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null }): Promise<Espacio> {
   const alta = input.alta ?? null;
   const espacio = ok(
-    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS,
+    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS, plan: alta?.plan ?? "basica",
       registro_origen: alta?.acepto_privacidad_at ? "web" : "whatsapp", atribucion: alta?.atribucion ?? null, pago_ref: alta?.pago_ref ?? null, mp_preapproval_id: alta?.mp_preapproval_id ?? null, mp_estado: alta?.mp_estado ?? null }).select(COLS_ESPACIO).single(),
     "asistente_espacio_escritura",
   ) as Espacio;
@@ -260,4 +260,7 @@ export async function reactivarEspacio(id: string): Promise<boolean> {
   if (res.error) throw new Error("asistente_espacio_escritura");
   await sincronizarPorEspacio(id, "prueba");
   return true;
+}
+export async function guardarPlanAlta(numero: string, plan: Plan): Promise<void> {
+  await db().from("asistente_altas").update({ plan }).eq("numero", numero);
 }
