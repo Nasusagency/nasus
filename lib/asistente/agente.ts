@@ -2,7 +2,7 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
+import { PROMPT_AGENTE } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
@@ -18,6 +18,10 @@ import { hashClave } from "./clave";
 import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
 import type { Espacio, Miembro } from "./store";
 import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
+import { PROMPT_ADMIN, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
+import { modulosActivos, esModuloId, incluido, MODULOS } from "./modulos";
+import { permitido, presupuestoMxn } from "./presupuesto";
+import * as esquemaStore from "./esquema-store";
 
 /**
  * Nasus Assistant · Básica. El webhook de WhatsApp le pasa primero cada mensaje:
@@ -80,6 +84,14 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   let eco = "";
   let contado = false;
   const hoy = fechaMX();
+
+  // Presupuesto de IA del negocio (≤ 20 % del plan) y guarda diaria por espacio. Si la lectura falla no se
+  // bloquea a nadie: el tope por persona (LLAMADAS_DIA_MAX) sigue aplicando.
+  const uso = await Promise.all([esquemaStore.gastoMesMxn(espacio.id), esquemaStore.mensajesHoyEspacio(espacio.id, hoy)]).catch(() => null);
+  if (uso && !permitido(espacio.plan, uso[0], uso[1], "esencial")) {
+    await responder("Por hoy llegaste al límite de mensajes con el asistente de tu plan. Lo que registraste está en tu tablero; mañana seguimos. Si necesitas más, escríbenos y lo vemos.");
+    return true;
+  }
   if (input.audio || input.imagen) {
     if ((await store.contarLlamadaDia(miembro, hoy)) > LLAMADAS_DIA_MAX) {
       await responder("Hoy ya usaste muchos mensajes con el asistente. Mañana seguimos; lo que registraste está en tu tablero.");
@@ -119,6 +131,25 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await responder(hecho ? "Listo, reactivé tu prueba: 5 días y 50 movimientos más. Todo lo que ya tenías sigue ahí." : "Tu prueba ya se reactivó una vez. Para seguir, activa tu membresía o escríbenos y lo vemos.");
     return true;
   }
+  // Administrador del negocio: deshacer el último cambio de estructura y confirmar propuestas (solo el dueño).
+  if (esDeshacerCambio(input.text)) {
+    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede deshacer cambios del sistema."); return true; }
+    await responder((await esquemaStore.deshacerUltimoCambio(espacio.id)).mensaje);
+    return true;
+  }
+  if (miembro.rol === "dueno") {
+    const confirmacion = esConfirmacion(input.text);
+    const pendiente = confirmacion ? await esquemaStore.propuestaPendiente(espacio.id, numero) : null;
+    if (confirmacion && pendiente) {
+      if (confirmacion === "no") {
+        await esquemaStore.rechazarCambio(espacio.id, pendiente.id);
+        await responder("Listo, no hice el cambio.");
+      } else {
+        await responder((await esquemaStore.aplicarCambio(espacio.id, pendiente.id)).mensaje);
+      }
+      return true;
+    }
+  }
   if (esDeshacer(input.text)) {
     const r = await store.anularUltimo(espacio.id, numero);
     await responder(r ?? "No encontré nada reciente tuyo que anular.");
@@ -140,7 +171,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
   let respuesta: string;
   try {
-    respuesta = await correrAgente(input.text, miembro, espacio);
+    respuesta = await correrAgente(input.text, miembro, espacio, uso);
   } catch (err) {
     console.error("[asistente] agente:", err instanceof Error ? err.message : "error");
     respuesta = "No pude entender eso. ¿Me lo escribes con producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
@@ -196,7 +227,10 @@ async function darBienvenida(responder: (t: string) => Promise<unknown>, numero:
 
 // ── Agente ──────────────────────────────────────────────────────────────────
 
-async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): Promise<string> {
+type Uso = [gastoMxn: number, mensajesHoy: number] | null;
+
+async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso): Promise<string> {
+  const esDueno = miembro.rol === "dueno";
   const productos = await store.listarProductos(espacio.id);
   const lista = productos.length ? productos.slice(0, 120).map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const previos = store.contextoVigente(miembro);
@@ -206,13 +240,14 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): P
     max_tokens: 800,
     system: [
       { type: "text", text: PROMPT_AGENTE, cache_control: { type: "ephemeral" } },
+      ...(esDueno ? [{ type: "text" as const, text: PROMPT_ADMIN }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
     ],
     messages: [
       ...previos.map((t) => ({ role: (t.r === "u" ? "user" : "assistant") as "user" | "assistant", content: t.t })),
       { role: "user", content: text.slice(0, 1500) },
     ],
-    tools: [...TOOLS, ...TOOLS_RECORDATORIOS],
+    tools: herramientasPara(modulosActivos(espacio.plan, espacio.modulos), esDueno),
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
     cliente: espacio.id,
@@ -224,7 +259,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio): P
     return libre.slice(0, 600) || "¿Me lo escribes con producto y cantidad?";
   }
   const partes: string[] = [];
-  for (const uso of usos.slice(0, 4)) partes.push(await ejecutar(uso, miembro, espacio));
+  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso));
   return partes.filter(Boolean).join("\n\n");
 }
 
@@ -239,9 +274,41 @@ async function crearRecordatorioDesdeHerramienta(entrada: Record<string, unknown
   return `⏰ Listo, te lo recuerdo el ${formatearFechaMX(cuando)}:\n${texto}`;
 }
 
-async function ejecutar(uso: LLMToolUseBlock, miembro: Miembro, espacio: Espacio): Promise<string> {
-  const entrada = uso.input ?? {};
-  switch (uso.name) {
+async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso): Promise<string> {
+  const entrada = llamada.input ?? {};
+  // Defensa: aunque la IA no recibe herramientas de módulos apagados ni de administración si no es el dueño,
+  // aquí se vuelve a comprobar.
+  const activos = modulosActivos(espacio.plan, espacio.modulos);
+  const esDueno = miembro.rol === "dueno";
+  if (!herramientasPara(activos, esDueno).some((t) => t.name === llamada.name)) return "";
+  switch (llamada.name) {
+    case "personalizar": {
+      const pedido = typeof entrada.pedido === "string" ? entrada.pedido.trim() : "";
+      if (!pedido) return "¿Qué quieres cambiar? Por ejemplo: «agrega código de cliente a mis ventas».";
+      if (uso && !permitido(espacio.plan, uso[0], uso[1], "accesorio")) return `Este mes tu negocio ya está cerca del uso de IA incluido en tu plan (${presupuestoMxn(espacio.plan)} MXN). Los cambios al sistema se reanudan el próximo mes, o escríbenos si lo necesitas ya.`;
+      const esquema = await esquemaStore.cargarEsquema(espacio.id);
+      const diseno = await esquemaStore.disenarCambio(espacio.id, esquema, pedido);
+      if (!diseno) return "No logré entender el cambio. ¿Me lo dices de otra forma? Por ejemplo: «agrega un campo de código de cliente a mis ventas».";
+      if ("noCabe" in diseno) return `Eso no lo puedo hacer yo solo: ${diseno.noCabe}\n¿Quieres que se lo pase al equipo de Nasus para que lo revisen y te coticen? Responde «sí, pásalo».`;
+      const r = await esquemaStore.proponerCambio(espacio.id, miembro.numero, diseno.cambio);
+      return r.ok ? textoConfirmar(r.resumen) : r.mensaje;
+    }
+    case "ver_personalizacion": return textoPersonalizacion(activos, await esquemaStore.cargarEsquema(espacio.id));
+    case "cambiar_modulo": {
+      const id = entrada.modulo;
+      if (!esModuloId(id) || typeof entrada.encendido !== "boolean") return "¿Qué quieres encender o apagar?";
+      const info = MODULOS.find((m) => m.id === id)!;
+      if (!incluido(espacio.plan, id)) return `«${info.nombre}» no viene en tu plan. Escríbenos si quieres subir de plan.`;
+      await esquemaStore.guardarModulo(espacio.id, espacio.plan, espacio.modulos, id, entrada.encendido);
+      return entrada.encendido ? `Listo, encendí «${info.nombre}».` : `Listo, apagué «${info.nombre}». No se borra nada; vuelve a encenderlo cuando quieras.`;
+    }
+    case "solicitar_desarrollo": {
+      const descripcion = typeof entrada.descripcion === "string" ? entrada.descripcion.trim() : "";
+      if (descripcion.length < 10) return "Cuéntame con un poco más de detalle qué necesitas y se lo paso al equipo.";
+      const tipo = entrada.tipo === "ajuste" || entrada.tipo === "problema" ? entrada.tipo : "nuevo_feature";
+      await esquemaStore.solicitarDesarrollo({ numero: miembro.numero, negocio: espacio.nombre, descripcion, tipo });
+      return "Listo, se lo pasé al equipo de Nasus. Te escriben por aquí para revisarlo y, si lleva desarrollo, te mandan la cotización.";
+    }
     case "registrar_movimientos": return registrarMovimientos(entrada.movimientos, miembro, espacio);
     case "registrar_pago": return registrarPago(entrada, miembro, espacio);
     case "consultar_stock": {
