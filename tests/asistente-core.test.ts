@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import {
   calcularSaldos, calcularStock, canonicoNumero, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba, formatearRegistro,
-  inicioDiaMX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, sanitizarMovimientos, recortarContexto,
+  inicioDiaMX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, normalizar, rangoPeriodo, respuestaAltaValida, sanitizarMovimientos, recortarContexto,
   type Movimiento, type Pago, type Producto,
 } from "@/lib/asistente/core";
 
@@ -147,5 +147,21 @@ describe("integración con el webhook", () => {
     assert.match(fuente, /if \(atendido\) return;/);
     const agente = readFileSync("lib/asistente/agente.ts", "utf8");
     assert.match(agente, /process\.env\.ASISTENTE_ACTIVO === "true"/);
+  });
+});
+
+describe("respuestaAltaValida", () => {
+  test("rechaza saludos y relleno", () => {
+    for (const t of ["Hola", "hola!", "Buenos días", "ok", "xxx", "Xxx", "aaaa", "sí", "demo inventario", "12", "👍"]) assert.equal(respuestaAltaValida(t), false, t);
+  });
+  test("acepta respuestas reales", () => {
+    for (const t of ["Distribuidora López", "Vendo pollo", "Inventario y cobros", "Abarrotes", "Ferretería"]) assert.equal(respuestaAltaValida(t), true, t);
+  });
+});
+
+describe("seguimiento posventa", () => {
+  test("cuenta desde lo último entre cancelación y fin de prueba", () => {
+    const src = readFileSync("lib/asistente/avisos.ts", "utf8");
+    assert.match(src, /Math\.max\(new Date\(e\.cancelado_at\)\.getTime\(\), new Date\(e\.prueba_vence_at\)\.getTime\(\)\)/);
   });
 });

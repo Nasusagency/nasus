@@ -6,7 +6,7 @@ import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
-  TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO,
+  TEXTO_ALTA_NO_ENTENDI, TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida,
   calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
@@ -113,6 +113,10 @@ async function atenderAlta(from: string, numero: string, text: string): Promise<
     return true;
   }
   if (!alta || !text) return false;
+  if (!respuestaAltaValida(text)) { // un saludo o «xxx» no es el negocio ni lo que quiere registrar: se vuelve a preguntar
+    await responder(TEXTO_ALTA_NO_ENTENDI + (alta.paso === 1 ? TEXTO_PREGUNTA_NEGOCIO : TEXTO_PREGUNTA_REGISTRO));
+    return true;
+  }
   if (alta.paso === 1) {
     await store.avanzarAlta(numero, text.trim().slice(0, 120), "");
     await responder(TEXTO_PREGUNTA_REGISTRO);
