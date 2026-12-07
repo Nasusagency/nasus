@@ -20,7 +20,8 @@ export const tarjetaDisponible = (): boolean => precioMensual() !== null && !!pr
 
 const cab = () => ({ authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN ?? ""}`, "content-type": "application/json", "x-integrator-id": INTEGRATOR });
 
-export async function crearSuscripcion(numero: string, correo: string): Promise<string> {
+/** `espacioId`: el número ya tiene espacio (prueba sin tarjeta); si no, la referencia se guarda en la alta. */
+export async function crearSuscripcion(numero: string, correo: string, espacioId?: string): Promise<string> {
   const precio = precioMensual();
   if (!precio || !process.env.MERCADOPAGO_ACCESS_TOKEN) throw new Error("asistente_pago_sin_config");
   const ref = `asi_${randomBytes(12).toString("hex")}`;
@@ -36,10 +37,16 @@ export async function crearSuscripcion(numero: string, correo: string): Promise<
       auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: precio, currency_id: "MXN", free_trial: { frequency: 5, frequency_type: "days" } },
     }),
   });
-  if (!res.ok) throw new Error(`asistente_mp_crear_${res.status}`);
+  if (!res.ok) {
+    // Solo códigos de causa de Mercado Pago (sin mensaje ni correo) para poder diagnosticar el rechazo.
+    const err = (await res.json().catch(() => null)) as { cause?: Array<{ code?: string | number }>; error?: string } | null;
+    const codigos = (err?.cause ?? []).map((c) => String(c.code ?? "")).filter((c) => /^[\w-]{1,20}$/.test(c)).slice(0, 3).join(",");
+    throw new Error(`asistente_mp_crear_${res.status}${codigos ? `:${codigos}` : ""}`);
+  }
   const data = (await res.json()) as { id?: string; init_point?: string };
   if (!data.id || !data.init_point) throw new Error("asistente_mp_sin_enlace");
-  await store.guardarPagoAlta(numero, ref, data.id);
+  if (espacioId) await store.guardarPagoEspacio(espacioId, ref, data.id);
+  else await store.guardarPagoAlta(numero, ref, data.id);
   return data.init_point;
 }
 
