@@ -101,3 +101,17 @@ describe("herramientas por plan", () => {
     for (const l of store.split("\n").filter((x) => x.includes("console."))) assert.doesNotMatch(l, /tema|titulo|cuerpo|numero|solicitado/);
   });
 });
+
+describe("administrador IA en Básica", () => {
+  test("solo campos y con tope semanal; Pro sin tope", async () => {
+    const { cambioPermitidoEnPlan, limitePersonalizarSemana } = await import("@/lib/asistente/administrador");
+    assert.equal(limitePersonalizarSemana("basica"), 5);
+    assert.equal(limitePersonalizarSemana("pro"), null);
+    assert.ok(cambioPermitidoEnPlan("basica", "crear_campo"));
+    assert.ok(cambioPermitidoEnPlan("basica", "archivar_campo"));
+    assert.ok(!cambioPermitidoEnPlan("basica", "crear_objeto"));
+    assert.ok(cambioPermitidoEnPlan("pro", "crear_objeto"));
+    const agente = fs.readFileSync("lib/asistente/agente.ts", "utf8");
+    assert.match(agente, /personalizacionesSemana[\s\S]*disenarCambio/);
+  });
+});

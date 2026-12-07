@@ -187,3 +187,13 @@ export function aCambio(raw: unknown): { cambio: Cambio } | { noCabe: string } |
 }
 
 export const textoConfirmar = (resumen: string) => `Antes de hacerlo, confirma:\n• ${resumen}\n\nResponde *SÍ* para aplicarlo o *NO* para cancelarlo. Si luego no te gusta, escribe DESHACER CAMBIO.`;
+
+/**
+ * Básica: el administrador solo ajusta campos (agregar, renombrar, quitar) y hasta 5 veces por semana
+ * (cada intento cuesta una llamada a Opus). Tablas propias y uso sin tope semanal: Pro y Pro Max.
+ */
+export const PERSONALIZAR_SEMANA_BASICA = 5;
+export const limitePersonalizarSemana = (plan: string): number | null => (plan === "basica" ? PERSONALIZAR_SEMANA_BASICA : null);
+export const cambioPermitidoEnPlan = (plan: string, tipo: string): boolean => plan !== "basica" || /_campo$/.test(tipo);
+export const TEXTO_TABLAS_PRO = "Las tablas propias son del plan Pro. En Básica puedo agregar, renombrar o quitar campos de tu inventario y movimientos. Si quieres pasar a Pro, escríbenos.";
+export const textoTopeSemana = (n: number) => `Esta semana ya hiciste ${n} ajustes al sistema, el máximo de Básica. La próxima semana seguimos; en Pro no hay tope semanal.`;

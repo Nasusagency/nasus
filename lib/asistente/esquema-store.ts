@@ -160,6 +160,14 @@ export async function gastoMesMxn(espacioId: string, ahora = new Date()): Promis
   return usd * tipoCambio;
 }
 
+/** Llamadas al administrador IA (Opus) del espacio en los últimos 7 días. */
+export async function personalizacionesSemana(espacioId: string, ahora = new Date()): Promise<number> {
+  const { count, error } = await db().from("ai_usage_log").select("id", { count: "exact", head: true })
+    .eq("cliente", espacioId).eq("feature", "asistente_personalizar").gte("ts", new Date(ahora.getTime() - 7 * 86_400_000).toISOString());
+  if (error) throw new Error("asistente_gasto_lectura");
+  return count ?? 0;
+}
+
 /** Mensajes con IA del espacio hoy (suma de todas sus personas). */
 export async function mensajesHoyEspacio(espacioId: string, hoy: string): Promise<number> {
   const { data, error } = await db().from("asistente_miembros").select("llamadas_dia").eq("espacio_id", espacioId).eq("dia", hoy);

@@ -24,7 +24,7 @@ import { hashClave } from "./clave";
 import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
 import type { Espacio, Miembro } from "./store";
 import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
-import { PROMPT_ADMIN, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
+import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import * as esquemaStore from "./esquema-store";
@@ -352,10 +352,17 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       const pedido = typeof entrada.pedido === "string" ? entrada.pedido.trim() : "";
       if (!pedido) return "¿Qué quieres cambiar? Por ejemplo: «agrega código de cliente a mis ventas».";
       if (uso && !permitido(espacio.plan, uso[0], uso[1], "accesorio")) return `Este mes tu negocio ya está cerca del uso de IA incluido en tu plan (${presupuestoMxn(espacio.plan)} MXN). Los cambios al sistema se reanudan el próximo mes, o escríbenos si lo necesitas ya.`;
+      const tope = limitePersonalizarSemana(espacio.plan);
+      if (tope != null) {
+        if (/\btablas?\b/i.test(pedido) && !/\bcampo|columna/i.test(pedido)) return TEXTO_TABLAS_PRO;
+        const usadas = await esquemaStore.personalizacionesSemana(espacio.id).catch(() => 0);
+        if (usadas >= tope) return textoTopeSemana(tope);
+      }
       const esquema = await esquemaStore.cargarEsquema(espacio.id);
       const diseno = await esquemaStore.disenarCambio(espacio.id, esquema, pedido);
       if (!diseno) return "No logré entender el cambio. ¿Me lo dices de otra forma? Por ejemplo: «agrega un campo de código de cliente a mis ventas».";
       if ("noCabe" in diseno) return `Eso no lo puedo hacer yo solo: ${diseno.noCabe}\n¿Quieres que se lo pase al equipo de Nasus para que lo revisen y te coticen? Responde «sí, pásalo».`;
+      if (!cambioPermitidoEnPlan(espacio.plan, diseno.cambio.tipo)) return TEXTO_TABLAS_PRO;
       const r = await esquemaStore.proponerCambio(espacio.id, miembro.numero, diseno.cambio);
       return r.ok ? textoConfirmar(r.resumen) : r.mensaje;
     }
