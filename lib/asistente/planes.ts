@@ -73,10 +73,10 @@ export const PLANES: PlanInfo[] = [
   },
   {
     id: "promax", nombre: "Pro Max", para: "Empresa mediana que quiere vender también",
-    resumen: ["Todo lo de Pro", "Hasta 6 personas y soporte 24/7", `${PRONTO}reportes de anuncios y artículos para buscadores`],
+    resumen: ["Todo lo de Pro", "Hasta 20 personas y soporte 24/7", `${PRONTO}reportes de anuncios y artículos para buscadores`],
     incluye: [
       "Todo lo de Pro",
-      "Hasta 6 personas con su propio acceso",
+      "Hasta 20 personas con su propio acceso: todo tu equipo registra desde su WhatsApp",
       "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
     proximamente: [
@@ -84,7 +84,7 @@ export const PLANES: PlanInfo[] = [
       "Artículos para buscadores escritos con la información de tu negocio, publicados solo con tu aprobación",
     ],
     soporte: "Soporte 24/7",
-    personas: "Hasta 6 personas",
+    personas: "Hasta 20 personas",
     conEquipo: true,
   },
 ];

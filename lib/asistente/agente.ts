@@ -394,7 +394,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       if ((await store.contarMiembros(espacio.id)) >= tope) {
         return espacio.plan === "basica"
           ? `Tu plan incluye ${tope} personas: tú y una más. Con el plan Pro pueden usarlo hasta ${MIEMBROS_POR_PLAN.pro}.`
-          : `Tu plan incluye hasta ${tope} personas.`;
+          : espacio.plan === "pro" ? `Tu plan incluye hasta ${tope} personas. Con Pro Max pueden usarlo hasta ${MIEMBROS_POR_PLAN.promax}.` : `Tu plan incluye hasta ${tope} personas.`;
       }
       const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : null;
       const r = await store.agregarMiembro(espacio.id, nuevo, nombre || null);

@@ -8,8 +8,8 @@ import type { Giro } from "./demo-core";
 export const PRUEBA_DIAS = 5;
 export const PRUEBA_MOVIMIENTOS = 50;
 export type Plan = "basica" | "pro" | "promax";
-/** Personas por plan: Básica = quien se registró (admin) + 1; Pro = 6. Pro Max: por definir (igual que Pro). */
-export const MIEMBROS_POR_PLAN: Record<Plan, number> = { basica: 2, pro: 6, promax: 6 };
+/** Personas por plan: Básica = quien se registró (admin) + 1; Pro = 6; Pro Max = 20. */
+export const MIEMBROS_POR_PLAN: Record<Plan, number> = { basica: 2, pro: 6, promax: 20 };
 /** Productos distintos por negocio (hasta que haya búsqueda en catálogos grandes). */
 export const MAX_PRODUCTOS = 100;
 export const LLAMADAS_DIA_MAX = 150;
