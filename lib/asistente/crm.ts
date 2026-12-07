@@ -21,6 +21,8 @@ export interface DatosLead {
   atribucion?: Record<string, string> | null;
   espacioId?: string | null;
   plan?: string | null;
+  /** Pro o Pro Max elegido: el equipo debe contactar (requiere humano, etapa qualified). */
+  interes?: "pro" | "promax" | null;
 }
 
 /** Crea o actualiza el lead del número y registra el cambio de ciclo. Devuelve el id del lead o null. */
@@ -34,7 +36,7 @@ export async function sincronizarLead(d: DatosLead): Promise<string | null> {
     const prevA = (prev.asistente as Record<string, unknown> | undefined) ?? {};
     const asistente = {
       ...prevA, estado: d.ciclo, [`${d.ciclo}_at`]: now,
-      ...(d.espacioId ? { espacio_id: d.espacioId } : {}), ...(d.plan ? { plan: d.plan } : {}),
+      ...(d.espacioId ? { espacio_id: d.espacioId } : {}), ...(d.plan ? { plan: d.plan } : {}), ...(d.interes ? { plan_interes: d.interes } : {}),
       ...(d.sitioWeb ? { sitio_web: d.sitioWeb } : {}),
       ...(d.atribucion && !prevA.atribucion ? { atribucion: d.atribucion } : {}),
     };
@@ -45,13 +47,15 @@ export async function sincronizarLead(d: DatosLead): Promise<string | null> {
       const cambios: Record<string, unknown> = { datos_estructurados: { ...prev, asistente }, ultima_interaccion: now, updated_at: now };
       if (!clienteAgencia && !noBajar) cambios.lifecycle = LIFECYCLE[d.ciclo];
       if (!ex.nombre_empresa && d.empresa) cambios.nombre_empresa = d.empresa.slice(0, 120);
+      if (d.interes) { cambios.stage = "qualified"; cambios.requiere_humano = true; cambios.razon_handoff = `Nasus Assistant ${d.interes === "pro" ? "Pro" : "Pro Max"}`; }
       if (d.ciclo === "cliente" && !clienteAgencia) { cambios.converted_at = now; cambios.converted_by = "system"; }
       const { error } = await db.from("whatsapp_leads").update(cambios).eq("id", ex.id);
       if (error) { console.error(`[asistente/crm] update code=${error.code}`); return null; }
     } else {
       const { data: nuevo, error } = await db.from("whatsapp_leads").insert({
         numero: d.numero, nombre_empresa: d.empresa?.slice(0, 120) ?? null, stage: "opportunity", lifecycle: LIFECYCLE[d.ciclo],
-        origin_source: d.origen, resumen: "Se registró para probar Nasus Assistant.", datos_estructurados: { asistente },
+        origin_source: d.origen, resumen: "Se registró para probar Nasus Assistant.",
+        ...(d.interes ? { stage: "qualified", requiere_humano: true, razon_handoff: `Nasus Assistant ${d.interes === "pro" ? "Pro" : "Pro Max"}` } : {}), datos_estructurados: { asistente },
         ultima_interaccion: now, updated_at: now,
         ...(d.ciclo === "cliente" ? { converted_at: now, converted_by: "system" } : {}),
       }).select("id").single();

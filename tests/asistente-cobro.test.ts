@@ -49,3 +49,14 @@ test("CRM: existe el lifecycle trial y el registro web crea el lead y guarda per
   assert.match(src, /ciclo: "registrado"/);
   assert.match(src, /cuerpo\.marketing === true/);
 });
+
+import { PLANES, PRECIO_PRO, PRECIO_PROMAX, PRECIO_BASICA_DEFAULT, REGLAS, esPlanId } from "@/lib/asistente/planes";
+test("planes: Básica $280, Pro y Pro Max con soporte 24/7 y configuración con el equipo", () => {
+  assert.equal(PRECIO_BASICA_DEFAULT, 280);
+  assert.ok(PRECIO_PRO > PRECIO_BASICA_DEFAULT && PRECIO_PROMAX > PRECIO_PRO);
+  assert.deepEqual(PLANES.map((p) => p.id), ["basica", "pro", "promax"]);
+  for (const p of PLANES.filter((x) => x.id !== "basica")) { assert.match(p.soporte, /24\/7/); assert.ok(p.conEquipo); }
+  assert.ok(PLANES.find((p) => p.id === "basica")?.conEquipo === false);
+  assert.ok(REGLAS.some((r) => /5 días/.test(r)));
+  assert.ok(esPlanId("pro") && !esPlanId("gratis"));
+});

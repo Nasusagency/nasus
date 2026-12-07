@@ -223,6 +223,7 @@ export function textoBloqueo(motivo: "vencida" | "limite", limite: number, enlac
     base,
     "Lo que ya registraste sigue guardado y puedes verlo en el tablero o descargarlo en Excel (escribe TABLERO).",
     enlacePago ? `Para seguir registrando, activa tu plan aquí: ${enlacePago}` : "Para seguir registrando, escríbele a Nasus y te activamos el plan.",
+    "¿Quieres saber más de los planes Básica, Pro y Pro Max? https://nasus.mx/asistente/planes",
   ].join("\n");
 }
 
@@ -283,7 +284,7 @@ export const esCancelarMembresia = (t: string) => /^(cancelar (mi )?(suscripcion
 
 export function textoAvisoPrueba(nombre: string, conTarjeta: boolean, enlacePago?: string): string {
   const base = `Tu prueba de Nasus Assistant (${nombre}) termina mañana.`;
-  if (conTarjeta) return `${base} Se cobrará tu membresía con la tarjeta que registraste y todo sigue igual. Si no quieres continuar, escribe CANCELAR MEMBRESÍA y no se cobra nada.`;
+  if (conTarjeta) return `${base} Se cobrará tu membresía con la tarjeta que registraste y todo sigue igual. Si no quieres continuar, escribe CANCELAR MEMBRESÍA y no se cobra nada. Planes: https://nasus.mx/asistente/planes`;
   return `${base} Para seguir usándolo ${enlacePago ? `activa tu membresía aquí: ${enlacePago}` : "escríbenos y te ayudamos a activarla"}.`;
 }
 
