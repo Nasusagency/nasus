@@ -3,6 +3,7 @@
  * Stock, saldos por cobrar, límites de la prueba y textos de respuesta.
  */
 import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
+import type { Giro } from "./demo-core";
 
 export const PRUEBA_DIAS = 5;
 export const PRUEBA_MOVIMIENTOS = 50;
@@ -80,6 +81,13 @@ export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CO
 
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
 export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|exportar)$/.test(limpio(t));
+/** «SIN RESUMEN» apaga el resumen de las 8 p.m.; «CON RESUMEN» lo vuelve a prender. */
+export function comandoResumenDiario(t: string): "apagar" | "prender" | null {
+  const l = limpio(t).replace(/\s+/g, " ");
+  if (/^(sin|no|quitar|apagar|cancelar) (el )?resumen( diario| de la noche)?$/.test(l)) return "apagar";
+  if (/^(con|si|prender|activar) (el )?resumen( diario| de la noche)?$/.test(l)) return "prender";
+  return null;
+}
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
 
 // ── Cálculos ────────────────────────────────────────────────────────────────
@@ -211,23 +219,50 @@ export function fmtFecha(iso: string): string {
 
 export const TEXTO_PREGUNTA_NEGOCIO =
   "¡Hola! Soy el asistente de inventario de Nasus. Voy a armar tu prueba gratis de 5 días.\n\nPrimero dime: ¿cómo se llama tu negocio?";
+const QUE_LLEVA: Record<Giro, string> = { inventario: "tu inventario", pedidos: "tus pedidos y ventas", citas: "tus citas" };
+/** Pregunta del negocio según lo que eligió en la web («demo pedidos», «demo citas»…). */
+export function textoPreguntaNegocio(giro: Giro | null | undefined): string {
+  if (!giro || giro === "inventario") return TEXTO_PREGUNTA_NEGOCIO;
+  return `¡Hola! Soy el asistente de Nasus para llevar ${QUE_LLEVA[giro]}. Voy a armar tu prueba gratis de 5 días.\n\nPrimero dime: ¿cómo se llama tu negocio?`;
+}
 export const TEXTO_PREGUNTA_REGISTRO =
   "Gracias. ¿A qué se dedica y qué te gustaría registrar por aquí? (por ejemplo: lo que entra, lo que sale, pedidos de clientes, cobros pendientes)";
 
-export function textoBienvenida(nombreNegocio: string, venceISO: string, limite: number, enlace: string): string {
-  return [
-    `Listo, ${nombreNegocio} ya tiene su prueba: ${PRUEBA_DIAS} días (hasta el ${fmtFecha(venceISO)}) y hasta ${limite} movimientos.`,
-    "",
-    "Escríbeme como a un empleado:",
+const EJEMPLOS_GIRO: Record<Giro, string[]> = {
+  inventario: [
     "• «Tengo 200 kg de azúcar» (para empezar tu inventario)",
     "• «Entraron 50 kg de azúcar»",
     "• «Salieron 3 cajas de bolsas a Don Juan, quedó a deber $450»",
     "• «Don Juan pagó $200»",
     "Y pregunta: «¿cuánto azúcar queda?» o «¿quién me debe?». También puedes mandarme audios o fotos de tus notas.",
+  ],
+  pedidos: [
+    "• «Pedido de Laura: 2 pasteles de chocolate, $900, me dejó $300»",
+    "• «Vendí 5 docenas de tamales a Don Juan, a deber»",
+    "• «Laura pagó $600»",
+    "• «Recuérdame entregarle a Laura el sábado a las 10»",
+    "Y pregunta: «¿quién me debe?» o «resumen de hoy». También puedes mandarme audios o fotos de tus notas.",
+  ],
+  citas: [
+    "• «Cita con Laura el viernes a las 4»",
+    "• «Recuérdame confirmarle a Don Juan mañana a las 9»",
+    "• «¿Qué citas tengo?» · «Cancela la cita de Laura»",
+    "• «Laura pagó $350» (para llevar tus cobros)",
+    "Te aviso por aquí a la hora de cada recordatorio. También puedes mandarme audios.",
+  ],
+};
+
+export function textoBienvenida(nombreNegocio: string, venceISO: string, limite: number, enlace: string, giro?: Giro | null): string {
+  return [
+    `Listo, ${nombreNegocio} ya tiene su prueba: ${PRUEBA_DIAS} días (hasta el ${fmtFecha(venceISO)}) y hasta ${limite} movimientos.`,
+    "",
+    "Escríbeme como a un empleado:",
+    ...EJEMPLOS_GIRO[giro ?? "inventario"],
     "",
     "Puedes agregar a una persona más para que lo pruebe contigo: «Agrega a 33 1234 5678».",
     "Si me equivoco, escribe DESHACER. Para tu tablero y el Excel, escribe TABLERO.",
     `Tablero: ${enlace}`,
+    "Las noches que registres algo te mando el resumen del día a las 8 (SIN RESUMEN lo apaga).",
     "Al terminar la prueba te escribo para ver si seguimos con un plan.",
   ].join("\n");
 }
@@ -243,6 +278,7 @@ export function textoAyuda(enlace: string): string {
     "• También entiendo notas de voz y fotos de tus notas o remisiones.",
     "• DESHACER anula lo último. TABLERO te manda el enlace y el Excel.",
     "• CONTRASEÑA y tu clave protege el tablero (solo el dueño). QUITAR CONTRASEÑA la quita.",
+    "• A las 8 p.m. te mando el resumen del día si hubo movimientos. SIN RESUMEN lo apaga; CON RESUMEN lo prende.",
     `Tablero: ${enlace}`,
   ].join("\n");
 }
@@ -293,6 +329,8 @@ export function formatearDeudas(saldos: Saldo[], filtro?: string): string {
   const lista = saldos.slice(0, 25).map((s) => `• ${s.contraparte}: ${fmtMonto(s.saldo)}`);
   return [filtro ? `Lo que debe ${filtro}:` : "Te deben:", ...lista, ...(filtro ? [] : [`Total: ${fmtMonto(total)}`])].join("\n");
 }
+
+export const PIE_RESUMEN_DIARIO = "Te lo mando cada noche que haya movimientos. Escribe SIN RESUMEN si no lo quieres.";
 
 export function formatearResumen(titulo: string, movimientos: Movimiento[], pagos: Pago[], productos: Producto[], saldos: Saldo[], filasStock: FilaStock[]): string {
   const nombre = new Map(productos.map((p) => [p.id, p]));

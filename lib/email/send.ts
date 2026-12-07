@@ -3,7 +3,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   EMAIL_RE, FIRMA_DEFAULT, REMITENTE_DEFAULT, conFirma, TOPE_DIARIO_DEFAULT, firmarBaja, motivoParaOmitir, primerNombre,
-  rellenar, textoAHtml, type CategoriaCorreo, type MotivoOmision,
+  rellenar, textoAHtml, type BotonCorreo, type CategoriaCorreo, type MotivoOmision,
 } from "./core";
 
 /**
@@ -36,6 +36,8 @@ export interface EnvioInput {
   contactId: string | null;
   vars: { nombre?: string | null; empresa?: string | null };
   idempotencyKey: string;
+  /** Botón (enlace https) al final del cuerpo; en el texto plano va como línea con la URL. */
+  boton?: BotonCorreo;
   /** Solo para la prueba al administrador: ignora si la plantilla está inactiva y no cuenta para el tope. */
   prueba?: boolean;
 }
@@ -91,11 +93,13 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
 
     const vars = { nombre: primerNombre(input.vars.nombre) || "", empresa: input.vars.empresa?.trim() || "tu empresa" };
     const asunto = rellenar(p.asunto, vars);
-    const texto = rellenar(p.cuerpo, vars);
+    const boton = input.boton && /^https:\/\//.test(input.boton.url) ? input.boton : null;
+    const texto = rellenar(p.cuerpo, vars) + (boton ? `\n\n${boton.texto}: ${boton.url}` : "");
 
     const firma = await obtenerFirma();
     const headers: Record<string, string> = { "Idempotency-Key": input.idempotencyKey };
-    let html = textoAHtml(texto, undefined, firma);
+    const cuerpoHtml = rellenar(p.cuerpo, vars);
+    let html = textoAHtml(cuerpoHtml, undefined, firma, boton);
     let textoFinal = conFirma(texto, firma);
     if (p.categoria === "marketing") {
       const secreto = secretoBaja();
@@ -105,7 +109,7 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
       }
       const enlace = `${siteUrl()}/baja?t=${firmarBaja(correo, input.contactId, secreto)}`;
       const aviso = "Recibes este correo porque aceptaste recibir novedades de Nasus.";
-      html = textoAHtml(texto, { texto: aviso, enlace }, firma);
+      html = textoAHtml(cuerpoHtml, { texto: aviso, enlace }, firma, boton);
       textoFinal = `${textoFinal}\n\n--\n${aviso}\nDarme de baja: ${enlace}`;
       headers["List-Unsubscribe"] = `<${enlace}>`;
       headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";

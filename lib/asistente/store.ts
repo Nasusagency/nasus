@@ -6,10 +6,11 @@ import {
   normalizar, ALTA_VIGENCIA_MS, ALTA_WEB_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
+import type { Giro } from "./giro";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null; tablero_clave_hash?: string | null }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; resumen_diario?: boolean }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -22,7 +23,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,reactivado_at,tablero_clave_hash";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,reactivado_at,tablero_clave_hash,giro,resumen_diario";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -54,20 +55,21 @@ export async function marcarVencido(espacioId: string): Promise<void> {
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
 
-export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; mp_estado: EspacioPrueba["mp_estado"]; plan: Plan | null }
+export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; mp_estado: EspacioPrueba["mp_estado"]; plan: Plan | null; giro: Giro | null; correo: string | null }
 
 export async function getAlta(numero: string): Promise<Alta | null> {
-  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,mp_estado,plan").eq("numero", numero).maybeSingle();
+  const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,mp_estado,plan,giro,correo").eq("numero", numero).maybeSingle();
   const alta = data as Alta | null;
   if (!alta) return null;
   const vigencia = alta.acepto_privacidad_at ? ALTA_WEB_VIGENCIA_MS : ALTA_VIGENCIA_MS;
   if (Date.now() - new Date(alta.updated_at).getTime() > vigencia) { await borrarAlta(numero); return null; }
   return alta;
 }
-export async function iniciarAlta(numero: string, origen: "whatsapp" | "web" = "whatsapp", atribucion: Record<string, string> | null = null): Promise<void> {
+export async function iniciarAlta(numero: string, origen: "whatsapp" | "web" = "whatsapp", atribucion: Record<string, string> | null = null, extra: { giro?: Giro | null; correo?: string | null } = {}): Promise<void> {
   const ahora = new Date().toISOString();
   const res = await db().from("asistente_altas").upsert(
-    { numero, paso: 1, nombre: null, sector: null, updated_at: ahora, origen, acepto_privacidad_at: origen === "web" ? ahora : null, atribucion, pago_ref: null, mp_preapproval_id: null, mp_estado: null },
+    { numero, paso: 1, nombre: null, sector: null, updated_at: ahora, origen, acepto_privacidad_at: origen === "web" ? ahora : null, atribucion, pago_ref: null, mp_preapproval_id: null, mp_estado: null,
+      giro: extra.giro ?? null, correo: extra.correo ?? null, correo_recordatorio_at: null },
     { onConflict: "numero" },
   );
   if (res.error) throw new Error("asistente_alta_escritura");
@@ -76,14 +78,22 @@ export async function avanzarAlta(numero: string, nombre: string, sector: string
   const res = await db().from("asistente_altas").update({ paso: 2, nombre, sector, updated_at: new Date().toISOString() }).eq("numero", numero);
   if (res.error) throw new Error("asistente_alta_escritura");
 }
+/** Ya escribió por WhatsApp: el correo del registro web ya no hace falta y se borra. */
+export async function olvidarCorreoAlta(numero: string): Promise<void> {
+  await db().from("asistente_altas").update({ correo: null }).eq("numero", numero).not("correo", "is", null);
+}
+export async function setResumenDiario(espacioId: string, activo: boolean): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ resumen_diario: activo }).eq("id", espacioId);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
 export async function borrarAlta(numero: string): Promise<void> {
   await db().from("asistente_altas").delete().eq("numero", numero);
 }
 
-export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null }): Promise<Espacio> {
+export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null; giro?: Giro | null }): Promise<Espacio> {
   const alta = input.alta ?? null;
   const espacio = ok(
-    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS, plan: alta?.plan ?? "basica",
+    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS, plan: alta?.plan ?? "basica", giro: input.giro ?? alta?.giro ?? null,
       registro_origen: alta?.acepto_privacidad_at ? "web" : "whatsapp", atribucion: alta?.atribucion ?? null, pago_ref: alta?.pago_ref ?? null, mp_preapproval_id: alta?.mp_preapproval_id ?? null, mp_estado: alta?.mp_estado ?? null }).select(COLS_ESPACIO).single(),
     "asistente_espacio_escritura",
   ) as Espacio;
@@ -249,8 +259,8 @@ export async function extenderPrueba(id: string, dias: number): Promise<void> {
   if (res.error) throw new Error("asistente_espacio_escritura");
   await sincronizarPorEspacio(id, "prueba");
 }
-export async function reiniciarPasoAlta(numero: string): Promise<void> {
-  const res = await db().from("asistente_altas").update({ paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString() }).eq("numero", numero);
+export async function reiniciarPasoAlta(numero: string, giro?: Giro | null): Promise<void> {
+  const res = await db().from("asistente_altas").update({ paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString(), ...(giro ? { giro } : {}) }).eq("numero", numero);
   if (res.error) throw new Error("asistente_alta_escritura");
 }
 export async function setMpEstadoEspacio(id: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<void> {

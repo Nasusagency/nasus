@@ -6,7 +6,7 @@ import { PROMPT_AGENTE, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
-  TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_NEGOCIO, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida,
+  TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio, comandoResumenDiario,
   calcularSaldos, calcularStock, ahoraMXTexto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
@@ -17,6 +17,7 @@ import { cancelarSuscripcion } from "./suscripcion";
 import { hashClave } from "./clave";
 import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
 import type { Espacio, Miembro } from "./store";
+import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
 
 /**
  * Nasus Assistant · Básica. El webhook de WhatsApp le pasa primero cada mensaje:
@@ -123,6 +124,13 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await responder(r ?? "No encontré nada reciente tuyo que anular.");
     return true;
   }
+  const resumenCmd = comandoResumenDiario(input.text);
+  if (resumenCmd) {
+    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio recibe el resumen de la noche."); return true; }
+    await store.setResumenDiario(espacio.id, resumenCmd === "prender");
+    await responder(resumenCmd === "prender" ? "Listo, te mando el resumen del día a las 8 p.m. cuando haya movimientos." : "Listo, ya no te mando el resumen de la noche. Si lo quieres de vuelta, escribe CON RESUMEN.");
+    return true;
+  }
   if (esTablero(input.text)) {
     await responder(`Tu tablero y el Excel (botón «Descargar Excel»):\n${enlaceTablero(espacio.token)}`);
     return true;
@@ -155,30 +163,41 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 async function atenderAlta(from: string, numero: string, text: string): Promise<boolean> {
   const alta = await store.getAlta(numero);
   const responder = (t: string) => sendWhatsAppText(from, t);
-  if (esPalabraAlta(text, palabraAlta())) {
-    if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio, solo falta qué quiere registrar
+  const giroTexto = giroDePalabraAlta(text);
+  if (alta?.correo) await store.olvidarCorreoAlta(numero); // ya escribió: no hace falta el correo de «falta un paso»
+  if (giroTexto || esPalabraAlta(text, palabraAlta())) {
+    const giro = giroTexto ?? alta?.giro ?? null;
+    if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio
+      if (giro) return darBienvenida(responder, numero, alta, alta.nombre, QUE_REGISTRAR_GIRO[giro], giro);
       await responder(`¡Hola! Ya tengo tu negocio: ${alta.nombre}. ${TEXTO_PREGUNTA_REGISTRO}`);
       return true;
     }
-    if (alta) await store.reiniciarPasoAlta(numero); // conserva atribución y tarjeta del registro web
-    else await store.iniciarAlta(numero);
-    await responder(TEXTO_PREGUNTA_NEGOCIO);
+    if (alta) await store.reiniciarPasoAlta(numero, giro); // conserva atribución y tarjeta del registro web
+    else await store.iniciarAlta(numero, "whatsapp", null, { giro });
+    await responder(textoPreguntaNegocio(giro));
     return true;
   }
   if (!alta || !text) return false;
   if (!respuestaAltaValida(text)) { // un saludo o «xxx» no es el negocio ni lo que quiere registrar: se vuelve a preguntar
-    await responder(TEXTO_ALTA_NO_ENTENDI + (alta.paso === 1 ? TEXTO_PREGUNTA_NEGOCIO : TEXTO_PREGUNTA_REGISTRO));
+    await responder(TEXTO_ALTA_NO_ENTENDI + (alta.paso === 1 ? textoPreguntaNegocio(alta.giro) : TEXTO_PREGUNTA_REGISTRO));
     return true;
   }
   if (alta.paso === 1) {
-    await store.avanzarAlta(numero, text.trim().slice(0, 120), "");
+    const nombre = text.trim().slice(0, 120);
+    // Con el giro elegido en la web ya sabemos qué quiere registrar: no se le vuelve a preguntar.
+    if (alta.giro) return darBienvenida(responder, numero, alta, nombre, QUE_REGISTRAR_GIRO[alta.giro], alta.giro);
+    await store.avanzarAlta(numero, nombre, "");
     await responder(TEXTO_PREGUNTA_REGISTRO);
     return true;
   }
   const detalle = text.trim().slice(0, 500);
-  const espacio = await store.crearEspacio({ nombre: alta.nombre || "Mi negocio", sector: detalle.slice(0, 200), queRegistrar: detalle, numero, alta });
+  return darBienvenida(responder, numero, alta, alta.nombre || "Mi negocio", detalle, alta.giro);
+}
+
+async function darBienvenida(responder: (t: string) => Promise<unknown>, numero: string, alta: store.Alta, nombre: string, queRegistrar: string, giro: Giro | null): Promise<true> {
+  const espacio = await store.crearEspacio({ nombre, sector: queRegistrar.slice(0, 200), queRegistrar, numero, alta, giro });
   await store.borrarAlta(numero);
-  await responder(textoBienvenida(espacio.nombre, espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token)));
+  await responder(textoBienvenida(espacio.nombre, espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
   return true;
 }
 
