@@ -3,6 +3,20 @@
 import { useEffect, useState } from "react";
 import Demo from "./Demo";
 import Registro from "./Registro";
+import { useTip } from "./tips";
+import type { Giro } from "@/lib/asistente/demo-core";
+
+const GIROS: Array<{ id: Giro; icono: string; nombre: string; detalle: string }> = [
+  { id: "inventario", icono: "📦", nombre: "Inventario", detalle: "Lo que entra, lo que sale y cuánto queda" },
+  { id: "pedidos", icono: "🧾", nombre: "Pedidos y ventas", detalle: "Lo que vendes, lo que compras y quién te debe" },
+  { id: "citas", icono: "📅", nombre: "Citas", detalle: "Tu agenda y el aviso a la hora de cada cita" },
+];
+const TITULO: Record<Giro | "inicio", [string, string]> = {
+  inicio: ["Lo que entra, lo que sale y quién te debe,", "por WhatsApp."],
+  inventario: ["Lo que entra, lo que sale y quién te debe,", "por WhatsApp."],
+  pedidos: ["Lo que vendes, lo que compras y quién te debe,", "por WhatsApp."],
+  citas: ["Tus citas y recordatorios,", "por WhatsApp."],
+};
 
 const BOLT = "M13 2 4 14h6l-1 8 9-12h-6z";
 const display = "font-[family-name:var(--font-display)]";
@@ -15,10 +29,13 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
   );
 }
 
-/** Una sola pantalla, sin scroll: entras y ya estás probando. Intro corta con rayo, luego demo + registro. */
+/** Una sola pantalla, sin scroll: 1) eliges qué llevar, 2) lo pruebas en el chat, 3) te registras y vas directo al pago. */
 export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean }) {
   const [intro, setIntro] = useState<"carga" | "sale" | "fin">("carga");
   const [registro, setRegistro] = useState(tarjetaOk);
+  const [giro, setGiro] = useState<Giro | null>(null);
+  const tip = useTip();
+  const [t1, t2] = TITULO[giro ?? "inicio"];
 
   useEffect(() => {
     const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -59,23 +76,36 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
 
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 px-5 pb-5 sm:px-8 lg:grid-cols-[.9fr_1.1fr] lg:grid-rows-1 lg:items-center lg:gap-10 lg:pb-8">
         <section className="asi-up">
-          <p className="mb-2 text-[10px] uppercase tracking-[.25em] text-[#94702f] sm:text-xs">Para distribuidores y negocios con almacén</p>
+          <p className="mb-2 text-[10px] uppercase tracking-[.25em] text-[#94702f] sm:text-xs">Tu negocio por WhatsApp</p>
           <h1 className={`${display} text-[1.55rem] font-bold leading-[1.1] sm:text-4xl lg:text-5xl`}>
-            Lo que entra, lo que sale y quién te debe,{" "}
-            <span className="inline-block bg-[#00f2ff] px-2">por WhatsApp.</span>
+            {t1}{" "}<span className="inline-block bg-[#00f2ff] px-2">{t2}</span>
           </h1>
-          <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-zinc-700 sm:mt-5 sm:block sm:text-base">
-            Escríbele como a un empleado. Anota tus entradas, salidas, ventas y cobros, te dice cuánto queda y quién te debe. Sin app nueva. Pruébalo aquí mismo →
+          <p key={tip} aria-live="polite" className="asi-in mt-3 flex items-start gap-2 text-xs text-zinc-700 sm:text-sm"><span className="text-[#007f89]">⚡</span>{tip}</p>
+          <p className="mt-4 hidden max-w-md text-sm leading-relaxed text-zinc-700 lg:block lg:text-base">
+            Escríbele como a un empleado o mándale un audio. Lo anota, te dice cuánto queda y quién te debe. Sin app nueva. 5 días gratis; cancelas cuando quieras.
           </p>
-          <ul className="mt-5 hidden max-w-md space-y-2 text-sm text-zinc-700 lg:block">
-            <li>✓ Tu equipo ya usa WhatsApp: escriben como hablan.</li>
-            <li>✓ Todo queda guardado y lo bajas a Excel cuando quieras.</li>
-            <li>✓ 5 días gratis. Cancelas cuando quieras.</li>
-          </ul>
-          <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Registrar mi WhatsApp</button>
+          <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Probar 5 días gratis</button>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">
-          <Demo onProbar={() => setRegistro(true)} />
+          {giro ? (
+            <div className="flex h-full min-h-0 flex-col gap-2">
+              <button type="button" onClick={() => setGiro(null)} className="self-start text-xs text-zinc-600 underline">← Cambiar: {GIROS.find((g) => g.id === giro)?.nombre}</button>
+              <div className="min-h-0 flex-1"><Demo key={giro} giro={giro} onProbar={() => setRegistro(true)} /></div>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col justify-center gap-3 rounded-2xl border border-[#0d0d14] bg-[#0d0d14] p-5 text-[#f6f3ec] shadow-[6px_6px_0_#c4a882]">
+              <p className={`${display} text-lg font-bold sm:text-xl`}>¿Qué quieres llevar por WhatsApp?</p>
+              <p className="-mt-1 text-xs text-zinc-400">Elige uno y pruébalo aquí mismo.</p>
+              {GIROS.map((g) => (
+                <button key={g.id} type="button" onClick={() => setGiro(g.id)}
+                  className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-left transition hover:border-[#00f2ff] focus-visible:border-[#00f2ff] focus-visible:outline-none">
+                  <span className="text-2xl" aria-hidden="true">{g.icono}</span>
+                  <span><span className="block font-semibold">{g.nombre}</span><span className="block text-xs text-zinc-400">{g.detalle}</span></span>
+                  <span className="ml-auto text-[#00f2ff]" aria-hidden="true">→</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 

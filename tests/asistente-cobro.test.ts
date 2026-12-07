@@ -77,9 +77,9 @@ test("recordatorios: texto en hora de México", () => {
   assert.equal(formatearFechaMX(new Date("2026-12-12T15:00:00Z")), "sábado 12 de dic, 9:00 a. m.");
   assert.match(ahoraMXTexto(AHORA), /^jueves 2026-12-10, 22:00 \(hora de México\)$/);
 });
-test("recordatorios: el agente real los ofrece y la demo web no", () => {
+test("recordatorios: el agente real los ofrece y la demo web solo en modo citas", () => {
   const agente = readFileSync("lib/asistente/agente.ts", "utf8");
   const demo = readFileSync("lib/asistente/demo.ts", "utf8");
   assert.match(agente, /TOOLS_RECORDATORIOS/);
-  assert.ok(!/RECORDATORIOS/.test(demo));
+  assert.match(demo, /citas \? \[\.\.\.TOOLS, \.\.\.TOOLS_RECORDATORIOS\] : TOOLS/);
 });

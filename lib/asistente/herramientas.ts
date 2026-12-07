@@ -80,10 +80,11 @@ export const TOOLS: LLMToolDefinition[] = [
   },
 ];
 
-/** Solo el WhatsApp real (la demo web no guarda nada, así que no ofrece recordatorios). */
+/** WhatsApp real y la demo web en modo «citas» (ahí la agenda vive en el navegador). */
 export const PROMPT_RECORDATORIOS = `
 Recordatorios:
 - «Recuérdame…», «avísame…», «no se me vaya…»: usa "recordar". texto = la acción corta en infinitivo («Cobrarle a Don Juan $450», «Llevar el pedido a La Esperanza»). cuando = fecha y hora en hora de México, formato AAAA-MM-DDTHH:MM, calculada con la fecha de hoy que se te da («mañana», «el viernes», «en 3 días»). Sin hora, usa las 09:00. Si no queda claro CUÁNDO, usa "responder" y pregunta.
+- Una cita también es un recordatorio: «agenda a Laura el viernes a las 5» → recordar con texto «Cita con Laura» y cuando = la hora de la cita. «¿Qué citas tengo?» → consultar_recordatorios.
 - «¿Qué recordatorios tengo?» → consultar_recordatorios. «Cancela el recordatorio 2» o «ya no me recuerdes lo de Don Juan» → cancelar_recordatorio.`;
 
 export const PROMPT_AGENTE = PROMPT_REGLAS + PROMPT_RECORDATORIOS;

@@ -3,20 +3,26 @@
  * Nada se guarda en el servidor. Parte pura (sin red): aplica lo que decidió la IA sobre el estado.
  */
 import {
-  fmtCantidad, fmtMonto, formatearDeudas, formatearRegistro, formatearStock, normalizar, redondear, sanitizarMovimientos,
+  fmtCantidad, fmtMonto, formatearFechaMX, parseFechaRecordatorio, formatearDeudas, formatearRegistro, formatearStock, normalizar, redondear, sanitizarMovimientos,
   type FilaStock, type LineaRegistro, type Saldo,
 } from "./core";
 
 export const DEMO_MAX_PRODUCTOS = 30;
 export const DEMO_MAX_DEUDAS = 30;
 export const DEMO_MAX_MENSAJES = 12;
+export const DEMO_MAX_CITAS = 20;
+
+/** Qué quiere llevar la persona: cambia el saludo, los ejemplos y, en «citas», agrega la agenda. */
+export type Giro = "inventario" | "pedidos" | "citas";
+export const esGiro = (v: unknown): v is Giro => v === "inventario" || v === "pedidos" || v === "citas";
 
 export interface DemoProducto { nombre: string; unidad: string; stock: number }
 export interface DemoDeuda { contraparte: string; saldo: number }
-export interface DemoEstado { productos: DemoProducto[]; deudas: DemoDeuda[]; n: number }
+export interface DemoCita { texto: string; cuando: string }
+export interface DemoEstado { productos: DemoProducto[]; deudas: DemoDeuda[]; citas: DemoCita[]; n: number }
 export interface UsoHerramienta { name: string; input: Record<string, unknown> }
 
-export const estadoVacio = (): DemoEstado => ({ productos: [], deudas: [], n: 0 });
+export const estadoVacio = (): DemoEstado => ({ productos: [], deudas: [], citas: [], n: 0 });
 
 const cadena = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const numero = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 1e9 ? v : 0);
@@ -35,7 +41,13 @@ export function sanearEstado(raw: unknown): DemoEstado {
     const saldo = redondear(numero(x.saldo), 2);
     return contraparte && saldo > 0 ? [{ contraparte, saldo }] : [];
   });
-  return { productos, deudas, n: Math.max(0, Math.min(1000, Math.round(numero(o.n)))) };
+  const citas = (Array.isArray(o.citas) ? o.citas : []).slice(0, DEMO_MAX_CITAS).flatMap((c) => {
+    const x = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
+    const texto = cadena(x.texto, 200);
+    const cuando = cadena(x.cuando, 40);
+    return texto && !Number.isNaN(Date.parse(cuando)) ? [{ texto, cuando: new Date(cuando).toISOString() }] : [];
+  });
+  return { productos, deudas, citas, n: Math.max(0, Math.min(1000, Math.round(numero(o.n)))) };
 }
 
 const filtrar = (texto: unknown) => (typeof texto === "string" ? texto.trim() : "");
@@ -43,8 +55,9 @@ const coincide = (a: string, b: string) => { const x = normalizar(a), y = normal
 
 const FUERA_DE_DEMO = "Eso lo hace la versión completa por WhatsApp. Pruébala 5 días gratis con tu número.";
 
-export function aplicarUsos(entrada: DemoEstado, usos: UsoHerramienta[]): { respuesta: string; estado: DemoEstado } {
-  const estado: DemoEstado = { productos: entrada.productos.map((p) => ({ ...p })), deudas: entrada.deudas.map((d) => ({ ...d })), n: entrada.n };
+export function aplicarUsos(entrada: DemoEstado, usos: UsoHerramienta[], ahora: Date = new Date()): { respuesta: string; estado: DemoEstado } {
+  const estado: DemoEstado = { productos: entrada.productos.map((p) => ({ ...p })), deudas: entrada.deudas.map((d) => ({ ...d })), citas: entrada.citas.map((c) => ({ ...c })), n: entrada.n };
+  const agenda = () => estado.citas.slice().sort((a, b) => a.cuando.localeCompare(b.cuando));
   const partes: string[] = [];
 
   for (const uso of usos.slice(0, 4)) {
@@ -107,6 +120,31 @@ export function aplicarUsos(entrada: DemoEstado, usos: UsoHerramienta[]): { resp
       case "resumen": {
         const total = estado.deudas.reduce((s, d) => s + d.saldo, 0);
         partes.push([`Resumen de la demo: ${estado.n} movimientos, ${estado.productos.length} productos.`, estado.deudas.length ? `Pendiente de cobro: ${fmtMonto(redondear(total, 2))} (${estado.deudas.length}).` : "Nadie te debe nada."].join("\n"));
+        break;
+      }
+      case "recordar": {
+        const texto = cadena(input.texto, 200);
+        const cuando = parseFechaRecordatorio(input.cuando, ahora);
+        if (!texto) { partes.push("¿Qué quieres que agende?"); break; }
+        if (!cuando) { partes.push("¿Para cuándo? Dímelo con día y hora, por ejemplo: «mañana a las 10»."); break; }
+        if (estado.citas.length >= DEMO_MAX_CITAS) { partes.push(`En la demo caben ${DEMO_MAX_CITAS} citas.`); break; }
+        estado.citas.push({ texto, cuando: cuando.toISOString() });
+        partes.push(`📅 Agendado el ${formatearFechaMX(cuando)}:\n${texto}\nEn tu WhatsApp te aviso a esa hora.`);
+        break;
+      }
+      case "consultar_recordatorios": {
+        const lista = agenda();
+        partes.push(lista.length ? `📅 Tu agenda:\n${lista.map((c, i) => `${i + 1}. ${formatearFechaMX(new Date(c.cuando))} — ${c.texto}`).join("\n")}` : "No tienes nada agendado. Dime, por ejemplo: «Agenda a Laura mañana a las 5».");
+        break;
+      }
+      case "cancelar_recordatorio": {
+        const lista = agenda();
+        const pos = typeof input.posicion === "number" ? Math.round(input.posicion) : 0;
+        const q = filtrar(input.texto);
+        const objetivo = pos >= 1 && pos <= lista.length ? lista[pos - 1] : q ? lista.find((c) => coincide(c.texto, q)) : undefined;
+        if (!objetivo) { partes.push(lista.length ? "No encontré esa cita. Pregúntame «¿Qué citas tengo?» y dime el número." : "No tienes nada agendado."); break; }
+        estado.citas.splice(estado.citas.findIndex((c) => c.texto === objetivo.texto && c.cuando === objetivo.cuando), 1);
+        partes.push(`Listo, cancelé: ${objetivo.texto}`);
         break;
       }
       case "responder": partes.push(cadena(input.texto, 600)); break;

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { responderDemo } from "@/lib/asistente/demo";
-import { DEMO_MAX_MENSAJES, sanearEstado } from "@/lib/asistente/demo-core";
+import { DEMO_MAX_MENSAJES, esGiro, sanearEstado } from "@/lib/asistente/demo-core";
 
 export const maxDuration = 30;
 
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "demo_apagada" }, { status: 503 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "desconocida";
 
-  let cuerpo: { mensaje?: unknown; estado?: unknown };
+  let cuerpo: { mensaje?: unknown; estado?: unknown; giro?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   const mensaje = typeof cuerpo.mensaje === "string" ? cuerpo.mensaje.trim().slice(0, MAX_CHARS) : "";
   if (!mensaje) return NextResponse.json({ error: "mensaje_vacio" }, { status: 400 });
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
 
   try {
-    const r = await responderDemo(mensaje, estado);
+    const r = await responderDemo(mensaje, estado, esGiro(cuerpo.giro) ? cuerpo.giro : "inventario");
     return NextResponse.json({ respuesta: r.respuesta, estado: r.estado });
   } catch (err) {
     console.error("[asistente/demo]", err instanceof Error ? err.message : "error");

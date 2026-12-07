@@ -2,22 +2,23 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_REGLAS, TOOLS } from "./herramientas";
-import { aplicarUsos, type DemoEstado } from "./demo-core";
-import { fechaMX } from "./core";
+import { PROMPT_RECORDATORIOS, PROMPT_REGLAS, TOOLS, TOOLS_RECORDATORIOS } from "./herramientas";
+import { aplicarUsos, type DemoEstado, type Giro } from "./demo-core";
+import { ahoraMXTexto } from "./core";
 
 /** Demo de la página: misma IA y mismas herramientas que el WhatsApp real, con el estado en el navegador. */
-export async function responderDemo(mensaje: string, estado: DemoEstado): Promise<{ respuesta: string; estado: DemoEstado }> {
+export async function responderDemo(mensaje: string, estado: DemoEstado, giro: Giro = "inventario"): Promise<{ respuesta: string; estado: DemoEstado }> {
+  const citas = giro === "citas";
   const lista = estado.productos.length ? estado.productos.map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const resp = await callLLM({
     model: CLAUDE_HAIKU_MODEL,
     max_tokens: 600,
     system: [
-      { type: "text", text: PROMPT_REGLAS, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `Negocio: demostración. Hoy es ${fechaMX()}. Productos existentes: ${lista}.` },
+      { type: "text", text: citas ? PROMPT_REGLAS + PROMPT_RECORDATORIOS : PROMPT_REGLAS, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `Negocio: demostración (${giro === "pedidos" ? "pedidos y ventas: vender = salida, comprar = entrada" : giro}). Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
     ],
     messages: [{ role: "user", content: mensaje }],
-    tools: TOOLS,
+    tools: citas ? [...TOOLS, ...TOOLS_RECORDATORIOS] : TOOLS,
     tool_choice: { type: "required" },
     feature: "asistente_demo_web",
   }, createGroqCallBudget());
