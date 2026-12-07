@@ -7,6 +7,7 @@ import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "@/lib/asistente/esquema";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
+import { filasAvanzadas } from "@/lib/asistente/inventario-avanzado";
 
 /** Columnas de campos propios para una fila (texto neutralizado contra fórmulas). */
 const extras = (cols: CampoDef[], extra: Record<string, unknown> | null | undefined) =>
@@ -33,8 +34,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 5000).catch(() => []),
-    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") || moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
+  const avanzado = moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado");
+  const conDirectorio = moduloActivo(espacio.plan, espacio.modulos, "directorio");
   const nombre = new Map(productos.map((p) => [p.id, p]));
   const colsProd = camposActivos(esquema.campos, "productos");
   const colsMov = camposActivos(esquema.campos, "movimientos");
@@ -54,8 +57,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 
   // Una hoja por tabla propia (Excel limita el nombre a 31 caracteres y no admite : \ / ? * [ ]).
   const usadas = new Set(["Inventario", "Movimientos", "Por cobrar"]);
-  if (contactos) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasDirectorio(calcularFichas(contactos, movs, pagos, productos)).map((f) => ({
+  const fichas = contactos ? calcularFichas(contactos, movs, pagos, productos) : [];
+  if (avanzado) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasAvanzadas(productos, movs, fichas).map((f) => ({
+      Producto: seguro(f.producto), SKU: seguro(f.sku), Unidad: seguro(f.unidad), Costo: f.costo ?? "", Precio: f.precio ?? "", Margen: f.margen ?? "",
+      "Vendido 30 días": f.vendido, "Ganancia 30 días": f.utilidad ?? "", "Vende al día": f.consumoDia, "Mínimo": f.minimo ?? "",
+      "Mínimo sugerido": f.minimoSugerido ? "Sí" : "", "Alcanza (días)": f.alcanza ?? "", Pedir: f.pedir || "", Proveedor: seguro(f.proveedor),
+    }))), "Reorden y márgenes");
+    usadas.add("Reorden y márgenes");
+  }
+  if (conDirectorio && contactos) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasDirectorio(fichas).map((f) => ({
       Nombre: seguro(f.nombre), Tipo: f.tipo, "Teléfono": f.telefono, Productos: seguro(f.productos), Vendido: f.vendido, Comprado: f.comprado,
       Debe: f.debe, "Última vez": f.ultima ? fechaMX(f.ultima) : "", Nota: seguro(f.nota),
     }))), "Clientes y proveedores");

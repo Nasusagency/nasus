@@ -131,3 +131,28 @@ export const TOOLS_DIRECTORIO: LLMToolDefinition[] = [
     input_schema: { type: "object", properties: { nombre: { type: "string" }, telefono: { type: "string" }, tipo: { type: "string", enum: ["cliente", "proveedor", "ambos"] }, nota: { type: "string" } }, required: ["nombre"], additionalProperties: false },
   },
 ];
+
+/** Solo con el módulo «inventario_avanzado» (Pro y Pro Max). */
+export const PROMPT_INVENTARIO_AVANZADO = `
+Inventario avanzado:
+- «El azúcar me cuesta $22 el kg y la vendo a $30», «el SKU del café es CF-01», «el mínimo de azúcar es 20»: datos_base_producto con solo lo que dijeron (costo y precio por unidad).
+- «¿Qué tengo que pedir?», «hazme el pedido», «¿qué le pido a Lupe?»: consultar_reorden.
+- «¿Cuánto le gano?», «¿cuál es mi margen?», «¿qué me deja más?»: consultar_margen (con producto si lo nombran).`;
+
+export const TOOLS_INVENTARIO_AVANZADO: LLMToolDefinition[] = [
+  {
+    name: "datos_base_producto",
+    description: "Guarda costo, precio de venta (por unidad), SKU o mínimo de un producto existente.",
+    input_schema: { type: "object", properties: { producto: { type: "string" }, costo: { type: "number" }, precio: { type: "number" }, sku: { type: "string" }, minimo: { type: "number" } }, required: ["producto"], additionalProperties: false },
+  },
+  {
+    name: "consultar_reorden",
+    description: "Qué hay que pedir y cuánto, agrupado por proveedor, con los días que alcanza lo que hay.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "consultar_margen",
+    description: "Costo, precio, margen y ganancia estimada de lo vendido en los últimos 30 días, de todos o de un producto.",
+    input_schema: { type: "object", properties: { producto: { type: "string" } }, required: [], additionalProperties: false },
+  },
+];

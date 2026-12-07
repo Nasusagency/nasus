@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import { calcularSaldos, calcularStock, fmtCantidad, fmtMonto, type Movimiento, type Pago, type Producto } from "./core";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "./esquema";
 import type { FilaDirectorio } from "./directorio";
+import { fmtPorcentaje, type FilaAvanzada } from "./inventario-avanzado";
 
 /**
  * PDF del tablero (inventario, por cobrar y movimientos). Fuentes estándar (Helvetica, WinAnsi): los caracteres
@@ -37,7 +38,7 @@ export function columnasConPropias(base: Columna[], propias: CampoDef[]): { colu
 
 const celdasPropias = (campos: CampoDef[], extra: Record<string, unknown> | null | undefined) => campos.map((c) => mostrarValor(c, extra?.[c.clave]));
 
-export interface DatosPropios { esquema: EsquemaNegocio; directorio?: FilaDirectorio[]; tablas: Array<{ clave: string; nombre: string; registros: Array<{ datos: Record<string, unknown>; created_at: string }> }> }
+export interface DatosPropios { esquema: EsquemaNegocio; directorio?: FilaDirectorio[]; avanzado?: FilaAvanzada[]; tablas: Array<{ clave: string; nombre: string; registros: Array<{ datos: Record<string, unknown>; created_at: string }> }> }
 
 /** Deja solo lo que Helvetica estándar puede dibujar (ASCII + Latin-1: acentos, ñ, ¿, ¡). */
 export const textoPdf = (v: string | null | undefined) => (v ?? "").replace(/[\r\n\t\u202f\u2009]+/g, " ").replace(/[\u2026]/g, "...").replace(/[^\x20-\x7E\xA0-\xFF]/g, "").replace(/ {2,}/g, " ").trim();
@@ -131,6 +132,14 @@ export async function generarPdfTablero(nombre: string, productos: Producto[], m
   if (pagosVivos.length) {
     tabla("Pagos recibidos", [{ t: "Fecha", w: 120 }, { t: "Cliente", w: 260 }, { t: "Monto", w: 152, der: true }],
       pagosVivos.slice(0, MAX_MOVIMIENTOS).map((p) => [fechaTabla(p.created_at), p.contraparte, fmtMonto(p.monto)]), "");
+  }
+
+  if (propios?.avanzado) {
+    const a = propios.avanzado;
+    tabla("Reorden y márgenes (últimos 30 días; * mínimo sugerido)",
+      [{ t: "Producto", w: 112 }, { t: "Costo", w: 52, der: true }, { t: "Precio", w: 52, der: true }, { t: "Margen", w: 44, der: true }, { t: "Ganancia", w: 60, der: true }, { t: "Mínimo", w: 46, der: true }, { t: "Alcanza", w: 44, der: true }, { t: "Pedir", w: 54, der: true }, { t: "Proveedor", w: 68 }],
+      a.slice(0, MAX_MOVIMIENTOS).map((f) => [f.producto, f.costo != null ? fmtMonto(f.costo) : "", f.precio != null ? fmtMonto(f.precio) : "", fmtPorcentaje(f.margen), f.utilidad != null && f.vendido ? fmtMonto(f.utilidad) : "", f.minimo != null ? `${fmtCantidad(f.minimo)}${f.minimoSugerido ? "*" : ""}` : "", f.alcanza != null ? `${f.alcanza} d` : "", f.pedir ? `${fmtCantidad(f.pedir)} ${f.unidad}` : "", f.proveedor]),
+      "Aún no hay productos.");
   }
 
   if (propios?.directorio) {

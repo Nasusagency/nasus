@@ -2,13 +2,14 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_DIRECTORIO } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
+import { analizarInventario, calcularMargenes, formatearMargenes, formatearReorden, fmtPorcentaje, limpiarDatosBase } from "./inventario-avanzado";
 import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, MAX_PRODUCTOS, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
-  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
@@ -252,6 +253,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       { type: "text", text: PROMPT_AGENTE, cache_control: { type: "ephemeral" } },
       ...(esDueno ? [{ type: "text" as const, text: PROMPT_ADMIN }] : []),
       ...(activos.includes("directorio") ? [{ type: "text" as const, text: PROMPT_DIRECTORIO }] : []),
+      ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
       ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
@@ -399,6 +401,22 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       return r === "existe" ? "Ese número ya está registrado en un negocio." : `Listo${nombre ? `, agregué a ${nombre}` : ""}. Que me escriba por este mismo WhatsApp y ya queda dentro.`;
     }
     case "consultar_contacto": return consultarContacto(entrada, espacio);
+    case "datos_base_producto": return datosBaseProducto(entrada, espacio);
+    case "consultar_reorden": {
+      const [contactos, movs, pagos, productos] = await Promise.all([store.listarContactos(espacio.id).catch(() => []), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.listarProductos(espacio.id)]);
+      return formatearReorden(analizarInventario(productos, movs, calcularFichas(contactos, movs, pagos, productos)));
+    }
+    case "consultar_margen": {
+      const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
+      const filtro = typeof entrada.producto === "string" ? entrada.producto.trim().slice(0, 80) : "";
+      let filas = calcularMargenes(productos, movs);
+      if (filtro) {
+        const q = normalizar(filtro);
+        filas = filas.filter((f) => { const n = normalizar(f.producto.nombre); return n.includes(q) || q.includes(n); });
+        if (!filas.length) return `No tengo registrado «${filtro}».`;
+      }
+      return formatearMargenes(filas, filtro || undefined);
+    }
     case "guardar_contacto": return guardarContacto(entrada, espacio);
     case "recordar": return crearRecordatorioDesdeHerramienta(entrada, miembro, espacio);
     case "consultar_recordatorios": {
@@ -418,6 +436,27 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
     case "responder": return typeof entrada.texto === "string" ? entrada.texto.slice(0, 600) : "";
     default: return "";
   }
+}
+
+async function datosBaseProducto(entrada: Record<string, unknown>, espacio: Espacio): Promise<string> {
+  const nombre = typeof entrada.producto === "string" ? entrada.producto.trim() : "";
+  if (!nombre) return "¿De qué producto?";
+  const q = normalizar(nombre);
+  const productos = await store.listarProductos(espacio.id);
+  const producto = productos.find((p) => normalizar(p.nombre) === q) ?? productos.find((p) => normalizar(p.nombre).includes(q) || q.includes(normalizar(p.nombre)));
+  if (!producto) return `No tengo registrado «${nombre}». Primero dime cuánto tienes, por ejemplo: «Tengo 20 kg de ${nombre}».`;
+  const datos = limpiarDatosBase(entrada);
+  if (!Object.keys(datos).length) return `¿Qué guardo de ${producto.nombre}? Puede ser su costo, su precio de venta, su SKU o su mínimo.`;
+  await store.guardarDatosBaseProducto(espacio.id, producto.id, datos);
+  const costo = datos.costo ?? producto.costo, precio = datos.precio ?? producto.precio;
+  const partes = [
+    datos.costo !== undefined && `costo ${fmtMonto(datos.costo)} por ${producto.unidad}`,
+    datos.precio !== undefined && `precio ${fmtMonto(datos.precio)} por ${producto.unidad}`,
+    datos.sku && `SKU ${datos.sku}`,
+    datos.stock_minimo !== undefined && `mínimo ${fmtCantidad(datos.stock_minimo)} ${producto.unidad}`,
+  ].filter(Boolean);
+  const margen = costo != null && precio ? `\nMargen: ${fmtPorcentaje((precio - costo) / precio)}${precio < costo ? " ⚠️ lo vendes por debajo de su costo" : ""}` : "";
+  return `🏷️ ${producto.nombre}: ${partes.join(", ")}.${margen}`;
 }
 
 async function fichasDe(espacioId: string) {

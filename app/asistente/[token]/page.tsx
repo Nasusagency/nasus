@@ -8,6 +8,7 @@ import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
+import { filasAvanzadas, fmtPorcentaje } from "@/lib/asistente/inventario-avanzado";
 
 export const metadata: Metadata = { title: "Tu tablero · Nasus Assistant", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -28,8 +29,10 @@ export default async function Tablero({ params, searchParams }: { params: Promis
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.contarMovimientos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 40).catch(() => []),
-    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") || moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
+  const avanzado = moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado");
+  const conDirectorio = moduloActivo(espacio.plan, espacio.modulos, "directorio");
   // Campos propios del negocio: columnas extra en inventario y movimientos.
   const colsProd = camposActivos(esquema.campos, "productos");
   const colsMov = camposActivos(esquema.campos, "movimientos");
@@ -38,7 +41,9 @@ export default async function Tablero({ params, searchParams }: { params: Promis
   const prueba = evaluarPrueba(espacio, usados);
   const nombreProducto = new Map(productos.map((p) => [p.id, p]));
   const total = saldos.reduce((s, x) => s + x.saldo, 0);
-  const directorio = contactos ? filasDirectorio(calcularFichas(contactos, movs, pagos, productos)) : null;
+  const fichas = contactos ? calcularFichas(contactos, movs, pagos, productos) : [];
+  const directorio = conDirectorio && contactos ? filasDirectorio(fichas) : null;
+  const avanzadas = avanzado ? filasAvanzadas(productos, movs, fichas) : null;
 
   return <main className="min-h-screen bg-[#050508] text-[#f6f3ec] px-4 py-8">
     <div className="mx-auto max-w-3xl space-y-8">
@@ -104,6 +109,31 @@ export default async function Tablero({ params, searchParams }: { params: Promis
           </div>
         )}
       </section>
+
+      {avanzadas && <section>
+        <h2 className="mb-3 text-lg font-semibold">Reorden y márgenes <span className="text-sm font-normal text-zinc-400">· últimos 30 días</span></h2>
+        {avanzadas.length === 0 ? <p className="text-sm text-zinc-400">Aún no hay productos.</p> : (
+          <div className="overflow-x-auto rounded-lg border border-white/10">
+            <table className="w-full text-sm">
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Producto</th><th className="px-3 py-2">SKU</th><th className="px-3 py-2 text-right">Costo</th><th className="px-3 py-2 text-right">Precio</th><th className="px-3 py-2 text-right">Margen</th><th className="px-3 py-2 text-right">Vendido</th><th className="px-3 py-2 text-right">Ganancia</th><th className="px-3 py-2 text-right">Mínimo</th><th className="px-3 py-2 text-right">Alcanza</th><th className="px-3 py-2 text-right">Pedir</th><th className="px-3 py-2">Proveedor</th></tr></thead>
+              <tbody>{avanzadas.map((f) => <tr key={f.producto} className="border-t border-white/5">
+                <td className="px-3 py-2">{f.producto}</td>
+                <td className="px-3 py-2 font-mono text-zinc-400">{f.sku}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.costo != null ? fmtMonto(f.costo) : ""}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.precio != null ? fmtMonto(f.precio) : ""}</td>
+                <td className={`px-3 py-2 text-right font-mono ${f.margen != null && f.margen < 0 ? "text-red-400" : ""}`}>{fmtPorcentaje(f.margen)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{f.vendido ? `${fmtCantidad(f.vendido)} ${f.unidad}` : ""}</td>
+                <td className="px-3 py-2 text-right font-mono">{f.utilidad != null && f.vendido ? fmtMonto(f.utilidad) : ""}</td>
+                <td className="px-3 py-2 text-right font-mono" title={f.minimoSugerido ? "Sugerido por lo que vendes al día" : undefined}>{f.minimo != null ? `${fmtCantidad(f.minimo)}${f.minimoSugerido ? "*" : ""}` : ""}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right">{f.alcanza != null ? `${f.alcanza} d` : ""}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-amber-400">{f.pedir ? `${fmtCantidad(f.pedir)} ${f.unidad}` : ""}</td>
+                <td className="px-3 py-2">{f.proveedor}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-zinc-500">* Mínimo sugerido con lo que vendes al día y 7 días de surtido. «Pedir» cubre 14 días.</p>
+      </section>}
 
       {directorio && <section>
         <h2 className="mb-3 text-lg font-semibold">Clientes y proveedores</h2>

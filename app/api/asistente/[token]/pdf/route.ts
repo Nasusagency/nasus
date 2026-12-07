@@ -7,6 +7,7 @@ import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import type { EsquemaNegocio } from "@/lib/asistente/esquema";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
+import { filasAvanzadas } from "@/lib/asistente/inventario-avanzado";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +23,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
     store.listarObjetosConRegistros(espacio.id, 300).catch(() => []),
-    moduloActivo(espacio.plan, espacio.modulos, "directorio") ? store.listarContactos(espacio.id).catch(() => []) : null,
+    moduloActivo(espacio.plan, espacio.modulos, "directorio") || moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado") ? store.listarContactos(espacio.id).catch(() => []) : null,
   ]);
+  const avanzado = moduloActivo(espacio.plan, espacio.modulos, "inventario_avanzado");
+  const conDirectorio = moduloActivo(espacio.plan, espacio.modulos, "directorio");
+  const fichas = contactos ? calcularFichas(contactos, movs, pagos, productos) : [];
   let pdf: Uint8Array;
   try {
-    pdf = await generarPdfTablero(espacio.nombre, productos, movs, pagos, new Date(), { esquema, tablas, directorio: contactos ? filasDirectorio(calcularFichas(contactos, movs, pagos, productos)) : undefined });
+    pdf = await generarPdfTablero(espacio.nombre, productos, movs, pagos, new Date(), { esquema, tablas, directorio: conDirectorio ? filasDirectorio(fichas) : undefined, avanzado: avanzado ? filasAvanzadas(productos, movs, fichas) : undefined });
   } catch (err) {
     console.error("[asistente/pdf]", err instanceof Error ? err.name : "error");
     return new Response("No se pudo generar el PDF", { status: 500 });

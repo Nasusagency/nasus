@@ -135,25 +135,32 @@ export async function contarLlamadaDia(m: Miembro, hoy: string): Promise<number>
 
 // ── Productos, movimientos, pagos ───────────────────────────────────────────
 
+const COLS_PRODUCTO = "id,nombre,unidad,stock_minimo,extra,costo,precio,sku";
+type Num = number | string | null;
+type FilaProducto = Omit<Producto, "stock_minimo" | "costo" | "precio"> & { stock_minimo: Num; costo?: Num; precio?: Num };
+// numeric de Postgres llega como texto: se convierte aquí una sola vez.
+const aNum = (v: Num | undefined) => (v == null ? null : Number(v));
+const aProducto = (p: FilaProducto): Producto => ({ ...p, stock_minimo: aNum(p.stock_minimo), costo: aNum(p.costo), precio: aNum(p.precio), sku: p.sku ?? null });
+
 export async function listarProductos(espacioId: string): Promise<Producto[]> {
-  const { data, error } = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).order("nombre").limit(500);
+  const { data, error } = await db().from("asistente_productos").select(COLS_PRODUCTO).eq("espacio_id", espacioId).order("nombre").limit(500);
   if (error) throw new Error("asistente_productos_lectura");
-  return ((data ?? []) as Array<Omit<Producto, "stock_minimo"> & { stock_minimo: number | string | null }>).map((p) => ({ ...p, stock_minimo: p.stock_minimo == null ? null : Number(p.stock_minimo) }));
+  return ((data ?? []) as FilaProducto[]).map(aProducto);
 }
 
 /** Busca por nombre normalizado y, si no existe, lo crea. */
 export async function productoPorNombre(espacioId: string, nombre: string, unidad: string): Promise<Producto> {
   const norm = normalizar(nombre);
-  const existente = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
-  if (existente.data) return { ...(existente.data as Producto), stock_minimo: existente.data.stock_minimo == null ? null : Number(existente.data.stock_minimo) };
-  const creado = await db().from("asistente_productos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), nombre_norm: norm, unidad: unidad.slice(0, 20) }).select("id,nombre,unidad,stock_minimo,extra").single();
+  const existente = await db().from("asistente_productos").select(COLS_PRODUCTO).eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
+  if (existente.data) return aProducto(existente.data as FilaProducto);
+  const creado = await db().from("asistente_productos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), nombre_norm: norm, unidad: unidad.slice(0, 20) }).select(COLS_PRODUCTO).single();
   if (creado.error || !creado.data) {
     // Carrera: otro mensaje lo creó entre la lectura y la escritura.
-    const otra = await db().from("asistente_productos").select("id,nombre,unidad,stock_minimo,extra").eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
-    if (otra.data) return { ...(otra.data as Producto), stock_minimo: otra.data.stock_minimo == null ? null : Number(otra.data.stock_minimo) };
+    const otra = await db().from("asistente_productos").select(COLS_PRODUCTO).eq("espacio_id", espacioId).eq("nombre_norm", norm).maybeSingle();
+    if (otra.data) return aProducto(otra.data as FilaProducto);
     throw new Error("asistente_producto_escritura");
   }
-  return { ...(creado.data as Producto), stock_minimo: null };
+  return aProducto(creado.data as FilaProducto);
 }
 
 export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string, extra: Record<string, unknown> = {}): Promise<void> {
@@ -357,4 +364,12 @@ export async function guardarContacto(espacioId: string, nombre: string, datos: 
   const res = await db().from("asistente_contactos").insert({ espacio_id: espacioId, nombre: nombre.slice(0, 80), clave, ...cambios });
   if (res.error) throw new Error("asistente_contacto_guardar");
   return "creado";
+}
+
+// ── Inventario avanzado ──────────────────────────────────────────────────────
+
+/** Costo, precio, SKU y mínimo de un producto. Solo cambia lo que viene. */
+export async function guardarDatosBaseProducto(espacioId: string, productoId: string, datos: { costo?: number; precio?: number; sku?: string; stock_minimo?: number }): Promise<void> {
+  const res = await db().from("asistente_productos").update(datos).eq("id", productoId).eq("espacio_id", espacioId);
+  if (res.error) throw new Error("asistente_producto_datos_base");
 }

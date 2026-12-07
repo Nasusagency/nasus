@@ -20,7 +20,11 @@ export const ALTA_VIGENCIA_MS = 60 * 60_000;
 export const ALTA_WEB_VIGENCIA_MS = 24 * 60 * 60_000;
 export const PALABRA_ALTA_DEFAULT = "demo inventario";
 
-export interface Producto { id: string; nombre: string; unidad: string; stock_minimo: number | null; extra?: Record<string, unknown> | null }
+export interface Producto {
+  id: string; nombre: string; unidad: string; stock_minimo: number | null; extra?: Record<string, unknown> | null;
+  /** Inventario avanzado (Pro): costo y precio por unidad, y SKU. */
+  costo?: number | null; precio?: number | null; sku?: string | null;
+}
 export interface Movimiento {
   id: string; producto_id: string; tipo: "entrada" | "salida"; cantidad: number;
   contraparte: string | null; monto: number | null; fiado: boolean; nota: string | null;

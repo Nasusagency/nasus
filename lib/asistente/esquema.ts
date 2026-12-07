@@ -20,7 +20,7 @@ export const MAX_TEXTO = 500;
 
 /** Columnas reales de los objetos base: un campo propio no puede llamarse igual. */
 const RESERVADOS: Record<string, string[]> = {
-  productos: ["id", "nombre", "nombre_norm", "unidad", "stock_minimo", "created_at", "extra"],
+  productos: ["id", "nombre", "nombre_norm", "unidad", "stock_minimo", "costo", "precio", "sku", "created_at", "extra"],
   movimientos: ["id", "producto", "producto_id", "tipo", "cantidad", "contraparte", "monto", "fiado", "nota", "registrado_por", "anulado_at", "created_at", "extra"],
 };
 
