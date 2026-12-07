@@ -12,6 +12,7 @@ Disallow: /cliente/
 Disallow: /propuesta/
 Disallow: /pagar/
 Disallow: /demo/
+Allow: /asistente/planes
 Disallow: /asistente/
 
 # Asistentes y buscadores de IA: acceso explícito a lo público.

@@ -6,8 +6,8 @@
 export type PlanId = "basica" | "pro" | "promax";
 
 export const PRECIO_BASICA_DEFAULT = 280;
-export const PRECIO_PRO = 2490;
-export const PRECIO_PROMAX = 5900;
+export const PRECIO_PRO = 1500;
+export const PRECIO_PROMAX = 2500;
 export const DETALLE_PLANES_PATH = "/asistente/planes";
 
 export interface PlanInfo {
