@@ -115,3 +115,21 @@ describe("administrador IA en Básica", () => {
     assert.match(agente, /personalizacionesSemana[\s\S]*disenarCambio/);
   });
 });
+
+describe("resultados de anuncios (pixel)", () => {
+  test("Meta: suma leads y compras sin contar doble y aparte los chats", async () => {
+    const { transformMetaInsights } = await import("@/lib/meta-ads/core");
+    const [f] = transformMetaInsights([{ campaign_id: "1", campaign_name: "X", date_start: "2026-12-01", impressions: "100", inline_link_clicks: "10", spend: "50",
+      actions: [{ action_type: "lead", value: "3" }, { action_type: "offsite_conversion.fb_pixel_lead", value: "3" }, { action_type: "purchase", value: "1" }, { action_type: "onsite_conversion.messaging_conversation_started_7d", value: "2" }, { action_type: "link_click", value: "10" }],
+      action_values: [{ action_type: "purchase", value: "450.5" }] }]);
+    assert.equal(f.conversions, 4); assert.equal(f.conversations, 2); assert.equal(f.conversionValue, 450.5);
+  });
+  test("costo por resultado solo si hubo resultados; sin pixel invita a conectarlo", () => {
+    const con = resumirAnuncios([m({ conversiones: 3, conversaciones: 2, gasto: 100 })], "2026-11-01");
+    assert.equal(con.campanas[0].costoResultado, 20);
+    assert.match(formatearAnuncios(con, 30, { meta: true, google: false }), /3 resultados · 2 chats · \$20/);
+    const sin = resumirAnuncios([m({})], "2026-11-01");
+    assert.equal(sin.campanas[0].costoResultado, null);
+    assert.match(formatearAnuncios(sin, 30, { meta: true, google: false }), /pixel/);
+  });
+});

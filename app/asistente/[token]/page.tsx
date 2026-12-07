@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
-import { DIAS_ANUNCIOS, NOMBRE_PLATAFORMA, desdeHace, fmtGasto, resumirAnuncios } from "@/lib/asistente/anuncios";
+import { DIAS_ANUNCIOS, NOMBRE_PLATAFORMA, desdeHace, fmtGasto, resumirAnuncios, textoResultados } from "@/lib/asistente/anuncios";
 import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
@@ -146,11 +146,11 @@ export default async function Tablero({ params, searchParams }: { params: Promis
           <div className="mb-3 grid gap-3 sm:grid-cols-2">{anuncios.porPlataforma.map((p) => <div key={p.plataforma} className="rounded-lg border border-white/10 p-3">
             <p className="text-xs text-zinc-400">{NOMBRE_PLATAFORMA[p.plataforma]}</p>
             <p className="mt-1 font-mono text-xl">{fmtGasto(p.gasto, p.moneda)}</p>
-            <p className="text-xs text-zinc-400">{p.impresiones.toLocaleString("es-MX")} impresiones · {p.clics.toLocaleString("es-MX")} clics{p.cpc != null ? ` · ${fmtGasto(p.cpc, p.moneda)} por clic` : ""}</p>
+            <p className="text-xs text-zinc-400">{p.impresiones.toLocaleString("es-MX")} impresiones · {p.clics.toLocaleString("es-MX")} clics{p.cpc != null ? ` · ${fmtGasto(p.cpc, p.moneda)} por clic` : ""}{textoResultados(p, p.moneda)}</p>
           </div>)}</div>
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Campaña</th><th className="px-3 py-2">Dónde</th><th className="px-3 py-2 text-right">Gasto</th><th className="px-3 py-2 text-right">Impresiones</th><th className="px-3 py-2 text-right">Clics</th><th className="px-3 py-2 text-right">Por clic</th></tr></thead>
+              <thead className="bg-white/5 text-left text-zinc-400"><tr><th className="px-3 py-2">Campaña</th><th className="px-3 py-2">Dónde</th><th className="px-3 py-2 text-right">Gasto</th><th className="px-3 py-2 text-right">Impresiones</th><th className="px-3 py-2 text-right">Clics</th><th className="px-3 py-2 text-right">Por clic</th>{anuncios.conResultados && <><th className="px-3 py-2 text-right">Resultados</th><th className="px-3 py-2 text-right">Costo c/u</th></>}</tr></thead>
               <tbody>{anuncios.campanas.map((c) => <tr key={`${c.plataforma}:${c.campana}`} className="border-t border-white/5">
                 <td className="px-3 py-2">{c.campana}</td>
                 <td className="px-3 py-2 text-zinc-400">{c.plataforma === "meta" ? "Meta" : "Google"}</td>
@@ -158,9 +158,11 @@ export default async function Tablero({ params, searchParams }: { params: Promis
                 <td className="px-3 py-2 text-right font-mono">{c.impresiones.toLocaleString("es-MX")}</td>
                 <td className="px-3 py-2 text-right font-mono">{c.clics.toLocaleString("es-MX")}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{c.cpc != null ? fmtGasto(c.cpc, c.moneda) : "—"}</td>
+                {anuncios.conResultados && <><td className="px-3 py-2 text-right font-mono">{(c.resultados + c.conversaciones).toLocaleString("es-MX")}</td><td className="whitespace-nowrap px-3 py-2 text-right font-mono">{c.costoResultado != null ? fmtGasto(c.costoResultado, c.moneda) : "—"}</td></>}
               </tr>)}</tbody>
             </table>
           </div>
+          {!anuncios.conResultados && <p className="mt-2 text-xs text-zinc-500">Para ver cuántos clientes te trae cada anuncio hay que conectar el pixel a tu sitio web. Nuestro equipo lo hace contigo.</p>}
         </>}
       </section>}
 

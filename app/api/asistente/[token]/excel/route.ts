@@ -78,7 +78,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   }
   if (metricas) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metricas.map((m) => ({
-      Fecha: m.fecha, Plataforma: m.plataforma === "meta" ? "Meta" : "Google", "Campaña": seguro(m.campana), Impresiones: m.impresiones, Clics: m.clics, Gasto: m.gasto, Moneda: m.moneda,
+      Fecha: m.fecha, Plataforma: m.plataforma === "meta" ? "Meta" : "Google", "Campaña": seguro(m.campana), Impresiones: m.impresiones, Clics: m.clics, Gasto: m.gasto, Resultados: m.conversiones ?? 0, Chats: m.conversaciones ?? 0, "Valor de ventas": m.valor ?? 0, Moneda: m.moneda,
     }))), "Anuncios");
     usadas.add("Anuncios");
   }

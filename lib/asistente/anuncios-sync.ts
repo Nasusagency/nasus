@@ -33,13 +33,13 @@ export async function sincronizarEspacio(e: EspacioAnuncios, dias = 3): Promise<
   if (e.meta_ad_account_id) {
     try {
       const r = await fetchMetaAdsMetrics({ days: dias, accountId: e.meta_ad_account_id });
-      for (const m of r.metrics) filas.push({ espacio_id: e.id, plataforma: "meta", campana_id: m.campaignId.slice(0, 40), campana: m.campaignName.slice(0, 200), fecha: m.date, impresiones: m.impressions, clics: m.clicks, gasto: m.spend, moneda: r.currency, synced_at: ahora });
+      for (const m of r.metrics) filas.push({ espacio_id: e.id, plataforma: "meta", campana_id: m.campaignId.slice(0, 40), campana: m.campaignName.slice(0, 200), fecha: m.date, impresiones: m.impressions, clics: m.clicks, gasto: m.spend, conversiones: m.conversions ?? 0, conversaciones: m.conversations ?? 0, valor: m.conversionValue ?? 0, moneda: r.currency, synced_at: ahora });
     } catch (err) { errores.push(codigo("meta", err)); }
   }
   if (e.google_ads_customer_id) {
     try {
       const r = await fetchGoogleAdsMetrics({ days: dias, customerId: e.google_ads_customer_id });
-      for (const m of r.metrics) filas.push({ espacio_id: e.id, plataforma: "google", campana_id: m.campaignId.slice(0, 40), campana: m.campaignName.slice(0, 200), fecha: m.date, impresiones: Math.round(m.impressions), clics: Math.round(m.clicks), gasto: Math.round(m.spend * 100) / 100, moneda: r.currency, synced_at: ahora });
+      for (const m of r.metrics) filas.push({ espacio_id: e.id, plataforma: "google", campana_id: m.campaignId.slice(0, 40), campana: m.campaignName.slice(0, 200), fecha: m.date, impresiones: Math.round(m.impressions), clics: Math.round(m.clicks), gasto: Math.round(m.spend * 100) / 100, conversiones: m.conversions ?? 0, conversaciones: 0, valor: m.conversionValue ?? 0, moneda: r.currency, synced_at: ahora });
     } catch (err) { errores.push(codigo("google", err)); }
   }
   if (filas.length) {
@@ -79,10 +79,10 @@ export async function conectarCuentas(espacioId: string, cuentas: { meta: string
 }
 
 export async function listarMetricas(espacioId: string, desde: string): Promise<MetricaAnuncio[]> {
-  const { data, error } = await db().from("asistente_anuncios_metricas").select("plataforma,campana_id,campana,fecha,impresiones,clics,gasto,moneda")
+  const { data, error } = await db().from("asistente_anuncios_metricas").select("plataforma,campana_id,campana,fecha,impresiones,clics,gasto,conversiones,conversaciones,valor,moneda")
     .eq("espacio_id", espacioId).gte("fecha", desde).order("fecha", { ascending: false }).limit(5000);
   if (error) throw new Error("asistente_anuncios_lectura");
-  return ((data ?? []) as Array<MetricaAnuncio & { gasto: number | string }>).map((f) => ({ ...f, gasto: Number(f.gasto) }));
+  return ((data ?? []) as Array<Record<string, unknown>>).map((f) => ({ ...(f as unknown as MetricaAnuncio), gasto: Number(f.gasto), conversiones: Number(f.conversiones ?? 0), conversaciones: Number(f.conversaciones ?? 0), valor: Number(f.valor ?? 0) }));
 }
 
 /** Qué plataformas tiene conectadas el espacio. */

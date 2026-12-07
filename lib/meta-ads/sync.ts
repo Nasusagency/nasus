@@ -41,7 +41,7 @@ export async function fetchMetaAdsMetrics(params: { days?: number; yesterday?: b
     level: "campaign",
     time_increment: "1",
     time_range: JSON.stringify({ since: range.start, until: range.end }),
-    fields: "campaign_id,campaign_name,impressions,inline_link_clicks,clicks,spend",
+    fields: "campaign_id,campaign_name,impressions,inline_link_clicks,clicks,spend,actions,action_values",
     limit: "500",
   });
   const rows: unknown[] = [];

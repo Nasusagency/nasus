@@ -145,7 +145,11 @@ export async function generarPdfTablero(nombre: string, productos: Producto[], m
 
   if (propios?.anuncios) {
     const c = propios.anuncios.campanas;
-    tabla(`Anuncios (últimos ${DIAS_ANUNCIOS} días)`,
+    if (propios.anuncios.conResultados) tabla(`Anuncios (últimos ${DIAS_ANUNCIOS} días)`,
+      [{ t: "Campaña", w: 160 }, { t: "Dónde", w: 46 }, { t: "Gasto", w: 70, der: true }, { t: "Clics", w: 56, der: true }, { t: "Por clic", w: 64, der: true }, { t: "Resultados", w: 66, der: true }, { t: "Costo c/u", w: 70, der: true }],
+      c.slice(0, MAX_MOVIMIENTOS).map((x) => [x.campana, x.plataforma === "meta" ? "Meta" : "Google", fmtGasto(x.gasto, x.moneda), x.clics.toLocaleString("es-MX"), x.cpc != null ? fmtGasto(x.cpc, x.moneda) : "-", (x.resultados + x.conversaciones).toLocaleString("es-MX"), x.costoResultado != null ? fmtGasto(x.costoResultado, x.moneda) : "-"]),
+      "");
+    else tabla(`Anuncios (últimos ${DIAS_ANUNCIOS} días)`,
       [{ t: "Campaña", w: 190 }, { t: "Dónde", w: 54 }, { t: "Gasto", w: 80, der: true }, { t: "Impresiones", w: 74, der: true }, { t: "Clics", w: 60, der: true }, { t: "Por clic", w: 74, der: true }],
       c.slice(0, MAX_MOVIMIENTOS).map((x) => [x.campana, x.plataforma === "meta" ? "Meta" : "Google", fmtGasto(x.gasto, x.moneda), x.impresiones.toLocaleString("es-MX"), x.clics.toLocaleString("es-MX"), x.cpc != null ? fmtGasto(x.cpc, x.moneda) : "-"]),
       "Aún no hay datos de anuncios.");
