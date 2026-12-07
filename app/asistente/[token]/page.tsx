@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { calcularSaldos, calcularStock, evaluarPrueba, fmtCantidad, fmtMonto } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
@@ -12,10 +12,30 @@ import { moduloActivo } from "@/lib/asistente/modulos";
 import { agruparConversaciones } from "@/lib/asistente/whatsapp-propio";
 import { cuentaDe, listarMensajes, whatsappPropioListo } from "@/lib/asistente/whatsapp-propio-store";
 import ConectarWhatsapp from "./ConectarWhatsapp";
+import InstalarApp from "./InstalarApp";
+import { COLOR_APP, nombreCorto } from "@/lib/asistente/app";
+import { PLANES } from "@/lib/asistente/planes";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import { filasAvanzadas, fmtPorcentaje } from "@/lib/asistente/inventario-avanzado";
 
-export const metadata: Metadata = { title: "Tu tablero · Nasus Assistant", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const viewport: Viewport = { themeColor: COLOR_APP };
+
+/** El manifiesto hace instalable el tablero (ícono en el celular, abre en pantalla completa). */
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const valido = /^[0-9a-f]{64}$/.test(token);
+  const espacio = valido ? await store.getEspacioPorToken(token).catch(() => null) : null;
+  return {
+    title: "Tu tablero · Nasus Assistant",
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+    ...(espacio ? {
+      manifest: `/asistente/${token}/manifest.webmanifest`,
+      icons: { apple: "/asistente/apple-touch-icon.png" },
+      appleWebApp: { capable: true, title: nombreCorto(espacio.nombre), statusBarStyle: "black-translucent" as const },
+    } : {}),
+  };
+}
 export const dynamic = "force-dynamic";
 
 const fecha = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(iso));
@@ -60,13 +80,14 @@ export default async function Tablero({ params, searchParams }: { params: Promis
     <div className="mx-auto max-w-3xl space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-[#c4a882]">Nasus Assistant · Básica</p>
+          <p className="text-xs uppercase tracking-widest text-[#c4a882]">Nasus Assistant · {PLANES.find((p) => p.id === espacio.plan)?.nombre ?? "Básica"}</p>
           <h1 className="text-2xl font-bold">{espacio.nombre}</h1>
           <p className="mt-1 text-sm text-zinc-400">
             {espacio.estado === "activo" ? "Plan activo" : prueba.motivo === "vencida" ? "Prueba terminada: tus datos siguen aquí" : `Prueba: ${prueba.diasRestantes} ${prueba.diasRestantes === 1 ? "día" : "días"}${Number.isFinite(prueba.restantes) ? ` y ${prueba.restantes} movimientos restantes` : ""}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <InstalarApp conClave={!!espacio.tablero_clave_hash} />
           <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-5 py-3 text-sm font-semibold text-black">Descargar Excel</a>
           <a href={`/api/asistente/${token}/pdf`} className="rounded-lg border border-[#c4a882] px-5 py-3 text-sm font-semibold text-[#c4a882]">Descargar PDF</a>
         </div>
