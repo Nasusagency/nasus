@@ -60,7 +60,7 @@ export default function BandaPromo({ emoji, etiqueta, hasta, hastaTexto, descuen
     <Link
       href="/asistente"
       data-cta-location="banda_promo"
-      aria-label={`${etiqueta}: Nasus Assistant desde ${precio} al mes, ${reloj}. Probar 5 días gratis`}
+      aria-label={`${etiqueta}: Nasus Assistant desde ${precio} al mes, ${reloj}. Probar gratis`}
       className="banda-promo relative z-[55] block overflow-hidden bg-[#c4a882] py-2 font-mono text-[12px] text-[#050508]/80 transition-colors hover:bg-[#d6bd97] max-md:text-[11px]"
     >
       <span className="banda-promo__pista flex w-max">

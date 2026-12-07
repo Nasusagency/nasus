@@ -89,7 +89,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
 
       <header className="flex shrink-0 items-center justify-between px-5 py-3 sm:px-8">
         <span className={`${display} flex items-center gap-2 text-xs font-bold tracking-[.2em]`}><Rayo relleno className="h-4 w-4 text-[#0d0d14]" />NASUS ASSISTANT</span>
-        <button type="button" onClick={() => setRegistro(true)} className="rounded-lg bg-[#0d0d14] px-4 py-2 text-xs font-semibold text-[#f6f3ec]">Probar 5 días gratis</button>
+        <button type="button" onClick={() => setRegistro(true)} className="rounded-lg bg-[#0d0d14] px-4 py-2 text-xs font-semibold text-[#f6f3ec]">Probar gratis</button>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 px-5 pb-5 sm:px-8 lg:grid-cols-[.9fr_1.1fr] lg:grid-rows-1 lg:items-center lg:gap-10 lg:pb-8">
@@ -102,7 +102,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
           <p className="mt-4 hidden max-w-md text-sm leading-relaxed text-zinc-700 lg:block lg:text-base">
             Escríbele como a un empleado o mándale un audio. Lo anota, te dice cuánto queda y quién te debe. Sin app nueva. 5 días gratis; cancelas cuando quieras.
           </p>
-          <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Probar 5 días gratis</button>
+          <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Probar gratis</button>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">
           {giro ? (

@@ -317,7 +317,7 @@ const FLAGSHIP_ASISTENTE: Tool = {
     "Planes Básica, Pro y Pro Max: de la tiendita a la empresa mediana",
   ],
   moreNoun: "capacidades más",
-  ctaText: "Probar 5 días gratis →",
+  ctaText: "Probar gratis →",
   ctaHref: "/asistente",
   ctaInterno: true,
   ctaSecundario: { text: "Ver planes y detalles →", href: DETALLE_PLANES_PATH },
@@ -791,7 +791,7 @@ export default function LandingPage() {
               className="mt-8 flex flex-wrap gap-3 max-md:flex-col"
             >
               <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-7 py-4 text-center font-mono text-[14px] font-bold text-[#050508] transition-colors hover:bg-white">
-                Probar 5 días gratis →
+                Probar gratis →
               </Link>
               <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-7 py-4 text-center font-mono text-[14px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
                 Ver planes
