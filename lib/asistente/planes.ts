@@ -83,6 +83,7 @@ export const PLANES: PlanInfo[] = [
     ],
     proximamente: [
       "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta",
+      "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio",
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 20 personas",
