@@ -211,6 +211,11 @@ export async function guardarPagoAlta(numero: string, pagoRef: string, preapprov
   if (res.error) throw new Error("asistente_alta_escritura");
 }
 
+export async function guardarPagoEspacio(espacioId: string, pagoRef: string, preapprovalId: string): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ pago_ref: pagoRef, mp_preapproval_id: preapprovalId, mp_estado: "pending" }).eq("id", espacioId);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
+
 /** Estado de la suscripción según Mercado Pago, aplicado a la alta o al espacio que lleve esa referencia. */
 export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<"espacio" | "alta" | "ninguno"> {
   const e = await db().from("asistente_espacios").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("id,estado,prueba_vence_at");

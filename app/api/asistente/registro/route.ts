@@ -46,7 +46,21 @@ export async function POST(req: NextRequest) {
   if (conTarjeta && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return NextResponse.json({ error: "correo_invalido" }, { status: 400 });
   if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
   try {
-    if (await store.getMiembro(numero)) return NextResponse.json({ ok: true, yaRegistrado: true, pago: null });
+    const miembro = await store.getMiembro(numero);
+    if (miembro) {
+      // Ese número ya tiene espacio: se le dice en qué estado está (y, si sigue en prueba sin tarjeta, se le ofrece registrarla).
+      const esp = await store.getEspacio(miembro.espacio_id);
+      const conTarjetaMp = esp.mp_estado === "authorized";
+      const hasta = new Date(esp.prueba_vence_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" });
+      let pago: string | null = null;
+      if (esp.estado === "prueba" && !conTarjetaMp && conTarjeta) pago = await crearSuscripcion(numero, correo, esp.id).catch((e) => { console.error("[asistente/registro:pago]", e instanceof Error ? e.message : "error"); return null; });
+      const aviso = esp.estado === "activo" ? "Ese número ya tiene Nasus Assistant activo. Escríbele al asistente y seguimos."
+        : esp.estado === "vencido" ? "La prueba de ese número ya terminó. Mira los planes y escríbenos para reactivarla."
+        : conTarjetaMp ? `Ese número ya está en prueba (hasta el ${hasta}) y con tarjeta registrada. Escríbele al asistente y seguimos.`
+        : pago ? `Ese número ya está en prueba (hasta el ${hasta}), pero sin tarjeta. Regístrala para no perder el acceso: hoy no se cobra nada.`
+        : `Ese número ya está en prueba hasta el ${hasta}. Escríbele al asistente y seguimos.`;
+      return NextResponse.json({ ok: true, yaRegistrado: true, pago, tarjeta: !!pago, plan, aviso });
+    }
     const atribucion = sanearAtribucion(cuerpo.atribucion);
     await store.iniciarAlta(numero, "web", atribucion);
     await store.guardarPlanAlta(numero, plan);
@@ -59,7 +73,9 @@ export async function POST(req: NextRequest) {
     if (cuerpo.marketing === true && leadId) await recordConsents({ contactId: leadId, grants: [{ channel: "whatsapp", address: numero }], source: "web_form", campaign: atribucion?.campaign ?? null });
     let pago: string | null = process.env.ASISTENTE_ENLACE_PAGO?.trim() || null;
     if (conTarjeta) pago = await crearSuscripcion(numero, correo).catch((e) => { console.error("[asistente/registro:pago]", e instanceof Error ? e.message : "error"); return null; });
-    return NextResponse.json({ ok: true, yaRegistrado: false, pago, tarjeta: conTarjeta && !!pago, plan });
+    // Si Mercado Pago rechazó crear la suscripción, no se finge que todo quedó bien.
+    const aviso = conTarjeta && !pago ? "Tu número quedó registrado, pero no pudimos abrir Mercado Pago. Puedes empezar la prueba en WhatsApp (sin tarjeta, hasta 50 movimientos) o volver a intentarlo en unos minutos." : null;
+    return NextResponse.json({ ok: true, yaRegistrado: false, pago, tarjeta: conTarjeta && !!pago, plan, aviso });
   } catch (err) {
     console.error("[asistente/registro]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "fallo" }, { status: 502 });

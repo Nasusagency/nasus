@@ -5,7 +5,7 @@ import { CONSENT_TEXT } from "@/lib/crm/consent-text";
 import { DETALLE_PLANES_PATH, PLANES, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
 
 const WA = "https://wa.me/523329621602?text=demo%20inventario";
-type Fase = { t: "plan" } | { t: "form" } | { t: "listo"; pago: string | null; tarjeta: boolean; yaRegistrado: boolean; plan: PlanId } | { t: "tarjeta_ok" };
+type Fase = { t: "plan" } | { t: "form" } | { t: "listo"; pago: string | null; tarjeta: boolean; yaRegistrado: boolean; plan: PlanId; aviso: string | null } | { t: "tarjeta_ok" };
 const campo = "w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 text-base focus:border-[#007f89] focus:outline-none";
 const etiqueta = "mb-1 block text-xs uppercase tracking-widest text-[#94702f]";
 
@@ -38,7 +38,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     try {
       const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero, acepto, correo, atribucion, negocio, sitio, marketing, plan }) });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) setFase({ t: "listo", pago: data.pago ?? null, tarjeta: !!data.tarjeta, yaRegistrado: !!data.yaRegistrado, plan });
+      if (res.ok && data.ok) setFase({ t: "listo", pago: data.pago ?? null, tarjeta: !!data.tarjeta, yaRegistrado: !!data.yaRegistrado, plan, aviso: typeof data.aviso === "string" ? data.aviso : null });
       else if (data.error === "negocio_invalido") setError("Escribe el nombre de tu negocio.");
       else if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago para tu tarjeta.");
       else if (data.error === "numero_invalido") setError("Revisa tu número: 10 dígitos, con lada.");
@@ -116,19 +116,21 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
 
         {fase.t === "listo" && (
           <div className="space-y-3 text-sm">
-            <p className="text-zinc-600">{fase.yaRegistrado ? "Ese número ya tiene un espacio. Escríbele al asistente y seguimos."
+            <p className="text-zinc-600">{fase.aviso ? fase.aviso
               : fase.tarjeta ? `Un paso más: registra tu tarjeta en Mercado Pago. Hoy no se cobra nada; ${mxn(precioBasica)} al mes después de 5 días, y cancelas cuando quieras.`
               : fase.plan !== "basica" ? "Número registrado. Empiezas tu prueba de 5 días y nuestro equipo te contacta para configurar tu plan contigo."
               : "Número registrado. Tienes 5 días de prueba."}</p>
             {fase.tarjeta && fase.pago ? (
               <a href={fase.pago} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">Agregar tarjeta (hoy $0)</a>
+            ) : fase.yaRegistrado ? (
+              <a href={DETALLE_PLANES_PATH} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">¿Quieres saber más de los planes?</a>
             ) : (
               <>
                 {fase.pago && <a href={fase.pago} className="block rounded-lg bg-[#c4a882] px-4 py-3 text-center font-semibold text-[#0d0d14]">1 · Activar membresía</a>}
                 <a href={WA} className="block rounded-lg bg-[#0d0d14] px-4 py-3 text-center font-semibold text-[#f6f3ec]">{fase.pago ? "2 · " : ""}Abrir WhatsApp y empezar</a>
               </>
             )}
-            <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>
+            {!fase.yaRegistrado && <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>}
           </div>
         )}
       </div>
