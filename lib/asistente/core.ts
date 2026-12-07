@@ -26,7 +26,7 @@ export interface Movimiento {
   registrado_por: string | null; anulado_at: string | null; created_at: string;
 }
 export interface Pago { id: string; contraparte: string; monto: number; anulado_at: string | null; created_at: string }
-export interface EspacioPrueba { estado: "prueba" | "activo" | "vencido"; prueba_vence_at: string; limite_movimientos: number }
+export interface EspacioPrueba { estado: "prueba" | "activo" | "vencido"; prueba_vence_at: string; limite_movimientos: number; mp_estado?: "pending" | "authorized" | "paused" | "cancelled" | null }
 
 /** Minúsculas, sin acentos, sin signos y una sola `s` final fuera (aceites → aceite). */
 export function normalizar(texto: string): string {
@@ -104,6 +104,8 @@ export function evaluarPrueba(espacio: EspacioPrueba, movimientosUsados: number,
   const restantes = Math.max(0, espacio.limite_movimientos - movimientosUsados);
   const diasRestantes = Math.max(0, Math.ceil((new Date(espacio.prueba_vence_at).getTime() - ahora.getTime()) / 86_400_000));
   if (espacio.estado === "activo") return { permitido: true, motivo: null, restantes: Infinity, diasRestantes: Infinity };
+  // Con tarjeta autorizada la prueba sigue sin tope de movimientos: el cobro llega solo al terminar los 5 días.
+  if (espacio.estado === "prueba" && espacio.mp_estado === "authorized") return { permitido: true, motivo: null, restantes: Infinity, diasRestantes };
   if (espacio.estado === "vencido" || new Date(espacio.prueba_vence_at).getTime() <= ahora.getTime()) return { permitido: false, motivo: "vencida", restantes, diasRestantes: 0 };
   if (restantes <= 0) return { permitido: false, motivo: "limite", restantes: 0, diasRestantes };
   return { permitido: true, motivo: null, restantes, diasRestantes };
@@ -276,3 +278,13 @@ export function formatearResumen(titulo: string, movimientos: Movimiento[], pago
   if (bajos.length) out.push(`⚠️ Poco stock: ${bajos.slice(0, 8).join(", ")}`);
   return out.join("\n");
 }
+
+export const esCancelarMembresia = (t: string) => /^(cancelar (mi )?(suscripcion|membresia|plan)|dar de baja (mi )?(suscripcion|membresia|plan))$/.test(limpio(t));
+
+export function textoAvisoPrueba(nombre: string, conTarjeta: boolean, enlacePago?: string): string {
+  const base = `Tu prueba de Nasus Assistant (${nombre}) termina mañana.`;
+  if (conTarjeta) return `${base} Se cobrará tu membresía con la tarjeta que registraste y todo sigue igual. Si no quieres continuar, escribe CANCELAR MEMBRESÍA y no se cobra nada.`;
+  return `${base} Para seguir usándolo ${enlacePago ? `activa tu membresía aquí: ${enlacePago}` : "escríbenos y te ayudamos a activarla"}.`;
+}
+
+export const esReactivar = (t: string) => /^(reactivar|reactivar prueba|reactivar mi prueba|quiero reactivar|quiero probar de nuevo|probar de nuevo)$/.test(limpio(t));

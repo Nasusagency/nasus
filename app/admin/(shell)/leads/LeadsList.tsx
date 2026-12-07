@@ -5,7 +5,7 @@ import { Badge, type BadgeTone } from "../_ui/Badge";
 import RestoreLeadAction from "./RestoreLeadAction";
 import { fechaHoraMx } from "@/lib/format/fecha";
 
-const LIFECYCLE_TONE: Record<string, BadgeTone> = { lead: "neutral", client: "success", former_client: "warning" };
+const LIFECYCLE_TONE: Record<string, BadgeTone> = { lead: "neutral", trial: "info", client: "success", former_client: "warning" };
 const STAGE_TONE: Record<string, BadgeTone> = { exploring: "neutral", opportunity: "info", qualified: "info", proposal: "warning", won: "success", lost: "danger" };
 
 const fecha = (value: string) => fechaHoraMx(value, true);

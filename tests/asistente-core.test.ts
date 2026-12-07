@@ -143,7 +143,7 @@ describe("textos y contexto", () => {
 describe("integración con el webhook", () => {
   test("el asistente está detrás de ASISTENTE_ACTIVO y no toca el flujo normal si no atiende", () => {
     const fuente = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
-    assert.match(fuente, /if \(asistenteActivo\(\)\)/);
+    assert.match(fuente, /if \(asistenteActivo\(\) && !\(text && isOptOutMessage\(text\)\)\)/);
     assert.match(fuente, /if \(atendido\) return;/);
     const agente = readFileSync("lib/asistente/agente.ts", "utf8");
     assert.match(agente, /process\.env\.ASISTENTE_ACTIVO === "true"/);

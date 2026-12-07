@@ -3,6 +3,7 @@ import { ADMIN_COOKIE, authorizeGoogleAdsSync } from "@/lib/google-ads/endpoint-
 import { createServiceClient } from "@/lib/supabase/service";
 import { procesarRecordatorios } from "@/lib/whatsapp/avisos-admin";
 import { procesarSeguimientos } from "@/lib/crm/interacciones";
+import { procesarAsistente } from "@/lib/asistente/avisos";
 
 export const maxDuration = 60;
 
@@ -31,7 +32,8 @@ async function handle(req: NextRequest) {
   try {
     const result = await procesarRecordatorios();
     const seguimientos = await procesarSeguimientos().catch(() => ({ enviados: 0 }));
-    return NextResponse.json({ ...result, seguimientos: seguimientos.enviados });
+    const asistente = await procesarAsistente().catch(() => ({ avisos: 0, activados: 0, cancelados: 0, vencidos: 0, seguimientos: 0 }));
+    return NextResponse.json({ ...result, seguimientos: seguimientos.enviados, asistente });
   } catch (err) {
     console.error("[whatsapp/avisos]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "avisos_failed" }, { status: 500 });

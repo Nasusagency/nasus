@@ -16,9 +16,9 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
 }
 
 /** Una sola pantalla, sin scroll: entras y ya estás probando. Intro corta con rayo, luego demo + registro. */
-export default function Experiencia() {
+export default function Experiencia({ conTarjeta, precio, tarjetaOk }: { conTarjeta: boolean; precio: number | null; tarjetaOk: boolean }) {
   const [intro, setIntro] = useState<"carga" | "sale" | "fin">("carga");
-  const [registro, setRegistro] = useState(false);
+  const [registro, setRegistro] = useState(tarjetaOk);
 
   useEffect(() => {
     const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,7 +70,7 @@ export default function Experiencia() {
           <ul className="mt-5 hidden max-w-md space-y-2 text-sm text-zinc-700 lg:block">
             <li>✓ Tu equipo ya usa WhatsApp: escriben como hablan.</li>
             <li>✓ Todo queda guardado y lo bajas a Excel cuando quieras.</li>
-            <li>✓ 5 días gratis, hasta 50 movimientos. Cancelas cuando quieras.</li>
+            <li>✓ 5 días gratis. Cancelas cuando quieras.</li>
           </ul>
           <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Registrar mi WhatsApp</button>
         </section>
@@ -79,7 +79,7 @@ export default function Experiencia() {
         </section>
       </div>
 
-      {registro && <Registro onCerrar={() => setRegistro(false)} />}
+      {registro && <Registro onCerrar={() => setRegistro(false)} conTarjeta={conTarjeta} precio={precio} tarjetaOk={tarjetaOk} />}
     </main>
   );
 }

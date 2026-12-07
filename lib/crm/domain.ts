@@ -1,4 +1,4 @@
-export const CRM_LIFECYCLES = ["lead", "client", "former_client"] as const;
+export const CRM_LIFECYCLES = ["lead", "trial", "client", "former_client"] as const;
 export const CRM_STAGES = ["exploring", "opportunity", "qualified", "proposal", "won", "lost"] as const;
 export const CRM_PROPOSAL_STATUSES = ["draft", "sent", "accepted", "rejected", "expired"] as const;
 
