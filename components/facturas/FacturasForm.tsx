@@ -268,10 +268,10 @@ export default function FacturasForm() {
             Para extracciones ilimitadas contacta a Nasus
           </p>
           <a
-            href="mailto:nasusagency@gmail.com"
+            href="mailto:contacto@nasus.mx"
             className="mt-1 inline-flex items-center gap-1.5 text-xs font-mono text-[#c4a882] hover:text-[#d4b892] transition-colors"
           >
-            nasusagency@gmail.com →
+            contacto@nasus.mx →
           </a>
         </div>
       )}

@@ -584,7 +584,7 @@ const SCHEMA_ORG = {
       url: "https://nasus.mx",
       logo: "https://nasus.mx/android-chrome-512x512.png",
       image: "https://nasus.mx/og-image.png",
-      email: "nasusagency@gmail.com",
+      email: "contacto@nasus.mx",
       description:
         "Diseñamos, construimos e integramos software, IA y automatización en los sistemas de nuestros clientes.",
       areaServed: [{ "@type": "Country", name: "México" }, { "@type": "Place", name: "Latinoamérica" }],
@@ -1138,10 +1138,10 @@ export default function LandingPage() {
                 WhatsApp {WHATSAPP_DISPLAY} →
               </a>
               <a
-                href="mailto:contacto@nasus.lat"
+                href="mailto:contacto@nasus.mx"
                 className="text-zinc-500 text-xs hover:text-zinc-300 transition-colors font-mono"
               >
-                contacto@nasus.lat
+                contacto@nasus.mx
               </a>
             </div>
           </div>

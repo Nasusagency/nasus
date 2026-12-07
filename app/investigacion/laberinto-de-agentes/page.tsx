@@ -90,7 +90,7 @@ export default function LaberintoPage() {
     </ul>
 
     <h2 className={H2}>Contacto</h2>
-    <p className={P}>Para comentarios o colaboración: <a className="text-[#c4a882] underline-offset-4 hover:underline" href="mailto:contacto@nasus.lat">contacto@nasus.lat</a>.</p>
+    <p className={P}>Para comentarios o colaboración: <a className="text-[#c4a882] underline-offset-4 hover:underline" href="mailto:contacto@nasus.mx">contacto@nasus.mx</a>.</p>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
   </GuiaFrame>;
 }

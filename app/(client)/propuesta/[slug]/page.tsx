@@ -154,10 +154,10 @@ export default async function PropuestaPage({
             ¿Listo para avanzar? Contacta a Nasus Agency para dar el siguiente paso.
           </p>
           <a
-            href="mailto:nasusagency@gmail.com"
+            href="mailto:contacto@nasus.mx"
             className="inline-block bg-[#050508] text-[#c4a882] font-mono text-sm px-6 py-3 rounded-xl hover:bg-zinc-800 transition-colors"
           >
-            Contactar → nasusagency@gmail.com
+            Contactar → contacto@nasus.mx
           </a>
         </div>
       </main>
@@ -165,7 +165,7 @@ export default async function PropuestaPage({
       <footer className="border-t border-zinc-200 px-6 py-6 mt-12">
         <div className="max-w-3xl mx-auto">
           <p className="text-xs text-zinc-400">
-            © NASUS® Agency · nasusagency@gmail.com · nasus.mx · Documento confidencial
+            © NASUS® Agency · contacto@nasus.mx · nasus.mx · Documento confidencial
           </p>
         </div>
       </footer>
