@@ -153,7 +153,7 @@ describe("planes: solo prometen lo que existe", () => {
     const { PLANES, PRONTO } = await import("@/lib/asistente/planes");
     const { MIEMBROS_POR_PLAN } = await import("@/lib/asistente/core");
     const todo = PLANES.flatMap((p) => p.incluye).join(" ");
-    for (const pendiente of [/tu propio n[uú]mero/i, /sin l[ií]mite/i, /cotizador/i, /clientes te trae/i, /asistente de voz/i, /automatizaci/i]) assert.doesNotMatch(todo, pendiente);
+    for (const pendiente of [/tu propio n[uú]mero/i, /sin l[ií]mite/i, /cotizador/i, /clientes te trae/i, /asistente de voz/i]) assert.doesNotMatch(todo, pendiente);
     // Anuncios y artículos ya existen, solo en Pro Max.
     const soloPromax = PLANES.filter((p) => p.id !== "promax").flatMap((p) => p.incluye).join(" ");
     assert.doesNotMatch(soloPromax, /anuncios|art[ií]culos/i);

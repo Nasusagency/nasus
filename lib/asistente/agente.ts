@@ -2,11 +2,13 @@ import "server-only";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
 import { DIAS_ANUNCIOS, desdeHace, formatearAnuncios, resumirAnuncios } from "./anuncios";
 import { cuentasAnuncios, listarMetricas } from "./anuncios-sync";
 import { esRespuestaArticulo, limpiarPedido } from "./articulos";
 import * as articulos from "./articulos-store";
+import * as automatizaciones from "./automatizaciones-store";
+import { formatearLista, textoConfirmarAutomatizacion, type EventoRegistro } from "./automatizaciones";
 import { analizarInventario, calcularMargenes, formatearMargenes, formatearReorden, fmtPorcentaje, limpiarDatosBase } from "./inventario-avanzado";
 import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
@@ -147,6 +149,11 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   if (miembro.rol === "dueno") {
     const confirmacion = esConfirmacion(input.text);
     const pendiente = confirmacion ? await esquemaStore.propuestaPendiente(espacio.id, numero) : null;
+    const autoPendiente = confirmacion && !pendiente ? await automatizaciones.propuestaPendiente(espacio.id, numero).catch(() => null) : null;
+    if (confirmacion && autoPendiente) {
+      await responder(await automatizaciones.responderPropuesta(espacio.id, autoPendiente, confirmacion === "si"));
+      return true;
+    }
     if (confirmacion && pendiente) {
       if (confirmacion === "no") {
         await esquemaStore.rechazarCambio(espacio.id, pendiente.id);
@@ -273,6 +280,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
       ...(activos.includes("anuncios") ? [{ type: "text" as const, text: PROMPT_ANUNCIOS }] : []),
       ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
+      ...(esDueno && activos.includes("automatizaciones") ? [{ type: "text" as const, text: PROMPT_AUTOMATIZACIONES }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
       ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
@@ -450,6 +458,25 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       const filas = await listarMetricas(espacio.id, desdeHace(dias));
       return formatearAnuncios(resumirAnuncios(filas, desdeHace(dias)), dias, cuentas);
     }
+    case "automatizar": {
+      const pedido = typeof entrada.pedido === "string" ? entrada.pedido.trim() : "";
+      if (!pedido) return "¿Qué quieres que haga solo? Por ejemplo: «cada lunes a las 9 mándame qué tengo que pedir».";
+      if (uso && !permitido(espacio.plan, uso[0], uso[1], "accesorio")) return `Este mes tu negocio ya está cerca del uso de IA incluido en tu plan (${presupuestoMxn(espacio.plan)} MXN). Las automatizaciones nuevas se reanudan el próximo mes; las que ya tienes siguen funcionando.`;
+      const productos = (await store.listarProductos(espacio.id)).map((p) => p.nombre);
+      const diseno = await automatizaciones.disenar(espacio.id, pedido, { productos, activos });
+      if (!diseno) return "No logré entender la automatización. ¿Me la dices como «cuando pase esto, haz aquello»?";
+      if ("noCabe" in diseno) return `Eso todavía no lo puedo automatizar yo solo: ${diseno.noCabe}
+¿Quieres que se lo pase al equipo de Nasus para que lo revisen y te coticen? Responde «sí, pásalo».`;
+      const r = await automatizaciones.proponer(espacio.id, miembro.numero, diseno, activos);
+      return r.ok ? textoConfirmarAutomatizacion(diseno) : r.mensaje;
+    }
+    case "consultar_automatizaciones": return formatearLista(await automatizaciones.listar(espacio.id));
+    case "cambiar_automatizacion": {
+      const accion = entrada.accion === "pausar" || entrada.accion === "reanudar" || entrada.accion === "borrar" ? entrada.accion : null;
+      const cual = typeof entrada.cual === "string" ? entrada.cual.trim().slice(0, 80) : "";
+      if (!accion || !cual) return "¿Cuál automatización y qué hago con ella: pausar, reanudar o borrar?";
+      return automatizaciones.cambiar(espacio.id, cual, accion);
+    }
     case "pedir_articulo": {
       const pedido = limpiarPedido(entrada.tema, entrada.detalles);
       if (!pedido) return "¿Sobre qué tema quieres el artículo?";
@@ -591,6 +618,7 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
       nuevo: nuevos.has(normalizar(item.producto)),
     };
   });
+  if (moduloActivo(espacio.plan, espacio.modulos, "automatizaciones")) await automatizaciones.alRegistrar(espacio.id, lineas.map((l): EventoRegistro => ({ evento: l.tipo === "salida" ? "venta" : "entrada", producto: l.producto, cantidad: l.cantidad, unidad: l.unidad, contraparte: l.contraparte, monto: l.monto })));
   const limite = espacio.estado === "activo" ? null : espacio.limite_movimientos;
   const texto = formatearRegistro(lineas, usados + aplicar.length, limite, items.length - candidatos.length) + (etiquetas.length ? `\n${etiquetas.join("\n")}` : "");
   return rechazados.length ? `${texto}\nNo agregué ${rechazados.slice(0, 5).join(", ")}: tu plan permite hasta ${MAX_PRODUCTOS} productos.` : texto;
@@ -603,6 +631,7 @@ async function registrarPago(entrada: Record<string, unknown>, miembro: Miembro,
   const { estado, bloqueado } = await permitirEscritura(espacio, true);
   if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
   await store.insertarPago(espacio.id, contraparte, monto, miembro.numero);
+  if (moduloActivo(espacio.plan, espacio.modulos, "automatizaciones")) await automatizaciones.alRegistrar(espacio.id, [{ evento: "pago", contraparte, monto }]);
   const [movs, pagos] = await Promise.all([store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);
   const saldo = calcularSaldos(movs, pagos).find((s) => normalizar(s.contraparte) === normalizar(contraparte));
   const dinero = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });

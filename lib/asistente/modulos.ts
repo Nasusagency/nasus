@@ -6,7 +6,7 @@
  */
 import type { Plan } from "./core";
 
-export type ModuloId = "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo";
+export type ModuloId = "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones";
 
 export interface ModuloInfo { id: ModuloId; nombre: string; descripcion: string; desde: Plan }
 
@@ -19,6 +19,7 @@ export const MODULOS: ModuloInfo[] = [
   { id: "whatsapp_propio", nombre: "Tu WhatsApp", descripcion: "Tu número con bandeja y asistente que atiende", desde: "pro" },
   { id: "anuncios", nombre: "Anuncios", descripcion: "Gasto, clics y costo por clic de Google y Meta", desde: "promax" },
   { id: "seo", nombre: "Artículos", descripcion: "Artículos para buscadores, con tu aprobación", desde: "promax" },
+  { id: "automatizaciones", nombre: "Automatizaciones", descripcion: "«Cuando pase esto, haz aquello», con tu confirmación", desde: "promax" },
 ];
 
 const NIVEL: Record<Plan, number> = { basica: 0, pro: 1, promax: 2 };

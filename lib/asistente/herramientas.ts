@@ -183,3 +183,29 @@ export const TOOLS_ARTICULOS: LLMToolDefinition[] = [
     input_schema: { type: "object", properties: { tema: { type: "string" }, detalles: { type: "string" } }, required: ["tema"], additionalProperties: false },
   },
 ];
+
+/** Solo con el módulo «automatizaciones» (Pro Max) y solo para el dueño. */
+export const PROMPT_AUTOMATIZACIONES = `
+Automatizaciones (solo el dueño):
+- «Cada lunes a las 9 mándame qué tengo que pedir», «avísame cuando alguien me pague», «si el azúcar baja del mínimo avísale a todos», «avísame si alguien me debe más de 15 días»: automatizar con el pedido tal cual.
+- «¿Qué automatizaciones tengo?»: consultar_automatizaciones.
+- «Pausa / reanuda / borra la 2» o por nombre: cambiar_automatizacion.
+- No pueden escribirle a sus clientes ni a números fuera del equipo: si lo piden, usa automatizar igual y el sistema lo explica.`;
+
+export const TOOLS_AUTOMATIZACIONES: LLMToolDefinition[] = [
+  {
+    name: "automatizar",
+    description: "Crea una automatización «cuando pase esto, haz aquello» a partir del pedido del dueño. Se activa solo si confirma.",
+    input_schema: { type: "object", properties: { pedido: { type: "string" } }, required: ["pedido"], additionalProperties: false },
+  },
+  {
+    name: "consultar_automatizaciones",
+    description: "Lista las automatizaciones del negocio.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "cambiar_automatizacion",
+    description: "Pausa, reanuda o borra una automatización por su número en la lista o su nombre.",
+    input_schema: { type: "object", properties: { cual: { type: "string" }, accion: { type: "string", enum: ["pausar", "reanudar", "borrar"] } }, required: ["cual", "accion"], additionalProperties: false },
+  },
+];
