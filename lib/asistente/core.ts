@@ -210,6 +210,7 @@ export function textoAyuda(enlace: string): string {
     "• «Salieron 3 cajas a Don Juan, fiado $450»",
     "• «Don Juan pagó $200»",
     "• «¿Cuánto azúcar queda?» · «¿Quién me debe?» · «Resumen de hoy»",
+    "• «Recuérdame cobrarle a Don Juan el viernes» · «¿Qué recordatorios tengo?»",
     "• DESHACER anula lo último. TABLERO te manda el enlace y el Excel.",
     `Tablero: ${enlace}`,
   ].join("\n");
@@ -289,3 +290,39 @@ export function textoAvisoPrueba(nombre: string, conTarjeta: boolean, enlacePago
 }
 
 export const esReactivar = (t: string) => /^(reactivar|reactivar prueba|reactivar mi prueba|quiero reactivar|quiero probar de nuevo|probar de nuevo)$/.test(limpio(t));
+
+// ── Recordatorios ───────────────────────────────────────────────────────────
+
+export const MAX_RECORDATORIOS_PENDIENTES = 20;
+
+/**
+ * «2026-12-12T09:00» (hora de México) o «2026-12-12» (→ 9:00) a Date UTC. Null si no es válida, ya pasó
+ * o está a más de un año. Es la ÚNICA conversión: la IA propone la fecha, el código la valida.
+ */
+export function parseFechaRecordatorio(texto: unknown, ahora: Date = new Date()): Date | null {
+  if (typeof texto !== "string") return null;
+  const m = texto.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const h = m[4] ? Number(m[4]) : 9, mi = m[5] ? Number(m[5]) : 0;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  const fecha = new Date(Date.UTC(y, mo - 1, d, h, mi) + MX_OFFSET_MS);
+  if (Number.isNaN(fecha.getTime()) || new Date(fecha.getTime() - MX_OFFSET_MS).getUTCDate() !== d) return null; // 31 de febrero, etc.
+  if (fecha.getTime() <= ahora.getTime() + 60_000) return null;
+  if (fecha.getTime() > ahora.getTime() + 366 * 86_400_000) return null;
+  return fecha;
+}
+
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+/** «viernes 12 de dic, 9:00 a. m.» en hora de México. */
+export function formatearFechaMX(fecha: Date): string {
+  const local = new Date(fecha.getTime() - MX_OFFSET_MS);
+  const mes = new Intl.DateTimeFormat("es-MX", { month: "short", timeZone: "UTC" }).format(local).replace(".", "");
+  const h = local.getUTCHours(), mi = String(local.getUTCMinutes()).padStart(2, "0");
+  return `${DIAS[local.getUTCDay()]} ${local.getUTCDate()} de ${mes}, ${h % 12 === 0 ? 12 : h % 12}:${mi} ${h < 12 ? "a. m." : "p. m."}`;
+}
+/** «sábado 2026-12-12, 21:30» para el prompt: la IA resuelve «mañana» y «el viernes» con esto. */
+export function ahoraMXTexto(ahora: Date = new Date()): string {
+  const local = new Date(ahora.getTime() - MX_OFFSET_MS);
+  return `${DIAS[local.getUTCDay()]} ${fechaMX(ahora)}, ${String(local.getUTCHours()).padStart(2, "0")}:${String(local.getUTCMinutes()).padStart(2, "0")} (hora de México)`;
+}
