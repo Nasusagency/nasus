@@ -11,20 +11,29 @@ export const PRECIO_PRO = 1500;
 export const PRECIO_PROMAX = 2500;
 
 /**
- * Precio de lanzamiento: hasta la fecha, Básica cuesta 140 (−50 %) y se muestra el precio de lista tachado
- * con su % y un contador. Pro y Pro Max cobran lo mismo de siempre. Al pasar la fecha todo regresa solo.
- * Precio congelado: la suscripción de Mercado Pago guarda el monto con el que se creó; quien entra en el
- * lanzamiento lo conserva mientras siga activo. Para una promoción de temporada: cambiar `hasta` y precios.
+ * Promociones por temporada: mientras una está vigente, Básica cuesta `basica`, se muestra el precio de lista
+ * tachado con su % y un contador. Pro y Pro Max cobran lo mismo de siempre. Fuera de fechas todo regresa solo.
+ * Precio congelado: la suscripción de Mercado Pago guarda el monto con el que se creó; quien entra con una
+ * promoción lo conserva mientras siga activo. Para otra temporada (Buen Fin, Hot Sale…) se agrega aquí.
  */
-export const LANZAMIENTO = { hasta: "2027-01-31T23:59:59-06:00", hastaTexto: "31 de enero", basica: 140, etiqueta: "Precio de lanzamiento" } as const;
+export interface Promocion { id: string; desde: string; hasta: string; hastaTexto: string; etiqueta: string; emoji: string; basica: number }
+export const PROMOCIONES: Promocion[] = [
+  { id: "lanzamiento", desde: "2026-12-01T00:00:00-06:00", hasta: "2026-12-14T23:59:59-06:00", hastaTexto: "14 de diciembre", etiqueta: "Precio de lanzamiento", emoji: "🔥", basica: 140 },
+  { id: "navidad", desde: "2026-12-15T00:00:00-06:00", hasta: "2026-12-25T23:59:59-06:00", hastaTexto: "25 de diciembre", etiqueta: "Precio de Navidad", emoji: "🎄", basica: 140 },
+  { id: "ano-nuevo", desde: "2026-12-26T00:00:00-06:00", hasta: "2027-01-06T23:59:59-06:00", hastaTexto: "6 de enero", etiqueta: "Precio de Año Nuevo", emoji: "🎆", basica: 140 },
+];
 export const PRECIO_LISTA: Record<PlanId, number> = { basica: 280, pro: 2730, promax: 5000 };
-export const ETIQUETA_LANZAMIENTO = LANZAMIENTO.etiqueta;
-export const FIN_LANZAMIENTO_MS = Date.parse(LANZAMIENTO.hasta);
-export const lanzamientoVigente = (ahora: number = Date.now()) => ahora <= FIN_LANZAMIENTO_MS;
 
-/** Lo que se cobra hoy por Básica: el de lanzamiento mientras dure (nunca más que el normal); luego el normal. */
-export const precioBasicaHoy = (normal: number, ahora: number = Date.now()) =>
-  lanzamientoVigente(ahora) ? Math.min(LANZAMIENTO.basica, normal) : normal;
+/** La promoción que corre ahora (hora de México), o null. */
+export const promocionVigente = (ahora: number = Date.now()): Promocion | null =>
+  PROMOCIONES.find((p) => ahora >= Date.parse(p.desde) && ahora <= Date.parse(p.hasta)) ?? null;
+export const lanzamientoVigente = (ahora: number = Date.now()) => promocionVigente(ahora) !== null;
+
+/** Lo que se cobra hoy por Básica: el de la promoción vigente (nunca más que el normal); si no hay, el normal. */
+export const precioBasicaHoy = (normal: number, ahora: number = Date.now()) => {
+  const promo = promocionVigente(ahora);
+  return promo ? Math.min(promo.basica, normal) : normal;
+};
 
 /** % de descuento contra el precio de lista (entero). 0 fuera del lanzamiento o si el precio no es menor. */
 export const descuentoLanzamiento = (id: PlanId, precio: number, ahora: number = Date.now()) =>
@@ -124,7 +133,7 @@ export const REGLAS = [
   "Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA al asistente. Sin llamadas ni permanencia.",
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",
-  `${LANZAMIENTO.etiqueta}: válido para registros hasta el ${LANZAMIENTO.hastaTexto} de 2027. Si entras con ese precio, lo conservas mientras sigas activo.`,
+  "Los precios de promoción valen para registros dentro de sus fechas. Si entras con un precio de promoción, lo conservas mientras sigas activo.",
   "Pro y Pro Max se configuran contigo: te contactamos durante tu prueba y se cobran una vez que quedan listos.",
   "Lo marcado como «llega pronto» todavía no está disponible: te avisamos cuando lo esté.",
 ];

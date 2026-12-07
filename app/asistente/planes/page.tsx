@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, ETIQUETA_LANZAMIENTO, descuentoLanzamiento, precioBasicaHoy, REGLAS, mxn } from "@/lib/asistente/planes";
+import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, promocionVigente, descuentoLanzamiento, precioBasicaHoy, REGLAS, mxn } from "@/lib/asistente/planes";
 import BarraLanzamiento from "../BarraLanzamiento";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 
@@ -31,7 +31,7 @@ export default function PlanesAsistente() {
               <h2 className={`${display} text-xl font-bold`}>{p.nombre}</h2>
               {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded bg-[#c4a882] px-2 py-0.5 font-bold text-[#0d0d14]">−{descuentoLanzamiento(p.id, precios[p.id])}%</span>
-                <span className="font-semibold uppercase tracking-wide text-[#94702f]">{ETIQUETA_LANZAMIENTO}</span></p>}
+                <span className="font-semibold uppercase tracking-wide text-[#94702f]">{promocionVigente()?.etiqueta}</span></p>}
               <p className="mt-1 flex items-baseline gap-2">
                 {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <span className="text-lg text-zinc-400 line-through decoration-[#c4a882] decoration-2">{mxn(PRECIO_LISTA[p.id])}</span>}
                 <span className="text-3xl font-bold">{mxn(precios[p.id])}</span><span className="text-xs text-zinc-500">al mes</span></p>

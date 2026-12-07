@@ -1,4 +1,4 @@
-import { LANZAMIENTO, PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, REGLAS, mxn } from "@/lib/asistente/planes";
+import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, REGLAS, mxn } from "@/lib/asistente/planes";
 
 /**
  * Texto de cada página de la guía. Reglas (ver CLAUDE.md §10c):
@@ -349,7 +349,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
   "precios": {
     blocks: [
       "Los proyectos a la medida no tienen tarifas fijas: cada uno se cotiza según su alcance después del diagnóstico.",
-      `Nasus Assistant, el producto de autoservicio, sí tiene precios publicados: Básica ${mxn(PRECIO_BASICA_DEFAULT)} (${mxn(LANZAMIENTO.basica)} como precio de lanzamiento para registros hasta el ${LANZAMIENTO.hastaTexto} de 2027), Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido.`,
+      `Nasus Assistant, el producto de autoservicio, sí tiene precios publicados: Básica ${mxn(PRECIO_BASICA_DEFAULT)} (con precios de promoción por temporada), Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido.`,
       "Esta sección explica cómo se llega a una cotización y de qué depende.",
     ],
     related: ["nasus-assistant/planes-y-precios"],

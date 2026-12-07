@@ -8,7 +8,7 @@ import SpaceSketch from "./_components/SpaceSketch";
 import VoiceCard from "./_components/VoiceCard";
 import ContactForm from "./_components/ContactForm";
 import type { ReactNode } from "react";
-import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, LANZAMIENTO, lanzamientoVigente, precioBasicaHoy, mxn } from "@/lib/asistente/planes";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, promocionVigente, precioBasicaHoy, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
 
 const GOLD = "text-[#c4a882]";
@@ -322,14 +322,19 @@ const FLAGSHIP_ASISTENTE: Tool = {
   ctaSecundario: { text: "Ver planes y detalles →", href: DETALLE_PLANES_PATH },
 };
 
+/** Eslogan de Nasus Assistant (producto principal). */
+const ESLOGAN_ASISTENTE = "Tu negocio, en un mensaje.";
+
 /** Tarjeta del Inicio: Nasus Assistant como producto principal, con precios y salida a la prueba y al tríptico. */
 function AsistenteSpotlight() {
+  const promo = promocionVigente();
   return (
     <div className="relative z-10 rounded-2xl border border-[#00f2ff]/50 bg-[#0b0b12]/90 p-6 backdrop-blur">
       <span className="font-pixel text-[10px] uppercase tracking-[0.22em] text-[#00f2ff]">Producto principal</span>
       <h3 className="mt-3 font-display text-[24px] font-bold leading-tight text-white">Nasus Assistant</h3>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-300">
-        Tu negocio por WhatsApp: le escribes o le mandas un audio y lleva tu inventario, pedidos, cobros y citas.
+      <p className={`mt-1 font-display text-[18px] font-bold leading-snug ${GOLD}`}>{ESLOGAN_ASISTENTE}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-zinc-300">
+        Le escribes o le mandas un audio por WhatsApp, como a un empleado, y lleva tu inventario, pedidos, cobros y citas.
       </p>
       <ul className="mt-4 space-y-1.5 text-[13px] text-zinc-400">
         <li><span className={GOLD}>✓</span> «¿Qué me falta?» · «¿Quién me debe?»</li>
@@ -337,8 +342,8 @@ function AsistenteSpotlight() {
         <li><span className={GOLD}>✓</span> Tablero, Excel y PDF</li>
       </ul>
       <p className="mt-4 font-mono text-[12px] text-zinc-400">
-        {lanzamientoVigente()
-          ? <><span className="text-[#c4a882]">🔥 Precio de lanzamiento hasta el {LANZAMIENTO.hastaTexto}:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(precioBasica())} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>
+        {promo
+          ? <><span className="text-[#c4a882]">{promo.emoji} {promo.etiqueta} hasta el {promo.hastaTexto}:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(precioBasica())} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>
           : <>Básica {mxn(precioBasica())} · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span></>}
       </p>
       <div className="mt-5 flex flex-col gap-2">
@@ -349,6 +354,29 @@ function AsistenteSpotlight() {
           Ver planes y detalles
         </Link>
       </div>
+    </div>
+  );
+}
+
+/** Contacto del Inicio: formulario o WhatsApp. En escritorio bajo el titular; en móvil, después de Nasus Assistant. */
+function ContactoHero() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+              <a
+                href="#contacto"
+                className="inline-flex items-center gap-3 px-8 py-4 max-md:px-4 max-md:w-full max-md:justify-center border border-[#c4a882] text-white font-mono text-[13px] max-md:text-[12px] tracking-[0.15em] max-md:tracking-[0.1em] transition-colors hover:bg-[#c4a882] hover:text-[#050508]"
+              >
+                CUÉNTANOS QUÉ NECESITAS <span aria-hidden="true">→</span>
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                data-cta-location="hero"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-sm text-zinc-300 transition-colors hover:text-[#c4a882] max-md:w-full max-md:text-center"
+              >
+                o por WhatsApp: <span className="text-white">{WHATSAPP_DISPLAY}</span>
+              </a>
     </div>
   );
 }
@@ -733,23 +761,9 @@ export default function LandingPage() {
             <div
               data-reveal
               style={{ ["--reveal-delay" as string]: "0.3s" }}
-              className="mt-9 max-md:mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"
+              className="mt-9 hidden lg:block"
             >
-              <a
-                href="#contacto"
-                className="inline-flex items-center gap-3 px-8 py-4 max-md:px-4 max-md:w-full max-md:justify-center border border-[#c4a882] text-white font-mono text-[13px] max-md:text-[12px] tracking-[0.15em] max-md:tracking-[0.1em] transition-colors hover:bg-[#c4a882] hover:text-[#050508]"
-              >
-                CUÉNTANOS QUÉ NECESITAS <span aria-hidden="true">→</span>
-              </a>
-              <a
-                href={WHATSAPP_URL}
-                data-cta-location="hero"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm text-zinc-300 transition-colors hover:text-[#c4a882] max-md:w-full max-md:text-center"
-              >
-                o por WhatsApp: <span className="text-white">{WHATSAPP_DISPLAY}</span>
-              </a>
+              <ContactoHero />
             </div>
 
             <div
@@ -775,6 +789,11 @@ export default function LandingPage() {
           <div className="relative z-20 mt-10 lg:mt-0">
             <OrbitSketch className="pointer-events-none absolute left-1/2 top-1/2 hidden w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-60 lg:block" />
             <AsistenteSpotlight />
+          </div>
+
+          {/* En móvil, el contacto va después de la tarjeta del producto principal. */}
+          <div className="mt-8 lg:hidden">
+            <ContactoHero />
           </div>
         </div>
       </section>
