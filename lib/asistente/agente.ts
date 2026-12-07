@@ -47,9 +47,20 @@ const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").rep
 export const enlaceTablero = (token: string) => `${sitio()}/asistente/${token}`;
 
 type Media = { id: string; mime: string };
+/** Envía la respuesta. El webhook pasa uno que además la guarda en el inbox de Nasus. */
+export type Enviar = (to: string, texto: string) => Promise<unknown>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media }): Promise<boolean> {
+/** ¿Este número es del asistente (miembro de un espacio o con un alta en curso)? */
+export async function esDelAsistente(from: string): Promise<boolean> {
   if (!asistenteActivo()) return false;
+  const numero = canonicoNumero(from);
+  if (!numero) return false;
+  return !!(await store.getMiembro(numero)) || !!(await store.getAlta(numero));
+}
+
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; enviar?: Enviar }): Promise<boolean> {
+  if (!asistenteActivo()) return false;
+  const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
   if (!numero) return false;
 
@@ -58,10 +69,10 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     // En el alta solo sirve el audio (dictar el negocio). Nunca se transcribe a quien no está en el asistente.
     if (!input.text && input.audio && (await store.getAlta(numero))) {
       const dicho = await transcribirAudio(input.audio.id, input.audio.mime);
-      if (!dicho) { await sendWhatsAppText(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
-      return atenderAlta(input.from, numero, dicho);
+      if (!dicho) { await enviar(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
+      return atenderAlta(input.from, numero, dicho, enviar);
     }
-    return atenderAlta(input.from, numero, input.text);
+    return atenderAlta(input.from, numero, input.text, enviar);
   }
 
   let espacio = await store.getEspacio(miembro.espacio_id);
@@ -70,7 +81,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await store.activarEspacio(espacio.id, null);
     espacio = await store.getEspacio(espacio.id);
   }
-  const responder = (texto: string) => sendWhatsAppText(input.from, texto.slice(0, MAX_RESPUESTA));
+  const responder = (texto: string) => enviar(input.from, texto.slice(0, MAX_RESPUESTA));
 
   // Contraseña del tablero: va antes que todo y nunca pasa por la IA ni se guarda en el contexto.
   const clave = input.text ? parseComandoClave(input.text) : null;
@@ -211,9 +222,9 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
 // ── Alta conversacional: negocio → a qué se dedica y qué registrar → prueba ─
 
-async function atenderAlta(from: string, numero: string, text: string): Promise<boolean> {
+async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar): Promise<boolean> {
   const alta = await store.getAlta(numero);
-  const responder = (t: string) => sendWhatsAppText(from, t);
+  const responder = (t: string) => enviar(from, t);
   const giroTexto = giroDePalabraAlta(text);
   if (alta?.correo) await store.olvidarCorreoAlta(numero); // ya escribió: no hace falta el correo de «falta un paso»
   if (giroTexto || esPalabraAlta(text, palabraAlta())) {

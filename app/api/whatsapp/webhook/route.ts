@@ -20,7 +20,7 @@ import { ALL_TOOLS } from "@/lib/llm/tools";
 import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handlers";
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
-import { asistenteActivo, manejarAsistente } from "@/lib/asistente/agente";
+import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
 import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
@@ -220,14 +220,35 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
-  // el flujo de Nasus sigue igual. No guarda mensajes en whatsapp_mensajes; el registro y su ciclo viven en el lead (lib/asistente/crm.ts). «BAJA» sigue el flujo normal de permisos.
+  // el flujo de Nasus sigue igual. «BAJA» sigue el flujo normal de permisos.
+  // La conversación queda en el inbox de Nasus (entrante y respuestas del asistente), sin el bot de
+  // ventas ni avisos de prospecto. Si una persona la tomó (modo human o paused), el asistente calla.
   if (asistenteActivo() && !(text && isOptOutMessage(text))) {
-    const atendido = await manejarAsistente({
-      from, text,
-      imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
-      audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
-    }).catch((err) => { logError("asistente", err); return false; });
-    if (atendido) return;
+    const convId = await resolveConversationId(from);
+    let entranteGuardado = false;
+    const guardarEntrante = async () => {
+      if (entranteGuardado) return;
+      entranteGuardado = true;
+      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId, mediaMime, messageId, senderType: "contact" });
+      await ensureConversation(convId, from);
+    };
+    if (shouldAutoRespond(await getConversationMode(convId))) {
+      const enviar = async (to: string, texto: string) => {
+        await guardarEntrante();
+        await sendWhatsAppText(to, texto);
+        await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente" });
+      };
+      const atendido = await manejarAsistente({
+        from, text, enviar,
+        imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
+        audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+      }).catch((err) => { logError("asistente", err); return false; });
+      if (atendido) { await guardarEntrante(); return; }
+    } else if (await esDelAsistente(from).catch(() => false)) {
+      await guardarEntrante();
+      await registrarAviso(convId, "sin_respuesta");
+      return;
+    }
   }
 
   // Se resuelve el cliente antes del rate limit porque la cuota depende de si
