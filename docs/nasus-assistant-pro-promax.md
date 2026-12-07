@@ -158,7 +158,7 @@ directo al cliente en su cuenta (verificar con la tabla vigente de Meta qué con
 ## 7. Meta: Tech Provider
 
 Pasos y dependencias (según la documentación de Meta; verificar tiempos vigentes):
-1. **Verificar el negocio de Nasus** (en curso; la solicitud con la constancia fiscal sigue en revisión).
+1. **Verificar el negocio de Nasus**: ✅ verificado el 7-dic-2026.
 2. **Revisión de la app** con acceso avanzado a `whatsapp_business_management` (video de envío de mensajes y
    manejo de plantillas; Meta indica ~24 h).
 3. **Registro integrado (Embedded Signup) versión 4** dentro de `/asistente`. La v2 ya no funciona.
