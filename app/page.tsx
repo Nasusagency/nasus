@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import Logo from "./_components/Logo";
 import SiteChrome from "./_components/SiteChrome";
 import OrbitSketch from "./_components/OrbitSketch";
@@ -339,12 +340,12 @@ function AsistenteSpotlight() {
         Básica {mxn(PRECIO_BASICA)} · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span>
       </p>
       <div className="mt-5 flex flex-col gap-2">
-        <a href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-4 py-3 text-center font-mono text-[13px] font-bold text-[#050508] transition-colors hover:bg-white">
+        <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-4 py-3 text-center font-mono text-[13px] font-bold text-[#050508] transition-colors hover:bg-white">
           Probar 5 días gratis →
-        </a>
-        <a href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-4 py-3 text-center font-mono text-[13px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
+        </Link>
+        <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-4 py-3 text-center font-mono text-[13px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
           Ver planes y detalles
-        </a>
+        </Link>
       </div>
     </div>
   );
