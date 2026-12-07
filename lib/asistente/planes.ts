@@ -5,9 +5,19 @@
  */
 export type PlanId = "basica" | "pro" | "promax";
 
-export const PRECIO_BASICA_DEFAULT = 280;
+export const PRECIO_BASICA_DEFAULT = 140;
 export const PRECIO_PRO = 1500;
 export const PRECIO_PROMAX = 2500;
+
+/**
+ * Precio de lanzamiento (dic-2026): se muestra el precio de lista tachado y el % de descuento.
+ * Básica baja de verdad (280 → 140) para que todos entren; Pro y Pro Max cobran lo mismo de siempre.
+ */
+export const PRECIO_LISTA: Record<PlanId, number> = { basica: 280, pro: 2730, promax: 5000 };
+export const ETIQUETA_LANZAMIENTO = "Precio de lanzamiento";
+/** % de descuento contra el precio de lista (entero). 0 si el precio no es menor. */
+export const descuentoLanzamiento = (id: PlanId, precio: number) =>
+  precio < PRECIO_LISTA[id] ? Math.round((1 - precio / PRECIO_LISTA[id]) * 100) : 0;
 export const DETALLE_PLANES_PATH = "/asistente/planes";
 
 /** Prefijo de una línea del resumen que aún no está lista: el registro la pinta distinto (○ en vez de ✓). */

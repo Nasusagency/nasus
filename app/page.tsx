@@ -8,7 +8,7 @@ import SpaceSketch from "./_components/SpaceSketch";
 import VoiceCard from "./_components/VoiceCard";
 import ContactForm from "./_components/ContactForm";
 import type { ReactNode } from "react";
-import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, DETALLE_PLANES_PATH, mxn } from "@/lib/asistente/planes";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
 
 const GOLD = "text-[#c4a882]";
@@ -337,7 +337,7 @@ function AsistenteSpotlight() {
         <li><span className={GOLD}>✓</span> Tablero, Excel y PDF</li>
       </ul>
       <p className="mt-4 font-mono text-[12px] text-zinc-400">
-        Básica {mxn(PRECIO_BASICA)} · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span>
+        <span className="text-[#c4a882]">Precio de lanzamiento:</span> Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> {mxn(PRECIO_BASICA)} · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes</span>
       </p>
       <div className="mt-5 flex flex-col gap-2">
         <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-4 py-3 text-center font-mono text-[13px] font-bold text-[#050508] transition-colors hover:bg-white">

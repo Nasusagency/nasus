@@ -18,9 +18,9 @@ Principios:
 
 | Plan | Idea | Qué incluye |
 |---|---|---|
-| **Básica** ($280) | Llevar el negocio | Hoy: registrar y consultar por el WhatsApp de Nasus (1602): inventario, quién me debe, recordatorios, Excel/PDF. Se autoatiende con tarjeta (Mercado Pago). |
-| **Pro** ($1,500) | Operar | Todo lo de Básica + **su propio WhatsApp con la API** (bandeja, el asistente atiende y califica, una persona toma el chat) + **directorio de clientes y proveedores** + **gestión de inventario** (§4). Se configura con el equipo. |
-| **Pro Max** ($2,500) | Crecer | Todo lo de Pro + **reportes de anuncios de Google y Meta** (Pixel y cuentas conectadas) + **artículos de SEO automáticos** (con aprobación). Se configura con el equipo. |
+| **Básica** ($140 de lanzamiento; lista $280) | Llevar el negocio | Hoy: registrar y consultar por el WhatsApp de Nasus (1602): inventario, quién me debe, recordatorios, Excel/PDF. Se autoatiende con tarjeta (Mercado Pago). |
+| **Pro** ($1,500; lista $2,730) | Operar | Todo lo de Básica + **su propio WhatsApp con la API** (bandeja, el asistente atiende y califica, una persona toma el chat) + **directorio de clientes y proveedores** + **gestión de inventario** (§4). Se configura con el equipo. |
+| **Pro Max** ($2,500; lista $5,000) | Crecer | Todo lo de Pro + **reportes de anuncios de Google y Meta** (Pixel y cuentas conectadas) + **artículos de SEO automáticos** (con aprobación). Se configura con el equipo. |
 
 Notas:
 - Un cliente de Pro que prefiera el WhatsApp normal (sin API) queda **sin bandeja ni automatización**. Se dice

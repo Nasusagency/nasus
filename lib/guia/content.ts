@@ -349,7 +349,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
   "precios": {
     blocks: [
       "Los proyectos a la medida no tienen tarifas fijas: cada uno se cotiza según su alcance después del diagnóstico.",
-      `Nasus Assistant, el producto de autoservicio, sí tiene precios publicados: Básica ${mxn(PRECIO_BASICA_DEFAULT)}, Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido.`,
+      `Nasus Assistant, el producto de autoservicio, sí tiene precios publicados (precio de lanzamiento): Básica ${mxn(PRECIO_BASICA_DEFAULT)}, Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido.`,
       "Esta sección explica cómo se llega a una cotización y de qué depende.",
     ],
     related: ["nasus-assistant/planes-y-precios"],

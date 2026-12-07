@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, REGLAS, mxn } from "@/lib/asistente/planes";
+import { PLANES, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, ETIQUETA_LANZAMIENTO, descuentoLanzamiento, REGLAS, mxn } from "@/lib/asistente/planes";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 
 export const metadata: Metadata = {
@@ -25,6 +25,7 @@ export default function PlanesAsistente() {
           {PLANES.map((p) => (
             <section key={p.id} className="flex flex-col rounded-2xl border border-[#0d0d14]/20 bg-white p-5">
               <h2 className={`${display} text-xl font-bold`}>{p.nombre}</h2>
+              {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-2 text-xs"><span className="rounded bg-[#c4a882]/25 px-1.5 py-0.5 font-semibold uppercase tracking-wide text-[#94702f]">{ETIQUETA_LANZAMIENTO} −{descuentoLanzamiento(p.id, precios[p.id])}%</span> <span className="ml-1 text-zinc-400 line-through">{mxn(PRECIO_LISTA[p.id])}</span></p>}
               <p className="mt-1 text-2xl font-semibold">{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></p>
               <p className="mt-1 text-xs text-zinc-500">{p.para}</p>
               <ul className="mt-4 space-y-2 text-sm text-zinc-800">{p.incluye.map((i) => <li key={i}>✓ {i}</li>)}</ul>

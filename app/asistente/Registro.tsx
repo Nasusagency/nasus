@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CONSENT_TEXT } from "@/lib/crm/consent-text";
-import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanId } from "@/lib/asistente/planes";
+import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, descuentoLanzamiento, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 
@@ -120,7 +120,8 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                   <button key={p.id} type="button" onClick={() => setPlan(p.id)} aria-pressed={plan === p.id}
                     className={`rounded-xl border p-3 text-left transition sm:p-4 ${plan === p.id ? "border-[#0d0d14] bg-white shadow-[3px_3px_0_#c4a882]" : "border-[#0d0d14]/20 bg-white/60 hover:border-[#0d0d14]/50"}`}>
                     <p className="flex items-baseline justify-between gap-2"><span className="font-[family-name:var(--font-display)] text-lg font-bold">{p.nombre}</span>
-                      <span className="font-semibold">{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></span></p>
+                      <span className="text-right font-semibold">{descuentoLanzamiento(p.id, precios[p.id]) > 0 && <span className="mr-1 text-xs font-normal text-zinc-400 line-through">{mxn(PRECIO_LISTA[p.id])}</span>}{mxn(precios[p.id])}<span className="text-xs font-normal text-zinc-500"> al mes</span></span></p>
+                    {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-1 inline-block rounded bg-[#c4a882]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#94702f]">Lanzamiento −{descuentoLanzamiento(p.id, precios[p.id])}%</p>}
                     <p className="mt-1 text-[11px] text-zinc-500">{p.para}</p>
                     <ul className="mt-2 space-y-1 text-xs text-zinc-700">{p.resumen.map((r) => r.startsWith(PRONTO) ? <li key={r} className="text-zinc-500">○ {r}</li> : <li key={r}>✓ {r}</li>)}</ul>
                   </button>
