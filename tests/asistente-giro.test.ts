@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { enlaceWhatsappAlta, esGiroAlta, giroDePalabraAlta, QUE_REGISTRAR_GIRO } from "@/lib/asistente/giro";
 import { calcularStock, formatearFaltantes, TEXTO_PREGUNTA_NEGOCIO, textoBienvenida, textoPreguntaNegocio, type Movimiento } from "@/lib/asistente/core";
 import { bloqueBienvenidaPlan } from "@/lib/asistente/correo-bienvenida";
-import { generarPdfTablero, textoPdf } from "@/lib/asistente/pdf";
+import { columnasConPropias, generarPdfTablero, MAX_COLUMNAS_PROPIAS, textoPdf } from "@/lib/asistente/pdf";
+import type { EsquemaNegocio } from "@/lib/asistente/esquema";
 import { textoAHtml } from "@/lib/email/core";
 
 describe("giro de la web a WhatsApp", () => {
@@ -98,6 +99,28 @@ describe("PDF del tablero", () => {
     const pdf = await generarPdfTablero("Tienda 🏪", [{ id: "a", nombre: "Azúcar", unidad: "kg", stock_minimo: null }], movs, []);
     assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
     assert.ok(pdf.length > 2000);
+  });
+  test("incluye campos propios y tablas del negocio sin romperse", async () => {
+    const c = (objeto: string, clave: string, nombre: string, tipo = "texto") => ({ objeto, clave, nombre, tipo, opciones: [] });
+    const campos = [
+      ...Array.from({ length: 6 }, (_, i) => c("productos", `p${i}`, `Campo ${i}`)),
+      c("movimientos", "codigo", "Código cliente"),
+      c("o:mascotas", "nombre", "Nombre 🐶"), c("o:mascotas", "peso", "Peso", "numero"),
+    ] as unknown as EsquemaNegocio["campos"];
+    const esquema = { objetos: [{ clave: "mascotas", nombre: "Mascotas" }], campos } as unknown as EsquemaNegocio;
+    const movs = [{ id: "1", producto_id: "a", tipo: "salida", cantidad: 2, contraparte: null, monto: 30, fiado: false, nota: null, registrado_por: null, anulado_at: null, created_at: new Date().toISOString(), extra: { codigo: "C-12" } }] as Movimiento[];
+    const pdf = await generarPdfTablero("Vete", [{ id: "a", nombre: "Croquetas", unidad: "kg", stock_minimo: null, extra: { p0: "Adulto" } }], movs, [], new Date(),
+      { esquema, tablas: [{ clave: "mascotas", nombre: "Mascotas", registros: [{ datos: { nombre: "Firulais 🐕", peso: 12 }, created_at: new Date().toISOString() }] }] });
+    assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), "%PDF-");
+  });
+  test("reparte el ancho: base + 4 propias caben en la hoja y el resto se anota", () => {
+    const base = [{ t: "A", w: 260 }, { t: "B", w: 272 }];
+    const propias = Array.from({ length: 6 }, (_, i) => ({ clave: `c${i}`, nombre: `C${i}`, tipo: "texto" })) as unknown as EsquemaNegocio["campos"];
+    const r = columnasConPropias(base, propias);
+    assert.equal(r.mostradas.length, MAX_COLUMNAS_PROPIAS);
+    assert.equal(r.fuera, 2);
+    assert.ok(r.columnas.reduce((s, x) => s + x.w, 0) <= 532);
+    assert.deepEqual(columnasConPropias(base, []).columnas, base);
   });
 });
 
