@@ -146,7 +146,12 @@ Aun multiplicando por 10 por conversaciones con herramientas, 5,000 mensajes al 
 Lo que sí hay que medir aparte: audios (transcripción), fotos (visión), Opus (cotizador y artículos de SEO),
 voz en vivo (GPT-Live; no se incluye o se topa).
 
-Decisión: **IA incluida en el precio, tope de uso justo por plan, medido por cliente.** Al llegar al tope
+Decisión: **IA incluida en el precio, tope de uso justo por plan, medido por cliente.**
+- **Presupuesto de IA por espacio:** como máximo ~20 % del precio del plan (Pro: $300 MXN al mes de $1,500).
+  El sistema lo mide con `ai_usage_log` y se administra solo: prioriza lo importante (responder clientes,
+  registrar) y recorta lo accesorio (resúmenes, sugerencias) al acercarse al tope.
+- **Guarda diaria:** ~100 mensajes al día por espacio (decisión 7-dic). Con el costo medido, 100 al día
+  (~3,000 al mes) queda muy por debajo del presupuesto; la guarda evita abusos y bucles, no el costo normal. Al llegar al tope
 se avisa y se ofrece subir de plan; nunca se corta en silencio. Los mensajes comerciales de Meta se cobran
 directo al cliente en su cuenta (verificar con la tabla vigente de Meta qué conversaciones son gratis).
 
@@ -190,13 +195,25 @@ Pasos y dependencias (según la documentación de Meta; verificar tiempos vigent
 5. Después: correo y Meet del cliente (los permisos de Gmail y Meet para terceros probablemente exigen verificar
    la app con Google y una auditoría de seguridad), almacenes múltiples, app Android.
 
-## 10. Pendientes de decisión
+## 10. Decisiones (7-dic-2026)
 
-- Tope de uso justo exacto por plan (mensajes/mes) y qué pasa al rebasarlo.
-- Definir bien el mínimo de inventario de Pro (§4.2).
-- Dónde se publican los artículos de clientes sin sitio web (§8.2).
-- Si Pro y Pro Max mantienen los precios actuales una vez medido el costo real con clientes.
-- Reescribir `lib/asistente/planes.ts` y `/asistente/planes` con esta escalera **después** de aprobar el documento.
-- Excepciones nuevas en `CLAUDE.md` §6.4 (contactos de terceros, tokens de WhatsApp por negocio).
-- Máximo de campos y objetos personalizados por plan (§5b).
-- Texto de responsabilidad del cliente en `/terminos`.
+1. **Tope:** ~100 mensajes al día por espacio y presupuesto de IA ≤ 20 % del precio del plan (§6).
+2. **Inventario:** la IA decide el alcance según el negocio. Además, calcula sola el **stock mínimo sugerido**
+   de cada producto con su consumo real (si hay 100 y no se mueve, no pide resurtir; si se acaba rápido,
+   avisa antes). Funciones nuevas de inventario se activan como módulos (§5), no todas de golpe.
+3. **Artículos de clientes sin sitio:** se publican en Nasus. Recomendación: subdominio por negocio
+   (`negocio.nasus.mx`) para no mezclar temas ajenos con el SEO de nasus.mx. Requisito técnico: un dominio
+   comodín en Vercel pide usar los nameservers de Vercel (hoy el DNS está en Namecheap con el correo de
+   Google), así que al moverlo hay que recrear MX, SPF, DKIM y DMARC. Mientras tanto: ruta
+   `nasus.mx/n/<negocio>/...` (sin tocar DNS). Más adelante, dominio propio del cliente.
+4. **Precios:** si suben los costos (Anthropic, Meta), se ajustan **para todos**, con aviso previo. Va en `/terminos`.
+5. **Textos de planes:** Claude (en código) reescribe `lib/asistente/planes.ts` y `/asistente/planes` al aprobar
+   este documento.
+6. **Datos personales nuevos:** se documentan en `CLAUDE.md` §6.4 al construir cada módulo (contactos de los
+   clientes del negocio, tokens de WhatsApp por negocio, campos personalizados que guarden datos de personas).
+7. **Campos y objetos personalizados:** sin un número fijo por plan; el administrador IA aprende de lo que pide
+   cada negocio. Solo queda una guarda técnica amplia contra errores o bucles (p. ej. 50 campos por objeto y
+   20 objetos por espacio), que se ajusta con datos reales.
+8. **Responsabilidad en `/terminos`:** los datos y la configuración son del cliente; Nasus responde por que la
+   plataforma funcione y proteja los datos; el cliente responde por lo que configura y por lo que manda a sus
+   contactos (incluidas las reglas de Meta). Redacta Claude; conviene revisión de un abogado.
