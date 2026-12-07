@@ -6,6 +6,9 @@ import { DETALLE_PLANES_PATH, PLANES, mxn, PRECIO_PRO, PRECIO_PROMAX, type PlanI
 import { useTip } from "./tips";
 
 const WA = "https://wa.me/523329621602?text=demo%20inventario";
+const WA_NUMERO = "+52 33 2962 1602";
+/** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
+export const MARCA_REGISTRO = "nasus_asistente_registrado";
 type Fase =
   | { t: "plan" } | { t: "form" } | { t: "pago" }
   | { t: "listo"; plan: PlanId; aviso: string | null; yaRegistrado: boolean; pago: string | null }
@@ -74,7 +77,12 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
-        if (data.tarjeta && typeof data.pago === "string") { setFase({ t: "pago" }); window.location.assign(data.pago); return; }
+        if (data.tarjeta && typeof data.pago === "string") {
+          try { sessionStorage.setItem(MARCA_REGISTRO, "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
+          setFase({ t: "pago" });
+          window.location.assign(data.pago);
+          return;
+        }
         setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null });
       } else if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago.");
       else if (data.error === "numero_invalido") setError("Revisa tu número de WhatsApp.");
@@ -87,7 +95,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     }
   }
 
-  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: "Abriendo Mercado Pago…", listo: "Tu prueba ha sido activada", tarjeta_ok: "Tu prueba ha sido activada" }[fase.t];
+  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: "Abriendo Mercado Pago…", listo: "¡Muy bien, activaste tu prueba!", tarjeta_ok: "¡Muy bien, activaste tu prueba!" }[fase.t];
   const activada = fase.t === "tarjeta_ok" || (fase.t === "listo" && !fase.aviso);
 
   return (
@@ -159,19 +167,22 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
 
         {(fase.t === "listo" || fase.t === "tarjeta_ok") && (
           <div className="space-y-3 px-5 pb-5 pt-3 text-sm">
-            <p className="text-zinc-600">{fase.t === "listo" && fase.aviso ? fase.aviso
-              : fase.t === "listo" && fase.plan !== "basica" ? "Aquí está el WhatsApp de tu asistente: escríbele y te da más detalles. Nuestro equipo te contacta durante la prueba para configurar tu plan contigo."
-              : "Aquí está el WhatsApp de tu asistente: escríbele y te da más detalles."}</p>
+            {fase.t === "listo" && fase.aviso ? <p className="text-zinc-600">{fase.aviso}</p> : (
+              <>
+                <p className="text-zinc-600">Escríbele a tu asistente por WhatsApp y te da todos los detalles para empezar.{fase.t === "listo" && fase.plan !== "basica" ? " Nuestro equipo te contacta durante la prueba para configurar tu plan contigo." : ""}</p>
+                <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
+                  <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
+                  <a href={WA} className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
+                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «demo inventario» para empezar.</p>
+                </div>
+              </>
+            )}
             {fase.t === "listo" && fase.pago ? (
               <a href={fase.pago} className={`block ${boton}`}>Registrar mi tarjeta (hoy $0)</a>
-            ) : fase.t === "listo" && fase.yaRegistrado ? (
-              <>
-                <a href={WA} className={`block ${boton}`}>Abrir WhatsApp</a>
-                <a href={DETALLE_PLANES_PATH} className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>
-              </>
             ) : (
-              <a href={WA} className={`block ${boton} ${activada ? "bg-[#25d366] text-[#0d0d14]" : ""}`}>Abrir WhatsApp y empezar</a>
+              <a href={WA} className={activada ? "block w-full rounded-lg bg-[#25d366] px-4 py-3 text-center font-semibold text-[#0d0d14]" : `block ${boton}`}>Abrir WhatsApp</a>
             )}
+            {fase.t === "listo" && fase.yaRegistrado && <a href={DETALLE_PLANES_PATH} className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>}
           </div>
         )}
       </div>
