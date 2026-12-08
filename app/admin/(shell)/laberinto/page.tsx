@@ -68,6 +68,7 @@ export default async function LaberintoPage({ searchParams }: { searchParams: Pr
         <Tabla title="Tipo de visitante" rows={data.porTipo} />
         <Tabla title="Archivos para agentes" hint="llms.txt, robots.txt y sitemap.xml." rows={data.archivos} />
         <Tabla title="Caminos dentro de la guía" hint="Página de origen (ref) → página pedida." rows={data.caminos} />
+        <Tabla title="Búsquedas dentro del sitio (/buscar)" hint="Lo más cercano a la pregunta que alguien le hizo a su IA. Sin correos, teléfonos ni enlaces." rows={data.busquedas} />
         <Tabla title="Sitios que enviaron visitas" rows={data.referers} limit={15} />
       </div>
       <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -75,7 +76,7 @@ export default async function LaberintoPage({ searchParams }: { searchParams: Pr
         <ul className="mt-4 divide-y divide-zinc-100">{data.recientes.map((r, i) => <li key={i} className="grid grid-cols-[auto_1fr] gap-x-3 py-2 text-xs sm:grid-cols-[8rem_9rem_1fr_3rem]">
           <time className="text-zinc-400">{fecha(r.ts)}</time>
           <span className="truncate text-right text-[#76582f] sm:text-left">{r.agente || r.tipo_visitante}</span>
-          <span className="col-span-2 break-all font-mono text-zinc-800 sm:col-span-1">{r.ruta}{r.referencia ? <span className="text-zinc-400"> ← {r.referencia}</span> : null}</span>
+          <span className="col-span-2 break-all font-mono text-zinc-800 sm:col-span-1">{r.ruta}{r.consulta ? <span className="text-[#76582f]"> «{r.consulta}»</span> : null}{r.referencia ? <span className="text-zinc-400"> ← {r.referencia}</span> : null}</span>
           <span className={`hidden text-right sm:block ${r.estado === 404 ? "text-red-600" : "text-zinc-400"}`}>{r.estado}</span>
         </li>)}</ul>
       </section>

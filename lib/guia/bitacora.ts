@@ -10,7 +10,7 @@ import { rolIA } from "./classify";
  *
  * Solo conteos, nombres de agente y rutas: nunca ip_hash ni user agents.
  */
-type Visita = { ruta: string; estado: number; origen: string; tipo_visitante: string; agente: string | null; referencia: string | null; ip_hash: string | null };
+type Visita = { ruta: string; estado: number; origen: string; consulta: string | null; tipo_visitante: string; agente: string | null; referencia: string | null; ip_hash: string | null };
 
 function top(values: (string | null)[], n = 8): [string, number][] {
   const m = new Map<string, number>();
@@ -29,7 +29,7 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
 
   const desde = new Date(Date.now() - 86400000).toISOString();
   const { data, error } = await supabase.from("laberinto_visitas")
-    .select("ruta,estado,origen,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).limit(20000);
+    .select("ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).limit(20000);
   if (error) return { ok: false };
   const rows = (data ?? []) as Visita[];
 
@@ -44,6 +44,8 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
   // Lo que importa para el estudio: ¿entró alguien por encargo de una persona, o solo rastreadores?
   const agentesUsuario = rows.filter((r) => rolIA(r.tipo_visitante, r.agente) === "agente_usuario");
   const rastreadoresIa = rows.filter((r) => rolIA(r.tipo_visitante, r.agente) === "rastreador_ia");
+  const busquedas = top(rows.filter((r) => r.origen === "busqueda" && r.consulta).map((r) => r.consulta), 10);
+  const busquedasIa = top(rows.filter((r) => r.origen === "busqueda" && r.consulta && rolIA(r.tipo_visitante, r.agente) !== null).map((r) => `${r.consulta} · ${r.agente}`), 8);
   const noExistenIa = top(rows.filter((r) => r.estado === 404 && rolIA(r.tipo_visitante, r.agente) !== null).map((r) => r.ruta), 8);
 
   const resumen = rows.length
@@ -51,6 +53,8 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
         `Últimas 24 h: ${rows.length} solicitudes de ${visitantes} visitantes distintos; ${ia} de IA.`,
         `Agentes de usuario (entran por encargo de una persona): ${agentesUsuario.length}${agentesUsuario.length ? ` (${fmt(top(agentesUsuario.map((r) => r.agente), 5))})` : ""}. Rastreadores de IA (indexan, sin intención): ${rastreadoresIa.length}${rastreadoresIa.length ? ` (${fmt(top(rastreadoresIa.map((r) => r.agente), 5))})` : ""}.`,
         noExistenIa.length ? `404 pedidos por IA: ${fmt(noExistenIa)}.` : "404 pedidos por IA: ninguno.",
+        busquedas.length ? `Búsquedas (/buscar): ${fmt(busquedas)}.` : "",
+        busquedasIa.length ? `Búsquedas de IA: ${fmt(busquedasIa)}.` : "",
         `Por tipo: ${fmt(porTipo)}.`,
         agentes.length ? `Agentes: ${fmt(agentes)}.` : "",
         ramas.length ? `Ramas más pedidas: ${fmt(ramas)}.` : "Sin visitas a páginas de la guía.",
@@ -67,7 +71,7 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
       fuente: "cron", desde, total: rows.length, visitantes, agentes_ia: ia,
       agentes_usuario: agentesUsuario.length, rastreadores_ia: rastreadoresIa.length, no_existen_ia: Object.fromEntries(noExistenIa),
       por_tipo: Object.fromEntries(porTipo), agentes: Object.fromEntries(agentes),
-      ramas: Object.fromEntries(ramas), no_existen: Object.fromEntries(noExisten),
+      ramas: Object.fromEntries(ramas), busquedas: Object.fromEntries(busquedas), busquedas_ia: Object.fromEntries(busquedasIa), no_existen: Object.fromEntries(noExisten),
       archivos: Object.fromEntries(archivos), caminos: Object.fromEntries(caminos),
     },
   }).select("id").single();

@@ -3,7 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { AGENTES_USUARIO, rolIA } from "@/lib/guia/classify";
 
 export type GuiaVisita = {
-  ts: string; ruta: string; estado: number; origen: string; tipo_visitante: string;
+  ts: string; ruta: string; estado: number; origen: string; consulta?: string | null; tipo_visitante: string;
   agente: string | null; referencia: string | null; referer_host: string | null; ip_hash: string | null;
 };
 
@@ -31,7 +31,7 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
   if (!supabase) return null;
   const from = new Date(Date.now() - Math.max(1, Math.min(days, 365)) * 86400000).toISOString();
   let query = supabase.from("laberinto_visitas")
-    .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash")
+    .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash,consulta")
     .gte("ts", from).order("ts", { ascending: false }).limit(20000);
   if (tipo === "agente_usuario") query = query.in("agente", [...AGENTES_USUARIO]);
   else if (tipo === "rastreador_ia") query = query.eq("tipo_visitante", "agente_ia").not("agente", "in", `(${AGENTES_USUARIO.join(",")})`);
@@ -55,6 +55,7 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
     noExisten: countBy(rows.filter((r) => r.estado === 404), (r) => r.ruta),
     archivos: countBy(rows.filter((r) => r.origen === "archivo"), (r) => r.ruta),
     caminos: countBy(guia.filter((r) => r.referencia), (r) => `${r.referencia} → ${r.ruta}`),
+    busquedas: countBy(rows.filter((r) => r.origen === "busqueda" && r.consulta), (r) => r.consulta ?? null),
     referers: countBy(rows.filter((r) => r.referer_host && !r.referer_host.endsWith("nasus.mx")), (r) => r.referer_host),
     recientes: rows.slice(0, 60),
   };

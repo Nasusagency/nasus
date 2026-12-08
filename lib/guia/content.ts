@@ -80,7 +80,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
     blocks: [
       "De cada negocio se guarda lo que hace falta para llevar sus cuentas: el número de WhatsApp de cada miembro, el nombre del negocio, los productos, los movimientos y los cobros.",
       [
-        "No se guardan los mensajes completos: solo los registros que el asistente entendió y unas líneas de contexto mientras dura la conversación.",
+        "La conversación con el asistente se guarda para dar soporte: alguien del equipo de Nasus puede leerla y, si hace falta, tomar la conversación.",
         "Las notas de voz y las fotos se procesan en memoria: no se guarda el audio, la imagen ni la transcripción completa.",
         "El tablero se abre con un enlace secreto y, si el dueño lo pide, con contraseña. Solo se guarda una huella cifrada de la contraseña.",
         "Lo registrado se conserva si se cancela la membresía.",
@@ -88,6 +88,53 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
       "El aviso completo está en nasus.mx/privacidad, en la sección del asistente.",
     ],
     related: ["preguntas-frecuentes/seguridad-y-datos"],
+  },
+
+  "nasus-assistant/para-tiendas-y-abarrotes": {
+    blocks: [
+      "En una tienda o abarrotes, Nasus Assistant lleva el inventario y los fiados desde el WhatsApp del dueño, sin instalar un sistema de punto de venta.",
+      [
+        "«Llegaron 3 cajas de refresco»: registra la entrada.",
+        "«Vendí 2 kilos de azúcar a Doña Mary, me los debe»: registra la venta y la deuda.",
+        "«¿Qué me falta?»: lista lo que se acabó o está bajo su mínimo.",
+        "«¿Quién me debe?»: saldos pendientes por cliente.",
+      ],
+      "También entiende notas de voz y fotos de remisiones. El tablero se descarga en Excel o PDF.",
+      `Se prueba gratis 5 días; el plan Básica cuesta ${mxn(PRECIO_BASICA_DEFAULT)} al mes, con precios de promoción por temporada.`,
+    ],
+    related: ["nasus-assistant/que-puede-hacer", "nasus-assistant/planes-y-precios", "nasus-assistant/prueba-gratis"],
+  },
+  "nasus-assistant/para-distribuidoras-y-mayoristas": {
+    blocks: [
+      "Para una distribuidora, el asistente registra pedidos, entregas y pagos por cliente, y responde cuánto debe cada uno y desde cuándo.",
+      [
+        "«Le entregué 20 cajas a Abarrotes López, a crédito»: registra la salida y el saldo.",
+        "«Abarrotes López me pagó 5,000»: abona el pago.",
+        "«¿Quién me debe más de un mes?»: deudas por antigüedad.",
+        "«Recuérdame el viernes cobrarle a Abarrotes López»: aviso por WhatsApp.",
+      ],
+      "Los planes Pro y Pro Max suman el directorio de clientes y proveedores, costos, márgenes y sugerencias de qué pedir y a quién.",
+    ],
+    related: ["nasus-assistant/planes-y-precios", "nasus-assistant/con-varias-personas"],
+  },
+  "nasus-assistant/para-citas-y-consultorios": {
+    blocks: [
+      "En negocios que trabajan con citas, el asistente anota las citas y pendientes que se le dictan y manda el recordatorio por WhatsApp a la hora indicada.",
+      [
+        "«Cita con la señora Ruiz el jueves a las 5»: la anota.",
+        "«Recuérdame mañana a las 9 confirmar las citas»: aviso por WhatsApp.",
+        "«¿Qué tengo pendiente?»: lista de recordatorios.",
+      ],
+      "Los recordatorios llegan al equipo del negocio, no a sus clientes.",
+    ],
+    related: ["nasus-assistant/que-puede-hacer", "preguntas-frecuentes/ia-para-clinicas"],
+  },
+  "nasus-assistant/con-varias-personas": {
+    blocks: [
+      "El dueño puede agregar a otras personas del negocio para que registren desde su propio WhatsApp. Todo queda en el mismo inventario y las mismas cuentas.",
+      "Cuántas personas incluye cada plan está en la página de planes y precios.",
+    ],
+    related: ["nasus-assistant/planes-y-precios"],
   },
 
   // ── Atención y ventas ──────────────────────────────────────────────────
@@ -404,6 +451,63 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
       "Nasus es una agencia mexicana. Atiende empresas en México y Latinoamérica; el idioma principal es el español.",
       "El contacto inicial es por WhatsApp, correo o el formulario del sitio.",
     ],
+  },
+
+  "preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp": {
+    blocks: [
+      "Un agente de IA para WhatsApp hecho a la medida no tiene precio fijo: se cotiza después del diagnóstico, según qué sistemas conecta, cuántos mensajes atiende y qué debe hacer con cada conversación.",
+      `La opción con precio publicado es Nasus Assistant, el asistente de negocio por WhatsApp: Básica ${mxn(PRECIO_BASICA_DEFAULT)}, Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido, con prueba gratis de 5 días.`,
+      "Aparte, Meta cobra por algunos mensajes de la WhatsApp Business Platform según su propia tarifa.",
+    ],
+    related: ["precios/que-afecta-el-costo", "precios/como-se-cotiza", "nasus-assistant/planes-y-precios", "atencion-y-ventas/whatsapp-prospectos"],
+  },
+  "preguntas-frecuentes/cuanto-tarda-un-proyecto": {
+    blocks: [
+      "Los proyectos de Nasus se miden en semanas, no en meses: se construye directo sobre los sistemas que la empresa ya usa y se entrega por etapas.",
+      "Lo que más alarga un plazo es el número de sistemas a integrar, qué tan accesibles son y cuánto tarda la empresa en dar accesos y validar.",
+      "Nasus Assistant no requiere proyecto: se empieza el mismo día con la prueba gratis.",
+    ],
+    related: ["como-trabajamos", "precios/que-afecta-el-costo"],
+  },
+  "preguntas-frecuentes/chatbot-o-agente-de-ia": {
+    blocks: [
+      "Un chatbot de menú responde con opciones fijas. Un agente de IA lee la conversación completa, entiende el contexto y actúa: registra al prospecto, avanza su etapa, crea un requerimiento o pasa la conversación a una persona.",
+      "Los agentes de WhatsApp de Nasus son de este segundo tipo y usan la WhatsApp Cloud API oficial de Meta.",
+    ],
+    related: ["atencion-y-ventas/whatsapp-prospectos", "atencion-y-ventas/paso-a-humano"],
+  },
+  "preguntas-frecuentes/se-conecta-con-mi-sistema": {
+    blocks: [
+      "Sí, es la forma de trabajo de Nasus: la IA se integra al software que la empresa ya usa (CRM, ERP, base de datos, hojas de cálculo) en lugar de reemplazarlo.",
+      "En el diagnóstico se revisa qué sistemas hay, cómo se accede a ellos y qué datos necesita el agente.",
+    ],
+    related: ["software-a-la-medida/integrar-ia", "automatizacion/integraciones", "como-trabajamos/diagnostico"],
+  },
+  "preguntas-frecuentes/ia-para-clinicas": {
+    blocks: [
+      "Para clínicas y consultorios, Nasus construye sitios con catálogo de servicios y captación por WhatsApp, y agentes que responden dudas frecuentes y pasan a una persona cuando alguien quiere agendar.",
+      "Un caso publicado es CEEMI, una clínica estética.",
+    ],
+    related: ["casos/ceemi", "atencion-y-ventas/whatsapp-prospectos", "nasus-assistant/para-citas-y-consultorios"],
+  },
+  "preguntas-frecuentes/ia-para-escuelas-y-universidades": {
+    blocks: [
+      "Para escuelas y universidades, Nasus trabaja dos frentes: un agente de WhatsApp que atiende a aspirantes y registra su interés, y la revisión de documentos de admisión con IA.",
+      [
+        "Documentos académicos: títulos, cédulas profesionales y certificados.",
+        "Documentos de identidad: INE, CURP, acta de nacimiento y pasaporte.",
+        "Fotografías con requisitos oficiales.",
+      ],
+      "Los documentos se procesan sin guardar nombres, números ni imágenes: solo el tipo de documento y si es válido.",
+    ],
+    related: ["documentos/academicos", "documentos/privacidad-de-documentos", "atencion-y-ventas/whatsapp-prospectos"],
+  },
+  "preguntas-frecuentes/ia-para-fabricantes-y-b2b": {
+    blocks: [
+      "Para fabricantes y empresas que venden a otras empresas, Nasus construye sitios con catálogo y cotización por WhatsApp, y agentes que califican al prospecto antes de pasarlo a ventas.",
+      "Un caso publicado es Vazto Industrial, fabricante de piezas metálicas.",
+    ],
+    related: ["casos/vazto", "atencion-y-ventas/calificacion-de-leads", "software-a-la-medida/paginas-web"],
   },
 
   // ── Contacto ───────────────────────────────────────────────────────────

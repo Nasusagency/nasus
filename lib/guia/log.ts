@@ -11,7 +11,7 @@
  */
 import { classifyVisitor } from "./classify";
 
-export type OrigenVisita = "guia" | "archivo" | "404";
+export type OrigenVisita = "guia" | "archivo" | "404" | "busqueda";
 
 export type VisitInput = {
   path: string;
@@ -22,6 +22,8 @@ export type VisitInput = {
   ip: string | null;
   ref?: string | null;
   referer?: string | null;
+  /** Solo en /buscar: la consulta ya pasada por limpiarConsulta (sin correos, teléfonos ni enlaces). */
+  consulta?: string | null;
 };
 
 /** Rutas a archivos que los agentes leen para entender el sitio. */
@@ -91,6 +93,7 @@ export async function logVisit(input: VisitInput): Promise<void> {
       referer_host: refererHost(input.referer),
       user_agent: input.userAgent?.slice(0, 300) ?? null,
       ip_hash: await hashIp(input.ip),
+      ...(input.consulta ? { consulta: input.consulta.slice(0, 200) } : {}),
     };
     await fetch(`${url}/rest/v1/laberinto_visitas`, {
       method: "POST",
