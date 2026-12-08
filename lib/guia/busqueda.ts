@@ -1,5 +1,5 @@
 /**
- * Búsqueda libre del Laberinto de Agentes (`/buscar?q=`).
+ * Búsqueda libre del Laberinto de Nasus (`/buscar?q=`).
  *
  * Lo que alguien escribe en el buscador es lo más cercano a la pregunta que una
  * persona le hizo a su IA. Se guarda (columna `consulta` de laberinto_visitas)

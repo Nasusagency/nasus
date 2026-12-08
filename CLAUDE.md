@@ -423,7 +423,7 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 - **JSON-LD** en `app/page.tsx` (`SCHEMA_ORG`): Organization con `contactPoint`, `areaServed`, `knowsAbout` y `hasOfferCatalog` construido con las mismas listas que muestra la página.
 - **Atribución**: visitas desde perplexity.ai, claude.ai, gemini.google.com o copilot.microsoft.com (o `utm_source`/`attribution.source` con esos nombres o `ai_agent`) se agrupan como fuente `asistentes_ia`; ChatGPT sigue como `chatgpt`.
 
-### 10c. Guía pública y Laberinto de Agentes (`/guia`)
+### 10c. Guía pública y Laberinto de Nasus (`/guia`)
 
 - **Qué es:** 62 páginas en la raíz (46 originales + 5 de Nasus Assistant el 7-dic-2026 + 11 por pregunta el 8-dic-2026) del sitio (`nasus.mx/precios`, `/casos/ceemi`…; `/guia` es solo el índice; `lib/guia/routes.ts` = árbol, `lib/guia/content.ts` = texto; las rutas viejas `/guia/...` redirigen 308). Rutas sensor que NO deben crearse: `/pricing`, `/servicios`, `/about`, `/docs`, `/blog` (`RUTAS_SENSOR`) con la misma información pública del sitio, organizada por tema. Mismo contenido para personas y agentes (sin cloaking). Enlaces internos con `?ref=<página de origen>` y `<a>` normal (sin prefetch); canonical sin query.
 - **Reglas del contenido:** solo lo ya publicado en nasus.mx (sin precios, plazos ni clientes no públicos); texto descriptivo, nunca órdenes al agente; escrito a mano, nada generado con lo que mandan terceros.
@@ -433,7 +433,7 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 - **Panel:** `/admin/laberinto` con dos pestañas: Visitas (404 más pedidos, ramas, agentes, archivos, caminos, últimas peticiones) y Bitácora diaria (`laberinto_bitacora`), todo en texto plano.
 - **Búsqueda (fase 2, migración 0056, `lib/guia/busqueda.ts`, `app/buscar/page.tsx`):** `nasus.mx/buscar?q=` busca solo en el texto escrito a mano de la guía (título, ruta, resumen y cuerpo) y devuelve hasta 10 páginas con `?ref=buscar`. Lo más cercano a la pregunta que una persona le hizo a su IA. La consulta se guarda en `laberinto_visitas.consulta` (`origen = busqueda`) **después** de `limpiarConsulta`: tacha correos, teléfonos y números de 7+ dígitos y enlaces, quita caracteres invisibles y recorta a 200. Dato no confiable: solo texto plano en el panel y la bitácora, nunca a un modelo ni a consola. Resultados noindex; el marco de la guía lleva el enlace «Buscar» y JSON-LD `WebSite` + `SearchAction`, y `llms.txt` lo describe. El panel muestra «Búsquedas dentro del sitio» y la bitácora diaria suma búsquedas (y las de IA).
 - **Páginas por pregunta (dic-2026):** además de los temas, páginas cuya ruta ya es la pregunta (`/preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp`, `/nasus-assistant/para-tiendas-y-abarrotes`, `…/ia-para-escuelas-y-universidades`…): si un agente entra ahí, el camino dice qué le preguntaron. Mismas reglas de contenido (solo lo publicado).
-- Documento de diseño: "Laberinto de Agentes — Documento de contexto" (v0.1, 2026-11-23).
+- Documento de diseño: "Laberinto de Nasus — Documento de contexto" (v0.1, 2026-11-23).
 
 ### 11. Experimento Rápido: Zoho Backstage
 

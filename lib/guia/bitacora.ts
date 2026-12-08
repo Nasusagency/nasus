@@ -3,7 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { rolIA } from "./classify";
 
 /**
- * Entrada diaria de la bitácora del Laberinto de Agentes (laberinto_bitacora),
+ * Entrada diaria de la bitácora del Laberinto de Nasus (laberinto_bitacora),
  * calculada con las visitas de las últimas 24 h. La dispara el cron de Vercel
  * (vercel.json) porque las tareas programadas de Claude no pueden recibir el
  * conector de Supabase en esta organización.

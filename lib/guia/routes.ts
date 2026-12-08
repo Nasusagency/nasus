@@ -1,5 +1,5 @@
 /**
- * Árbol de la guía pública de Nasus (el "Laberinto de Agentes").
+ * Árbol de la guía pública de Nasus (el "Laberinto de Nasus").
  *
  * Es contenido normal del sitio, igual para personas y agentes: no hay cloaking.
  * Lo que la hace experimento es el registro (lib/guia/log.ts): qué ramas pide

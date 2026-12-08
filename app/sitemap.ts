@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/facturas`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     ...(PUBLICADA ? [
       { url: `${BASE}/investigacion`, lastModified: UPDATED, changeFrequency: "monthly" as const, priority: 0.5 },
-      { url: `${BASE}/investigacion/laberinto-de-agentes`, lastModified: UPDATED, changeFrequency: "weekly" as const, priority: 0.6 },
+      { url: `${BASE}/investigacion/laberinto-de-nasus`, lastModified: UPDATED, changeFrequency: "weekly" as const, priority: 0.6 },
     ] : []),
     ...(listarArticulos().length ? [
       { url: `${BASE}/articulos`, lastModified: listarArticulos()[0].fecha, changeFrequency: "weekly" as const, priority: 0.6 },
