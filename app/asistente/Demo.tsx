@@ -98,11 +98,11 @@ export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: G
         </div>
       )}
       {invitar && (
-        <button type="button" onClick={onProbar} className="asi-in mx-3 mb-2 rounded-lg bg-[#00f2ff] px-4 py-2 text-sm font-semibold text-[#0d0d14]">¿Te gustó? Pruébalo 5 días en tu WhatsApp →</button>
+        <button type="button" onClick={onProbar} className="asi-in mx-3 mb-2 rounded-lg bg-[#00f2ff] px-4 py-2 text-sm font-semibold text-[#0d0d14]">¿Te gustó? Úsalo en tu WhatsApp →</button>
       )}
       {bloqueo ? (
         <div className="border-t border-white/10 p-4 text-sm"><p className="mb-3 text-zinc-300">{bloqueo}</p>
-          <button type="button" onClick={onProbar} className="rounded-lg bg-[#00f2ff] px-5 py-3 font-semibold text-[#0d0d14]">Probar gratis</button></div>
+          <button type="button" onClick={onProbar} className="rounded-lg bg-[#00f2ff] px-5 py-3 font-semibold text-[#0d0d14]">Usarlo en mi WhatsApp →</button></div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); enviar(texto); }} className="flex gap-2 border-t border-white/10 p-3">
           <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={300} placeholder="Escribe como en WhatsApp…" aria-label="Mensaje" className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-base text-[#f6f3ec] placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-[#00f2ff] sm:text-sm" />

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Demo from "./Demo";
 import Registro, { MARCA_REGISTRO } from "./Registro";
@@ -88,8 +89,8 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
       )}
 
       <header className="flex shrink-0 items-center justify-between px-5 py-3 sm:px-8">
-        <span className={`${display} flex items-center gap-2 text-xs font-bold tracking-[.2em]`}><Rayo relleno className="h-4 w-4 text-[#0d0d14]" />NASUS ASSISTANT</span>
-        <button type="button" onClick={() => setRegistro(true)} className="rounded-lg bg-[#0d0d14] px-4 py-2 text-xs font-semibold text-[#f6f3ec]">Probar gratis</button>
+        <Link href="/" aria-label="Volver a nasus.mx" className={`${display} flex items-center gap-2 text-xs font-bold tracking-[.2em]`}><Rayo relleno className="h-4 w-4 text-[#0d0d14]" />NASUS ASSISTANT</Link>
+        <Link href="/asistente/planes" className="text-xs font-semibold text-zinc-700 underline underline-offset-4">Ver planes</Link>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 px-5 pb-5 sm:px-8 lg:grid-cols-[.9fr_1.1fr] lg:grid-rows-1 lg:items-center lg:gap-10 lg:pb-8">
@@ -102,7 +103,9 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk }: { c
           <p className="mt-4 hidden max-w-md text-sm leading-relaxed text-zinc-700 lg:block lg:text-base">
             Escríbele como a un empleado o mándale un audio. Lo anota, te dice cuánto queda y quién te debe. Sin app nueva. 5 días gratis; cancelas cuando quieras.
           </p>
-          <button type="button" onClick={() => setRegistro(true)} className="mt-6 hidden rounded-lg bg-[#0d0d14] px-6 py-3 text-sm font-semibold text-[#f6f3ec] lg:inline-block">Probar gratis</button>
+          <button type="button" onClick={() => setRegistro(true)} data-cta-location="asistente_hero" className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#00f2ff] lg:mt-6 lg:w-auto lg:text-base">
+            <span aria-hidden="true">💬</span> Usarlo en mi WhatsApp <span aria-hidden="true">→</span>
+          </button>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">
           {giro ? (
