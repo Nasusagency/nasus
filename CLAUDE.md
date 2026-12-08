@@ -392,6 +392,7 @@ NASUS_AGENT_API_KEY        — Opcional, SENSIBLE: llave para que un agente admi
 EMAIL_FROM / EMAIL_REPLY_TO / EMAIL_DAILY_CAP / EMAIL_UNSUBSCRIBE_SECRET / EMAIL_TEST_TO — Opcionales de los correos del CRM (default: Nasus <news@nasus.online> / sin reply-to / 100 al día / ADMIN_JWT_SECRET / ADMIN_EMAIL)
 WHATSAPP_AVISO_TEMPLATE / WHATSAPP_AVISO_TEMPLATE_LANG — Opcionales: plantilla de Meta para avisos al admin fuera de la ventana de 24 h (default aviso_contacto / es_MX)
 MERCADOPAGO_INTEGRATOR_ID — Opcional: Integrator ID del Partners Program de Mercado Pago (default: el de Nasus, certificado en Checkout Pro, nov-2026). Se envía como `x-integrator-id` al crear preferencias (lib/payments/mercadopago.ts)
+NEXT_PUBLIC_TIKTOK_PIXEL_ID — Opcional: ID del Pixel de TikTok (letras mayúsculas y dígitos). Sin ella no se carga. Eventos: página vista, Contact (clic comercial a WhatsApp), SubmitForm (formulario), CompleteRegistration (registro de Nasus Assistant). Sin datos personales. Ver lib/tiktok/pixel.ts. TikTok es fuente propia (`tiktok`) en el Dashboard; la sincronización de gasto está pendiente (API for Business)
 META_ADS_CAMPAIGN_MAP / META_GRAPH_VERSION — Opcionales: JSON id→nombre canónico de campaña; versión de la Graph API (default v23.0)
 ```
 

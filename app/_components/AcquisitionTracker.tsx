@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackMeta } from "@/lib/meta/pixel";
+import { trackTikTok } from "@/lib/tiktok/pixel";
 import { usePathname, useSearchParams } from "next/navigation";
 import { captureFirstTouch } from "@/lib/acquisition/attribution";
 import { completeTrackedWhatsAppClick } from "@/lib/acquisition/whatsapp-click";
@@ -50,7 +51,10 @@ export function trackAsistentePaso(paso: string, extra: Record<string, string> =
 
 export async function openTrackedWhatsApp(url: string, destinationType: "comercial" | "demo", ctaLocation: string, ctaText?: string) {
   // Meta: un clic comercial a WhatsApp cuenta como "Contact" (sin datos personales).
-  if (destinationType === "comercial") trackMeta("Contact", { content_name: ctaLocation.slice(0, 60) });
+  if (destinationType === "comercial") {
+    trackMeta("Contact", { content_name: ctaLocation.slice(0, 60) });
+    trackTikTok("Contact", { content_name: ctaLocation.slice(0, 60) });
+  }
   const pending = window.open("about:blank", "_blank");
   await completeTrackedWhatsAppClick(url, destinationType, {
     trackInternal: () => track("whatsapp_click", {
@@ -70,7 +74,10 @@ export default function AcquisitionTracker() {
   useEffect(() => {
     void track("page_view");
     if (firstView.current) firstView.current = false;
-    else trackMeta("PageView");
+    else {
+      trackMeta("PageView");
+      (window as typeof window & { ttq?: { page?: () => void } }).ttq?.page?.();
+    }
   }, [pathname, searchParams]);
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

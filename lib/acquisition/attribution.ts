@@ -22,6 +22,7 @@ export function normalizeSource(source: string | null | undefined, referrer?: st
     if (value.includes("chatgpt") || value.includes("openai")) return "chatgpt";
     if (["perplexity", "claude", "anthropic", "gemini", "copilot", "ai_agent"].some((name) => value.includes(name))) return "asistentes_ia";
     if (value.includes("google")) return "google";
+    if (value.includes("tiktok")) return "tiktok";
     if (["meta", "facebook", "instagram", "fb", "ig"].some((name) => value === name || value.startsWith(`${name}_`) || value.startsWith(`${name}-`)) || value.includes("facebook") || value.includes("instagram")) return "meta";
     if (["organic", "direct"].includes(value)) return value;
     return "otros";
@@ -34,6 +35,7 @@ export function normalizeSource(source: string | null | undefined, referrer?: st
     if (host.includes("google.")) return "organic";
     if (host.includes("chatgpt.com") || host.includes("openai.com")) return "chatgpt";
     if (host.endsWith("facebook.com") || host.endsWith("instagram.com") || host === "fb.me" || host.endsWith("fb.com")) return "meta";
+    if (host.endsWith("tiktok.com")) return "tiktok";
     if (host.endsWith("nasus.mx") || host.endsWith("nasus.lat")) return "direct";
   } catch { /* referrer inválido: se clasifica como otros */ }
   return "otros";

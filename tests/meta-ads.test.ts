@@ -68,4 +68,10 @@ describe("Meta Ads: sincronización de gasto", () => {
     assert.equal(normalizeSource("meta"), "meta");
     assert.equal(normalizeSource("Instagram_Ads"), "meta");
   });
+
+  test("TikTok es una fuente propia (UTM o referrer)", () => {
+    assert.equal(normalizeSource("tiktok"), "tiktok");
+    assert.equal(normalizeSource("TikTok_Ads"), "tiktok");
+    assert.equal(normalizeSource(null, "https://www.tiktok.com/@nasusagency"), "tiktok");
+  });
 });

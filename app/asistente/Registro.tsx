@@ -7,6 +7,8 @@ import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, PR
 import { useTip } from "./tips";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
+import { trackTikTok } from "@/lib/tiktok/pixel";
+import { trackMeta } from "@/lib/meta/pixel";
 
 import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
@@ -80,6 +82,8 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         trackAsistentePaso("registrado", { plan, tarjeta: data.tarjeta ? "si" : "no" });
+        trackMeta("Lead", { content_name: `asistente_${plan}` });
+        trackTikTok("CompleteRegistration", { content_name: `asistente_${plan}` });
         // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
         if (data.tarjeta && typeof data.pago === "string") {
           try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }

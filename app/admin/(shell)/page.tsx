@@ -10,7 +10,7 @@ import { CampaignPerformance, FunnelVisual, KpiCard, PlatformSpend, type Campaig
 import { fechaMx } from "@/lib/format/fecha";
 
 const PLATFORM_LABELS: Record<string, string> = { google: "Google Ads", meta: "Meta (Instagram y Facebook)", chatgpt: "ChatGPT Ads" };
-const SOURCES = ["chatgpt", "asistentes_ia", "google", "meta", "organic", "direct", "otros"];
+const SOURCES = ["chatgpt", "asistentes_ia", "google", "meta", "tiktok", "organic", "direct", "otros"];
 const show = (value: number | null, suffix = "") => value === null ? "—" : `${value.toLocaleString("es-MX", { maximumFractionDigits: 2 })}${suffix}`;
 const money = (value: number | null, currency: string) => value === null ? "—" : new Intl.NumberFormat("es-MX", { style: "currency", currency }).format(value);
 
