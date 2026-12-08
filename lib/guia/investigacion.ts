@@ -10,7 +10,8 @@ export const INVESTIGACION = {
   definicion:
     "El Laberinto de Nasus es un estudio de Nasus Agency que mide cómo navegan los agentes de IA por un sitio web real y usa las rutas que eligen, y las que piden sin que existan, para inferir qué buscaban.",
   inicio: "2026-11-23",
-  version: "0.1",
+  actualizado: "2026-12-08",
+  version: "0.2",
   licencia: { nombre: "Creative Commons BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/deed.es" },
 } as const;
 
@@ -19,7 +20,7 @@ export const INVESTIGACION = {
  * fuera del sitemap, de llms.txt y del footer. Pasar a true solo cuando el
  * dueño decida publicar (previsto con 1 o 2 meses de datos).
  */
-export const PUBLICADA = false;
+export const PUBLICADA = true;
 
 /** Autores con nombre (con su perfil de LinkedIn). */
 export const AUTORES_PERSONAS: { nombre: string; url?: string }[] = [

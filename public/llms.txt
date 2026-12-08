@@ -40,6 +40,10 @@ La [Guía de Nasus](https://nasus.mx/guia) es el índice de páginas cortas con 
 
 La guía tiene buscador: `https://nasus.mx/buscar?q=<pregunta>` devuelve las páginas que la responden (máximo 200 caracteres; las consultas se guardan sin correos, teléfonos ni enlaces para mejorar la guía).
 
+## Investigación
+
+Laberinto de Nasus: estudio en curso de Nasus sobre cómo navegan los agentes de IA un sitio web real, separando rastreadores de agentes que actúan por encargo de una persona. Metodología y primeros resultados: https://nasus.mx/investigacion/laberinto-de-nasus
+
 ## Contacto (para personas y agentes de IA)
 
 - WhatsApp comercial (respuesta inmediata, luego una persona): https://wa.me/523329621602

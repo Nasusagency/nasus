@@ -22,7 +22,7 @@ const ld = {
   description: INVESTIGACION.definicion,
   inLanguage: "es-MX",
   datePublished: INVESTIGACION.inicio,
-  dateModified: INVESTIGACION.inicio,
+  dateModified: INVESTIGACION.actualizado,
   url: URL_ESTUDIO,
   mainEntityOfPage: URL_ESTUDIO,
   license: INVESTIGACION.licencia.url,
@@ -40,7 +40,7 @@ export default function LaberintoPage() {
     <h1 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">Laberinto de Nasus</h1>
     <p className="mt-4 text-base leading-7 text-zinc-300">{INVESTIGACION.definicion}</p>
     <p className="mt-4 font-mono text-xs text-zinc-500">Por {autores} · Inicio: <time dateTime={INVESTIGACION.inicio}>23 de noviembre de 2026</time> · Versión {INVESTIGACION.version}</p>
-    <p className="mt-6 rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 text-sm leading-6 text-zinc-400"><strong className="text-zinc-200">Estado:</strong> el estudio acaba de empezar. Todavía no hay resultados ni conclusiones; esta página se actualiza conforme hay datos y cada cambio queda fechado en el historial.</p>
+    <p className="mt-6 rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 text-sm leading-6 text-zinc-400"><strong className="text-zinc-200">Estado:</strong> estudio en curso hasta enero de 2027. Abajo van los primeros resultados (16 días); son preliminares y cada actualización queda fechada en el historial.</p>
 
     <h2 className={H2}>Pregunta e hipótesis</h2>
     <p className={P}>Cada vez más personas le piden a un asistente de IA que busque un proveedor, compare opciones o resuelva una duda. Ese asistente visita sitios web, pero casi nadie sabe qué hace una vez dentro.</p>
@@ -48,7 +48,7 @@ export default function LaberintoPage() {
 
     <h2 className={H2}>Qué se montó</h2>
     <ul className={UL}>
-      <li>Una <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/guia">guía de 51 páginas</a> en nasus.mx con la información pública de Nasus. Es el mismo contenido para personas y agentes.</li>
+      <li>Una <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/guia">guía</a> en nasus.mx con la información pública de Nasus: empezó con 51 páginas y hoy tiene 62, algunas cuya ruta ya es una pregunta (por ejemplo, cuánto cuesta un agente de WhatsApp). Es el mismo contenido para personas y agentes.</li>
       <li>El archivo <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/llms.txt">llms.txt</a>, el <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/robots.txt">robots.txt</a> y el <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/sitemap.xml">sitemap</a>, que los agentes suelen leer primero.</li>
       <li>Un registro de cada petición a la guía y a esos archivos, y de las rutas inexistentes (404) de todo el sitio.</li>
     </ul>
@@ -57,7 +57,21 @@ export default function LaberintoPage() {
     <ul className={UL}>
       <li>Se registra: fecha y hora, ruta pedida, código de respuesta, tipo de visitante y nombre del agente según el user agent que declara, página de origen dentro de la guía y dominio de procedencia.</li>
       <li>No se guarda la dirección IP: solo un código derivado de IP y día que cambia cada día y permite contar visitantes distintos, no seguirlos.</li>
-      <li>No hay formularios ni búsqueda libre en esta fase, y nada de lo que un agente envíe se muestra a otros.</li>
+      <li>Desde el 8 de diciembre de 2026 la guía tiene un <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/buscar">buscador</a>. La consulta se guarda sin correos, teléfonos, números largos ni enlaces, con máximo 200 caracteres, y nunca se muestra a otros visitantes.</li>
+    </ul>
+
+    <h2 className={H2}>Dos tipos de visita de IA</h2>
+    <ul className={UL}>
+      <li><strong className="text-zinc-200">Rastreadores:</strong> GPTBot, ClaudeBot, OAI-SearchBot o el de Meta leen la web para indexarla o entrenar modelos. Nadie les pidió esa visita.</li>
+      <li><strong className="text-zinc-200">Agentes de usuario:</strong> ChatGPT-User, Claude-User o Perplexity-User entran porque una persona le preguntó algo a su IA en ese momento. Es la única visita de IA que puede revelar una intención.</li>
+    </ul>
+
+    <h2 className={H2}>Primeros resultados (23 de noviembre al 7 de diciembre de 2026)</h2>
+    <ul className={UL}>
+      <li>De 6,543 peticiones registradas, 585 fueron de IA (9 %). Las de personas con navegador fueron 17 % y las de buscadores 23 %; el resto, otros bots y herramientas.</li>
+      <li>Cada empresa lee distinto. El rastreador de Meta hizo 339 visitas en dos días y volvió unas seis veces a cada página. ClaudeBot leyó 49 páginas una sola vez, en un día, empezando por robots.txt. GPTBot repasó el sitemap 30 veces en 15 días. OAI-SearchBot pidió robots.txt casi a diario y apenas leyó contenido.</li>
+      <li>Solo hubo 2 visitas de agentes de usuario, ambas de ChatGPT. La del 30 de noviembre siguió el camino de un cliente: inicio, cómo trabajamos, precios, contacto y preguntas frecuentes, y pidió una página que no existe.</li>
+      <li>Dos visitas no son una tendencia: el dato importante es que hoy casi todo el tráfico de IA son rastreadores, y que ya es posible contar por separado las visitas que hace una IA por encargo de una persona.</li>
     </ul>
 
     <h2 className={H2}>Qué se analiza</h2>
@@ -86,7 +100,8 @@ export default function LaberintoPage() {
 
     <h2 className={H2}>Historial de cambios</h2>
     <ul className={UL}>
-      <li><time dateTime="2026-11-23">2026-11-23</time> · Versión 0.1: se publica el planteamiento, la metodología y el registro activo. Sin resultados.</li>
+      <li><time dateTime="2026-11-23">2026-11-23</time> · Versión 0.1: planteamiento, metodología y registro activo. Sin resultados.</li>
+      <li><time dateTime="2026-12-08">2026-12-08</time> · Versión 0.2: el estudio se llama Laberinto de Nasus; primeros resultados de 16 días, separación entre rastreadores y agentes de usuario, 11 páginas por pregunta y buscador.</li>
     </ul>
 
     <h2 className={H2}>Contacto</h2>
