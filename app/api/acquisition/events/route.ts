@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { enviarEventoTikTok, sanearDatosTikTok } from "@/lib/tiktok/events-api";
 import { recordAcquisitionEvent, type AcquisitionEventInput } from "@/lib/acquisition/server";
 import { normalizeSource } from "@/lib/acquisition/attribution";
 
@@ -6,6 +7,7 @@ const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) || null : null;
 
 export async function POST(request: Request) {
+  const userAgent = request.headers.get("user-agent");
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (!EVENTS.has(String(body.eventType)) || !clean(body.sessionId, 80) || !clean(body.landingPath, 300)) {
@@ -22,5 +24,11 @@ export async function POST(request: Request) {
     content: clean(body.content), term: clean(body.term), landingPath: clean(body.landingPath, 300)!,
     referrer: clean(body.referrer, 500), metadata,
   });
+  // Clic comercial a WhatsApp → «Contact» también por la Events API de TikTok (si está configurada).
+  const tt = body.eventType === "whatsapp_click" && metadata.destination_type === "comercial" ? sanearDatosTikTok(body.tt) : null;
+  if (tt) {
+    const url = new URL(clean(body.landingPath, 300)!, request.url).toString();
+    after(() => enviarEventoTikTok({ event: "Contact", datos: tt, url, userAgent, contentName: metadata.cta_location }));
+  }
   return NextResponse.json(result, { status: result.stored ? 201 : 202 });
 }

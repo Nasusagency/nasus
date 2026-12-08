@@ -15,17 +15,46 @@ export const TIKTOK_PIXEL_ID = /^[A-Z0-9]{10,30}$/.test(raw) ? raw : null;
 
 export type TikTokStandardEvent = "Contact" | "SubmitForm" | "CompleteRegistration";
 
-type Ttq = { track: (event: TikTokStandardEvent, params?: Record<string, string>) => void };
+type Ttq = { track: (event: TikTokStandardEvent, params?: Record<string, string>, options?: { event_id: string }) => void };
 
-export function trackTikTok(event: TikTokStandardEvent, params?: Record<string, string>): void {
+/**
+ * `eventId` es el mismo que se manda al servidor (Events API): TikTok cuenta el evento una sola vez
+ * aunque llegue por los dos lados.
+ */
+export function trackTikTok(event: TikTokStandardEvent, params?: Record<string, string>, eventId?: string): void {
   if (typeof window === "undefined") return;
   const ttq = (window as typeof window & { ttq?: Ttq }).ttq;
   if (!ttq || typeof ttq.track !== "function") return;
   try {
-    ttq.track(event, params);
+    ttq.track(event, params, eventId ? { event_id: eventId } : undefined);
   } catch {
     // Un fallo del pixel nunca debe romper la navegación ni el formulario.
   }
+}
+
+const TTCLID_KEY = "nasus_ttclid_v1";
+const TTCLID_DIAS = 7;
+
+/** Guarda el `ttclid` del anuncio (viene en la URL) para ligar la conversión aunque pase después. */
+export function guardarClicTikTok(params: URLSearchParams): void {
+  const v = params.get("ttclid");
+  if (!v || !/^[\w.-]{8,200}$/.test(v)) return;
+  try { localStorage.setItem(TTCLID_KEY, JSON.stringify({ v, t: Date.now() })); } catch { /* sin almacenamiento */ }
+}
+
+/**
+ * Identificadores del clic para la Events API: el `ttclid` del anuncio y la cookie `_ttp` del pixel.
+ * No son datos personales (no hay correo, teléfono ni nombre) y solo existen si la persona llegó de TikTok o el pixel cargó.
+ */
+export function datosTikTok(): { eventId: string; ttclid?: string; ttp?: string } {
+  const out: { eventId: string; ttclid?: string; ttp?: string } = { eventId: crypto.randomUUID() };
+  try {
+    const raw = JSON.parse(localStorage.getItem(TTCLID_KEY) ?? "null") as { v?: string; t?: number } | null;
+    if (raw?.v && raw.t && Date.now() - raw.t < TTCLID_DIAS * 86_400_000) out.ttclid = raw.v;
+  } catch { /* sin almacenamiento */ }
+  const ttp = document.cookie.match(/(?:^|;\s*)_ttp=([^;]{1,100})/)?.[1];
+  if (ttp) out.ttp = decodeURIComponent(ttp);
+  return out;
 }
 
 /** Código base oficial de TikTok, con la primera página vista. */

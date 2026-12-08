@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackMeta } from "@/lib/meta/pixel";
-import { trackTikTok } from "@/lib/tiktok/pixel";
+import { datosTikTok, guardarClicTikTok, trackTikTok } from "@/lib/tiktok/pixel";
 import { usePathname, useSearchParams } from "next/navigation";
 import { captureFirstTouch } from "@/lib/acquisition/attribution";
 import { completeTrackedWhatsAppClick } from "@/lib/acquisition/whatsapp-click";
@@ -35,11 +35,11 @@ export function currentAttribution() {
   return { ...touch, landingPath: location.pathname };
 }
 
-async function track(eventType: string, metadata: Record<string, string> = {}) {
+async function track(eventType: string, metadata: Record<string, string> = {}, tt?: ReturnType<typeof datosTikTok>) {
   const touch = firstTouch(new URLSearchParams(location.search));
   const response = await fetch("/api/acquisition/events", {
     method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
-    body: JSON.stringify({ eventType, sessionId: sessionId(), ...touch, landingPath: location.pathname, referrer: document.referrer || null, metadata }),
+    body: JSON.stringify({ eventType, sessionId: sessionId(), ...touch, landingPath: location.pathname, referrer: document.referrer || null, metadata, ...(tt ? { tt } : {}) }),
   });
   return response.json() as Promise<{ attributionId: string | null }>;
 }
@@ -51,9 +51,11 @@ export function trackAsistentePaso(paso: string, extra: Record<string, string> =
 
 export async function openTrackedWhatsApp(url: string, destinationType: "comercial" | "demo", ctaLocation: string, ctaText?: string) {
   // Meta: un clic comercial a WhatsApp cuenta como "Contact" (sin datos personales).
+  // Mismo event_id en navegador y servidor (Events API): TikTok lo cuenta una vez.
+  const tt = destinationType === "comercial" ? datosTikTok() : undefined;
   if (destinationType === "comercial") {
     trackMeta("Contact", { content_name: ctaLocation.slice(0, 60) });
-    trackTikTok("Contact", { content_name: ctaLocation.slice(0, 60) });
+    trackTikTok("Contact", { content_name: ctaLocation.slice(0, 60) }, tt?.eventId);
   }
   const pending = window.open("about:blank", "_blank");
   await completeTrackedWhatsAppClick(url, destinationType, {
@@ -61,7 +63,7 @@ export async function openTrackedWhatsApp(url: string, destinationType: "comerci
       destination_type: destinationType,
       cta_location: ctaLocation,
       ...(ctaText ? { cta_text: ctaText.slice(0, 100) } : {}),
-    }),
+    }, tt),
     navigate: target => { if (pending) pending.location.href = target; else window.location.href = target; },
   }, ctaLocation);
 }
@@ -72,6 +74,7 @@ export default function AcquisitionTracker() {
   // El código base del pixel ya manda el primer PageView; aquí solo las navegaciones siguientes.
   const firstView = useRef(true);
   useEffect(() => {
+    guardarClicTikTok(new URLSearchParams(location.search));
     void track("page_view");
     if (firstView.current) firstView.current = false;
     else {

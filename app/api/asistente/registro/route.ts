@@ -1,4 +1,5 @@
 import { NextResponse, after, type NextRequest } from "next/server";
+import { enviarEventoTikTok, sanearDatosTikTok } from "@/lib/tiktok/events-api";
 import { canonicoNumero } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
 import { crearSuscripcion, tarjetaDisponible } from "@/lib/asistente/suscripcion";
@@ -33,7 +34,7 @@ function permitir(ip: string): boolean {
 export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "apagado" }, { status: 503 });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "desconocida";
-  let cuerpo: { numero?: unknown; acepto?: unknown; correo?: unknown; atribucion?: unknown; negocio?: unknown; sitio?: unknown; marketing?: unknown; plan?: unknown; giro?: unknown };
+  let cuerpo: { numero?: unknown; acepto?: unknown; correo?: unknown; atribucion?: unknown; negocio?: unknown; sitio?: unknown; marketing?: unknown; plan?: unknown; giro?: unknown; tt?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   if (cuerpo.acepto !== true) return NextResponse.json({ error: "falta_aceptar" }, { status: 400 });
   const numero = typeof cuerpo.numero === "string" ? canonicoNumero(cuerpo.numero.slice(0, 30)) : "";
@@ -93,6 +94,9 @@ export async function POST(req: NextRequest) {
       });
     }
     // Si Mercado Pago rechazó crear la suscripción, no se finge que todo quedó bien.
+    // Registro nuevo → «CompleteRegistration» por la Events API de TikTok (mismo event_id que el pixel).
+    const tt = sanearDatosTikTok(cuerpo.tt);
+    if (tt) after(() => enviarEventoTikTok({ event: "CompleteRegistration", datos: tt, url: new URL("/asistente", req.url).toString(), userAgent: req.headers.get("user-agent"), contentName: `asistente_${plan}` }));
     const aviso = conTarjeta && !pago ? "Tu número quedó registrado, pero no pudimos abrir Mercado Pago. Puedes empezar la prueba en WhatsApp (sin tarjeta, hasta 50 movimientos) o volver a intentarlo en unos minutos." : null;
     return NextResponse.json({ ok: true, yaRegistrado: false, pago, tarjeta: conTarjeta && !!pago, plan, aviso });
   } catch (err) {

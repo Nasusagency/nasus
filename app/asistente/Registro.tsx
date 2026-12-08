@@ -7,7 +7,7 @@ import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, PR
 import { useTip } from "./tips";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
-import { trackTikTok } from "@/lib/tiktok/pixel";
+import { datosTikTok, trackTikTok } from "@/lib/tiktok/pixel";
 import { trackMeta } from "@/lib/meta/pixel";
 
 import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
@@ -77,13 +77,14 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     const atribucion: Record<string, string> = {};
     for (const k of ["source", "medium", "campaign", "content", "term"]) { const v = q.get(`utm_${k}`); if (v) atribucion[k] = v.slice(0, 120); }
     if (document.referrer) atribucion.referrer = document.referrer;
+    const tt = datosTikTok(); // mismo event_id para el pixel y la Events API
     try {
-      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro }) });
+      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro, tt }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         trackAsistentePaso("registrado", { plan, tarjeta: data.tarjeta ? "si" : "no" });
-        trackMeta("Lead", { content_name: `asistente_${plan}` });
-        trackTikTok("CompleteRegistration", { content_name: `asistente_${plan}` });
+        if (!data.yaRegistrado) trackMeta("Lead", { content_name: `asistente_${plan}` });
+        if (!data.yaRegistrado) trackTikTok("CompleteRegistration", { content_name: `asistente_${plan}` }, tt.eventId);
         // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
         if (data.tarjeta && typeof data.pago === "string") {
           try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
