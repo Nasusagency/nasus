@@ -5,7 +5,6 @@ import "server-only";
  * el evento igual llega. Se deduplica con el mismo `event_id` que manda el navegador.
  *
  * Se activa con NEXT_PUBLIC_TIKTOK_PIXEL_ID + TIKTOK_EVENTS_ACCESS_TOKEN (SENSIBLE: solo en Vercel).
- * En producción el token quedó guardado como TIKTOK_APP_SECRET (dic-2026): se acepta ese nombre también.
  * Privacidad: solo `ttclid`, la cookie `_ttp` y el user agent. Nunca correo, teléfono, nombre ni IP.
  * Nunca lanza ni bloquea la respuesta; los errores registran solo un código.
  */
@@ -28,7 +27,7 @@ export function sanearDatosTikTok(v: unknown): DatosClicTikTok | null {
   return { eventId, ...(ttclid ? { ttclid } : {}), ...(ttp ? { ttp } : {}) };
 }
 
-const tokenEventos = () => process.env.TIKTOK_EVENTS_ACCESS_TOKEN?.trim() || process.env.TIKTOK_APP_SECRET?.trim() || "";
+const tokenEventos = () => process.env.TIKTOK_EVENTS_ACCESS_TOKEN?.trim() || "";
 
 export function eventsApiActiva(): boolean {
   return /^[A-Z0-9]{10,30}$/.test(process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim() ?? "") && !!tokenEventos();
