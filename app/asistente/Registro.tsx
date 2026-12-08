@@ -162,7 +162,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <span>Acepto el <a href="/privacidad#asistente" target="_blank" rel="noopener" className="underline">aviso de privacidad</a>: Nasus usará mi número y lo que registre para operar mi prueba.</span></label>
               <label className="flex items-start gap-2 text-xs text-zinc-600">
                 <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#007f89]" />
-                <span>{CONSENT_TEXT.whatsapp} <span className="text-zinc-400">(opcional)</span></span></label>
+                <span>{CONSENT_TEXT.whatsapp}</span></label>
               {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
             </div>
             <div className="shrink-0 border-t border-[#0d0d14]/10 px-5 py-4">
