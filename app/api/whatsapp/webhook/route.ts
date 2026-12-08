@@ -37,7 +37,7 @@ import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
 import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
-import { recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
+import { atribucionDeClic, recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
 import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
@@ -242,6 +242,11 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         from, text, enviar,
         imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
         audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+        // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
+        atribucion: async () => {
+          const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
+          return id ? atribucionDeClic(id) : null;
+        },
       }).catch((err) => { logError("asistente", err); return false; });
       if (atendido) { await guardarEntrante(); return; }
     } else if (await esDelAsistente(from).catch(() => false)) {

@@ -6,6 +6,7 @@ import BarraLanzamiento from "./BarraLanzamiento";
 import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, descuentoLanzamiento, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
+import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 
 import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
@@ -78,6 +79,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
       const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
+        trackAsistentePaso("registrado", { plan, tarjeta: data.tarjeta ? "si" : "no" });
         // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
         if (data.tarjeta && typeof data.pago === "string") {
           try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
@@ -89,11 +91,15 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
         }
         reportGoogleAdsRegistroConversion();
         setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null });
-      } else if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago.");
-      else if (data.error === "numero_invalido") setError("Revisa tu número de WhatsApp.");
-      else if (res.status === 429) setError("Demasiados intentos. Prueba más tarde.");
-      else setError("No pudimos registrarte ahora. Inténtalo de nuevo.");
+      } else {
+        trackAsistentePaso("registro_error", { error: typeof data.error === "string" ? data.error.slice(0, 40) : String(res.status) });
+        if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago.");
+        else if (data.error === "numero_invalido") setError("Revisa tu número de WhatsApp.");
+        else if (res.status === 429) setError("Demasiados intentos. Prueba más tarde.");
+        else setError("No pudimos registrarte ahora. Inténtalo de nuevo.");
+      }
     } catch {
+      trackAsistentePaso("registro_error", { error: "red" });
       setError("Se cortó la conexión. Inténtalo de nuevo.");
     } finally {
       setEnviando(false);
@@ -135,7 +141,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="underline">¿Quieres saber más?</a></p>
             </div>
             <div className="shrink-0 border-t border-[#0d0d14]/10 px-5 py-4">
-              <button type="button" onClick={() => setFase({ t: "form" })} className={boton}>Siguiente: 5 días gratis con {elegido.nombre}</button>
+              <button type="button" onClick={() => { trackAsistentePaso("plan", { plan }); setFase({ t: "form" }); }} className={boton}>Siguiente: 5 días gratis con {elegido.nombre}</button>
             </div>
           </>
         )}
@@ -181,7 +187,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <p className="text-zinc-600">Escríbele a tu asistente por WhatsApp y te da todos los detalles para empezar.{fase.t === "listo" && fase.plan !== "basica" ? " Nuestro equipo te contacta durante la prueba para configurar tu plan contigo." : ""}</p>
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
-                  <a href={WA} className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
+                  <a href={WA} data-cta-location="asistente_registro" className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
                   <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «{PALABRA_GIRO[giro ?? "inventario"]}» para empezar.</p>
                 </div>
               </>
@@ -189,7 +195,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
             {fase.t === "listo" && fase.pago ? (
               <a href={fase.pago} className={`block ${boton}`}>Registrar mi tarjeta (hoy $0)</a>
             ) : (
-              <a href={WA} className={activada ? "block w-full rounded-lg bg-[#25d366] px-4 py-3 text-center font-semibold text-[#0d0d14]" : `block ${boton}`}>Abrir WhatsApp</a>
+              <a href={WA} data-cta-location="asistente_registro" className={activada ? "block w-full rounded-lg bg-[#25d366] px-4 py-3 text-center font-semibold text-[#0d0d14]" : `block ${boton}`}>Abrir WhatsApp</a>
             )}
             {fase.t === "listo" && fase.yaRegistrado && <a href={DETALLE_PLANES_PATH} className="block text-center text-xs text-zinc-500 underline">¿Quieres saber más de los planes?</a>}
           </div>

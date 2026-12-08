@@ -5,7 +5,7 @@ import { ctaLocationFromPhrase } from "@/lib/acquisition/whatsapp-phrases";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type AcquisitionEventInput = {
-  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click";
+  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click" | "asistente_paso";
   sessionId: string;
   source?: string | null;
   medium?: string | null;
@@ -98,6 +98,30 @@ export async function recordMetaAdReferral(referral: {
     return null;
   }
   return attributionId;
+}
+
+/**
+ * UTMs del clic a WhatsApp (sitio o anuncio de Meta) para guardarlos en el alta de Nasus Assistant
+ * que empieza por WhatsApp. Sin datos personales: solo origen, medio, campaña y anuncio.
+ */
+export async function atribucionDeClic(attributionId: string): Promise<Record<string, string> | null> {
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const { data } = await supabase
+    .from("acquisition_events")
+    .select("source,medium,campaign,content,term,metadata")
+    .eq("attribution_id", attributionId)
+    .eq("event_type", "whatsapp_click")
+    .maybeSingle();
+  if (!data) return null;
+  const out: Record<string, string> = { canal: "whatsapp" };
+  for (const k of ["source", "medium", "campaign", "content", "term"] as const) {
+    const v = data[k];
+    if (typeof v === "string" && v) out[k] = v.slice(0, 120);
+  }
+  const cta = (data.metadata as Record<string, unknown> | null)?.cta_location;
+  if (typeof cta === "string" && cta) out.cta = cta.slice(0, 60);
+  return out;
 }
 
 export async function resolveAndAssociateAttribution(attributionId: string, numero: string): Promise<void> {

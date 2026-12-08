@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { recordAcquisitionEvent, type AcquisitionEventInput } from "@/lib/acquisition/server";
 import { normalizeSource } from "@/lib/acquisition/attribution";
 
-const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click"]);
+const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "asistente_paso"]);
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) || null : null;
 
 export async function POST(request: Request) {

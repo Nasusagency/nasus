@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_MAX_MENSAJES, estadoVacio, type DemoEstado, type Giro } from "@/lib/asistente/demo-core";
 
@@ -50,6 +51,7 @@ export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: G
         setEstado(data.estado);
         const n = enviados + 1;
         setEnviados(n);
+        if (n === 1 || n === 3) trackAsistentePaso(n === 1 ? "demo_mensaje" : "demo_3_mensajes", { giro });
         if (n >= DEMO_MAX_MENSAJES) setBloqueo("Llegaste al límite de la demo. Con tu WhatsApp tienes 5 días y hasta 50 movimientos.");
       } else if (data.error === "demo_apagada") {
         setBloqueo("La demo en vivo no está disponible ahora. Pruébala directo en tu WhatsApp.");

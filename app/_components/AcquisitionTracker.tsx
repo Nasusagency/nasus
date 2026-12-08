@@ -43,6 +43,11 @@ async function track(eventType: string, metadata: Record<string, string> = {}) {
   return response.json() as Promise<{ attributionId: string | null }>;
 }
 
+/** Pasos dentro de /asistente (sin datos personales): giro, demo, registro, pago. Nunca lanza. */
+export function trackAsistentePaso(paso: string, extra: Record<string, string> = {}) {
+  try { void track("asistente_paso", { paso, ...extra }).catch(() => {}); } catch { /* sin almacenamiento */ }
+}
+
 export async function openTrackedWhatsApp(url: string, destinationType: "comercial" | "demo", ctaLocation: string, ctaText?: string) {
   // Meta: un clic comercial a WhatsApp cuenta como "Contact" (sin datos personales).
   if (destinationType === "comercial") trackMeta("Contact", { content_name: ctaLocation.slice(0, 60) });

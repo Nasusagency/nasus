@@ -11,5 +11,7 @@ export const metadata: Metadata = {
 
 export default async function Asistente({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  return <Experiencia conTarjeta={tarjetaDisponible()} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} />;
+  // Llega de un anuncio (Meta, Google o con UTM de pago): sin animación de entrada.
+  const deAnuncio = ["fbclid", "gclid", "gbraid", "wbraid", "utm_source"].some((k) => typeof q[k] === "string" && q[k] !== "");
+  return <Experiencia conTarjeta={tarjetaDisponible()} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio} />;
 }

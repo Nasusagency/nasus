@@ -58,7 +58,10 @@ export async function esDelAsistente(from: string): Promise<boolean> {
   return !!(await store.getMiembro(numero)) || !!(await store.getAlta(numero));
 }
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; enviar?: Enviar }): Promise<boolean> {
+/** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
+type ResolverAtribucion = () => Promise<Record<string, string> | null>;
+
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -70,9 +73,9 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     if (!input.text && input.audio && (await store.getAlta(numero))) {
       const dicho = await transcribirAudio(input.audio.id, input.audio.mime);
       if (!dicho) { await enviar(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
-      return atenderAlta(input.from, numero, dicho, enviar);
+      return atenderAlta(input.from, numero, dicho, enviar, input.atribucion);
     }
-    return atenderAlta(input.from, numero, input.text, enviar);
+    return atenderAlta(input.from, numero, input.text, enviar, input.atribucion);
   }
 
   let espacio = await store.getEspacio(miembro.espacio_id);
@@ -222,7 +225,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
 // ── Alta conversacional: negocio → a qué se dedica y qué registrar → prueba ─
 
-async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar): Promise<boolean> {
+async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar, atribucion?: ResolverAtribucion): Promise<boolean> {
   const alta = await store.getAlta(numero);
   const responder = (t: string) => enviar(from, t);
   const giroTexto = giroDePalabraAlta(text);
@@ -235,7 +238,7 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
       return true;
     }
     if (alta) await store.reiniciarPasoAlta(numero, giro); // conserva atribución y tarjeta del registro web
-    else await store.iniciarAlta(numero, "whatsapp", null, { giro });
+    else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
     await responder(textoPreguntaNegocio(giro));
     return true;
   }
