@@ -261,6 +261,25 @@ export async function activarEspacio(id: string, plan: Plan | null): Promise<voi
   if (res.error) throw new Error("asistente_espacio_escritura");
   await sincronizarPorEspacio(id, "cliente");
 }
+/** Cambia el plan sin tocar el estado (una prueba sigue en prueba). */
+export async function cambiarPlan(id: string, plan: Plan): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ plan }).eq("id", id);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
+
+export interface MiembroLista { numero: string; nombre: string | null; rol: "dueno" | "equipo" }
+export async function listarMiembros(espacioId: string): Promise<MiembroLista[]> {
+  const { data, error } = await db().from("asistente_miembros").select("numero,nombre,rol").eq("espacio_id", espacioId).order("rol").limit(100);
+  if (error) throw new Error("asistente_miembros_lectura");
+  return (data ?? []) as MiembroLista[];
+}
+
+/** ¿El negocio tiene tablas propias (Pro)? Para mostrar «Mis tablas» en el menú. */
+export async function hayTablas(espacioId: string): Promise<boolean> {
+  const { count } = await db().from("asistente_objetos").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).is("archivado_at", null);
+  return (count ?? 0) > 0;
+}
+
 export async function extenderPrueba(id: string, dias: number): Promise<void> {
   const { data } = await db().from("asistente_espacios").select("prueba_vence_at").eq("id", id).single();
   const base = Math.max(Date.now(), new Date((data as { prueba_vence_at: string } | null)?.prueba_vence_at ?? Date.now()).getTime());

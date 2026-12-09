@@ -30,7 +30,10 @@ export default async function AsistentePage() {
               <p className="mt-1 text-zinc-500">{e.sector ? `${e.sector.slice(0, 90)} · ` : ""}{n(e.movimientos)} movimientos · {e.miembros} persona(s) · {n(e.llamadasIa)} llamadas IA · {n(e.tokens)} tokens · {e.estado === "prueba" ? `vence ${fecha(e.prueba_vence_at)}` : ""}</p>
               {e.cancelado_at && <p className="mt-1 text-amber-700">Canceló {fecha(e.cancelado_at)} · seguimiento +2 días: {e.seguimiento_2d_at ? "enviado/omitido" : "pendiente"} · +15 días: {e.reactivado_at ? "reactivó" : e.seguimiento_15d_at ? "enviado/omitido" : "pendiente"}</p>}
             </div>
-            <Acciones id={e.id} plan={e.plan} />
+            <div className="flex flex-col items-end gap-2">
+              <a href={`/asistente/${e.token}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-700">Abrir tablero ↗</a>
+              <Acciones id={e.id} plan={e.plan} estado={e.estado} />
+            </div>
           </div>
           {(e.plan === "promax" || e.meta_ad_account_id || e.google_ads_customer_id || e.articulos.length > 0) && <AnunciosArticulos id={e.id} meta={e.meta_ad_account_id} google={e.google_ads_customer_id} syncAt={e.anuncios_sync_at} error={e.anuncios_error}
             articulos={e.articulos.map((a) => ({ id: a.id, titulo: a.titulo, tema: a.tema, estado: a.estado, url: a.estado === "publicado" && a.slug && e.slug_publico ? `/n/${e.slug_publico}/${a.slug}` : null }))} />}

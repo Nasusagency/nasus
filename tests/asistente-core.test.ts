@@ -209,6 +209,13 @@ describe("audios, fotos y contraseña en el agente", () => {
     assert.match(agente, /input\.audio && \(await store\.getAlta\(numero\)\)/);
   });
   test("tablero y Excel revisan la cookie cuando hay contraseña", () => {
-    for (const f of ["app/asistente/[token]/page.tsx", "app/api/asistente/[token]/excel/route.ts"]) assert.match(readFileSync(f, "utf8"), /accesoTablero\(token, espacio\.tablero_clave_hash/);
+    assert.match(readFileSync("app/asistente/[token]/_tablero/abrir.tsx", "utf8"), /accesoTablero\(token, espacio\.tablero_clave_hash/);
+    assert.match(readFileSync("app/api/asistente/[token]/excel/route.ts", "utf8"), /accesoTablero\(token, espacio\.tablero_clave_hash/);
+    // Cada sección del tablero pasa por el mismo acceso y regresa el candado si no lo hay.
+    for (const s of ["", "inventario", "cobros", "clientes", "recordatorios", "whatsapp", "anuncios", "articulos", "automatizaciones", "tablas", "ajustes"]) {
+      const src = readFileSync(`app/asistente/[token]/${s ? `${s}/` : ""}page.tsx`, "utf8");
+      assert.match(src, /await abrirTablero\(params/, s);
+      assert.match(src, /if \("candado" in t\) return t\.candado;/, s);
+    }
   });
 });

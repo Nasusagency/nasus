@@ -170,6 +170,16 @@ export async function negocioPublico(slug: string): Promise<NegocioPublico | nul
   return data as NegocioPublico | null;
 }
 
+/** Todos los artículos del espacio (para el tablero), del más reciente al más viejo. */
+export async function listarArticulos(espacioId: string): Promise<{ articulos: Articulo[]; negocio: string | null }> {
+  const [a, e] = await Promise.all([
+    db().from("asistente_articulos").select(COLS).eq("espacio_id", espacioId).neq("estado", "descartado").order("created_at", { ascending: false }).limit(100),
+    db().from("asistente_espacios").select("slug_publico").eq("id", espacioId).single(),
+  ]);
+  if (a.error) throw new Error("asistente_articulos_lectura");
+  return { articulos: (a.data ?? []) as Articulo[], negocio: (e.data?.slug_publico as string | null) ?? null };
+}
+
 export async function articulosPublicados(espacioId: string): Promise<Articulo[]> {
   const c = createServiceClient();
   if (!c) return [];

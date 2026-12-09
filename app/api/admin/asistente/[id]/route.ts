@@ -21,6 +21,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       const plan = typeof body.plan === "string" && PLANES.has(body.plan) ? (body.plan as "basica" | "pro" | "promax") : null;
       if (!plan) return NextResponse.json({ error: "plan_invalido" }, { status: 400 });
       await store.activarEspacio(id, plan);
+    } else if (body.accion === "plan") {
+      const plan = typeof body.plan === "string" && PLANES.has(body.plan) ? (body.plan as "basica" | "pro" | "promax") : null;
+      if (!plan) return NextResponse.json({ error: "plan_invalido" }, { status: 400 });
+      await store.cambiarPlan(id, plan);
     } else if (body.accion === "extender") {
       await store.extenderPrueba(id, 5);
     } else if (body.accion === "vencer") {
