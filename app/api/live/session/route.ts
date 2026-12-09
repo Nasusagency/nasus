@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { hashIp, releaseLiveReservation, reserveLiveSession } from "@/lib/live/budget";
+import { registrarConsumo } from "@/lib/consumo/log";
 import {
   LIVE_BACKEND_INSTRUCTIONS,
   LIVE_IDLE_TIMEOUT_S,
@@ -141,6 +142,10 @@ export async function POST(req: NextRequest) {
     console.error("[live] respuesta de OpenAI sin SDP");
     return fail(502, "No pude conectar la voz en vivo.", "upstream");
   }
+
+  // Voz: OpenAI cobra por tiempo, no por tokens. Se registra la sesión con los segundos RESERVADOS (tope máximo);
+  // el costo real hay que traerlo de la API de costos de OpenAI (ver /admin/consumo).
+  registrarConsumo({ provider: "openai", model, feature: "voz_gpt_live", seconds: liveLimits().sessionSeconds });
 
   return NextResponse.json(
     { sdp: answer, maxSeconds: liveLimits().sessionSeconds },

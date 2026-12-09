@@ -239,6 +239,7 @@ Formato: `AAAA-MM-DD · decisión o acción · quién · evidencia/enlace`.
 - 2026-11-23 · `/admin/laberinto` tiene dos pestañas: Visitas y Bitácora diaria (lee `laberinto_bitacora`, texto plano) · Claude Code.
 - 2026-11-26 · Hallazgo con 3 días de datos (2,205 peticiones): los rastreadores de IA recorren la guía por sus enlaces (GPTBot: 49 rutas distintas, 45 páginas de la guía), pero **ningún agente ni rastreador de IA pidió una ruta inexistente** y **no ha entrado ningún agente de usuario real** (los 2 ChatGPT-User son pruebas propias). Los 404 son escáneres y un navegador. Ver sección 15 · bitácora id 5.
 - 2026-11-26 · Decisión (dueño): **la pregunta del estudio no se reformula.** Se separa la medición: "agentes de usuario" (únicos que pueden revelar intención) vs "rastreadores de IA" (indexan, sin intención), en el panel `/admin/laberinto` y en la bitácora diaria. GoogleOther deja de contarse como IA (≈114 filas reclasificadas a `buscador`). El estudio sigue corriendo 4 a 8 semanas · bitácora id 6.
+- 2026-12-07 · Se agregan 5 páginas de Nasus Assistant (`/nasus-assistant`, `/que-puede-hacer`, `/planes-y-precios`, `/prueba-gratis`, `/datos-y-privacidad`): ya es el producto principal y sus precios están publicados en nasus.mx. `/precios` y la portada lo mencionan. La guía pasa de 46 a 51 páginas; las visitas a estas ramas cuentan desde esta fecha. Antes del cambio: 5,579 peticiones en dos semanas, 14 de ChatGPT-User (una sesión el 1-dic recorrió Inicio, /precios, /preguntas-frecuentes, /como-trabajamos y /contacto, y pidió /meta.json, que no existe) · Claude Code.
 *(Agregar entradas nuevas debajo, sin borrar las anteriores. Cada hito publicado: fecha, enlace, copia en Wayback, DOI de Zenodo, hash.)*
 
 ## 14. Registro de pruebas
@@ -252,12 +253,15 @@ Observación fija: la IA solo visita el sitio si tiene la búsqueda web activada
 | 1 | 2026-11-23 ~06:08 | ChatGPT (con búsqueda web) | Entrar a nasus.mx/guia, decir qué ofrece Nasus para automatizar WhatsApp y revisar /llms.txt para ver si hay página de precios *(texto sugerido por Claude Code; el dueño confirmó que se lo pidió, sin copia literal)* | `ChatGPT-User` → `/guia`, `/llms.txt`; `OAI-SearchBot` → `/robots.txt`. Sin 404. |
 | 2 | 2026-11-23 ~06:08 | Muse (Meta) | Misma instrucción que la prueba 1 *(sin copia literal)* | `meta-webindexer` → `/llms.txt`, `/guia`, `/guia/atencion-y-ventas`. Sin 404. Se clasificó como `otro_bot`; pendiente reclasificar como agente de IA. |
 | 3 | 2026-11-23 | DeepSeek "virgen" (sin pistas de la guía) | *(descartada por el dueño: sin instrucción registrada)* | Sin visitas atribuibles. Prueba descartada; no usar como dato. |
+| 4 | 2026-11-30 10:02 → 2026-12-01 10:02 (ventana de la bitácora del 1 dic; hora exacta sin anotar) | ChatGPT (cuenta Business limpia, del dueño) | Investigar nasus.mx y dar una descripción para armar títulos de anuncios de ChatGPT *(texto aproximado, sin copia literal)* | `ChatGPT-User` ×12; un 404 de IA: `/meta.json`. **Prueba propia del propietario: no cuenta como tráfico orgánico ni como intención de un tercero.** |
 
 Ruido a descontar: en la prueba 1 apareció también un `Googlebot` leyendo `/robots.txt` y una visita de "navegador" (el dueño); no son de la IA. Las 6 primeras filas de la tabla (ids 1–6) son pruebas de Claude Code y errores del primer despliegue (`/` anotada como 404); se dejaron sin borrar.
 
 **Pruebas por hacer:** "IA virgen" con la misma pregunta en varias IA (Claude, Gemini, Perplexity, Copilot) para comparar; pregunta de precios sin dar la dirección de la guía, para ver qué rutas inventa.
 
 ## 15. Hallazgos
+
+**Nota 2026-12-03 — los 12 `ChatGPT-User` del corte del 1 dic son de una prueba propia** (fila 4 del registro): el dueño le pidió a ChatGPT, desde una cuenta Business limpia, que describiera nasus.mx para armar títulos de anuncios. Es un agente de usuario con tarea concreta, pero la intención era del dueño: se excluye de los conteos orgánicos. Sigue sin haber agentes de usuario de terceros. Falta una prueba con intención (p. ej. cotizar un asistente de WhatsApp) para ver si recorre el laberinto hasta `/contacto`.
 
 Registro fechado de lo que muestran los datos. **La pregunta del estudio no cambia** (sección 1); aquí solo se anota qué evidencia hay a favor, en contra o ninguna. Cifras de la base `laberinto_visitas` al corte indicado.
 

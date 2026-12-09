@@ -4,8 +4,9 @@ import { getWhatsAppConversation } from "@/lib/admin/whatsapp-data";
 import { attributionLabel, type ConversationMode } from "@/lib/whatsapp/conversation-policy";
 import ConversationActions from "./ConversationActions";
 import { EmptyState } from "../../_ui/EmptyState";
+import { fechaHoraMx } from "@/lib/format/fecha";
 
-const formatDate = (value: string | null | undefined) => value ? new Date(value).toLocaleString("es-MX") : "—";
+const formatDate = (value: string | null | undefined) => fechaHoraMx(value);
 
 export default async function WhatsAppConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

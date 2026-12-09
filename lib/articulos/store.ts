@@ -11,7 +11,7 @@ import matter from "gray-matter";
  * normal es: el script scripts/generar-articulo.ts abre un pull request con el
  * archivo; al aprobarlo (merge) Vercel lo publica.
  *
- * Ojo: NO usar /blog. Esa ruta es un sensor del Laberinto de Agentes y debe
+ * Ojo: NO usar /blog. Esa ruta es un sensor del Laberinto de Nasus y debe
  * seguir devolviendo 404 (ver RUTAS_SENSOR en lib/guia/routes.ts).
  */
 export const ARTICULOS_DIR = path.join(process.cwd(), "content", "articulos");

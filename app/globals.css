@@ -715,3 +715,13 @@ body {
   .voice-idle .voice-ring-u,
   .voice-idle .voice-ring-a { animation: none; }
 }
+
+/* Banda de promoción (marquesina). Sin movimiento si la persona lo pide: se ve la primera fila. */
+@keyframes banda-promo {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .banda-promo__pista { animation: banda-promo 38s linear infinite; }
+  .banda-promo:hover .banda-promo__pista { animation-play-state: paused; }
+}

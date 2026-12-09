@@ -67,10 +67,10 @@ const estimate = (value: unknown): number | undefined => {
 
 export async function analyzeQuoteScope(
   context: string,
-  dependencies: QuoteScopeAnalyzerDependencies = { callAgent: params => callLLM(params, createGroqCallBudget()) },
+  dependencies: QuoteScopeAnalyzerDependencies = { callAgent: params => callLLM({ ...params, feature: params.feature ?? "cotizaciones" }, createGroqCallBudget()) },
 ): Promise<ScopeAnalysis> {
   const response = await dependencies.callAgent({
-    model: "llama-3.3-70b-versatile", max_tokens: 1200,
+    model: "llama-3.3-70b-versatile", max_tokens: 1600,
     system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: context.slice(0, 8000) }],
     tools: [SCOPE_TOOL], tool_choice: { type: "tool", name: SCOPE_TOOL.name },

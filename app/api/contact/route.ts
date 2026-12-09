@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { canonicalPhone, createWebLead } from "@/lib/crm/web-leads";
 import { notifyWebLead } from "@/lib/whatsapp/notify";
+import { enviarBienvenida } from "@/lib/email/send";
 
 export const maxDuration = 30;
 
@@ -61,6 +62,13 @@ export async function POST(request: Request) {
     await notifyWebLead({ nombre, empresa, problema, telefono: canonicalPhone(telefono) ?? telefono, email, fuente: [attribution.source, attribution.campaign].filter(Boolean).join(" / ") || null, permisos: [consents.email && email ? "correo" : "", consents.whatsapp ? "WhatsApp" : ""].filter(Boolean) });
   } catch (e) {
     console.error("[contact] notify_failed", e instanceof Error ? e.message : "unknown");
+  }
+  // Confirmación por correo (si dejó correo y la plantilla "bienvenida" está activa). Nunca rompe el alta.
+  if (email) {
+    after(async () => {
+      try { await enviarBienvenida({ correo: email, contactId: result.leadId, nombre, empresa }); }
+      catch { console.error("[contact] bienvenida_fallo"); }
+    });
   }
   return NextResponse.json({ ok: true });
 }

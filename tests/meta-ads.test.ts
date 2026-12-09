@@ -12,7 +12,7 @@ describe("Meta Ads: sincronización de gasto", () => {
       { campaign_id: "1", campaign_name: "Prueba", date_start: "2026-11-20", impressions: "1500", inline_link_clicks: "42", clicks: "90", spend: "123.456" },
       { campaign_id: "2", campaign_name: "Sin enlaces", date_start: "2026-11-20", impressions: "10", clicks: "3", spend: "0.5" },
     ]);
-    assert.deepEqual(metrics[0], { campaignId: "1", campaignName: "Prueba", date: "2026-11-20", impressions: 1500, clicks: 42, spend: 123.46 });
+    assert.deepEqual(metrics[0], { campaignId: "1", campaignName: "Prueba", date: "2026-11-20", impressions: 1500, clicks: 42, spend: 123.46, conversions: 0, conversations: 0, conversionValue: 0 });
     assert.equal(metrics[1].clicks, 3);
     const rows = toSyncedMetricRows(metrics, "MXN");
     assert.equal(rows[0].platform, "meta");
@@ -67,5 +67,11 @@ describe("Meta Ads: sincronización de gasto", () => {
   test("la fuente 'meta' coincide con la plataforma que se sincroniza", () => {
     assert.equal(normalizeSource("meta"), "meta");
     assert.equal(normalizeSource("Instagram_Ads"), "meta");
+  });
+
+  test("TikTok es una fuente propia (UTM o referrer)", () => {
+    assert.equal(normalizeSource("tiktok"), "tiktok");
+    assert.equal(normalizeSource("TikTok_Ads"), "tiktok");
+    assert.equal(normalizeSource(null, "https://www.tiktok.com/@nasusagency"), "tiktok");
   });
 });

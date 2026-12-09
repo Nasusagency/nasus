@@ -24,13 +24,16 @@ export interface ConsultarContextoContactoResult {
     nombre_contacto?: string;
     nombre_empresa?: string;
     stage: "exploring" | "opportunity" | "qualified" | "proposal" | "won" | "lost";
-    lifecycle?: "lead" | "client" | "former_client";
+    lifecycle?: "lead" | "trial" | "client" | "former_client";
     high_intent?: boolean;
     problema_descrito?: string;
     servicio_probable?: string;
     resumen?: string;
     requiere_humano: boolean;
   };
+
+  /** Resumen de las últimas llamadas o reuniones con el equipo (lo más reciente primero). */
+  llamadas_y_reuniones?: string;
 
   mensajes_recientes?: Array<{
     direccion: "entrante" | "saliente";
@@ -147,6 +150,13 @@ export interface RecuperarLinkPagoExistenteResult {
 
 // ─── Union Type ──────────────────────────────────────────────────────────────
 
+export interface SolicitarCotizacionResult {
+  exito: boolean;
+  mensaje: string;
+  cotizacion_creada: boolean;
+  ya_existia?: boolean;
+}
+
 export type ToolResult =
   | ConsultarContextoContactoResult
   | ConsultarServiciosResult
@@ -156,4 +166,5 @@ export type ToolResult =
   | NotificarHumanoResult
   | ConsultarEstadoPagoResult
   | ConsultarPagosPendientesResult
-  | RecuperarLinkPagoExistenteResult;
+  | RecuperarLinkPagoExistenteResult
+  | SolicitarCotizacionResult;

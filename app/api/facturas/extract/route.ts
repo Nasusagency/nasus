@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { GOOGLE_ADS_PROMPT, META_ADS_PROMPT } from "@/lib/facturas/prompts";
 import { extractJSON, normalizeFactura, arrayBufferToBase64 } from "@/lib/facturas/engine";
+import { registrarConsumo } from "@/lib/consumo/log";
 
 export const runtime = "edge";
 export const maxDuration = 30;
@@ -102,7 +103,16 @@ export async function POST(req: NextRequest) {
           ],
         });
 
+        let uso = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
         for await (const event of claudeStream) {
+          if (event.type === "message_start") {
+            const u = event.message.usage;
+            uso = { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 };
+          } else if (event.type === "message_delta") {
+            uso.output = event.usage.output_tokens ?? uso.output;
+          } else if (event.type === "message_stop") {
+            registrarConsumo({ provider: "anthropic", model: "claude-sonnet-4-6", feature: "facturas", ...uso });
+          }
           if (
             event.type === "content_block_delta" &&
             event.delta.type === "text_delta"

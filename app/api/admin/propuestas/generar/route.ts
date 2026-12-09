@@ -3,6 +3,7 @@ import { getAnthropic } from "@/lib/anthropic/client";
 import { verifyAdminToken, ADMIN_COOKIE } from "@/lib/admin/auth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createCrmProposal } from "@/lib/crm/service";
+import { registrarConsumo } from "@/lib/consumo/log";
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -86,8 +87,15 @@ export async function POST(req: NextRequest) {
   const readable = new ReadableStream({
     async start(controller) {
       let generatedContent = "";
+      let uso = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
       try {
         for await (const event of stream) {
+          if (event.type === "message_start") {
+            const u = event.message.usage;
+            uso = { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 };
+          } else if (event.type === "message_delta") {
+            uso.output = event.usage.output_tokens ?? uso.output;
+          }
           if (
             event.type === "content_block_delta" &&
             event.delta.type === "text_delta"
@@ -97,6 +105,7 @@ export async function POST(req: NextRequest) {
           }
         }
       } finally {
+        registrarConsumo({ provider: "anthropic", model: MODEL, feature: "propuestas_generar", ...uso });
         if (contactId && generatedContent.trim()) {
           const firstLine = generatedContent.split("\n").find(line => line.trim())?.replace(/^#+\s*/, "").trim();
           await createCrmProposal({ contactId, slug: generatedSlug, title: firstLine || "Propuesta generada", content: generatedContent, actorUserId: process.env.ADMIN_ACTOR || "admin" });

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { calculateCampaignEfficiency, campaignMetricRange, sumKnown, type NullableNumber } from "@/lib/acquisition/costs";
 import { selectPreferredMetricRows } from "@/lib/acquisition/campaign-metrics";
 import { defaultAdsSyncStatuses, type AdsPlatform, type AdsSyncState } from "@/lib/acquisition/sync-status";
@@ -47,12 +48,12 @@ export async function getAcquisitionDashboard(filters: DashboardFilters) {
   if (!supabase) return empty;
   const from = since(filters.days);
   const [eventsResult, leadsResult, messagesResult, metricsResult, syncStatusesResult, aliasResult] = await Promise.all([
-    supabase.from("acquisition_events").select("event_type,session_id,source,campaign").gte("created_at", from).limit(10000),
+    leerTodo<{ event_type: string; session_id: string; source: string | null; campaign: string | null }>((a, b) => supabase.from("acquisition_events").select("event_type,session_id,source,campaign").gte("created_at", from).order("id").range(a, b), 100_000),
     (filters.archived
       ? supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)").not("archived_at", "is", null)
       : supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)").is("archived_at", null)
     ).gte("ultima_interaccion", from).order("ultima_interaccion", { ascending: false }).limit(1000),
-    supabase.from("whatsapp_mensajes").select("conversation_id,numero").eq("direccion", "entrante").gte("created_at", from).limit(10000),
+    leerTodo<{ conversation_id: string | null; numero: string }>((a, b) => supabase.from("whatsapp_mensajes").select("conversation_id,numero").eq("direccion", "entrante").gte("created_at", from).order("id").range(a, b), 100_000),
     supabase.from("acquisition_campaign_metrics").select("id,platform,campaign,metric_date,impressions,ad_clicks,spend,currency,daily_budget,total_budget,source_type").gte("metric_date", from.slice(0, 10)).order("metric_date", { ascending: false }).limit(5000),
     supabase.from("acquisition_ads_sync_status").select("platform,status,last_success_at,last_attempt_at,last_error_code").in("platform", ["google", "meta", "chatgpt"]),
     // Id de campaña de la plataforma -> nombre sincronizado (sin filtro de fechas: el alias no caduca).
@@ -153,7 +154,7 @@ export async function getAdminLead(id: string) {
     const rangeStart = `${metricRange.start}T00:00:00.000Z`;
     const rangeEnd = new Date(`${metricRange.end}T00:00:00.000Z`); rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1);
     const [campaignEventsResult, campaignLeadsResult] = await Promise.all([
-      supabase.from("acquisition_events").select("event_type,session_id").eq("source", attribution.source).eq("campaign", attribution.campaign).gte("created_at", rangeStart).lt("created_at", rangeEnd.toISOString()).limit(10000),
+      leerTodo<{ event_type: string; session_id: string }>((a, b) => supabase.from("acquisition_events").select("event_type,session_id").eq("source", attribution.source).eq("campaign", attribution.campaign).gte("created_at", rangeStart).lt("created_at", rangeEnd.toISOString()).order("id").range(a, b), 100_000),
       supabase.from("whatsapp_leads").select("numero,stage,high_intent_detected_at,acquisition_events!inner(source,campaign)").eq("acquisition_events.source", attribution.source).eq("acquisition_events.campaign", attribution.campaign).gte("created_at", rangeStart).lt("created_at", rangeEnd.toISOString()).limit(5000),
     ]);
     const campaignLeads: any[] = campaignLeadsResult.data ?? []; const numbers = campaignLeads.map(item => item.numero);

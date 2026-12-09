@@ -1,9 +1,10 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { AGENTES_USUARIO, rolIA } from "@/lib/guia/classify";
 
 export type GuiaVisita = {
-  ts: string; ruta: string; estado: number; origen: string; tipo_visitante: string;
+  ts: string; ruta: string; estado: number; origen: string; consulta?: string | null; tipo_visitante: string;
   agente: string | null; referencia: string | null; referer_host: string | null; ip_hash: string | null;
 };
 
@@ -30,13 +31,15 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
   const supabase = createServiceClient();
   if (!supabase) return null;
   const from = new Date(Date.now() - Math.max(1, Math.min(days, 365)) * 86400000).toISOString();
-  let query = supabase.from("laberinto_visitas")
-    .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash")
-    .gte("ts", from).order("ts", { ascending: false }).limit(20000);
-  if (tipo === "agente_usuario") query = query.in("agente", [...AGENTES_USUARIO]);
-  else if (tipo === "rastreador_ia") query = query.eq("tipo_visitante", "agente_ia").not("agente", "in", `(${AGENTES_USUARIO.join(",")})`);
-  else if (tipo) query = query.eq("tipo_visitante", tipo);
-  const { data, error } = await query;
+  const { data, error } = await leerTodo<GuiaVisita>((desde, hasta) => {
+    let query = supabase.from("laberinto_visitas")
+      .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash,consulta")
+      .gte("ts", from).order("ts", { ascending: false }).order("id", { ascending: false });
+    if (tipo === "agente_usuario") query = query.in("agente", [...AGENTES_USUARIO]);
+    else if (tipo === "rastreador_ia") query = query.eq("tipo_visitante", "agente_ia").not("agente", "in", `(${AGENTES_USUARIO.join(",")})`);
+    else if (tipo) query = query.eq("tipo_visitante", tipo);
+    return query.range(desde, hasta);
+  }, 100_000);
   if (error) return { error: true as const };
   const rows = (data ?? []) as GuiaVisita[];
   const guia = rows.filter((r) => r.origen === "guia");
@@ -55,6 +58,7 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
     noExisten: countBy(rows.filter((r) => r.estado === 404), (r) => r.ruta),
     archivos: countBy(rows.filter((r) => r.origen === "archivo"), (r) => r.ruta),
     caminos: countBy(guia.filter((r) => r.referencia), (r) => `${r.referencia} → ${r.ruta}`),
+    busquedas: countBy(rows.filter((r) => r.origen === "busqueda" && r.consulta), (r) => r.consulta ?? null),
     referers: countBy(rows.filter((r) => r.referer_host && !r.referer_host.endsWith("nasus.mx")), (r) => r.referer_host),
     recientes: rows.slice(0, 60),
   };

@@ -174,7 +174,7 @@ export async function runMasterAgent(input: {
 
   const response = await dependencies.callAgent({
     model: "llama-3.3-70b-versatile",
-    max_tokens: 500,
+    max_tokens: 650,
     system: [{ type: "text", text: MASTER_PROMPT, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: input.text.slice(0, 2000) }],
     tools: MASTER_TOOLS,
@@ -331,5 +331,5 @@ export function createMasterAgentRepository(): MasterAgentRepository | null {
 export async function runConfiguredMasterAgent(input: { text: string; conversationId: string; adminNumber: string }): Promise<string> {
   const repository = createMasterAgentRepository();
   if (!repository) return "El CRM no está disponible; no ejecuté ninguna operación.";
-  return runMasterAgent(input, { repository, callAgent: params => callLLM(params, createGroqCallBudget()) });
+  return runMasterAgent(input, { repository, callAgent: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_master" }, createGroqCallBudget()) });
 }

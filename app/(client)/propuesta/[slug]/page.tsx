@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { after } from "next/server";
+import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin/auth";
+import { registrarVista } from "@/lib/cotizaciones/envio";
 import { getPropuesta } from "@/lib/admin/data";
 import { getCrmProposalBySlug } from "@/lib/admin/crm-data";
+import { fechaMx } from "@/lib/format/fecha";
+import { cotizacionPublica } from "@/lib/cotizaciones/store";
+import { CotizacionDoc } from "@/app/_components/cotizacion/CotizacionDoc";
+import { ImprimirBoton } from "@/app/_components/cotizacion/ImprimirBoton";
 
 export const metadata: Metadata = {
   robots: "noindex, nofollow",
@@ -65,12 +73,32 @@ function inlineFormat(text: string): string {
     .replace(/`(.+?)`/g, "<code>$1</code>");
 }
 
+/** Vistas previas de enlaces (WhatsApp, Slack…), bots y el propio admin no cuentan como «la abrió». */
+const NO_PERSONA = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|telegram|discord|google|bing|curl|wget|python|headless/i;
+async function esVistaDelCliente(): Promise<boolean> {
+  const ua = (await headers()).get("user-agent") ?? "";
+  if (!ua || NO_PERSONA.test(ua)) return false;
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  if (token && await verifyAdminToken(token).catch(() => false)) return false;
+  return true;
+}
+
 export default async function PropuestaPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // Cotizador nuevo (lib/cotizaciones): slug "c-…"; solo se muestra ya aprobada.
+  if (slug.startsWith("c-")) {
+    const cot = await cotizacionPublica(slug);
+    if (!cot) notFound();
+    if (await esVistaDelCliente()) after(() => registrarVista(cot));
+    return <main className="cot-wrap" style={{ background: "#e7e2d8", minHeight: "100vh", padding: "24px 0 48px" }}>
+      <div className="no-print" style={{ maxWidth: 900, margin: "0 auto 16px", padding: "0 16px", display: "flex", justifyContent: "flex-end" }}><ImprimirBoton /></div>
+      <CotizacionDoc cot={cot} />
+    </main>;
+  }
   const crmProposal: any = await getCrmProposalBySlug(slug);
   const legacyProposal = getPropuesta(slug);
   const propuesta = crmProposal ? {
@@ -81,7 +109,7 @@ export default async function PropuestaPage({
   if (!propuesta) notFound();
 
   const html = renderMarkdown(propuesta.contenido);
-  const date = new Date(propuesta.createdAt).toLocaleDateString("es-MX", {
+  const date = fechaMx(propuesta.createdAt, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -126,10 +154,10 @@ export default async function PropuestaPage({
             ¿Listo para avanzar? Contacta a Nasus Agency para dar el siguiente paso.
           </p>
           <a
-            href="mailto:nasusagency@gmail.com"
+            href="mailto:contacto@nasus.mx"
             className="inline-block bg-[#050508] text-[#c4a882] font-mono text-sm px-6 py-3 rounded-xl hover:bg-zinc-800 transition-colors"
           >
-            Contactar → nasusagency@gmail.com
+            Contactar → contacto@nasus.mx
           </a>
         </div>
       </main>
@@ -137,7 +165,7 @@ export default async function PropuestaPage({
       <footer className="border-t border-zinc-200 px-6 py-6 mt-12">
         <div className="max-w-3xl mx-auto">
           <p className="text-xs text-zinc-400">
-            © NASUS® Agency · nasusagency@gmail.com · nasus.mx · Documento confidencial
+            © NASUS® Agency · contacto@nasus.mx · nasus.mx · Documento confidencial
           </p>
         </div>
       </footer>

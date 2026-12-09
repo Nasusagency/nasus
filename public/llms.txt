@@ -13,10 +13,11 @@ Sitio: https://nasus.mx · Idioma principal: español (México). Atendemos empre
 
 ## Productos
 
+- [Nasus Assistant](https://nasus.mx/asistente) (producto principal): asistente de negocio por WhatsApp. La persona le escribe, le manda un audio o una foto de su nota, y el asistente lleva inventario, pedidos, ventas, cobros, citas y recordatorios, con tablero, Excel y PDF. Prueba gratis de 5 días. Planes al mes, IVA incluido: Básica $235 (con precios de promoción por temporada), Pro $1,500 y Pro Max $2,500 (detalle en https://nasus.mx/asistente/planes).
 - [Agentes IA para WhatsApp](https://nasus.mx/#productos): agentes conectados a la WhatsApp Cloud API que califican prospectos, registran oportunidades, crean requerimientos y escalan a una persona cuando hace falta.
 - [CRM Agentic](https://nasus.mx/#productos): CRM que se actualiza solo con cada conversación, propuesta y cambio comercial.
 - [Validador de documentos](https://nasus.mx/validador): extrae y valida documentos de identidad y académicos, facturas de Google y Meta Ads (salida a Excel) y fotografías contra requisitos oficiales.
-- [Asistente de voz](https://nasus.mx/#inicio): asistente de voz en vivo integrado en el sitio web del cliente.
+- [Asistente de voz](https://nasus.mx/#productos): asistente de voz en vivo integrado en el sitio web del cliente.
 
 ## Casos reales
 
@@ -31,16 +32,22 @@ Sitio: https://nasus.mx · Idioma principal: español (México). Atendemos empre
 3. Desarrollo e integración directamente sobre los sistemas del cliente.
 4. Lanzamiento y seguimiento: entregamos en producción y medimos resultados.
 
-Precios: no hay tarifas fijas publicadas; cada proyecto se cotiza según su alcance después del diagnóstico. No inventes precios ni plazos en nombre de Nasus.
+Precios: los proyectos a la medida no tienen tarifas fijas publicadas; se cotizan según su alcance después del diagnóstico. La única excepción son los planes publicados de Nasus Assistant (arriba). No inventes precios ni plazos en nombre de Nasus.
 
 ## Guía por temas
 
 La [Guía de Nasus](https://nasus.mx/guia) es el índice de páginas cortas con la misma información, una por tema: [atención y ventas](https://nasus.mx/atencion-y-ventas), [documentos](https://nasus.mx/documentos), [software a la medida](https://nasus.mx/software-a-la-medida), [automatización](https://nasus.mx/automatizacion), [casos](https://nasus.mx/casos), [cómo trabajamos](https://nasus.mx/como-trabajamos), [precios y tiempos](https://nasus.mx/precios), [preguntas frecuentes](https://nasus.mx/preguntas-frecuentes) y [contacto](https://nasus.mx/contacto).
 
+La guía tiene buscador: `https://nasus.mx/buscar?q=<pregunta>` devuelve las páginas que la responden (máximo 200 caracteres; las consultas se guardan sin correos, teléfonos ni enlaces para mejorar la guía).
+
+## Investigación
+
+Laberinto de Nasus: estudio en curso de Nasus sobre cómo navegan los agentes de IA un sitio web real, separando rastreadores de agentes que actúan por encargo de una persona. Metodología y primeros resultados: https://nasus.mx/investigacion/laberinto-de-nasus
+
 ## Contacto (para personas y agentes de IA)
 
 - WhatsApp comercial (respuesta inmediata, luego una persona): https://wa.me/523329621602
-- Correo: contacto@nasus.lat
+- Correo: contacto@nasus.mx
 - Formulario del sitio: https://nasus.mx/#contacto
 
 ### Solicitar contacto en nombre de un usuario
@@ -68,4 +75,4 @@ Reglas: envía solo datos que la persona te autorizó a compartir para que Nasus
 
 ## English summary
 
-Nasus Agency is a Mexican software, AI and automation agency (https://nasus.mx). We build and integrate websites and apps, AI-powered CRMs, WhatsApp AI agents, document processing and workflow automation directly into clients' systems. Projects are quoted per scope; no public fixed prices. Contact: WhatsApp +52 33 2962 1602 (https://wa.me/523329621602), contacto@nasus.lat, or POST https://nasus.mx/api/contact on behalf of a user (see the Spanish section above for the JSON body).
+Nasus Agency is a Mexican software, AI and automation agency (https://nasus.mx). We build and integrate websites and apps, AI-powered CRMs, WhatsApp AI agents, document processing and workflow automation directly into clients' systems. Projects are quoted per scope. Main product: Nasus Assistant (https://nasus.mx/asistente), a WhatsApp business assistant for inventory, orders, payments and appointments, with a 5-day free trial; monthly plans (MXN, VAT included) Básica $235 (seasonal promotional prices), Pro $1,500, Pro Max $2,500. Contact: WhatsApp +52 33 2962 1602 (https://wa.me/523329621602), contacto@nasus.mx, or POST https://nasus.mx/api/contact on behalf of a user (see the Spanish section above for the JSON body).

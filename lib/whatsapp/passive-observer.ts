@@ -125,7 +125,7 @@ export async function observeHumanMessage(input: {
 
   const response = await dependencies.callObserver({
     model: "llama-3.3-70b-versatile",
-    max_tokens: 450,
+    max_tokens: 600,
     system: [{ type: "text", text: OBSERVER_PROMPT, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `[${input.direction}] ${input.text.slice(0, 2000)}` }],
     tools: [OBSERVATION_TOOL],
@@ -264,5 +264,5 @@ export async function observeConfiguredHumanMessage(input: {
 }): Promise<{ observed: boolean; reason: string }> {
   const repository = createPassiveObserverRepository();
   if (!repository) return { observed: false, reason: "database_unavailable" };
-  return observeHumanMessage(input, { repository, callObserver: params => callLLM(params, createGroqCallBudget()) });
+  return observeHumanMessage(input, { repository, callObserver: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_observador" }, createGroqCallBudget()) });
 }

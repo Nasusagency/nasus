@@ -18,8 +18,11 @@ import { construirTicket, detectarSolicitud, formatearHistorial } from "@/lib/wh
 import { callLLM } from "@/lib/llm/provider";
 import { ALL_TOOLS } from "@/lib/llm/tools";
 import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handlers";
-import { isNumberInMasterAdminAllowlist, selectProvider, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
+import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
+import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
+import { separarPayload } from "@/lib/asistente/whatsapp-propio";
+import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
 import type {
   ClienteContexto,
@@ -29,15 +32,21 @@ import type {
   WhatsAppWebhookPayload,
 } from "@/lib/whatsapp/types";
 import type { LLMCreateParams, LLMMessage, LLMResponse, GroqCallBudget } from "@/lib/llm/provider";
-import { providerTelemetryLabel, createGroqCallBudget, type ProviderType } from "@/lib/llm/provider";
+import { createGroqCallBudget, type ProviderType } from "@/lib/llm/provider";
 import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
-import { recordMetaAdReferral, resolveAndAssociateAttribution } from "@/lib/acquisition/server";
+import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
+import { atribucionDeClic, recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
 import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
+import { altaIntencionDesde, esPrimerMensaje, registrarAviso } from "@/lib/whatsapp/avisos-admin";
+import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
+import { extraerEventosLlamada } from "@/lib/whatsapp/llamadas-core";
+import { procesarEventosLlamada } from "@/lib/whatsapp/llamadas";
 
 export const maxDuration = 30;
 
@@ -115,7 +124,14 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 400 });
   }
 
+  // Números de negocios conectados (Nasus Assistant · Tech Provider): nunca entran al CRM de Nasus.
+  const separado = separarPayload(payload, process.env.WHATSAPP_PHONE_NUMBER_ID);
+  if (separado.clientes.length > 0) after(() => recibirMensajes(separado.clientes, enlaceBandeja));
+  payload = separado.nasus;
+
   const mensajes = extractMessages(payload);
+  const llamadas = extraerEventosLlamada(payload);
+  if (llamadas.length > 0) after(() => procesarEventosLlamada(llamadas));
 
   // Meta reintenta si no recibe 200 rápido: se responde ya y se procesa después.
   if (mensajes.length > 0) {
@@ -166,6 +182,8 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
           profileName: nombres.get(msg.from),
           mediaId: esImagen ? msg.image?.id : undefined,
           mediaMime: esImagen ? msg.image?.mime_type : undefined,
+          audioId: msg.type === "audio" ? msg.audio?.id : undefined,
+          audioMime: msg.type === "audio" ? msg.audio?.mime_type : undefined,
           adReferral: msg.referral
             ? {
                 adId: msg.referral.source_id ?? null,
@@ -186,14 +204,57 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 // ─── Procesamiento ────────────────────────────────────────────────────────────
 
 async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
-  const { messageId, from, profileName, mediaId, mediaMime } = mensaje;
-  const { cleanText: text, attributionId: tokenAttributionId } = extractAttributionToken(mensaje.text);
+  const { messageId, from, profileName, mediaId, mediaMime, audioId, audioMime } = mensaje;
+  const tokenResult = extractAttributionToken(mensaje.text);
+  const hidden = extractInvisibleId(tokenResult.cleanText);
+  const text = hidden.cleanText;
+  const tokenAttributionId = tokenResult.attributionId ?? hidden.attributionId;
+  // Solo un contador, sin datos del mensaje: sirve para saber si WhatsApp conserva el ID invisible.
+  if (hidden.attributionId) console.log("[acquisition] attribution_method=invisible_id");
   const isMasterAdmin = isNumberInMasterAdminAllowlist(
     from,
     process.env.WHATSAPP_MASTER_ADMIN_NUMBERS,
   );
 
   if (!markMessageSeen(messageId)) return;
+
+  // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
+  // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
+  // el flujo de Nasus sigue igual. «BAJA» sigue el flujo normal de permisos.
+  // La conversación queda en el inbox de Nasus (entrante y respuestas del asistente), sin el bot de
+  // ventas ni avisos de prospecto. Si una persona la tomó (modo human o paused), el asistente calla.
+  if (asistenteActivo() && !(text && isOptOutMessage(text))) {
+    const convId = await resolveConversationId(from);
+    let entranteGuardado = false;
+    const guardarEntrante = async () => {
+      if (entranteGuardado) return;
+      entranteGuardado = true;
+      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId, mediaMime, messageId, senderType: "contact" });
+      await ensureConversation(convId, from);
+    };
+    if (shouldAutoRespond(await getConversationMode(convId))) {
+      const enviar = async (to: string, texto: string) => {
+        await guardarEntrante();
+        await sendWhatsAppText(to, texto);
+        await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente" });
+      };
+      const atendido = await manejarAsistente({
+        from, text, enviar,
+        imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
+        audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+        // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
+        atribucion: async () => {
+          const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
+          return id ? atribucionDeClic(id) : null;
+        },
+      }).catch((err) => { logError("asistente", err); return false; });
+      if (atendido) { await guardarEntrante(); return; }
+    } else if (await esDelAsistente(from).catch(() => false)) {
+      await guardarEntrante();
+      await registrarAviso(convId, "sin_respuesta");
+      return;
+    }
+  }
 
   // Se resuelve el cliente antes del rate limit porque la cuota depende de si
   // está dado de alta: 100/hora para clientes, 30/hora para desconocidos.
@@ -204,6 +265,10 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   let attributionId = tokenAttributionId;
   if (!attributionId && mensaje.adReferral && !cliente && !isMasterAdmin) {
     attributionId = await recordMetaAdReferral(mensaje.adReferral).catch(() => null);
+  }
+  // Botón del sitio sin código: la frase prellenada identifica de qué botón vino.
+  if (!attributionId && !cliente && !isMasterAdmin) {
+    attributionId = await resolveAttributionByPhrase(text).catch(() => null);
   }
 
   const conversationId = await resolveConversationId(from);
@@ -255,7 +320,11 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   }
 
   const conversationMode = await getConversationMode(conversationId);
+  // ¿Tiene una cotización enviada? Su mensaje cuenta como respuesta y se avisa al admin.
+  await avisarRespuestaCotizacion(from, text || null);
   if (!shouldAutoRespond(conversationMode)) {
+    // Nadie automático va a contestar: avisar al admin (y recordarle si no responde).
+    await registrarAviso(conversationId, "sin_respuesta");
     if (conversationMode === "human" && text) {
       try {
         const observation = await observeConfiguredHumanMessage({
@@ -271,6 +340,12 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     }
     console.log(`[whatsapp] ${maskPhoneNumber(from)} auto_response_skipped mode=${conversationMode}`);
     return;
+  }
+
+  // Primer mensaje de la conversación: aviso inmediato para decidir si entrar.
+  // (Si en ese primer mensaje ya pide asesor, basta con ese aviso, más abajo.)
+  if (!(text && pideAsesor(text)) && await esPrimerMensaje(conversationId)) {
+    await registrarAviso(conversationId, "nuevo_contacto");
   }
 
   // El límite solo frena la respuesta AUTOMÁTICA (y su costo de IA). El mensaje ya
@@ -309,60 +384,33 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         }
       }
       await escalarAAsesor(conversationId, from, profileName);
+      await registrarAviso(conversationId, "pidio_asesor");
       if (attributionId && !cliente) await resolveAndAssociateAttribution(attributionId, from).catch(() => {});
       return;
     }
 
-    // Allowlist controlada: elegir entre Groq (solo números autorizados) o Claude
-    const provider = selectProvider(
-      from,
-      process.env.WHATSAPP_AGENT_PROVIDER,
-      process.env.WHATSAPP_GROQ_TEST_NUMBERS
-    );
-
+    // Todos los contactos (prospectos y clientes) pasan por el agente con
+    // herramientas: conversa, califica y mueve el lead en el CRM. Si el agente
+    // falla, se usa la respuesta clásica sin herramientas (y su ticket).
     const maskedNumber = maskPhoneNumber(from);
+    const startTime = Date.now();
 
     let respuesta: string;
-    if (provider === "groq") {
-      // Groq Agent con tools (número autorizado)
-      const startTime = Date.now();
-
-      try {
-        console.log(`[whatsapp] ${maskedNumber} → Groq Agent (autorizado)`);
-        let finalProvider: ProviderType = "groq";
-        respuesta = await callGroqAgent(text, historial, from, profileName, {
-          callLLM,
-          executeToolCall,
-          canonicalConversationId: conversationId,
-          onProviderUsed: used => { finalProvider = used; },
-        });
-        const latency = Date.now() - startTime;
-
-        console.log(
-          `[whatsapp] ${maskedNumber} agent_completed ${latency}ms | provider_final=${providerTelemetryLabel("groq", finalProvider)} | ${cliente ? "cliente" : "prospecto"}`
-        );
-      } catch (groqErr) {
-        // Fallback a Claude si Groq falla
-        const latency = Date.now() - startTime;
-
-        logError(`groq fallback a claude (${latency}ms)`, groqErr);
-
-        const deteccion = await detectarSolicitud({
-          mensaje: text,
-          historial,
-          cliente,
-          tieneImagen: Boolean(mediaId),
-        });
-
-        respuesta = await responderConClaude(text, historial, cliente, deteccion);
-
-        console.log(
-          `[whatsapp] ${maskedNumber} Fallback a Claude | prospecto: ${cliente ? "cliente" : "sí"}`
-        );
-      }
-    } else {
-      // Claude con detección clásica (default o número no autorizado)
-      const startTime = Date.now();
+    let altaIntencion = false;
+    try {
+      let finalProvider: ProviderType = "claude";
+      respuesta = await callGroqAgent(text, historial, from, profileName, {
+        callLLM,
+        executeToolCall,
+        canonicalConversationId: conversationId,
+        onProviderUsed: used => { finalProvider = used; },
+      });
+      console.log(
+        `[whatsapp] ${maskedNumber} agent_completed ${Date.now() - startTime}ms | provider_final=${finalProvider} | ${cliente ? "cliente" : "prospecto"}`
+      );
+      altaIntencion = await altaIntencionDesde(from, new Date(startTime));
+    } catch (agentErr) {
+      logError(`agente fallo, respuesta clasica (${Date.now() - startTime}ms)`, agentErr);
 
       const deteccion = await detectarSolicitud({
         mensaje: text,
@@ -373,15 +421,10 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
       respuesta = await responderConClaude(text, historial, cliente, deteccion);
 
-      const latency = Date.now() - startTime;
-
-      console.log(
-        `[whatsapp] ${maskedNumber} Claude ${latency}ms | ${cliente ? "cliente" : "prospecto"} ${deteccion ? "| ticket" : ""}`
-      );
-
       // El ticket se manda antes de contestar: si la API de WhatsApp falla, el
       // equipo se entera igual de la solicitud.
       if (deteccion) {
+        altaIntencion = true;
         await enviarTicketDeSolicitud({
           deteccion,
           numero: from,
@@ -405,6 +448,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     });
 
     await responder(conversationId, from, respuesta);
+    if (altaIntencion) await registrarAviso(conversationId, "alta_intencion");
     // El tool de Groq ya creó/actualizó el lead. La asociación es best-effort:
     // una atribución ausente o una migración pendiente nunca rompe el webhook.
     if (attributionId && !cliente) {
@@ -477,10 +521,9 @@ async function enviarTicketDeSolicitud(params: {
 // ─── Groq Agent (Feature Flag) ────────────────────────────────────────────────
 
 /**
- * Ejecuta el flujo del Groq Agent v1 con fallback a Claude.
- * Diseñado para prospectos: detecta oportunidades, gestiona leads, registra solicitudes.
- *
- * Si Groq falla, `callLLM` automáticamente usa Claude.
+ * Agente de WhatsApp con herramientas (nombre histórico: nació con Groq).
+ * Atiende a todos los contactos: conversa, califica, guarda el lead y registra
+ * solicitudes. El modelo lo elige `callLLM` (Claude Haiku por defecto).
  */
 /**
  * Detecta si el texto es razonamiento interno que NO debe enviarse al usuario.
@@ -633,7 +676,8 @@ export async function callGroqAgent(
       console.log(`[GROQ_AGENT] round=${ronda} tool_choice=auto`);
 
       const response = await dependencies.callLLM({
-        model: "openai/gpt-oss-120b",
+        model: WHATSAPP_MODEL,
+        feature: "whatsapp_agente",
         max_tokens: WHATSAPP_MAX_TOKENS,
         system: systemPrompt as any,
         messages,
@@ -852,6 +896,8 @@ async function responderConClaude(
   const response = await getAnthropic().messages.create({
     model: WHATSAPP_MODEL,
     max_tokens: WHATSAPP_MAX_TOKENS,
+    // Haiku 5.5 piensa por defecto; aquí no hace falta y agrega latencia.
+    thinking: { type: "disabled" },
     // En modo demo el prompt es idéntico byte a byte al del asistente de voz,
     // así que comparte la caché con /api/assistant. En modo cliente la caché
     // se comparte entre los mensajes de ese mismo cliente.
@@ -864,6 +910,7 @@ async function responderConClaude(
     ],
     messages: [{ role: "user", content: contenido }],
   });
+  registrarConsumo({ provider: "anthropic", model: WHATSAPP_MODEL, feature: "whatsapp_claude", ...usoAnthropic(response.usage) });
 
   const out = response.content
     .filter((block) => block.type === "text")

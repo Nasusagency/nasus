@@ -1,7 +1,10 @@
 export const GOOGLE_ADS_WHATSAPP_CONVERSION_ID = "AW-18354242244/yfozCNv1zOYcEMSF_q9E";
 
+/** Registro completado en /asistente (acción «Registro Nasus Assistant»). El valor lo fija la acción en Google Ads. */
+export const GOOGLE_ADS_REGISTRO_CONVERSION_ID = "AW-18354242244/MZm3CMfd6MYdEMSF_q9E";
+
 type ConversionParams = {
-  send_to: typeof GOOGLE_ADS_WHATSAPP_CONVERSION_ID;
+  send_to: string;
   event_callback?: () => void;
 };
 
@@ -23,10 +26,15 @@ function browserGtag(): GoogleAdsGtag | null {
   return (window as typeof window & { gtag?: GoogleAdsGtag }).gtag ?? null;
 }
 
-export function reportGoogleAdsWhatsAppConversion(
-  onComplete?: () => void,
-  options: ConversionOptions = {},
-): void {
+export function reportGoogleAdsWhatsAppConversion(onComplete?: () => void, options: ConversionOptions = {}): void {
+  reportGoogleAdsConversion(GOOGLE_ADS_WHATSAPP_CONVERSION_ID, onComplete, options);
+}
+
+export function reportGoogleAdsRegistroConversion(onComplete?: () => void, options: ConversionOptions = {}): void {
+  reportGoogleAdsConversion(GOOGLE_ADS_REGISTRO_CONVERSION_ID, onComplete, options);
+}
+
+function reportGoogleAdsConversion(sendTo: string, onComplete?: () => void, options: ConversionOptions = {}): void {
   const gtag = options.gtag === undefined ? browserGtag() : options.gtag;
   if (typeof gtag !== "function") {
     onComplete?.();
@@ -45,7 +53,7 @@ export function reportGoogleAdsWhatsAppConversion(
   if (onComplete) fallback = (options.setTimer ?? setTimeout)(complete, options.fallbackMs ?? 500);
   try {
     gtag("event", "conversion", {
-      send_to: GOOGLE_ADS_WHATSAPP_CONVERSION_ID,
+      send_to: sendTo,
       ...(onComplete ? { event_callback: complete } : {}),
     });
   } catch {

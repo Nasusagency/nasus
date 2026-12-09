@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { hayAsistente } from "./assistant-support";
+import Link from "next/link";
 import Logo from "./Logo";
 
 export type ModuleDef = { id: string; label: string; hint: string };
@@ -113,22 +114,18 @@ export default function SiteShell({
             <Logo height={36} tone="dark" />
           </a>
 
-          {/* Botón central: el asistente de voz. */}
-          {asistente ? (
-            <button
-              type="button"
-              onClick={abrirAsistente}
-              className="group/ia inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#00f2ff]/50 bg-[#00f2ff]/[0.06] px-4 py-2 font-mono text-[12px] tracking-wide text-[#00f2ff] transition-colors hover:bg-[#00f2ff] hover:text-[#050508] max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-[10.5px]"
-            >
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]"
-              />
-              Agentes de IA
-            </button>
-          ) : (
-            <span />
-          )}
+          {/* Botón central: probar Nasus Assistant (producto principal). La voz sigue en el menú. */}
+          <Link
+            href="/asistente"
+            data-cta-location="nav_probar"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#00f2ff]/50 bg-[#00f2ff]/[0.06] px-5 py-2 font-mono text-[12px] font-bold tracking-wide text-[#00f2ff] transition-colors hover:bg-[#00f2ff] hover:text-[#050508] max-sm:gap-1.5 max-sm:px-4 max-sm:text-[11px]"
+          >
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]"
+            />
+            Probar
+          </Link>
 
           <div className="flex items-center justify-self-end gap-5">
             <a

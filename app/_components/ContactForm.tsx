@@ -1,5 +1,6 @@
 "use client";
 
+import { trackTikTok } from "@/lib/tiktok/pixel";
 import { useState } from "react";
 import { currentAttribution, openTrackedWhatsApp } from "./AcquisitionTracker";
 import { CONSENT_TEXT } from "@/lib/crm/consent-text";
@@ -28,7 +29,7 @@ export default function ContactForm() {
           attribution: currentAttribution(),
         }),
       });
-      if (res.ok) trackMeta("Lead", { content_name: "contact_form" });
+      if (res.ok) { trackMeta("Lead", { content_name: "contact_form" }); trackTikTok("SubmitForm", { content_name: "contact_form" }); }
       if (res.status === 400) {
         setError("Revisa tu teléfono (10 dígitos) y tu correo.");
         setSending(false);

@@ -1,10 +1,11 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { ctaLocationFromPhrase } from "@/lib/acquisition/whatsapp-phrases";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type AcquisitionEventInput = {
-  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click";
+  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click" | "asistente_paso";
   sessionId: string;
   source?: string | null;
   medium?: string | null;
@@ -99,6 +100,30 @@ export async function recordMetaAdReferral(referral: {
   return attributionId;
 }
 
+/**
+ * UTMs del clic a WhatsApp (sitio o anuncio de Meta) para guardarlos en el alta de Nasus Assistant
+ * que empieza por WhatsApp. Sin datos personales: solo origen, medio, campaña y anuncio.
+ */
+export async function atribucionDeClic(attributionId: string): Promise<Record<string, string> | null> {
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const { data } = await supabase
+    .from("acquisition_events")
+    .select("source,medium,campaign,content,term,metadata")
+    .eq("attribution_id", attributionId)
+    .eq("event_type", "whatsapp_click")
+    .maybeSingle();
+  if (!data) return null;
+  const out: Record<string, string> = { canal: "whatsapp" };
+  for (const k of ["source", "medium", "campaign", "content", "term"] as const) {
+    const v = data[k];
+    if (typeof v === "string" && v) out[k] = v.slice(0, 120);
+  }
+  const cta = (data.metadata as Record<string, unknown> | null)?.cta_location;
+  if (typeof cta === "string" && cta) out.cta = cta.slice(0, 60);
+  return out;
+}
+
 export async function resolveAndAssociateAttribution(attributionId: string, numero: string): Promise<void> {
   const supabase = createServiceClient();
   if (!supabase) return;
@@ -114,4 +139,34 @@ export async function resolveAndAssociateAttribution(attributionId: string, nume
     .update({ acquisition_event_id: data.id })
     .eq("numero", numero)
     .is("acquisition_event_id", null);
+}
+
+/**
+ * Sin código visible: si el primer mensaje es exactamente la frase prellenada de un botón del
+ * sitio, se liga con el clic más reciente de ese botón (últimos 30 min) que todavía no tenga
+ * un lead asociado. Es una coincidencia por ventana de tiempo, no exacta: con poco volumen
+ * acierta casi siempre. Devuelve el attribution_id o null.
+ */
+export async function resolveAttributionByPhrase(text: string | null | undefined): Promise<string | null> {
+  const match = ctaLocationFromPhrase(text);
+  if (!match) return null;
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const since = new Date(Date.now() - 30 * 60_000).toISOString();
+  const query = supabase
+    .from("acquisition_events")
+    .select("id, attribution_id")
+    .eq("event_type", "whatsapp_click")
+    .not("attribution_id", "is", null)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  const { data } = await (match.demo
+    ? query.eq("metadata->>destination_type", "demo")
+    : query.eq("metadata->>destination_type", "comercial").eq("metadata->>cta_location", match.ctaLocation));
+  if (!data?.length) return null;
+  const ids = data.map(row => row.id);
+  const { data: used } = await supabase.from("whatsapp_leads").select("acquisition_event_id").in("acquisition_event_id", ids);
+  const taken = new Set((used ?? []).map(row => row.acquisition_event_id));
+  return data.find(row => !taken.has(row.id))?.attribution_id ?? null;
 }

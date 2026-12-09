@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import Logo from "./_components/Logo";
 import SiteChrome from "./_components/SiteChrome";
 import OrbitSketch from "./_components/OrbitSketch";
@@ -6,7 +7,10 @@ import SiteShell from "./_components/SiteShell";
 import SpaceSketch from "./_components/SpaceSketch";
 import VoiceCard from "./_components/VoiceCard";
 import ContactForm from "./_components/ContactForm";
+import type { ReactNode } from "react";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, promocionVigente, precioBasicaHoy, descuentoLanzamiento, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
+import BandaPromo from "./_components/BandaPromo";
 
 const GOLD = "text-[#c4a882]";
 const CYAN = "text-[#00f2ff]";
@@ -25,7 +29,7 @@ const SECTION =
 /* ─────────────────────────────────────────────────────────────────────────
    UN solo número de WhatsApp en el sitio: +52 33 2962 1602, la línea
    conectada a la WhatsApp Cloud API. Así todo prospecto entra al CRM
-   (whatsapp_leads), queda ligado a su campaña ([N:token]) y lo califica el
+   (whatsapp_leads), queda ligado a su campaña (token interno, ya no visible en el mensaje) y lo califica el
    asistente. Cuando hay intención real se notifica al equipo y una persona
    toma la conversación desde /admin/whatsapp (el bot se pausa en ese hilo).
 
@@ -266,6 +270,12 @@ type Tool = {
   ctaText: string;
   /** Destino del CTA. Por defecto el número humano; solo el asistente usa el suyo. */
   ctaHref?: string;
+  /** true: el CTA es una página del sitio (misma pestaña). */
+  ctaInterno?: boolean;
+  /** Segundo enlace (p. ej. «Ver planes y detalles»). */
+  ctaSecundario?: { text: string; href: string };
+  /** Contenido extra bajo los botones (p. ej. el botón de prueba de voz). */
+  extra?: ReactNode;
   /** Etiqueta técnica sobre el título (p. ej. "// WHATSAPP CLOUD API"). */
   meta?: string;
   Demo?: typeof DemoIsland;
@@ -285,13 +295,110 @@ const MOBILE_VISIBLE_FEATURES = 2;
  * técnicas sueltas. Acentos cian (WhatsApp) y dorado (CRM) para que se
  * distingan entre sí sin salirse de la paleta de marca.
  */
+/** Precio de la Básica: el mismo que cobra Mercado Pago (ASISTENTE_PRECIO_MXN, con el de lanzamiento mientras dure). */
+const precioBasica = () => precioBasicaHoy(Number(process.env.ASISTENTE_PRECIO_MXN) || PRECIO_BASICA_DEFAULT);
+
+/** Producto principal: Nasus Assistant, el asistente de negocio por WhatsApp (autoservicio con prueba de 5 días). */
+const FLAGSHIP_ASISTENTE: Tool = {
+  id: "nasus-assistant",
+  badge: "Producto principal",
+  badgeClass: "bg-[#00f2ff] text-[#050508]",
+  cardClass: "border-[#00f2ff]/60 bg-[#00f2ff]/[0.05]",
+  meta: "// NASUS ASSISTANT",
+  title: "Nasus Assistant: tu negocio por WhatsApp",
+  tagline: "Lo que entra, lo que sale y quién te debe, sin estar pegado a la compu.",
+  desc: `Le escribes o le mandas un audio a tu asistente como a un empleado y él lleva las cuentas: inventario, pedidos, cobros, citas y recordatorios, con tablero, Excel y PDF. Prueba gratis 5 días. Desde ${mxn(precioBasica())} al mes.`,
+  features: [
+    "«Entraron 50 kg de azúcar»: registra entradas, salidas y ventas como hablas",
+    "«¿Qué me falta?» · «¿Quién me debe?»: inventario y cobros al momento",
+    "«Recuérdame en 1 hora cobrarle a Don Juan»: te avisa por WhatsApp",
+    "Entiende notas de voz y fotos de tus notas o remisiones",
+    "Tablero con contraseña, Excel y PDF para descargar",
+    "Planes Básica, Pro y Pro Max: de la tiendita a la empresa mediana",
+  ],
+  moreNoun: "capacidades más",
+  ctaText: "Probar gratis →",
+  ctaHref: "/asistente",
+  ctaInterno: true,
+  ctaSecundario: { text: "Ver planes y detalles →", href: DETALLE_PLANES_PATH },
+};
+
+/** Precio del día en una línea, con lista tachada si hay promoción. */
+function PreciosAsistente() {
+  const promo = promocionVigente();
+  return (
+    <p className="font-mono text-[12px] leading-relaxed text-zinc-400">
+      {promo
+        ? <>Básica <s className="text-zinc-600">{mxn(PRECIO_LISTA.basica)}</s> <b className="text-white">{mxn(precioBasica())}</b> · Pro <s className="text-zinc-600">{mxn(PRECIO_LISTA.pro)}</s> {mxn(PRECIO_PRO)} · Pro Max <s className="text-zinc-600">{mxn(PRECIO_LISTA.promax)}</s> {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes, IVA incluido</span></>
+        : <>Básica <b className="text-white">{mxn(precioBasica())}</b> · Pro {mxn(PRECIO_PRO)} · Pro Max {mxn(PRECIO_PROMAX)} <span className="text-zinc-600">al mes, IVA incluido</span></>}
+    </p>
+  );
+}
+
+/** Conversación de ejemplo (ilustrativa) para el hero de Nasus Assistant. */
+const CHAT_EJEMPLO: { de: "tu" | "asistente"; texto: string }[] = [
+  { de: "tu", texto: "Vendí 3 cajas de refresco a Don Juan, me queda a deber 1" },
+  { de: "asistente", texto: "✅ Salida: 3 cajas de refresco → Don Juan\n💰 Te debe: 1 caja" },
+  { de: "tu", texto: "🎤 ¿Qué me falta?" },
+  { de: "asistente", texto: "📉 Bajo tu mínimo: azúcar (4 kg) y café (1 bolsa)" },
+  { de: "tu", texto: "Recuérdame el viernes cobrarle a Don Juan" },
+  { de: "asistente", texto: "⏰ Listo: el viernes te aviso por aquí" },
+];
+
+function ChatAsistente() {
+  return (
+    <div aria-label="Ejemplo de conversación con Nasus Assistant" role="img" className="relative z-10 mx-auto w-full max-w-[380px] overflow-hidden rounded-[28px] border border-white/10 bg-[#0b141a] shadow-[0_30px_80px_-20px_rgba(0,242,255,0.25)]">
+      <div className="flex items-center gap-3 bg-[#1f2c34] px-4 py-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00f2ff] font-display text-[15px] font-bold text-[#050508]">N</span>
+        <div className="leading-tight">
+          <p className="text-[14px] font-semibold text-white">Nasus Assistant</p>
+          <p className="text-[11px] text-emerald-400">en línea</p>
+        </div>
+      </div>
+      <div className="space-y-2 px-3 py-4 text-[13px] leading-snug">
+        {CHAT_EJEMPLO.map((m, i) => (
+          <p
+            key={i}
+            className={`w-fit max-w-[85%] whitespace-pre-line rounded-lg px-3 py-2 ${m.de === "tu" ? "ml-auto rounded-tr-none bg-[#005c4b] text-white" : "rounded-tl-none bg-[#1f2c34] text-zinc-100"}`}
+          >
+            {m.texto}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Contacto del Inicio: formulario o WhatsApp. En escritorio bajo el titular; en móvil, después de Nasus Assistant. */
+function ContactoHero() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+              <a
+                href="#contacto"
+                className="inline-flex items-center gap-3 px-8 py-4 max-md:px-4 max-md:w-full max-md:justify-center border border-[#c4a882] text-white font-mono text-[13px] max-md:text-[12px] tracking-[0.15em] max-md:tracking-[0.1em] transition-colors hover:bg-[#c4a882] hover:text-[#050508]"
+              >
+                CUÉNTANOS QUÉ NECESITAS <span aria-hidden="true">→</span>
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                data-cta-location="hero"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-sm text-zinc-300 transition-colors hover:text-[#c4a882] max-md:w-full max-md:text-center"
+              >
+                o por WhatsApp: <span className="text-white">{WHATSAPP_DISPLAY}</span>
+              </a>
+    </div>
+  );
+}
+
 const FLAGSHIP_WHATSAPP: Tool = {
   id: "agentes-whatsapp",
   badge: "En producción",
   badgeClass: "bg-[#00f2ff] text-[#050508]",
   cardClass: "border-[#00f2ff]/40 bg-[#00f2ff]/[0.03]",
   meta: "// WHATSAPP CLOUD API",
-  title: "Agentes IA para WhatsApp",
+  title: "Agentes IA para WhatsApp a la medida",
   tagline: "No es un chatbot: es un agente que actúa.",
   desc: "Convierte conversaciones en acciones: califican leads, registran oportunidades, crean requerimientos y escalan a una persona cuando hace falta.",
   features: [
@@ -327,7 +434,7 @@ const FLAGSHIP_CRM: Tool = {
   ctaText: "Ver cómo funciona →",
 };
 
-const FLAGSHIPS: Tool[] = [FLAGSHIP_WHATSAPP, FLAGSHIP_CRM];
+const FLAGSHIPS: Tool[] = [FLAGSHIP_ASISTENTE, FLAGSHIP_WHATSAPP, FLAGSHIP_CRM];
 
 /**
  * Productos de apoyo: deliberadamente por debajo del flagship.
@@ -364,10 +471,11 @@ const COMPACT: Tool[] = [
     cardClass: "border-zinc-800",
     title: "Asistente de voz",
     tagline: "Tu sitio contesta en voz alta",
-    desc: "Asistente de voz con voz clonada, integrado en la propia página. Escucha la pregunta del visitante, responde en segundos y deriva a WhatsApp cuando la conversación lo merece. Está activo en esta página, abajo a la izquierda.",
+    desc: "Implementación a la medida para tu sitio: escucha la pregunta del visitante, responde en segundos en su idioma y deriva a WhatsApp cuando la conversación lo merece. Pruébalo aquí mismo.",
     features: [],
     moreNoun: "",
     ctaText: "Cuéntanos tu caso →",
+    extra: <VoiceCard compacto whatsappUrl={WHATSAPP_URL} className="mt-5" />,
   },
   {
     id: "web",
@@ -397,7 +505,7 @@ function ProductCard({
   tool: Tool;
   variant: "flagship" | "compact";
 }) {
-  const { badge, badgeClass, cardClass, title, tagline, desc, features, moreNoun, ctaText, ctaHref, meta, Demo } = tool;
+  const { badge, badgeClass, cardClass, title, tagline, desc, features, moreNoun, ctaText, ctaHref, ctaInterno, ctaSecundario, extra, meta, Demo } = tool;
   const esFlagship = variant === "flagship";
   // El compacto enseña la mitad de capacidades: es lo que lo mantiene por
   // debajo del flagship sin cambiar su composición.
@@ -466,15 +574,27 @@ function ProductCard({
               )}
             </div>
           )}
-          <a
-            href={ctaHref ?? WHATSAPP_URL}
-            data-wa={ctaHref === WHATSAPP_ASSISTANT ? "demo" : undefined}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#050508] bg-[#c4a882] hover:bg-[#d4b892] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
-          >
-            {ctaText}
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={ctaHref ?? WHATSAPP_URL}
+              data-cta-location="modulo"
+              data-wa={ctaHref === WHATSAPP_ASSISTANT ? "demo" : undefined}
+              {...(ctaInterno ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+              className="inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#050508] bg-[#c4a882] hover:bg-[#d4b892] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
+            >
+              {ctaText}
+            </a>
+            {ctaSecundario && (
+              <a
+                href={ctaSecundario.href}
+                data-cta-location="modulo"
+                className="inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#c4a882] border border-[#c4a882]/60 hover:border-[#c4a882] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
+              >
+                {ctaSecundario.text}
+              </a>
+            )}
+          </div>
+          {extra}
         </div>
         {Demo && (
           <div className="flex flex-col">
@@ -505,7 +625,7 @@ const SCHEMA_ORG = {
       url: "https://nasus.mx",
       logo: "https://nasus.mx/android-chrome-512x512.png",
       image: "https://nasus.mx/og-image.png",
-      email: "nasusagency@gmail.com",
+      email: "contacto@nasus.mx",
       description:
         "Diseñamos, construimos e integramos software, IA y automatización en los sistemas de nuestros clientes.",
       areaServed: [{ "@type": "Country", name: "México" }, { "@type": "Place", name: "Latinoamérica" }],
@@ -527,6 +647,7 @@ const SCHEMA_ORG = {
         name: "Servicios de Nasus",
         itemListElement: [
           ...buildCategories.map((c) => ({ title: c.title, desc: c.desc })),
+          { title: "Nasus Assistant", desc: "Asistente de negocio por WhatsApp: inventario, pedidos, cobros, citas y recordatorios por texto, audio o foto, con tablero, Excel y PDF. Prueba gratis de 5 días." },
           { title: "Agentes IA para WhatsApp", desc: "Califican leads, registran oportunidades, crean requerimientos y escalan a una persona." },
           { title: "CRM Agentic", desc: "CRM que se actualiza solo con cada conversación, propuesta y cambio comercial." },
           { title: "Validador de documentos", desc: "Extrae y valida documentos de identidad, académicos, facturas y fotografías con IA." },
@@ -561,7 +682,7 @@ const MUNDO_URL = "https://mundo.nasus.lat";
  */
 const MODULES = [
   { id: "inicio", label: "Inicio", hint: "Qué hacemos y en cuánto tiempo" },
-  { id: "productos", label: "Productos", hint: "Agentes de WhatsApp, validador y más" },
+  { id: "productos", label: "Productos", hint: "Nasus Assistant, agentes de WhatsApp y más" },
   { id: "servicios", label: "Servicios", hint: "Qué construimos y por qué" },
   { id: "casos", label: "Casos", hint: "Proyectos en producción" },
   { id: "proceso", label: "Proceso", hint: "Cómo trabajamos" },
@@ -570,17 +691,37 @@ const MODULES = [
 
 /** Secciones internas → módulo que las contiene (para enlaces como #construimos). */
 const MODULE_ALIASES: Record<string, string> = {
-  agentes: "inicio",
+  agentes: "productos",
   problema: "servicios",
   construimos: "servicios",
   porque: "proceso",
 };
+
+/** Banda de la promoción vigente (nada fuera de fechas). */
+function BandaPromoVigente() {
+  const promo = promocionVigente();
+  if (!promo) return null;
+  return (
+    <BandaPromo
+      emoji={promo.emoji}
+      etiqueta={promo.etiqueta}
+      hasta={promo.hasta}
+      hastaTexto={promo.hastaTexto}
+      descuento={descuentoLanzamiento("basica", precioBasica())}
+      precio={mxn(precioBasica())}
+    />
+  );
+}
+
+/** El precio de lanzamiento termina solo: la página se regenera cada hora. */
+export const revalidate = 3600;
 
 export default function LandingPage() {
   return (
     <div className="site-modules bg-[#050508] text-white min-h-screen relative">
       <SiteChrome />
       <SpaceSketch />
+      <BandaPromoVigente />
 
       <SiteShell
         modules={MODULES}
@@ -591,31 +732,30 @@ export default function LandingPage() {
         panels={{
           inicio: (
             <div>
-      {/* ── Hero ───────────────────────────────────────────────────────── */}
+      {/* ── Hero: Nasus Assistant (producto principal) ─────────────────── */}
       {/* data-hero excluye este bloque del dissolve por scroll: su entrada es
           una animación de carga escalonada, no de viewport. Ver globals.css. */}
       <section
         data-hero
-        className="relative flex flex-col justify-center pt-14 pb-12 md:pt-20 md:pb-16 overflow-clip"
+        className="relative flex flex-col justify-center pt-12 pb-14 md:pt-16 md:pb-20 overflow-clip"
       >
-        <div className="relative mx-auto w-full max-w-6xl px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:gap-10 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-14">
+        <div className="relative mx-auto w-full max-w-6xl px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-12 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-16">
           <div className="relative">
             <p
               data-reveal
-              className={`${GOLD} text-[11px] max-md:text-[10px] font-pixel tracking-[0.22em] max-md:tracking-[0.16em] uppercase mb-6`}
+              className="mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] text-[#00f2ff] max-md:text-[10px] max-md:tracking-[0.16em]"
             >
-              Agencia de tecnología artesanal
+              Nasus Assistant <span className="text-zinc-600">|</span> <span className={GOLD}>tu nuevo empleado por WhatsApp</span>
             </p>
 
             <h1
               data-reveal
               style={{ ["--reveal-delay" as string]: "0.08s" }}
-              className="font-display font-extrabold text-white leading-[1.08] max-md:leading-[1.15] text-[clamp(32px,4.2vw,56px)] max-md:text-[clamp(26px,7.2vw,40px)] max-w-[1100px] text-balance"
+              className="font-display font-extrabold text-white leading-[1.05] max-md:leading-[1.12] text-[clamp(38px,5.2vw,68px)] max-md:text-[clamp(32px,9vw,44px)] text-balance"
             >
-              Menos trabajo manual.
-              <br />
+              Tu negocio,{" "}
               <span className={`relative inline-block ${GOLD}`}>
-                Más clientes atendidos.
+                en un mensaje.
                 {/* Subrayado a lápiz: se dibuja solo al cargar. */}
                 <svg
                   aria-hidden="true"
@@ -638,39 +778,60 @@ export default function LandingPage() {
 
             <p
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.22s" }}
-              className="max-w-[560px] mt-8 max-md:mt-7 font-mono text-[15px] max-md:text-[14px] leading-[1.9] text-white/65"
+              style={{ ["--reveal-delay" as string]: "0.18s" }}
+              className="mt-7 max-w-[540px] font-mono text-[15px] leading-[1.85] text-white/70 max-md:text-[14px]"
             >
-              Agentes de IA que atienden al instante y automatizan lo manual. Listos
-              en semanas, no en medio año.
+              Le escribes o le mandas un audio, como a un empleado, y lleva tu inventario,
+              pedidos, cobros y citas. Tablero, Excel y PDF cuando los necesites.
             </p>
 
             <div
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.3s" }}
-              className="mt-9 max-md:mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"
+              style={{ ["--reveal-delay" as string]: "0.26s" }}
+              className="mt-8 flex flex-wrap gap-3 max-md:flex-col"
             >
-              <a
-                href="#contacto"
-                className="inline-flex items-center gap-3 px-8 py-4 max-md:px-4 max-md:w-full max-md:justify-center border border-[#c4a882] text-white font-mono text-[13px] max-md:text-[12px] tracking-[0.15em] max-md:tracking-[0.1em] transition-colors hover:bg-[#c4a882] hover:text-[#050508]"
-              >
-                CUÉNTANOS QUÉ NECESITAS <span aria-hidden="true">→</span>
-              </a>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm text-zinc-300 transition-colors hover:text-[#c4a882] max-md:w-full max-md:text-center"
-              >
-                o por WhatsApp: <span className="text-white">{WHATSAPP_DISPLAY}</span>
-              </a>
+              <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-7 py-4 text-center font-mono text-[14px] font-bold text-[#050508] transition-colors hover:bg-white">
+                Probar gratis →
+              </Link>
+              <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-7 py-4 text-center font-mono text-[14px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
+                Ver planes
+              </Link>
             </div>
 
             <div
               data-reveal
-              style={{ ["--reveal-delay" as string]: "0.38s" }}
-              className="mt-12 max-md:hidden flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] sm:text-xs text-zinc-600 uppercase tracking-[0.2em]"
+              style={{ ["--reveal-delay" as string]: "0.32s" }}
+              className="mt-5 max-w-[560px]"
             >
+              <PreciosAsistente />
+            </div>
+          </div>
+
+          <div className="relative z-20 mt-12 lg:mt-0">
+            <OrbitSketch className="pointer-events-none absolute left-1/2 top-1/2 hidden w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-50 lg:block" />
+            <ChatAsistente />
+          </div>
+        </div>
+      </section>
+
+      {/* ── La agencia: soluciones a la medida ─────────────────────────── */}
+      <section className="pb-16 md:pb-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="border-t border-white/10 pt-12 md:pt-16">
+            <p className={`${GOLD} mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] max-md:text-[10px]`}>
+              Nasus · agencia de tecnología artesanal
+            </p>
+            <h2 className="font-display text-[clamp(26px,3.4vw,44px)] font-extrabold leading-[1.1] text-white text-balance">
+              ¿Necesitas algo a la medida? <span className={GOLD}>Menos trabajo manual, más clientes atendidos.</span>
+            </h2>
+            <p className="mt-6 max-w-[600px] font-mono text-[14px] leading-[1.9] text-white/65">
+              Agentes de IA que atienden al instante y automatizan lo manual, conectados a tus
+              sistemas. Listos en semanas, no en medio año.
+            </p>
+            <div className="mt-8">
+              <ContactoHero />
+            </div>
+            <div className="mt-10 max-md:hidden flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] sm:text-xs text-zinc-600 uppercase tracking-[0.2em]">
               {CAPABILITIES.map((c, i) => (
                 <span key={c} className="flex items-center gap-3">
                   {i > 0 && (
@@ -681,46 +842,6 @@ export default function LandingPage() {
                   {c}
                 </span>
               ))}
-            </div>
-          </div>
-
-          {/* Zona de prueba: el agente de voz en una tarjeta, pegada al titular, con
-              las órbitas de fondo. En móvil va debajo del texto. */}
-          <div className="relative z-20 mt-10 lg:mt-0">
-            <OrbitSketch className="pointer-events-none absolute left-1/2 top-1/2 hidden w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-60 lg:block" />
-            <VoiceCard whatsappUrl={WHATSAPP_URL} className="relative z-10" />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Plazos ─────────────────────────────────────────────────────── */}
-      <section className="pb-12 md:pb-16">
-        <div className="mx-auto max-w-6xl px-6">
-          {/* Comparación de plazos. Los 1 a 2 meses salen de los proyectos reales
-              (CEEMI: 1 mes de inicio a entrega). El plazo de la agencia tradicional
-              es la referencia que Nasus usa al cotizar: mantenerlo defendible. */}
-          <div
-            data-dissolve
-            className="grid md:grid-cols-2 gap-px bg-zinc-900 border border-zinc-900 rounded-2xl overflow-hidden"
-          >
-            <div className="bg-[#050508] p-6 md:p-8">
-              <p className="font-mono text-[11px] tracking-[0.25em] uppercase text-zinc-600 mb-4">
-                Agencia tradicional
-              </p>
-              <p className="text-white text-3xl md:text-4xl font-bold">4 a 6 meses</p>
-              <p className="text-zinc-500 text-sm mt-3 leading-relaxed">
-                Más personas y más traspasos entre etapas, de la idea a la entrega.
-              </p>
-            </div>
-            <div className="bg-[#c4a882]/[0.04] p-6 md:p-8">
-              <p className={`${CYAN} font-mono text-[11px] tracking-[0.25em] uppercase mb-4`}>
-                Nasus
-              </p>
-              <p className="text-white text-3xl md:text-4xl font-bold">1 a 2 meses</p>
-              <p className="text-zinc-300 text-sm mt-3 leading-relaxed">
-                Agentes de IA trabajando junto a nuestro equipo. CEEMI: de inicio a
-                entrega en un mes.
-              </p>
             </div>
           </div>
         </div>
@@ -1033,6 +1154,7 @@ export default function LandingPage() {
             </p>
             <a
               href={WHATSAPP_URL}
+              data-cta-location="contacto"
               target="_blank"
               rel="noopener noreferrer"
               className="font-display text-2xl md:text-3xl font-bold text-white transition-colors hover:text-[#c4a882]"
@@ -1081,6 +1203,7 @@ export default function LandingPage() {
             <div className="flex flex-col gap-3">
               <a
                 href={WHATSAPP_URL}
+                data-cta-location="footer"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-white text-base hover:text-[#c4a882] transition-colors font-mono"
@@ -1088,10 +1211,10 @@ export default function LandingPage() {
                 WhatsApp {WHATSAPP_DISPLAY} →
               </a>
               <a
-                href="mailto:contacto@nasus.lat"
+                href="mailto:contacto@nasus.mx"
                 className="text-zinc-500 text-xs hover:text-zinc-300 transition-colors font-mono"
               >
-                contacto@nasus.lat
+                contacto@nasus.mx
               </a>
             </div>
           </div>
@@ -1112,6 +1235,7 @@ export default function LandingPage() {
               <SocialIcons />
               <nav aria-label="Información legal" className="flex gap-4 font-mono text-xs text-zinc-600">
                 <a href="/guia" className="transition-colors hover:text-zinc-400">Guía</a>
+                <a href="/investigacion/laberinto-de-nasus" className="transition-colors hover:text-zinc-400">Investigación</a>
                 <a href="/privacidad" className="transition-colors hover:text-zinc-400">Privacidad</a>
                 <a href="/terminos" className="transition-colors hover:text-zinc-400">Términos</a>
               </nav>

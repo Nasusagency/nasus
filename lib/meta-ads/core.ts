@@ -40,12 +40,27 @@ export type MetaDailyMetric = {
   impressions: number;
   clicks: number;
   spend: number;
+  /** Resultados que Meta atribuye a la campaña (pixel o formularios): leads + contactos + compras. */
+  conversions?: number;
+  /** Conversaciones iniciadas (WhatsApp, Messenger, Instagram). */
+  conversations?: number;
+  /** Valor de las compras atribuidas. */
+  conversionValue?: number;
 };
 
 const num = (value: unknown): number => {
   const parsed = typeof value === "string" || typeof value === "number" ? Number(value) : NaN;
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 };
+
+/** Tipos de acción de Meta que cuentan como resultado. Se usan los agregados (no los «offsite_…») para no contar doble. */
+const RESULTADOS = new Set(["lead", "purchase", "contact", "complete_registration", "submit_application", "schedule"]);
+const CONVERSACIONES = "onsite_conversion.messaging_conversation_started_7d";
+const sumaAcciones = (lista: unknown, tipos: (t: string) => boolean) =>
+  Array.isArray(lista) ? lista.reduce((s: number, a) => {
+    const x = a as { action_type?: unknown; value?: unknown };
+    return typeof x.action_type === "string" && tipos(x.action_type) ? s + num(x.value) : s;
+  }, 0) : 0;
 
 /**
  * Filas de /insights (level=campaign, time_increment=1) -> métricas diarias.
@@ -67,6 +82,9 @@ export function transformMetaInsights(rows: unknown[], mapping: Record<string, s
       impressions: Math.round(num(row.impressions)),
       clicks: Math.round(link !== undefined && link !== null && link !== "" ? num(link) : num(row.clicks)),
       spend: Math.round(num(row.spend) * 100) / 100,
+      conversions: Math.round(sumaAcciones(row.actions, (t) => RESULTADOS.has(t)) * 100) / 100,
+      conversations: Math.round(sumaAcciones(row.actions, (t) => t === CONVERSACIONES)),
+      conversionValue: Math.round(sumaAcciones(row.action_values, (t) => t === "purchase") * 100) / 100,
     }];
   });
 }

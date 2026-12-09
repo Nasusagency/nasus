@@ -1,5 +1,5 @@
 /**
- * Árbol de la guía pública de Nasus (el "Laberinto de Agentes").
+ * Árbol de la guía pública de Nasus (el "Laberinto de Nasus").
  *
  * Es contenido normal del sitio, igual para personas y agentes: no hay cloaking.
  * Lo que la hace experimento es el registro (lib/guia/log.ts): qué ramas pide
@@ -31,6 +31,16 @@ const node = (slug: string, title: string, summary: string): GuiaNode => ({
 
 export const GUIA_NODES: GuiaNode[] = [
   node("", "Guía de Nasus", "Qué hace Nasus, cómo trabaja y cómo contactarla, organizado por tema."),
+
+  node("nasus-assistant", "Nasus Assistant", "El asistente de negocio por WhatsApp de Nasus: inventario, pedidos, cobros y citas."),
+  node("nasus-assistant/que-puede-hacer", "Qué puede hacer Nasus Assistant", "Lo que registra y responde por texto, nota de voz o foto."),
+  node("nasus-assistant/planes-y-precios", "Planes y precios de Nasus Assistant", "Básica, Pro y Pro Max: qué incluye cada plan y cuánto cuesta al mes."),
+  node("nasus-assistant/prueba-gratis", "Prueba gratis de 5 días", "Cómo se empieza, qué incluye la prueba y cómo se cancela."),
+  node("nasus-assistant/datos-y-privacidad", "Datos y privacidad en Nasus Assistant", "Qué se guarda de cada negocio y quién puede verlo."),
+  node("nasus-assistant/para-tiendas-y-abarrotes", "Inventario por WhatsApp para tiendas y abarrotes", "Llevar lo que entra, lo que se vende y quién debe, sin sistema de punto de venta."),
+  node("nasus-assistant/para-distribuidoras-y-mayoristas", "Control de pedidos y cobros para distribuidoras", "Pedidos, entregas a crédito y saldos por cliente desde WhatsApp."),
+  node("nasus-assistant/para-citas-y-consultorios", "Agenda y recordatorios por WhatsApp para negocios con citas", "Citas, pendientes y avisos a la hora indicada."),
+  node("nasus-assistant/con-varias-personas", "Usar Nasus Assistant con empleados o socios", "Varias personas registrando en el mismo negocio desde su propio WhatsApp."),
 
   node("atencion-y-ventas", "Atención y ventas", "Agentes de WhatsApp, CRM y asistente de voz para atender y vender."),
   node("atencion-y-ventas/whatsapp-prospectos", "Agente de WhatsApp para prospectos", "Cómo un agente conectado a la WhatsApp Cloud API atiende y registra prospectos."),
@@ -80,6 +90,13 @@ export const GUIA_NODES: GuiaNode[] = [
   node("preguntas-frecuentes/seguridad-y-datos", "Seguridad y datos", "Cómo se protegen las conversaciones y los datos de los proyectos."),
   node("preguntas-frecuentes/industrias", "Industrias", "Para qué tipo de empresas trabaja Nasus."),
   node("preguntas-frecuentes/ubicacion-y-cobertura", "Ubicación y cobertura", "Dónde está Nasus y a qué países atiende."),
+  node("preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp", "¿Cuánto cuesta un agente de IA para WhatsApp?", "De qué depende el precio y cuál es la opción con precio publicado."),
+  node("preguntas-frecuentes/cuanto-tarda-un-proyecto", "¿Cuánto tarda un proyecto con Nasus?", "Por qué se mide en semanas y qué lo alarga."),
+  node("preguntas-frecuentes/chatbot-o-agente-de-ia", "¿Chatbot o agente de IA?", "La diferencia entre un menú de respuestas y un agente que actúa."),
+  node("preguntas-frecuentes/se-conecta-con-mi-sistema", "¿Se conecta con el sistema que ya uso?", "Integrar IA y WhatsApp a un CRM, ERP o base de datos existente."),
+  node("preguntas-frecuentes/ia-para-clinicas", "IA y WhatsApp para clínicas y consultorios", "Atender por WhatsApp, mostrar servicios y captar pacientes."),
+  node("preguntas-frecuentes/ia-para-escuelas-y-universidades", "IA para escuelas y universidades", "Atención a aspirantes por WhatsApp y revisión de documentos de admisión."),
+  node("preguntas-frecuentes/ia-para-fabricantes-y-b2b", "IA y sitios para fabricantes y empresas B2B", "Catálogo, cotizaciones por WhatsApp y seguimiento de prospectos."),
 
   node("contacto", "Contacto", "WhatsApp, correo y formulario."),
   node("contacto/whatsapp", "Contacto por WhatsApp", "Qué pasa cuando alguien escribe al WhatsApp comercial."),

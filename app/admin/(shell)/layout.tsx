@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifyAdminToken, ADMIN_COOKIE } from "@/lib/admin/auth";
 import AdminNav from "./AdminNav";
+import { LlamadasEntrantes } from "./_llamadas/Llamadas";
 
 export default async function AdminShellLayout({
   children,
@@ -18,6 +19,7 @@ export default async function AdminShellLayout({
     <div className="min-h-screen flex flex-col lg:flex-row">
       <AdminNav />
       <main className="flex-1 min-w-0 overflow-x-hidden">{children}</main>
+      <LlamadasEntrantes />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Chakra_Petch, Silkscreen, Space_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 import { META_PIXEL_ID, metaPixelSnippet } from "@/lib/meta/pixel";
+import { TIKTOK_PIXEL_ID, tiktokPixelSnippet } from "@/lib/tiktok/pixel";
 
 /** Verificación del dominio en el Business Manager de Meta (opcional, por variable de entorno). */
 const META_DOMAIN_VERIFICATION = process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION?.trim().match(/^[a-z0-9]{10,64}$/i)?.[0];
@@ -133,6 +134,11 @@ gtag('config', 'AW-18354242244');`}
       {META_PIXEL_ID && (
         <Script id="meta-pixel" strategy="afterInteractive">
           {metaPixelSnippet(META_PIXEL_ID)}
+        </Script>
+      )}
+      {TIKTOK_PIXEL_ID && (
+        <Script id="tiktok-pixel" strategy="afterInteractive">
+          {tiktokPixelSnippet(TIKTOK_PIXEL_ID)}
         </Script>
       )}
       <Script id="microsoft-clarity" strategy="afterInteractive">

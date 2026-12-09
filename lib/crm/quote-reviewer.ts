@@ -65,8 +65,8 @@ export async function reviewQuoteAnalysis(
   dependencies: QuoteReviewerDependencies = { callReviewer: callClaudeReviewer },
 ): Promise<QuoteReview> {
   const response = await dependencies.callReviewer({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: 1200,
+    model: "claude-haiku-5-5",
+    max_tokens: 1600,
     system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: JSON.stringify({ scope: scope.slice(0, 8000), analysis }) }],
     tools: [REVIEW_TOOL],

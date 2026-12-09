@@ -24,7 +24,7 @@ describe("Google Ads sync", () => {
   });
   test("transforma una respuesta mock de Google, incluidos ceros", () => {
     const metrics = transformGoogleAdsResults([{ campaign: { id: "123", name: "Google Campaign", status: "ENABLED" }, segments: { date: "2026-08-22" }, metrics: { impressions: "0", clicks: "0", costMicros: "0" } }], { "123": "utm_key" });
-    assert.deepEqual(metrics[0], { campaignId: "123", campaignName: "utm_key", campaignStatus: "ENABLED", date: "2026-08-22", impressions: 0, clicks: 0, spend: 0 });
+    assert.deepEqual(metrics[0], { campaignId: "123", campaignName: "utm_key", campaignStatus: "ENABLED", date: "2026-08-22", impressions: 0, clicks: 0, spend: 0, conversions: 0, conversionValue: 0 });
   });
   test("upsert es determinista, synced no se convierte en manual", () => {
     const metric = { campaignId: "1", campaignName: "camp", campaignStatus: "ENABLED", date: "2026-08-22", impressions: 10, clicks: 2, spend: 3 };

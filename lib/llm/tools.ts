@@ -16,7 +16,8 @@ export type ToolName =
   | "notificar_humano"
   | "consultar_estado_pago"
   | "consultar_pagos_pendientes"
-  | "recuperar_link_pago_existente";
+  | "recuperar_link_pago_existente"
+  | "solicitar_cotizacion";
 
 // ─── Tool 1: Consultar Contexto del Contacto ───────────────────────────────
 
@@ -364,6 +365,36 @@ export const recuperarLinkPagoExistenteTool: LLMToolDefinition = {
   },
 };
 
+// ─── Tool 10: Solicitar Cotización ─────────────────────────────────────────
+
+export interface SolicitarCotizacionInput {
+  numero: string;
+  necesidad: string;
+  detalles?: string[];
+}
+
+export const solicitarCotizacionTool: LLMToolDefinition = {
+  name: "solicitar_cotizacion",
+  description:
+    "Pide al equipo de Nasus una cotización formal para este contacto. Úsala SOLO cuando (1) el contacto pide explícitamente cotización, precio, presupuesto o propuesta y (2) ya sabes qué quiere (qué construir o automatizar) y de qué es su negocio. Si falta algo de eso, pregúntalo antes. Crea un borrador que una persona revisa y ajusta antes de enviarlo; tú NUNCA das precios. Llámala una sola vez por solicitud.",
+  input_schema: {
+    type: "object",
+    properties: {
+      necesidad: {
+        type: "string",
+        description: "Qué necesita el contacto, concreto y en sus palabras resumidas (máx 600 chars). Ej: 'Sitio web conectado a redes y un visor 3D donde el cliente gire el mueble y elija color y medidas'.",
+      },
+      detalles: {
+        type: "array",
+        items: { type: "string" },
+        description: "Datos útiles para cotizar que dio el contacto: volumen, sistemas que usa, plazos, presupuesto mencionado, alternativas que le interesan.",
+      },
+    },
+    required: ["necesidad"],
+    additionalProperties: false,
+  },
+};
+
 /**
  * Array con todas las definiciones de tools.
  * Ordenadas: consultar (sin estado) → guardar (con estado) → notificar (salida).
@@ -377,6 +408,7 @@ export const ALL_TOOLS: LLMToolDefinition[] = [
   consultarEstadoPagoTool,
   consultarPagosPendientesTool,
   recuperarLinkPagoExistenteTool,
+  solicitarCotizacionTool,
 ];
 
 /**
@@ -401,4 +433,6 @@ export type ToolInput<T extends ToolName> = T extends "consultar_contexto_contac
                 ? ConsultarPagosPendientesInput
                 : T extends "recuperar_link_pago_existente"
                   ? RecuperarLinkPagoExistenteInput
-                  : never;
+                  : T extends "solicitar_cotizacion"
+                    ? SolicitarCotizacionInput
+                    : never;

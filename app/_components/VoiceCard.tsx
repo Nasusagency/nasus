@@ -56,9 +56,12 @@ function mensajeDeMicrofono(err: unknown): string {
 export default function VoiceCard({
   whatsappUrl,
   className = "",
+  compacto = false,
 }: {
   whatsappUrl: string;
   className?: string;
+  /** Botón chico en una fila (tarjeta de Productos) en vez de la tarjeta grande. */
+  compacto?: boolean;
 }) {
   const [fase, setFase] = useState<Fase>("idle");
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -308,6 +311,47 @@ export default function VoiceCard({
               ? "Te escucho…"
               : "Habla cuando quieras"
           : "Toca para hablar";
+
+  if (compacto) {
+    return (
+      <div id="agentes" aria-label="Prueba del asistente de voz" className={`scroll-mt-24 ${className}`}>
+        {soportado ? (
+          <div className="flex items-center gap-3">
+            <div ref={orbRef} className={`voice-orb relative h-11 w-11 shrink-0 ${fase === "idle" ? "voice-idle" : ""}`}>
+              <span aria-hidden="true" className="voice-ring voice-ring-a" />
+              <span aria-hidden="true" className="voice-ring voice-ring-u" />
+              <button
+                type="button"
+                onClick={alPulsar}
+                disabled={fase === "cerrando"}
+                aria-label={activo ? "Terminar la conversación" : "Probar el asistente de voz"}
+                className="relative flex h-full w-full items-center justify-center rounded-full border border-[#00f2ff]/60 bg-[#0b0b12] text-[#00f2ff] transition-colors hover:bg-[#00f2ff] hover:text-[#050508] disabled:cursor-wait"
+              >
+                {activo ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" fill="currentColor" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <p role="status" aria-live="polite" className={`font-mono text-[12px] ${fase === "error" ? "text-red-400" : "text-zinc-300"}`}>
+              {fase === "error" && mensaje ? mensaje : fase === "idle" ? "Probar el asistente de voz" : etiqueta}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[12px] text-zinc-500">Tu navegador no permite voz en tiempo real.</p>
+        )}
+        {fase === "error" && (
+          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-mono text-[12px] text-[#c4a882] underline-offset-4 hover:underline">
+            Escribir por WhatsApp →
+          </a>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section

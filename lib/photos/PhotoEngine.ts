@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getAnthropic } from "@/lib/anthropic/client";
 import type { PhotoConfig, PhotoAnalysisResult, PhotoVerdict, RuleResult } from "./types";
+import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 
 type ImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -44,6 +45,7 @@ export async function analyzePhoto(
     ],
   });
 
+  registrarConsumo({ provider: "anthropic", model: "claude-sonnet-4-5", feature: "fotos", ...usoAnthropic(response.usage) });
   const rawText =
     response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
   const cleaned = rawText.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
