@@ -7,7 +7,7 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "chat" | "inventario" | "cobros" | "clientes" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
+export type SeccionId = "inicio" | "chat" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
@@ -17,6 +17,8 @@ export const SECCIONES: Seccion[] = [
   { id: "inventario", ruta: "inventario", nombre: "Inventario", icono: "📦", modulo: "inventario" },
   { id: "cobros", ruta: "cobros", nombre: "Cobros y fiado", icono: "💰", modulo: "cobros" },
   { id: "clientes", ruta: "clientes", nombre: "Clientes y proveedores", icono: "📇", modulo: "directorio" },
+  { id: "leads", ruta: "leads", nombre: "Leads de tu web", icono: "📥", modulo: "leads" },
+  { id: "correos", ruta: "correos", nombre: "Correos", icono: "✉️", modulo: "correos" },
   { id: "recordatorios", ruta: "recordatorios", nombre: "Recordatorios", icono: "⏰", modulo: "recordatorios" },
   { id: "whatsapp", ruta: "whatsapp", nombre: "Tu WhatsApp", icono: "💬", modulo: "whatsapp_propio" },
   { id: "anuncios", ruta: "anuncios", nombre: "Anuncios", icono: "📣", modulo: "anuncios" },

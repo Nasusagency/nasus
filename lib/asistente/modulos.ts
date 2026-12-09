@@ -6,7 +6,7 @@
  */
 import type { Plan } from "./core";
 
-export type ModuloId = "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones";
+export type ModuloId = "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones" | "leads" | "correos";
 
 export interface ModuloInfo { id: ModuloId; nombre: string; descripcion: string; desde: Plan }
 
@@ -17,6 +17,8 @@ export const MODULOS: ModuloInfo[] = [
   { id: "directorio", nombre: "Clientes y proveedores", descripcion: "Ficha de cada uno con lo que compra o vende", desde: "pro" },
   { id: "inventario_avanzado", nombre: "Inventario avanzado", descripcion: "SKU, costos, órdenes de compra y pedidos", desde: "pro" },
   { id: "whatsapp_propio", nombre: "Tu WhatsApp", descripcion: "Tu número con bandeja y asistente que atiende", desde: "pro" },
+  { id: "leads", nombre: "Leads de tu web", descripcion: "Formulario para tu página y enlace para tus redes; cada contacto cae aquí", desde: "pro" },
+  { id: "correos", nombre: "Correos", descripcion: "Responde a tus contactos y manda novedades a quien aceptó recibirlas", desde: "pro" },
   { id: "anuncios", nombre: "Anuncios", descripcion: "Gasto, clics y costo por clic de Google y Meta", desde: "promax" },
   { id: "seo", nombre: "Artículos", descripcion: "Artículos para buscadores, con tu aprobación", desde: "promax" },
   { id: "automatizaciones", nombre: "Automatizaciones", descripcion: "«Cuando pase esto, haz aquello», con tu confirmación", desde: "promax" },

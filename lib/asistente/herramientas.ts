@@ -170,6 +170,19 @@ export const TOOLS_ANUNCIOS: LLMToolDefinition[] = [
   },
 ];
 
+/** Solo con el módulo «leads» (Pro). */
+export const PROMPT_LEADS = `
+Leads de su página:
+- «¿Quién me escribió de la página?», «¿tengo contactos nuevos?», «¿cuántos leads van?»: consultar_leads (solo_nuevos true si pregunta por nuevos o pendientes).`;
+
+export const TOOLS_LEADS: LLMToolDefinition[] = [
+  {
+    name: "consultar_leads",
+    description: "Contactos que llegaron por el formulario de la página o el enlace del negocio: nombre, cómo contactarlos, mensaje y estado.",
+    input_schema: { type: "object", properties: { solo_nuevos: { type: "boolean" } }, required: [], additionalProperties: false },
+  },
+];
+
 /** Solo con el módulo «seo» (Pro Max) y solo para el dueño. */
 export const PROMPT_ARTICULOS = `
 Artículos para su sitio (solo el dueño):

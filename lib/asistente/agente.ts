@@ -3,7 +3,7 @@ import { ACCESO_MINUTOS, cerrarSesiones, crearEnlaceAcceso } from "./sesion";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO, PROMPT_LEADS } from "./herramientas";
 import { DIAS_ANUNCIOS, desdeHace, formatearAnuncios, resumirAnuncios } from "./anuncios";
 import { cuentasAnuncios, listarMetricas } from "./anuncios-sync";
 import { esRespuestaArticulo, limpiarPedido } from "./articulos";
@@ -31,6 +31,8 @@ import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonaliz
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import * as esquemaStore from "./esquema-store";
+import { listarLeads } from "./leads-store";
+import { formatearLeads } from "./leads";
 import { buscarObjeto, camposActivos, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
 
 /**
@@ -304,6 +306,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(activos.includes("directorio") ? [{ type: "text" as const, text: PROMPT_DIRECTORIO }] : []),
       ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
       ...(activos.includes("anuncios") ? [{ type: "text" as const, text: PROMPT_ANUNCIOS }] : []),
+      ...(activos.includes("leads") ? [{ type: "text" as const, text: PROMPT_LEADS }] : []),
       ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
       ...(esDueno && activos.includes("automatizaciones") ? [{ type: "text" as const, text: PROMPT_AUTOMATIZACIONES }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
@@ -477,6 +480,11 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       return formatearMargenes(filas, filtro || undefined);
     }
     case "guardar_contacto": return guardarContacto(entrada, espacio);
+    case "consultar_leads": {
+      if (!moduloActivo(espacio.plan, espacio.modulos, "leads")) return "Leads de tu web no está encendido.";
+      const leads = await listarLeads(espacio.id, 200);
+      return formatearLeads(entrada.solo_nuevos === true ? leads.filter((l) => l.estado === "nuevo") : leads, enlaceTablero(espacio.token));
+    }
     case "consultar_anuncios": {
       const dias = entrada.dias === 7 ? 7 : DIAS_ANUNCIOS;
       const cuentas = await cuentasAnuncios(espacio.id);

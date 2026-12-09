@@ -3,6 +3,7 @@ import * as store from "@/lib/asistente/store";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { agruparConversaciones } from "@/lib/asistente/whatsapp-propio";
 import { cuentaDe, listarMensajes } from "@/lib/asistente/whatsapp-propio-store";
+import { contarLeadsNuevos } from "@/lib/asistente/leads-store";
 import InstalarApp from "./InstalarApp";
 import Shell from "./_tablero/Shell";
 import { abrirTablero } from "./_tablero/abrir";
@@ -23,12 +24,14 @@ export default async function Inicio({ params, searchParams }: { params: Promise
   const on = (id: Parameters<typeof moduloActivo>[2]) => moduloActivo(espacio.plan, espacio.modulos, id);
   const conInventario = on("inventario"), conCobros = on("cobros"), conRecordatorios = on("recordatorios"), conWhatsapp = on("whatsapp_propio");
 
-  const [productos, movs, pagos, recordatorios, cuentaWa] = await Promise.all([
+  const conLeads = moduloActivo(espacio.plan, espacio.modulos, "leads");
+  const [productos, movs, pagos, recordatorios, cuentaWa, leadsNuevos] = await Promise.all([
     conInventario ? store.listarProductos(espacio.id) : Promise.resolve([]),
     conInventario || conCobros ? store.listarMovimientos(espacio.id) : Promise.resolve([]),
     conCobros ? store.listarPagos(espacio.id) : Promise.resolve([]),
     conRecordatorios ? store.listarRecordatorios(espacio.id).catch(() => []) : Promise.resolve([]),
     conWhatsapp ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
+    conLeads ? contarLeadsNuevos(espacio.id).catch(() => null) : Promise.resolve(null),
   ]);
   const sinResponder = cuentaWa && cuentaWa.estado !== "desconectada" ? agruparConversaciones(await listarMensajes(espacio.id).catch(() => [])).filter((c) => c.sinResponder > 0).length : null;
 
@@ -53,6 +56,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
       {conCobros && <Tarjeta etiqueta="Por cobrar" valor={fmtMonto(porCobrar)} detalle={`${saldos.length} ${saldos.length === 1 ? "persona" : "personas"}`} href={`${base}/cobros`} />}
       {conInventario && <Tarjeta etiqueta="Por surtir" valor={porSurtir.length} detalle={porSurtir.length ? porSurtir.slice(0, 3).map((f) => f.producto.nombre).join(", ") : "Todo en orden"} href={`${base}/inventario`} alerta={porSurtir.length > 0} />}
       {conRecordatorios && <Tarjeta etiqueta="Recordatorios" valor={recordatorios.length} detalle={recordatorios[0] ? `Próximo: ${fecha(recordatorios[0].vence_at)}` : "Sin pendientes"} href={`${base}/recordatorios`} />}
+      {leadsNuevos != null && <Tarjeta etiqueta="Leads nuevos" valor={leadsNuevos} detalle="Desde tu página o tus redes" href={`${base}/leads`} alerta={leadsNuevos > 0} />}
       {sinResponder != null && <Tarjeta etiqueta="WhatsApp sin responder" valor={sinResponder} href={`${base}/whatsapp`} alerta={sinResponder > 0} />}
     </div>
 

@@ -212,9 +212,9 @@ describe("audios, fotos y contraseña en el agente", () => {
     // La contraseña del dueño se sigue aceptando dentro de identificar(); tablero y APIs pasan por ahí.
     assert.match(readFileSync("lib/asistente/sesion.ts", "utf8"), /accesoTablero\(token, espacio\.tablero_clave_hash/);
     assert.match(readFileSync("app/asistente/[token]/_tablero/abrir.tsx", "utf8"), /await identificar\(token, espacio, jar\)/);
-    for (const api of ["excel", "pdf", "modulos", "whatsapp", "equipo", "chat"]) assert.match(readFileSync(`app/api/asistente/[token]/${api}/route.ts`, "utf8"), /await accesoApi\(token, espacio\)/, api);
+    for (const api of ["excel", "pdf", "modulos", "whatsapp", "equipo", "chat", "leads"]) assert.match(readFileSync(`app/api/asistente/[token]/${api}/route.ts`, "utf8"), /await accesoApi\(token, espacio\)/, api);
     // Cada sección del tablero pasa por el mismo acceso y regresa el candado si no lo hay.
-    for (const s of ["", "chat", "inventario", "cobros", "clientes", "recordatorios", "whatsapp", "anuncios", "articulos", "automatizaciones", "tablas", "ajustes"]) {
+    for (const s of ["", "chat", "inventario", "cobros", "clientes", "leads", "correos", "recordatorios", "whatsapp", "anuncios", "articulos", "automatizaciones", "tablas", "ajustes"]) {
       const src = readFileSync(`app/asistente/[token]/${s ? `${s}/` : ""}page.tsx`, "utf8");
       assert.match(src, /await abrirTablero\(params/, s);
       assert.match(src, /if \("candado" in t\) return t\.candado;/, s);
