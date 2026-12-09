@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { estadoModulo } from "@/lib/asistente/menu-tablero";
+import { puede } from "@/lib/asistente/roles";
+import { SERVICIOS, enmascararCuenta, estadoConexion } from "@/lib/asistente/conexiones";
+import { cuentasAnunciosDe, solicitudesDe } from "@/lib/asistente/conexiones-store";
+import { leerFormClave } from "@/lib/asistente/leads-store";
+import { cuentaDe } from "@/lib/asistente/whatsapp-propio-store";
+import Shell from "../_tablero/Shell";
+import { abrirTablero } from "../_tablero/abrir";
+import { Seccion, fecha } from "../_tablero/ui";
+import Servicio from "./Servicio";
+
+export const dynamic = "force-dynamic";
+
+function Fila({ nombre, descripcion, estado, accion }: { nombre: string; descripcion: string; estado: "activo" | "apagado" | "no_incluido" | "conectada" | "sin_conectar"; accion: React.ReactNode }) {
+  const etiqueta = estado === "conectada" ? ["Conectado", "bg-emerald-500/15 text-emerald-300"] : estado === "no_incluido" ? ["🔒 Plan superior", "bg-white/10 text-zinc-400"] : estado === "apagado" ? ["Apagado", "bg-white/10 text-zinc-400"] : ["Sin conectar", "bg-white/10 text-zinc-400"];
+  return <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-4 text-sm">
+    <div className="min-w-0"><p className="font-semibold">{nombre}</p><p className="text-xs text-zinc-400">{descripcion}</p></div>
+    <div className="flex items-center gap-3"><span className={`rounded-full px-2 py-0.5 text-[11px] ${etiqueta[1]}`}>{etiqueta[0]}</span>{accion}</div>
+  </li>;
+}
+
+export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
+  const t = await abrirTablero(params, searchParams);
+  if ("candado" in t) return t.candado;
+  const { token, espacio, identidad } = t;
+  const base = `/asistente/${token}`;
+  const [eWa, eLeads, eAnuncios] = [estadoModulo(espacio.plan, espacio.modulos, "whatsapp_propio"), estadoModulo(espacio.plan, espacio.modulos, "leads"), estadoModulo(espacio.plan, espacio.modulos, "anuncios")];
+  const [wa, clave, solicitudes, cuentas] = await Promise.all([
+    eWa === "activo" ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
+    eLeads === "activo" ? leerFormClave(espacio.id).catch(() => null) : Promise.resolve(null),
+    solicitudesDe(espacio.id).catch(() => []),
+    cuentasAnunciosDe(espacio.id).catch(() => null),
+  ]);
+  const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
+  const enlace = (href: string, txt: string) => <Link href={href} className="text-xs text-[#c4a882] underline">{txt}</Link>;
+  const planes = enlace("/asistente/planes", "Ver planes");
+
+  return <Shell {...t} activo="conexiones" titulo="Conexiones" subtitulo="Conecta tu WhatsApp, tu página y tus cuentas de anuncios.">
+    <Seccion titulo="Tu negocio">
+      <ul className="space-y-3">
+        <Fila nombre="WhatsApp de tu negocio" descripcion="Tu número con bandeja para responder a tus clientes."
+          estado={eWa !== "activo" ? eWa : wa ? "conectada" : "sin_conectar"} accion={eWa === "no_incluido" ? planes : eWa === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/whatsapp`, wa ? "Abrir" : "Conectar")} />
+        <Fila nombre="Formulario de tu página" descripcion="Cada contacto de tu web o tus redes cae en tu tablero."
+          estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, clave ? "Ver" : "Crear")} />
+      </ul>
+    </Seccion>
+    <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Por seguridad, cada cuenta la revisa el equipo de Nasus antes de conectarla: así nadie puede ver datos de otro negocio. Solo pedimos permiso de ver reportes; nunca tocamos tus campañas." : undefined}>
+      {eAnuncios !== "activo" ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">{eAnuncios === "no_incluido" ? <>Ver tus anuncios de Meta, Google, TikTok y ChatGPT viene en Pro Max. {planes}</> : <>El módulo de anuncios está apagado. {enlace(`${base}/ajustes`, "Encenderlo en Ajustes")}</>}</p>
+        : <ul className="space-y-3">{SERVICIOS.map((s) => {
+          const sol = solicitudes.find((x) => x.servicio === s.id) ?? null;
+          const estado = estadoConexion(s.id, cuentas ?? {}, sol);
+          const cuenta = s.id === "meta_ads" ? cuentas?.meta_ad_account_id : s.id === "google_ads" ? cuentas?.google_ads_customer_id : null;
+          const detalle = estado === "conectada" && cuenta ? `Cuenta ${enmascararCuenta(cuenta)}${cuentas?.anuncios_sync_at ? ` · actualizado ${fecha(cuentas.anuncios_sync_at)}` : ""}`
+            : estado === "con_error" ? "No pudimos leer la cuenta en la última actualización. Revisa que Nasus siga con acceso o escríbenos."
+            : estado === "solicitada" ? "Lo estamos revisando; te escribimos por WhatsApp para terminar."
+            : estado === "rechazada" ? `No se pudo conectar${sol?.motivo ? `: ${sol.motivo}` : ""}. Puedes intentarlo de nuevo.` : null;
+          return <Servicio key={s.id} token={token} servicio={s.id} nombre={s.nombre} descripcion={s.descripcion} pasos={s.pasos} dato={s.dato} estado={estado} detalle={detalle} puedePedir={puedePedir} />;
+        })}</ul>}
+      {eAnuncios === "activo" && cuentas && (cuentas.meta_ad_account_id || cuentas.google_ads_customer_id) && <p className="mt-3 text-xs">{enlace(`${base}/anuncios`, "Ver tus anuncios →")}</p>}
+    </Seccion>
+  </Shell>;
+}

@@ -7,7 +7,7 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "chat" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
+export type SeccionId = "inicio" | "chat" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "conexiones" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
@@ -25,6 +25,7 @@ export const SECCIONES: Seccion[] = [
   { id: "articulos", ruta: "articulos", nombre: "Artículos", icono: "📝", modulo: "seo" },
   { id: "automatizaciones", ruta: "automatizaciones", nombre: "Automatizaciones", icono: "⚙️", modulo: "automatizaciones" },
   { id: "tablas", ruta: "tablas", nombre: "Mis tablas", icono: "🗂️", modulo: null },
+  { id: "conexiones", ruta: "conexiones", nombre: "Conexiones", icono: "🔌", modulo: null },
   { id: "ajustes", ruta: "ajustes", nombre: "Ajustes", icono: "🔧", modulo: null },
 ];
 

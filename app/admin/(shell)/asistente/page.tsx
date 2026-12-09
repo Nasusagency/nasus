@@ -2,6 +2,7 @@ import { getAsistenteAdmin } from "@/lib/admin/asistente-data";
 import { EmptyState } from "../_ui/EmptyState";
 import Acciones from "./Acciones";
 import AnunciosArticulos from "./Anuncios";
+import Solicitudes from "./Solicitudes";
 
 const fecha = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const n = (v: number) => v.toLocaleString("es-MX");
@@ -35,7 +36,8 @@ export default async function AsistentePage() {
               <Acciones id={e.id} plan={e.plan} estado={e.estado} />
             </div>
           </div>
-          {(e.plan === "promax" || e.meta_ad_account_id || e.google_ads_customer_id || e.articulos.length > 0) && <AnunciosArticulos id={e.id} meta={e.meta_ad_account_id} google={e.google_ads_customer_id} syncAt={e.anuncios_sync_at} error={e.anuncios_error}
+          {e.solicitudes.length > 0 && <Solicitudes id={e.id} solicitudes={e.solicitudes.map((x) => ({ servicio: x.servicio, dato: x.dato, nota: x.nota, fecha: fecha(x.updated_at) }))} />}
+          {(e.plan === "promax" || e.meta_ad_account_id || e.google_ads_customer_id || e.articulos.length > 0 || e.solicitudes.length > 0) && <AnunciosArticulos id={e.id} meta={e.meta_ad_account_id ?? e.solicitudes.find((x) => x.servicio === "meta_ads")?.dato ?? null} google={e.google_ads_customer_id ?? e.solicitudes.find((x) => x.servicio === "google_ads")?.dato ?? null} syncAt={e.anuncios_sync_at} error={e.anuncios_error}
             articulos={e.articulos.map((a) => ({ id: a.id, titulo: a.titulo, tema: a.tema, estado: a.estado, url: a.estado === "publicado" && a.slug && e.slug_publico ? `/n/${e.slug_publico}/${a.slug}` : null }))} />}
           </li>)}</ul> : <p className="mt-3 text-xs text-zinc-400">Todavía nadie ha empezado una prueba.</p>}
       </section>
