@@ -25,6 +25,8 @@ Con un asistente en el chat, el paso de capturar se reduce a escribir una línea
 
 Nasus Assistant, el producto de Nasus, funciona así: la persona le escribe, le manda un audio o una foto de su nota, y el asistente lleva inventario, pedidos, ventas, cobros, citas y recordatorios, con tablero, Excel y PDF. Hay una prueba gratis de 5 días; el detalle está en [qué puede hacer el asistente](/nasus-assistant/que-puede-hacer) y en la página de [prueba gratis](/nasus-assistant/prueba-gratis).
 
+Hay además una ventaja menos obvia: el dueño deja de ser el único que sabe cuánto hay. Cuando el registro está en un tablero y no en la cabeza de una persona, un empleado nuevo puede consultarlo, un socio puede revisarlo sin llamar por teléfono y quien lleva la contabilidad recibe un archivo ordenado en lugar de fotos de libretas. Eso no elimina los errores, pero los hace visibles a tiempo, cuando todavía es fácil corregirlos.
+
 ## Cuándo no conviene, o cuándo basta con Excel
 
 Un asistente no es la respuesta para todos los casos, y conviene decirlo con claridad:
