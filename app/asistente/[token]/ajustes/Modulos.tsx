@@ -19,7 +19,7 @@ export default function Modulos({ token, modulos, protegido }: { token: string; 
     router.refresh();
   }
   return <div className="space-y-2">
-    {!protegido && <p className="rounded-lg border border-amber-400/30 p-3 text-sm text-amber-300">Para cambiar módulos desde aquí, protege tu tablero: escríbele a tu asistente CONTRASEÑA y la clave que quieras. También puedes pedírselo directo: «apaga inventario».</p>}
+    {!protegido && <p className="rounded-lg border border-amber-400/30 p-3 text-sm text-amber-300">Solo el dueño o un encargado cambia los módulos. También se puede pedir al asistente: «apaga inventario».</p>}
     <ul className="divide-y divide-white/5 rounded-lg border border-white/10 text-sm">
       {modulos.map((m) => <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-3">
         <div className="min-w-0">

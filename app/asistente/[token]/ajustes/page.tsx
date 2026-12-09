@@ -7,10 +7,10 @@ import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
 import { Seccion } from "../_tablero/ui";
 import Modulos from "./Modulos";
+import Equipo from "./Equipo";
+import { NOMBRE_ROL, puede, rolesAsignables } from "@/lib/asistente/roles";
 
 export const dynamic = "force-dynamic";
-
-const ocultar = (numero: string) => `•••• ${numero.slice(-4)}`;
 
 export default async function Ajustes({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
   const t = await abrirTablero(params, searchParams);
@@ -29,19 +29,17 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
     </Seccion>
 
     <Seccion titulo="Módulos" nota="Lo que apagas desaparece del menú y tu asistente deja de ofrecerlo. Tus datos no se borran.">
-      <Modulos token={token} modulos={modulos} protegido={!!espacio.tablero_clave_hash} />
+      <Modulos token={token} modulos={modulos} protegido={puede(t.identidad.rol, "modulos") && !t.soporte} />
     </Seccion>
 
-    <Seccion titulo="Tu equipo" nota="Para agregar a alguien, escríbele a tu asistente: «Agrega a Juan 33 1234 5678».">
-      <ul className="divide-y divide-white/5 rounded-lg border border-white/10 text-sm">{miembros.map((m, i) => <li key={i} className="flex justify-between gap-3 px-3 py-2">
-        <span>{m.nombre ?? "Sin nombre"} <span className="font-mono text-zinc-500">{ocultar(m.numero)}</span></span>
-        <span className="text-zinc-400">{m.rol === "dueno" ? "Dueño" : "Equipo"}</span>
-      </li>)}</ul>
+    <Seccion titulo="Tu equipo" nota={<>Para agregar a alguien, escríbele a tu asistente: «Agrega a Juan 33 1234 5678». Cada quien entra escribiendo TABLERO desde su número.{espacio.plan === "basica" ? " Encargados (pueden casi todo menos el equipo) desde Pro." : ""}</>}>
+      <Equipo token={token} roles={rolesAsignables(espacio.plan)} nombres={NOMBRE_ROL} esDueno={puede(t.identidad.rol, "equipo") && !t.soporte} puedeCerrarPropia={t.identidad.via === "sesion"}
+        personas={miembros.map((m) => ({ id: m.id, nombre: m.nombre, numero: m.numero.slice(-4), rol: m.rol, yo: m.id === t.identidad.miembroId }))} />
     </Seccion>
 
     <Seccion titulo="Acceso y descargas">
       <div className="space-y-3 rounded-xl border border-white/10 p-4 text-sm text-zinc-300">
-        <p>{espacio.tablero_clave_hash ? "🔒 Tu tablero tiene contraseña. Para cambiarla, escríbele a tu asistente CONTRASEÑA y la nueva clave (cierra la sesión en todos los dispositivos)." : "🔓 Tu tablero se abre solo con el enlace. Protégelo escribiéndole a tu asistente CONTRASEÑA y la clave que quieras."}</p>
+        <p>Cada persona entra escribiéndole TABLERO a su asistente: le llega un enlace de un solo uso. CERRAR SESIONES la saca de todos sus dispositivos. {espacio.tablero_clave_hash ? "También hay contraseña del dueño (para la app en iPhone o una compu compartida); se cambia escribiendo CONTRASEÑA y la nueva clave." : "Si instalas la app en iPhone, pon una contraseña escribiéndole CONTRASEÑA y la clave: la app no recibe enlaces."}</p>
         <div className="flex flex-wrap gap-2">
           <InstalarApp conClave={!!espacio.tablero_clave_hash} />
           <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-4 py-2 font-semibold text-black">Descargar Excel</a>

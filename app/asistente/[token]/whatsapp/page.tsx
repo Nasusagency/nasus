@@ -6,6 +6,7 @@ import ConectarWhatsapp from "../ConectarWhatsapp";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
 import { NoDisponible } from "../_tablero/ui";
+import { puede } from "@/lib/asistente/roles";
 import Responder from "./Responder";
 import Desconectar from "./Desconectar";
 
@@ -27,7 +28,7 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
   if (!cuenta || cuenta.estado === "desconectada") {
     return <Shell {...t} activo="whatsapp" titulo="Tu WhatsApp" subtitulo="Tus clientes te escriben a tu número y tú respondes desde aquí, con todo tu equipo.">
       {!whatsappPropioListo() ? <div className="rounded-xl border border-white/10 p-6 text-sm text-zinc-300">Muy pronto podrás conectar aquí el número de WhatsApp de tu negocio. Te avisamos.</div>
-        : !espacio.tablero_clave_hash ? <div className="rounded-xl border border-white/10 p-6 text-sm text-zinc-300">Para conectar tu número, primero protege tu tablero: escríbele a tu asistente <b>CONTRASEÑA</b> seguido de la clave que quieras.</div>
+        : !puede(t.identidad.rol, "whatsapp_conectar") || t.soporte ? <div className="rounded-xl border border-white/10 p-6 text-sm text-zinc-300">El dueño o un encargado conecta el número del negocio desde aquí.</div>
         : <div className="space-y-3 rounded-xl border border-white/10 p-6 text-sm text-zinc-300">
           <p className="text-xs text-zinc-500">Importante: el número deja de funcionar en la app de WhatsApp del teléfono (se usa desde aquí). Usa un número dedicado al negocio. Meta te pedirá agregar una tarjeta para sus tarifas de mensajes.</p>
           <ConectarWhatsapp token={token} appId={process.env.NEXT_PUBLIC_META_APP_ID ?? ""} configId={process.env.NEXT_PUBLIC_META_ES_CONFIG_ID ?? ""} />
@@ -35,12 +36,6 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
     </Shell>;
   }
 
-  // Los mensajes son de los clientes del negocio: la bandeja exige tablero con contraseña (como al conectar).
-  if (!espacio.tablero_clave_hash) {
-    return <Shell {...t} activo="whatsapp" titulo="Tu WhatsApp" subtitulo={<>{cuenta.nombre_verificado ?? ""} {cuenta.numero_visible ?? ""}</>}>
-      <div className="rounded-xl border border-amber-400/30 p-6 text-sm text-amber-300">Para ver y responder tus mensajes aquí, protege tu tablero: escríbele a tu asistente CONTRASEÑA y la clave que quieras.</div>
-    </Shell>;
-  }
   const { c } = await searchParams;
   const conversaciones = agruparConversaciones(await listarMensajes(espacio.id));
   const contacto = esContacto(c) ? c : null;
@@ -49,7 +44,7 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
 
   return <Shell {...t} activo="whatsapp" titulo="Tu WhatsApp"
     subtitulo={<>{cuenta.nombre_verificado ?? ""} {cuenta.numero_visible ?? ""}{cuenta.estado === "error" ? " · hay que reconectar" : ""}</>}
-    acciones={<Desconectar token={token} />}>
+    acciones={puede(t.identidad.rol, "whatsapp_conectar") && !t.soporte ? <Desconectar token={token} /> : undefined}>
     <div className="grid gap-4 md:grid-cols-[260px_1fr]">
       <ul className="max-h-[70vh] overflow-y-auto rounded-lg border border-white/10">
         {conversaciones.length === 0 && <li className="p-4 text-sm text-zinc-400">Todavía no te escriben a este número.</li>}
@@ -66,7 +61,7 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
           <div className="flex-1 space-y-2 overflow-y-auto">{hilo.map((m, i) => <div key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.direccion === "saliente" ? "ml-auto bg-[#25D366]/15" : "bg-white/5"}`}>
             {m.texto ?? TIPO[m.tipo] ?? ""}<span className="mt-1 block text-[10px] text-zinc-500">{hora(m.created_at)}</span>
           </div>)}</div>
-          <div className="mt-3"><Responder token={token} contacto={contacto} abierta={cuenta.estado === "activa" && ventanaAbierta(hilo)} /></div>
+          {!t.soporte && <div className="mt-3"><Responder token={token} contacto={contacto} abierta={cuenta.estado === "activa" && ventanaAbierta(hilo)} /></div>}
         </>}
       </section>
     </div>

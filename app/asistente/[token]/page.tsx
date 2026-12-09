@@ -74,6 +74,6 @@ export default async function Inicio({ params, searchParams }: { params: Promise
       </ul>
     </Seccion>
 
-    <p className="text-xs text-zinc-500">Este enlace es privado: no lo compartas. Protégelo escribiéndole a tu asistente CONTRASEÑA y la clave que quieras.</p>
+    <p className="text-xs text-zinc-500">Para salir de todos tus dispositivos, escríbele CERRAR SESIONES a tu asistente.</p>
   </Shell>;
 }
