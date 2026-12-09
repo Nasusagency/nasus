@@ -1,4 +1,5 @@
 import "server-only";
+import { ACCESO_MINUTOS, cerrarSesiones, crearEnlaceAcceso } from "./sesion";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
@@ -15,7 +16,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   LLAMADAS_DIA_MAX, PRODUCTOS_POR_PLAN, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
-  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
   type LineaRegistro, type Turno,
@@ -196,8 +197,18 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await responder(r ?? "No encontré nada reciente tuyo que anular.");
     return true;
   }
-  if (esTablero(input.text)) {
-    await responder(`Tu tablero, con Excel y PDF para descargar:\n${enlaceTablero(espacio.token)}`);
+  if (esTablero(input.text) || esEntrar(input.text)) {
+    // Enlace de un solo uso: entra como esta persona, con su rol. Si falla, el enlace normal (pide entrar).
+    const enlace = await crearEnlaceAcceso(espacio, miembro.id).catch(() => null);
+    await responder(enlace
+      ? `Toca para entrar a tu tablero (vale ${ACCESO_MINUTOS} min y sirve una sola vez; no lo compartas):\n${enlace}\n\nAhí tienes todo y descargas Excel y PDF. Para salir de todos tus dispositivos escribe CERRAR SESIONES.`
+      : `Tu tablero: ${enlaceTablero(espacio.token)}`);
+    return true;
+  }
+  if (esCerrarSesiones(input.text)) {
+    const todos = miembro.rol === "dueno";
+    await cerrarSesiones(espacio.id, todos ? undefined : miembro.id).catch(() => null);
+    await responder(todos ? "Listo, cerré las sesiones del tablero de todo tu equipo. Para volver a entrar, escriban TABLERO." : "Listo, cerré tus sesiones del tablero. Para volver a entrar escribe TABLERO.");
     return true;
   }
   if (esAyuda(input.text)) {

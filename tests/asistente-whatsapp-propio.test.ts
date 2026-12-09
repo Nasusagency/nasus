@@ -58,7 +58,9 @@ describe("whatsapp propio: seguridad", () => {
     assert.doesNotMatch(sql, /token\s+text\s+(not null|check)/);
     assert.match(sql, /revoke all on function public\.asistente_wa_token_leer/);
     const api = fs.readFileSync("app/api/asistente/[token]/whatsapp/route.ts", "utf8");
-    assert.match(api, /sin_contrasena/);
+    assert.match(api, /await accesoApi\(token, espacio\)/);
+    assert.match(api, /quien\.via === "soporte"/);
+    assert.match(api, /puede\(quien\.rol, "whatsapp_conectar"\)/);
     assert.match(api, /origin/);
     const hook = fs.readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
     assert.ok(hook.indexOf("separarPayload(") < hook.indexOf("extractMessages(payload)"));

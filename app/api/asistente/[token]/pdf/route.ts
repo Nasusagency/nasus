@@ -1,7 +1,6 @@
-import { cookies } from "next/headers";
 import { normalizar } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
-import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { accesoApi } from "@/lib/asistente/acceso-api";
 import { generarPdfTablero } from "@/lib/asistente/pdf";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import type { EsquemaNegocio } from "@/lib/asistente/esquema";
@@ -18,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const { token } = await params;
   const espacio = await store.getEspacioPorToken(token);
   if (!espacio) return new Response("No encontrado", { status: 404 });
-  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
+  if (!(await accesoApi(token, espacio))) {
     return Response.redirect(new URL(`/asistente/${token}`, req.url), 303);
   }
   const [productos, movs, pagos, esquema, tablas, contactos, metricas] = await Promise.all([

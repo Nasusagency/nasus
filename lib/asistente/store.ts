@@ -13,7 +13,7 @@ import type { Contacto, TipoContacto } from "./directorio";
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
 export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null }
-export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
+export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "encargado" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
   const client = createServiceClient();
@@ -267,9 +267,9 @@ export async function cambiarPlan(id: string, plan: Plan): Promise<void> {
   if (res.error) throw new Error("asistente_espacio_escritura");
 }
 
-export interface MiembroLista { numero: string; nombre: string | null; rol: "dueno" | "equipo" }
+export interface MiembroLista { id: string; numero: string; nombre: string | null; rol: "dueno" | "encargado" | "equipo" }
 export async function listarMiembros(espacioId: string): Promise<MiembroLista[]> {
-  const { data, error } = await db().from("asistente_miembros").select("numero,nombre,rol").eq("espacio_id", espacioId).order("rol").limit(100);
+  const { data, error } = await db().from("asistente_miembros").select("id,numero,nombre,rol").eq("espacio_id", espacioId).order("rol").limit(100);
   if (error) throw new Error("asistente_miembros_lectura");
   return (data ?? []) as MiembroLista[];
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import * as store from "@/lib/asistente/store";
-import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { accesoApi } from "@/lib/asistente/acceso-api";
+import { puede, puedeVer } from "@/lib/asistente/roles";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { esContacto, limpiarRespuesta } from "@/lib/asistente/whatsapp-propio";
 import { conectar, desconectar, responder, whatsappPropioListo } from "@/lib/asistente/whatsapp-propio-store";
@@ -10,8 +10,9 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 /**
- * Tu propio número de WhatsApp (Pro), desde el tablero. Exige: tablero protegido con CONTRASEÑA (cookie firmada,
- * SameSite=Lax), petición del mismo origen, módulo encendido y espacio vigente. Errores solo con código.
+ * Tu propio número de WhatsApp (Pro), desde el tablero. Exige: sesión de la persona (o contraseña del dueño; el soporte
+ * de Nasus no responde por el negocio), cookie SameSite=Lax, mismo origen, módulo encendido y espacio vigente.
+ * Conectar y desconectar: dueño o encargado. Errores solo con código.
  */
 const id = (v: unknown) => (typeof v === "string" && /^\d{5,25}$/.test(v) ? v : null);
 
@@ -21,12 +22,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (origen && origen !== new URL(req.url).origin && origen !== (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "")) return new NextResponse(null, { status: 403 });
   const espacio = await store.getEspacioPorToken(token).catch(() => null);
   if (!espacio) return new NextResponse(null, { status: 404 });
-  if (!espacio.tablero_clave_hash) return NextResponse.json({ error: "sin_contrasena" }, { status: 403 });
-  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) return new NextResponse(null, { status: 401 });
+  const quien = await accesoApi(token, espacio);
+  if (!quien || quien.via === "soporte") return new NextResponse(null, { status: 401 });
+  if (!puedeVer(quien.rol, "whatsapp")) return NextResponse.json({ error: "sin_permiso" }, { status: 403 });
   if (!moduloActivo(espacio.plan, espacio.modulos, "whatsapp_propio") || espacio.estado === "vencido") return NextResponse.json({ error: "no_incluido" }, { status: 403 });
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   try {
+    if ((body?.accion === "conectar" || body?.accion === "desconectar") && !puede(quien.rol, "whatsapp_conectar")) return NextResponse.json({ error: "sin_permiso" }, { status: 403 });
     if (body?.accion === "conectar") {
       if (!whatsappPropioListo()) return NextResponse.json({ error: "no_disponible" }, { status: 503 });
       const code = typeof body.code === "string" && /^[\w.-]{10,2000}$/.test(body.code) ? body.code : null;

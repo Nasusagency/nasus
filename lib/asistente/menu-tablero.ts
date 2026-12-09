@@ -5,6 +5,7 @@
  */
 import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
+import { puedeVer, type Rol } from "./roles";
 
 export type SeccionId = "inicio" | "inventario" | "cobros" | "clientes" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
 
@@ -37,11 +38,12 @@ export interface ItemMenu { id: SeccionId; href: string; nombre: string; icono: 
 export const rutaSeccion = (token: string, ruta: string) => `/asistente/${token}${ruta ? `/${ruta}` : ""}`;
 
 /** Secciones a mostrar: activas primero, luego las que el plan no incluye (con candado). */
-export function menuTablero(token: string, plan: Plan, preferencias: unknown, opciones: { tablas: boolean }): ItemMenu[] {
+export function menuTablero(token: string, plan: Plan, preferencias: unknown, opciones: { tablas: boolean; rol?: Rol }): ItemMenu[] {
   const activos: ItemMenu[] = [];
   const bloqueados: ItemMenu[] = [];
   for (const s of SECCIONES) {
     if (s.id === "tablas" && !opciones.tablas) continue;
+    if (opciones.rol && !puedeVer(opciones.rol, s.id)) continue;
     const estado = estadoModulo(plan, preferencias, s.modulo);
     if (estado === "apagado") continue;
     if (estado === "no_incluido") {

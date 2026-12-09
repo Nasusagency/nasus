@@ -89,6 +89,8 @@ export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CO
 
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
 export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|descargar pdf|pdf|exportar)$/.test(limpio(t));
+export const esEntrar = (t: string) => /^(entrar|acceso|login|iniciar sesion|entrar al tablero)$/.test(limpio(t));
+export const esCerrarSesiones = (t: string) => /^cerrar (sesiones|sesion|todas las sesiones)$/.test(limpio(t));
 export const esAyuda = (t: string) => /^(ayuda|menu|help|como funciona)$/.test(limpio(t));
 
 // ── Cálculos ────────────────────────────────────────────────────────────────

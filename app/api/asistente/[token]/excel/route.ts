@@ -1,8 +1,7 @@
 import * as XLSX from "xlsx";
 import { calcularSaldos, calcularStock, normalizar } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
-import { cookies } from "next/headers";
-import { accesoTablero, cookieTablero } from "@/lib/asistente/clave";
+import { accesoApi } from "@/lib/asistente/acceso-api";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type CampoDef, type EsquemaNegocio } from "@/lib/asistente/esquema";
 import { DIAS_ANUNCIOS, desdeHace } from "@/lib/asistente/anuncios";
@@ -28,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const espacio = await store.getEspacioPorToken(token);
   if (!espacio) return new Response("No encontrado", { status: 404 });
   // Con contraseña, el Excel exige la misma cookie que el tablero: sin ella se manda a ponerla.
-  if (!accesoTablero(token, espacio.tablero_clave_hash, (await cookies()).get(cookieTablero(token))?.value)) {
+  if (!(await accesoApi(token, espacio))) {
     return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
   }
 
