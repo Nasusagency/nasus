@@ -43,6 +43,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
 
   return <Shell {...t} activo="inicio" titulo="Inicio" subtitulo="Lo importante de tu negocio, al día."
     acciones={<>
+      <a href={`/asistente/${token}/chat`} className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-[#f6f3ec]">✨ Hablar con tu asistente</a>
       <InstalarApp conClave={!!espacio.tablero_clave_hash} />
       <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-4 py-2 text-sm font-semibold text-black">Excel</a>
       <a href={`/api/asistente/${token}/pdf`} className="rounded-lg border border-[#c4a882] px-4 py-2 text-sm font-semibold text-[#c4a882]">PDF</a>

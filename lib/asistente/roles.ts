@@ -12,7 +12,7 @@ export type Permiso = "modulos" | "equipo" | "whatsapp_conectar";
 export const NOMBRE_ROL: Record<Rol, string> = { dueno: "Dueño", encargado: "Encargado", equipo: "Equipo" };
 export const esRol = (v: unknown): v is Rol => v === "dueno" || v === "encargado" || v === "equipo";
 
-const SOLO_EQUIPO: SeccionId[] = ["inicio", "inventario", "cobros", "clientes", "recordatorios", "whatsapp", "tablas", "ajustes"];
+const SOLO_EQUIPO: SeccionId[] = ["inicio", "chat", "inventario", "cobros", "clientes", "recordatorios", "whatsapp", "tablas", "ajustes"];
 
 export function puedeVer(rol: Rol, seccion: SeccionId): boolean {
   return rol !== "equipo" || SOLO_EQUIPO.includes(seccion);

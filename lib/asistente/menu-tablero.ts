@@ -7,12 +7,13 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "inventario" | "cobros" | "clientes" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
+export type SeccionId = "inicio" | "chat" | "inventario" | "cobros" | "clientes" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
 export const SECCIONES: Seccion[] = [
   { id: "inicio", ruta: "", nombre: "Inicio", icono: "🏠", modulo: null },
+  { id: "chat", ruta: "chat", nombre: "Tu asistente IA", icono: "✨", modulo: null },
   { id: "inventario", ruta: "inventario", nombre: "Inventario", icono: "📦", modulo: "inventario" },
   { id: "cobros", ruta: "cobros", nombre: "Cobros y fiado", icono: "💰", modulo: "cobros" },
   { id: "clientes", ruta: "clientes", nombre: "Clientes y proveedores", icono: "📇", modulo: "directorio" },
