@@ -725,3 +725,32 @@ body {
   .banda-promo__pista { animation: banda-promo 38s linear infinite; }
   .banda-promo:hover .banda-promo__pista { animation-play-state: paused; }
 }
+
+/* Tablero de Nasus Assistant: rayo, entradas y panel de ayuda. Todo el movimiento solo con no-preference. */
+.nt-rayo-trazo { stroke-dasharray: 1; stroke-dashoffset: 0; }
+@keyframes nt-trazo { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nt-brillo { 0%, 100% { filter: drop-shadow(0 0 0 rgba(0, 242, 255, 0)); } 50% { filter: drop-shadow(0 0 6px rgba(0, 242, 255, 0.8)); } }
+@keyframes nt-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes nt-barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes nt-panel { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes nt-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes nt-cajon { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes nt-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .nt-rayo-trazo { animation: nt-trazo 0.9s ease-out both; }
+  .nt-rayo-carga { animation: nt-trazo 1.1s ease-in-out infinite alternate; }
+  .nt-brillo { animation: nt-brillo 2.4s ease-in-out infinite; }
+  .nt-entra > * { animation: nt-entra 0.45s cubic-bezier(.2, .7, .2, 1) both; }
+  .nt-entra > :nth-child(2) { animation-delay: 0.05s; }
+  .nt-entra > :nth-child(3) { animation-delay: 0.1s; }
+  .nt-entra > :nth-child(4) { animation-delay: 0.15s; }
+  .nt-entra > :nth-child(n + 5) { animation-delay: 0.2s; }
+  .nt-barra { animation: nt-barra 1.2s ease-in-out infinite; }
+  /* backwards: al terminar no fija transform, así el arrastre (estilo en línea) sí mueve el panel. */
+  .nt-ayuda-panel { animation: nt-sheet 0.3s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .nt-cajon-lado { animation: nt-cajon 0.28s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .nt-flota { animation: nt-flota 3.2s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  .nt-ayuda-panel { animation-name: nt-panel; }
+}

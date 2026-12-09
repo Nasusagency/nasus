@@ -1,0 +1,302 @@
+/**
+ * Manual de Nasus Assistant (puro: sin red ni base). Una sola fuente para la página pública
+ * `/asistente/manual` y para la ayuda «Cómo funciona» de cada pantalla del tablero.
+ *
+ * Regla: solo lo que hoy hace el sistema (igual que `planes.ts`). Si algo cambia en el producto,
+ * se cambia aquí. Sin precios: esos viven en `planes.ts` y se leen de ahí.
+ */
+import type { PlanId } from "./planes";
+import type { SeccionId } from "./menu-tablero";
+
+export type Bloque =
+  | { tipo: "p"; texto: string }
+  | { tipo: "lista"; items: string[] }
+  | { tipo: "pasos"; items: string[] }
+  | { tipo: "ejemplos"; items: string[] }
+  | { tipo: "palabras"; items: Array<[string, string]> }
+  | { tipo: "consejo"; texto: string };
+
+export interface Apartado {
+  id: string;
+  grupo: "empezar" | "dia" | "crecer" | "cuentas" | "seguridad";
+  titulo: string;
+  icono: string;
+  /** Una o dos líneas: qué es y para qué sirve. También es el inicio de la ayuda en el tablero. */
+  resumen: string;
+  /** Desde qué plan viene. Sin valor = todos los planes. */
+  plan?: PlanId;
+  /** Ya está hecho pero aún no se puede usar (p. ej. espera la aprobación de Meta). */
+  pronto?: boolean;
+  /** Pantallas del tablero donde este apartado es la ayuda «Cómo funciona». */
+  secciones?: SeccionId[];
+  bloques: Bloque[];
+}
+
+export const GRUPOS: Array<{ id: Apartado["grupo"]; nombre: string }> = [
+  { id: "empezar", nombre: "Para empezar" },
+  { id: "dia", nombre: "El día a día" },
+  { id: "crecer", nombre: "Para vender más" },
+  { id: "cuentas", nombre: "Tus cuentas" },
+  { id: "seguridad", nombre: "Tu equipo y tu seguridad" },
+];
+
+export const MANUAL: Apartado[] = [
+  {
+    id: "que-es", grupo: "empezar", titulo: "Qué es Nasus Assistant", icono: "⚡", secciones: ["inicio"],
+    resumen: "Un asistente que lleva tu negocio por WhatsApp. Le escribes como hablas y él registra, te contesta y arma tu tablero.",
+    bloques: [
+      { tipo: "p", texto: "No hay que aprender un sistema. Escribes «vendí 3 cajas de refresco a Don Juan, me quedó a deber» y queda registrada la salida, el fiado y quién te debe. Todo lo que registras aparece al momento en tu tablero, donde puedes ver, filtrar y descargar en Excel o PDF." },
+      { tipo: "lista", items: [
+        "Por WhatsApp: escribe, manda una nota de voz o una foto del ticket o la nota.",
+        "En el tablero: el botón de ayuda (abajo a la derecha) también tiene el chat con tu asistente.",
+        "Lo que registras se ve igual en los dos lados.",
+      ] },
+      { tipo: "consejo", texto: "Empieza con lo que más te duele: si es lo que te deben, registra solo cobros la primera semana. Después agrega el inventario." },
+    ],
+  },
+  {
+    id: "empezar", grupo: "empezar", titulo: "Tus primeros 5 minutos", icono: "🚀",
+    resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tarjeta no se cobra nada hoy y la prueba no tiene tope de movimientos.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "Escribe «demo inventario» (o «demo pedidos», «demo citas») al WhatsApp de Nasus. El asistente te pregunta el nombre de tu negocio y listo.",
+        "Registra tu primer movimiento: «entraron 20 kg de azúcar» o «vendí 2 refrescos».",
+        "Pregúntale: «¿qué me falta?», «¿quién me debe?» o «resumen de hoy».",
+        "Escribe TABLERO para recibir tu enlace de acceso y ver todo en la compu o el celular.",
+        "Agrega a quien te ayuda: «agrega a mi empleado al 33 1234 5678».",
+      ] },
+      { tipo: "consejo", texto: "Instala el tablero como app: en el tablero toca «📲 Instalar app». Queda con su ícono en tu celular." },
+    ],
+  },
+  {
+    id: "escribir", grupo: "empezar", titulo: "Cómo escribirle", icono: "💬",
+    resumen: "Escríbele como le dirías a tu encargado. Entiende cantidades, unidades, nombres y montos.",
+    bloques: [
+      { tipo: "ejemplos", items: [
+        "Entraron 3 cajas de jabón de Proveedora López, pagué 450",
+        "Le vendí 5 kg de frijol a Doña Mary, me pagó la mitad",
+        "Don Juan me abonó 200",
+        "¿Cuánto me queda de aceite?",
+        "Resumen de la semana",
+      ] },
+      { tipo: "lista", items: [
+        "Nota de voz: la transcribe y registra igual. La respuesta empieza con 🎤 y lo que entendió.",
+        "Foto de una nota, remisión o ticket: la lee y registra lo que trae. Empieza con 📷.",
+        "Si le falta un dato, te lo pregunta antes de registrar.",
+        "Si se equivocó, escribe DESHACER y anula lo último que registraste.",
+      ] },
+      { tipo: "palabras", items: [
+        ["DESHACER", "Anula lo último que registraste."],
+        ["TABLERO o ENTRAR", "Te manda un enlace para entrar al tablero (sirve 15 minutos, una sola vez)."],
+      ] },
+      { tipo: "consejo", texto: "Usa siempre el mismo nombre para cada cliente o producto («Don Juan», no a veces «Juan» y a veces «el de la esquina»): así sus cuentas se suman solas." },
+    ],
+  },
+  {
+    id: "inventario", grupo: "dia", titulo: "Inventario", icono: "📦", secciones: ["inventario"],
+    resumen: "Lo que entra, lo que sale y cuánto queda de cada producto, al momento.",
+    bloques: [
+      { tipo: "p", texto: "Cada entrada suma y cada salida resta. No tienes que dar de alta los productos antes: el primero que registras crea el producto." },
+      { tipo: "ejemplos", items: ["Entraron 50 piezas de pan", "Salieron 2 cajas de refresco", "¿Qué me falta?", "¿Cuánto me queda de aceite?"] },
+      { tipo: "lista", items: [
+        "«¿Qué me falta?» te dice lo que se acabó o está bajo su mínimo (en Pro y Pro Max pones el mínimo: «el mínimo de azúcar es 20»).",
+        "Productos por plan: Básica 100, Pro 300, Pro Max 1,000.",
+        "En el tablero: existencias, últimos movimientos y descarga en Excel o PDF.",
+      ] },
+    ],
+  },
+  {
+    id: "cobros", grupo: "dia", titulo: "Cobros y fiado", icono: "💰", secciones: ["cobros"],
+    resumen: "Quién te debe, cuánto y desde cuándo. Los abonos se descuentan solos.",
+    bloques: [
+      { tipo: "ejemplos", items: ["Le fié 300 a Doña Mary", "Don Juan me pagó 150", "¿Quién me debe?", "¿Cuánto me debe Don Juan?"] },
+      { tipo: "consejo", texto: "Combínalo con recordatorios: «recuérdame cobrarle a Don Juan el viernes a las 10»." },
+    ],
+  },
+  {
+    id: "recordatorios", grupo: "dia", titulo: "Recordatorios", icono: "⏰", secciones: ["recordatorios"],
+    resumen: "Te avisa por WhatsApp a la hora que le digas.",
+    bloques: [
+      { tipo: "ejemplos", items: ["Recuérdame pagarle al proveedor el lunes a las 10", "¿Qué recordatorios tengo?", "Cancela el recordatorio del proveedor"] },
+      { tipo: "lista", items: ["Hora de México.", "Hasta 20 pendientes por negocio y hasta un año hacia adelante.", "Le llega a quien lo pidió."] },
+    ],
+  },
+  {
+    id: "personalizar", grupo: "dia", titulo: "Tu sistema a tu medida", icono: "🧩", secciones: ["tablas"],
+    resumen: "Pídele al asistente campos o tablas nuevas y él te propone el cambio. Tú confirmas con SÍ o NO.",
+    bloques: [
+      { tipo: "ejemplos", items: ["Agrega un campo de caducidad a mis productos", "Quiero llevar una tabla de pedidos con cliente, fecha de entrega y anticipo", "¿Qué tengo personalizado?"] },
+      { tipo: "lista", items: [
+        "Solo el dueño puede pedir cambios.",
+        "Básica: campos nuevos, hasta 5 ajustes por semana. Pro y Pro Max: también tablas propias, sin tope semanal.",
+        "Nada se borra: DESHACER CAMBIO regresa el último cambio.",
+        "Los campos y tablas nuevos salen en el tablero, el Excel y el PDF.",
+      ] },
+      { tipo: "palabras", items: [["SÍ / NO", "Confirma o descarta el cambio que te propuso (vale 30 minutos)."], ["DESHACER CAMBIO", "Regresa el último cambio a tu sistema."]] },
+      { tipo: "consejo", texto: "Si lo que necesitas es más grande que un campo o una tabla, dile «quiero que el sistema haga…» y le llega a nuestro equipo como solicitud." },
+    ],
+  },
+  {
+    id: "clientes", grupo: "dia", titulo: "Clientes y proveedores", icono: "📇", plan: "pro", secciones: ["clientes"],
+    resumen: "La ficha de cada cliente y proveedor se arma sola con lo que te compra o te surte.",
+    bloques: [
+      { tipo: "p", texto: "Cada nombre que aparece en un movimiento es un contacto: a quien le vendes es cliente, quien te surte es proveedor. La ficha calcula qué compra, cuánto, cuánto debe y la última vez." },
+      { tipo: "ejemplos", items: ["¿Qué me compra Doña Mary?", "¿A quién le compro el azúcar?", "Guarda el teléfono de Don Juan: 33 1234 5678"] },
+    ],
+  },
+  {
+    id: "reorden", grupo: "dia", titulo: "Qué pedir y márgenes", icono: "📈", plan: "pro", secciones: ["inventario"],
+    resumen: "Te dice qué pedir, cuánto y a qué proveedor, y cuánto te deja cada producto.",
+    bloques: [
+      { tipo: "lista", items: [
+        "Calcula cuánto vendes al día de cada producto y sugiere un mínimo para 7 días.",
+        "«¿Qué pido?» junta lo que cubre 14 días más el mínimo, agrupado por el proveedor que más te lo surte.",
+        "Con costo y precio te dice margen y ganancia de los últimos 30 días. Sin esos datos no inventa la ganancia.",
+      ] },
+      { tipo: "ejemplos", items: ["El aceite me cuesta 32 y lo vendo a 40", "¿Qué tengo que pedir?", "¿Cuánto me dejó el refresco este mes?"] },
+    ],
+  },
+  {
+    id: "whatsapp", grupo: "crecer", titulo: "Tu WhatsApp", icono: "💬", plan: "pro", pronto: true, secciones: ["whatsapp"],
+    resumen: "Conecta el número de tu negocio y contesta a tus clientes desde el tablero.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "En el tablero, entra a «Tu WhatsApp» y toca «Conectar».",
+        "Inicia sesión con tu Facebook y elige el número de tu negocio. Meta te guía en su ventana.",
+        "Listo: lo que te escriban llega a la bandeja y te avisamos por WhatsApp.",
+      ] },
+      { tipo: "lista", items: [
+        "Ese número deja de usarse en la app del teléfono: se atiende desde el tablero.",
+        "Puedes responder dentro de las 24 horas desde el último mensaje del cliente (regla de WhatsApp).",
+        "Los mensajes los paga cada negocio a Meta con su tarjeta.",
+        "Conectar o desconectar: el dueño o un encargado.",
+      ] },
+    ],
+  },
+  {
+    id: "leads", grupo: "crecer", titulo: "Leads de tu web", icono: "📥", plan: "pro", secciones: ["leads"],
+    resumen: "Un enlace para tu bio y un formulario para tu página: cada persona que te deja sus datos cae aquí.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "En «Leads de tu web» copia tu enlace y pégalo en la bio de Instagram, Facebook o TikTok.",
+        "Si tienes página, copia el formulario y pásaselo a quien te la hace (o pégalo tú en un bloque de HTML).",
+        "Cada contacto nuevo te llega como aviso al WhatsApp. Márcalo como contactado, ganado o perdido.",
+      ] },
+      { tipo: "consejo", texto: "Contesta en la primera hora: es cuando más gente responde. Desde la ficha abres su WhatsApp o le escribes un correo." },
+    ],
+  },
+  {
+    id: "correos", grupo: "crecer", titulo: "Correos", icono: "✉️", plan: "pro", secciones: ["correos"],
+    resumen: "Responde por correo a quien te escribió y manda novedades solo a quien aceptó recibirlas.",
+    bloques: [
+      { tipo: "lista", items: [
+        "Primero pon el correo donde quieres recibir las respuestas.",
+        "Los correos salen con el nombre de tu negocio y las respuestas llegan a tu correo.",
+        "Novedades (campañas): solo a quien marcó la casilla de aceptar correos. Todos llevan enlace para darse de baja.",
+        "Hasta 20 correos al día y 300 al mes por negocio.",
+      ] },
+    ],
+  },
+  {
+    id: "anuncios", grupo: "crecer", titulo: "Anuncios", icono: "📣", plan: "promax", secciones: ["anuncios"],
+    resumen: "Cuánto gastas en Google y Meta, cuántos clics y cuánto te cuesta cada uno, por campaña.",
+    bloques: [
+      { tipo: "p", texto: "Primero vincula tus cuentas en «Tus cuentas» (abajo te decimos cómo). Una vez vinculadas, se actualizan solas cada día." },
+      { tipo: "ejemplos", items: ["¿Cómo van mis anuncios?", "¿Cuánto gasté en anuncios este mes?"] },
+      { tipo: "consejo", texto: "Si tus anuncios no tienen el pixel conectado, los resultados salen en 0: el gasto y los clics sí son reales." },
+    ],
+  },
+  {
+    id: "articulos", grupo: "crecer", titulo: "Artículos para buscadores", icono: "📝", plan: "promax", secciones: ["articulos"],
+    resumen: "Pide un artículo sobre tu negocio; te llega para revisarlo y solo se publica si dices PUBLICAR.",
+    bloques: [
+      { tipo: "ejemplos", items: ["Escribe un artículo sobre cómo elegir el mejor pan para una fiesta"] },
+      { tipo: "lista", items: ["Uno a la vez, hasta 8 al mes.", "Usa solo los datos de tu negocio: no inventa precios ni testimonios.", "Responde PUBLICAR o DESCARTAR. Nada se publica sin ti."] },
+    ],
+  },
+  {
+    id: "automatizaciones", grupo: "crecer", titulo: "Automatizaciones", icono: "⚙️", plan: "promax", secciones: ["automatizaciones"],
+    resumen: "«Cuando pase esto, haz aquello»: el asistente lo arma y tú confirmas.",
+    bloques: [
+      { tipo: "ejemplos", items: ["Cada lunes a las 9 mándame qué pedir", "Avísame cuando alguien me pague más de 1,000", "Avísame si un cliente tiene más de 15 días debiendo"] },
+      { tipo: "lista", items: ["Solo avisan a ti y a tu equipo, nunca a tus clientes.", "Hasta 20 activas; las puedes pausar, reanudar o borrar.", "Solo el dueño las crea."] },
+    ],
+  },
+  {
+    id: "cuentas", grupo: "cuentas", titulo: "Vincular tus cuentas", icono: "🔗", secciones: ["conexiones"],
+    resumen: "No necesitas programar ni saber de sistemas. Tú pides la vinculación y nuestro equipo la revisa y la deja lista.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "Entra a «Tus cuentas» en el tablero.",
+        "Elige la cuenta (Meta Ads, Google Ads, TikTok Ads o anuncios en ChatGPT) y sigue los pasos que salen ahí: son de copiar y pegar.",
+        "Toca «Pedir vinculación». Nosotros revisamos que la cuenta sea tuya y la activamos.",
+        "Cuando quede lista, la tarjeta cambia a «Vinculada» y los datos empiezan a llegar.",
+      ] },
+      { tipo: "lista", items: [
+        "Lo revisamos a mano a propósito: así nadie puede ver datos de una cuenta que no es suya.",
+        "Si algo falta, te decimos qué en la misma tarjeta.",
+        "Tu WhatsApp y el formulario de leads también se ven aquí, con su estado.",
+      ] },
+    ],
+  },
+  {
+    id: "equipo", grupo: "seguridad", titulo: "Tu equipo y sus permisos", icono: "👥", secciones: ["ajustes"],
+    resumen: "Cada persona entra con su propio acceso. Tú decides qué ve.",
+    bloques: [
+      { tipo: "lista", items: [
+        "Dueño: todo.",
+        "Encargado (Pro y Pro Max): todo menos el equipo y la membresía.",
+        "Equipo: el día a día (inventario, cobros, clientes, leads, recordatorios, WhatsApp). Sin anuncios, artículos ni automatizaciones.",
+        "Personas por plan: Básica 2, Pro hasta 6, Pro Max hasta 20.",
+      ] },
+      { tipo: "ejemplos", items: ["Agrega a mi empleado al 33 1234 5678"] },
+      { tipo: "consejo", texto: "Apaga en Ajustes lo que no uses: desaparece del menú y el asistente no lo ofrece." },
+    ],
+  },
+  {
+    id: "seguridad", grupo: "seguridad", titulo: "Acceso y seguridad", icono: "🔐",
+    resumen: "Cada persona entra con un enlace de un solo uso que pide a su asistente. Nadie más puede abrir tu tablero.",
+    bloques: [
+      { tipo: "palabras", items: [
+        ["TABLERO o ENTRAR", "Enlace de acceso, un solo uso, 15 minutos."],
+        ["CERRAR SESIONES", "Sales de todos tus dispositivos (si lo pide el dueño, todo el equipo)."],
+        ["CONTRASEÑA tuclave", "El dueño protege el tablero con una contraseña (sirve en el iPhone instalado como app)."],
+        ["QUITAR CONTRASEÑA", "La quita y cierra los dispositivos que entraron con ella."],
+      ] },
+      { tipo: "lista", items: [
+        "Tu contraseña nunca pasa por la IA: solo guardamos una huella que no se puede revertir.",
+        "No guardamos tus audios ni tus fotos: se leen y se descartan.",
+        "El soporte de Nasus puede ver tu tablero para ayudarte, pero no escribe por tu negocio.",
+      ] },
+    ],
+  },
+  {
+    id: "membresia", grupo: "seguridad", titulo: "Tu membresía", icono: "🧾",
+    resumen: "Sin permanencia: cancelas cuando quieras y tus datos se quedan.",
+    bloques: [
+      { tipo: "palabras", items: [
+        ["CANCELAR MEMBRESÍA", "Cancela el cobro (solo el dueño)."],
+        ["REACTIVAR", "Si cancelaste, te devuelve 5 días de prueba una sola vez."],
+      ] },
+      { tipo: "lista", items: ["Lo que registraste se conserva si cancelas.", "Pro y Pro Max se configuran contigo y se cobran cuando quedan listos."] },
+    ],
+  },
+];
+
+export const RECOMENDACIONES = [
+  "Registra en el momento, no al final del día: es cuando menos se olvida.",
+  "Un nombre por cosa: «Don Juan» siempre igual, «refresco 600» siempre igual.",
+  "Pregunta «¿qué me falta?» cada mañana antes de abrir.",
+  "Da acceso a quien vende: cada quien registra desde su WhatsApp y sabes quién hizo qué.",
+  "Revisa el tablero una vez por semana y descarga el Excel si lo compartes con tu contador.",
+];
+
+export const apartadoPorId = (id: string) => MANUAL.find((a) => a.id === id);
+
+/** Apartados que explican una pantalla del tablero (el primero es el principal). */
+export const ayudaDeSeccion = (seccion: SeccionId): Apartado[] => {
+  const r = MANUAL.filter((a) => a.secciones?.includes(seccion));
+  return r.length ? r : MANUAL.filter((a) => a.id === "que-es");
+};
+
+export const MANUAL_RUTA = "/asistente/manual";

@@ -214,7 +214,7 @@ describe("audios, fotos y contraseña en el agente", () => {
     assert.match(readFileSync("app/asistente/[token]/_tablero/abrir.tsx", "utf8"), /await identificar\(token, espacio, jar\)/);
     for (const api of ["excel", "pdf", "modulos", "whatsapp", "equipo", "chat", "leads", "conexiones"]) assert.match(readFileSync(`app/api/asistente/[token]/${api}/route.ts`, "utf8"), /await accesoApi\(token, espacio\)/, api);
     // Cada sección del tablero pasa por el mismo acceso y regresa el candado si no lo hay.
-    for (const s of ["", "chat", "inventario", "cobros", "clientes", "leads", "correos", "recordatorios", "whatsapp", "anuncios", "articulos", "automatizaciones", "tablas", "conexiones", "ajustes"]) {
+    for (const s of ["", "inventario", "cobros", "clientes", "leads", "correos", "recordatorios", "whatsapp", "anuncios", "articulos", "automatizaciones", "tablas", "conexiones", "ajustes"]) {
       const src = readFileSync(`app/asistente/[token]/${s ? `${s}/` : ""}page.tsx`, "utf8");
       assert.match(src, /await abrirTablero\(params/, s);
       assert.match(src, /if \("candado" in t\) return t\.candado;/, s);

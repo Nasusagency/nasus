@@ -36,7 +36,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const enlace = (href: string, txt: string) => <Link href={href} className="text-xs text-[#c4a882] underline">{txt}</Link>;
   const planes = enlace("/asistente/planes", "Ver planes");
 
-  return <Shell {...t} activo="conexiones" titulo="Conexiones" subtitulo="Conecta tu WhatsApp, tu página y tus cuentas de anuncios.">
+  return <Shell {...t} activo="conexiones" titulo="Tus cuentas" subtitulo="Vincula tu WhatsApp, tu página y tus cuentas de anuncios. Sin programar: tú lo pides y nosotros lo dejamos listo.">
     <Seccion titulo="Tu negocio">
       <ul className="space-y-3">
         <Fila nombre="WhatsApp de tu negocio" descripcion="Tu número con bandeja para responder a tus clientes."
@@ -45,7 +45,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, clave ? "Ver" : "Crear")} />
       </ul>
     </Seccion>
-    <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Por seguridad, cada cuenta la revisa el equipo de Nasus antes de conectarla: así nadie puede ver datos de otro negocio. Solo pedimos permiso de ver reportes; nunca tocamos tus campañas." : undefined}>
+    <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Por seguridad, cada cuenta la revisa el equipo de Nasus antes de vincularla: así nadie puede ver datos de otro negocio. Solo pedimos permiso de ver reportes; nunca tocamos tus campañas." : undefined}>
       {eAnuncios !== "activo" ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">{eAnuncios === "no_incluido" ? <>Ver tus anuncios de Meta, Google, TikTok y ChatGPT viene en Pro Max. {planes}</> : <>El módulo de anuncios está apagado. {enlace(`${base}/ajustes`, "Encenderlo en Ajustes")}</>}</p>
         : <ul className="space-y-3">{SERVICIOS.map((s) => {
           const sol = solicitudes.find((x) => x.servicio === s.id) ?? null;
@@ -54,10 +54,11 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
           const detalle = estado === "conectada" && cuenta ? `Cuenta ${enmascararCuenta(cuenta)}${cuentas?.anuncios_sync_at ? ` · actualizado ${fecha(cuentas.anuncios_sync_at)}` : ""}`
             : estado === "con_error" ? "No pudimos leer la cuenta en la última actualización. Revisa que Nasus siga con acceso o escríbenos."
             : estado === "solicitada" ? "Lo estamos revisando; te escribimos por WhatsApp para terminar."
-            : estado === "rechazada" ? `No se pudo conectar${sol?.motivo ? `: ${sol.motivo}` : ""}. Puedes intentarlo de nuevo.` : null;
+            : estado === "rechazada" ? `No se pudo vincular${sol?.motivo ? `: ${sol.motivo}` : ""}. Puedes intentarlo de nuevo.` : null;
           return <Servicio key={s.id} token={token} servicio={s.id} nombre={s.nombre} descripcion={s.descripcion} pasos={s.pasos} dato={s.dato} estado={estado} detalle={detalle} puedePedir={puedePedir} />;
         })}</ul>}
       {eAnuncios === "activo" && cuentas && (cuentas.meta_ad_account_id || cuentas.google_ads_customer_id) && <p className="mt-3 text-xs">{enlace(`${base}/anuncios`, "Ver tus anuncios →")}</p>}
+      <p className="mt-4 text-xs text-zinc-500">¿Dudas? {enlace("/asistente/manual#cuentas", "Cómo vincular tus cuentas, paso a paso")}</p>
     </Seccion>
   </Shell>;
 }

@@ -8,13 +8,15 @@ const T = "a".repeat(64);
 const api = readFileSync("app/api/asistente/[token]/chat/route.ts", "utf8");
 const lib = readFileSync("lib/asistente/chat-web.ts", "utf8");
 
-test("el chat aparece en el menú, después de Inicio, para todos los roles", () => {
+test("el chat vive en el botón de ayuda, no en el menú; /chat lleva a Inicio con el chat abierto", () => {
   for (const rol of ["dueno", "encargado", "equipo"] as const) {
     const m = menuTablero(T, "basica", {}, { tablas: false, rol });
-    assert.equal(m[1].id, "chat", rol);
-    assert.equal(m[1].href, `/asistente/${T}/chat`);
-    assert.ok(puedeVer(rol, "chat"));
+    assert.ok(!m.some((i) => i.href.endsWith("/chat")), rol);
+    assert.ok(puedeVer(rol, "inicio"));
   }
+  const shell = readFileSync("app/asistente/[token]/_tablero/Shell.tsx", "utf8");
+  assert.match(shell, /<Ayuda /);
+  assert.match(readFileSync("app/asistente/[token]/chat/page.tsx", "utf8"), /\?ayuda=chat/);
 });
 
 test("la API exige mismo origen, acceso de la persona y rechaza al soporte", () => {

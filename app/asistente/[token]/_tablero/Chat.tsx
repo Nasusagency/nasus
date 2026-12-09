@@ -16,7 +16,7 @@ function ConEnlaces({ texto }: { texto: string }) {
  * Chat con el asistente dentro del tablero. La conversación vive solo en este navegador (sessionStorage);
  * el servidor no la guarda. Mismo motor que WhatsApp: registrar, consultar y el administrador IA.
  */
-export default function Chat({ token, sugerencias, puedeEscribir }: { token: string; sugerencias: string[]; puedeEscribir: boolean }) {
+export default function Chat({ token, sugerencias, puedeEscribir, compacto = false }: { token: string; sugerencias: string[]; puedeEscribir: boolean; compacto?: boolean }) {
   // Solo corre en el navegador (se carga con ssr: false), así que puede leer sessionStorage al iniciar.
   const [lineas, setLineas] = useState<Linea[]>(() => {
     try { const g = sessionStorage.getItem(clave(token)); return g ? JSON.parse(g) as Linea[] : []; } catch { return []; }
@@ -46,7 +46,7 @@ export default function Chat({ token, sugerencias, puedeEscribir }: { token: str
     setLineas((l) => [...l, { de: "ia", texto: respuesta }]);
   }
 
-  return <div className="flex h-[calc(100dvh-14rem)] min-h-[420px] flex-col rounded-xl border border-white/10">
+  return <div className={`flex flex-col rounded-xl border border-white/10 ${compacto ? "h-full" : "h-[calc(100dvh-14rem)] min-h-[420px]"}`}>
     <div className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
       {lineas.length === 0 && <div className="space-y-3 p-2 text-sm text-zinc-400">
         <p>Escríbele igual que en WhatsApp. Lo que registres aquí aparece al momento en tu tablero.</p>
@@ -66,7 +66,7 @@ export default function Chat({ token, sugerencias, puedeEscribir }: { token: str
       <label htmlFor="chat-texto" className="sr-only">Mensaje para tu asistente</label>
       <textarea id="chat-texto" rows={1} maxLength={1500} value={texto} disabled={!puedeEscribir} onChange={(e) => setTexto(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(texto); } }}
-        placeholder={puedeEscribir ? "Ej. «Vendí 3 cajas de refresco a Don Juan, me quedó a deber»" : "La vista de soporte no escribe por el negocio."}
+        placeholder={!puedeEscribir ? "La vista de soporte no escribe por el negocio." : compacto ? "Escríbele a tu asistente…" : "Ej. «Vendí 3 cajas de refresco a Don Juan, me quedó a deber»"}
         className="min-h-[44px] flex-1 resize-none rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm outline-none focus:border-[#c4a882] disabled:opacity-50" />
       <button type="submit" disabled={!puedeEscribir || ocupado || !texto.trim()} className="rounded-lg bg-[#c4a882] px-4 text-sm font-semibold text-[#050508] disabled:opacity-40">Enviar</button>
     </form>

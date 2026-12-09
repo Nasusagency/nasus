@@ -11,11 +11,11 @@ type Props = {
 };
 
 const ETIQUETA: Record<Props["estado"], [string, string]> = {
-  conectada: ["Conectada", "bg-emerald-500/15 text-emerald-300"],
+  conectada: ["Vinculada", "bg-emerald-500/15 text-emerald-300"],
   con_error: ["Revisar", "bg-amber-500/15 text-amber-300"],
   solicitada: ["En revisión", "bg-sky-500/15 text-sky-300"],
   rechazada: ["No se pudo", "bg-red-500/15 text-red-300"],
-  sin_conectar: ["Sin conectar", "bg-white/10 text-zinc-400"],
+  sin_conectar: ["Sin vincular", "bg-white/10 text-zinc-400"],
 };
 
 export default function Servicio(p: Props) {
@@ -46,7 +46,7 @@ export default function Servicio(p: Props) {
       <span className={`rounded-full px-2 py-0.5 text-[11px] ${clase}`}>{txt}</span>
     </div>
     {p.detalle && <p className="mt-2 text-xs text-zinc-400">{p.detalle}</p>}
-    {p.puedePedir && (p.estado === "sin_conectar" || p.estado === "rechazada") && !abierto && <button type="button" onClick={() => setAbierto(true)} className="mt-3 rounded-lg bg-[#c4a882] px-3 py-1.5 text-xs font-semibold text-[#050508]">{p.dato ? "Conectar" : "Pedir conexión"}</button>}
+    {p.puedePedir && (p.estado === "sin_conectar" || p.estado === "rechazada") && !abierto && <button type="button" onClick={() => setAbierto(true)} className="mt-3 rounded-lg bg-[#c4a882] px-3 py-1.5 text-xs font-semibold text-[#050508]">{p.dato ? "Vincular" : "Pedir vinculación"}</button>}
     {p.puedePedir && p.estado === "solicitada" && <button type="button" disabled={ocupado} onClick={() => enviar("cancelar")} className="mt-3 text-xs text-zinc-500 underline">Cancelar solicitud</button>}
     {abierto && <div className="mt-3 space-y-2">
       <ol className="list-decimal space-y-1 pl-4 text-xs text-zinc-300">{p.pasos.map((x) => <li key={x}>{x}</li>)}</ol>

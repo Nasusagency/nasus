@@ -7,6 +7,7 @@ import { contarLeadsNuevos } from "@/lib/asistente/leads-store";
 import InstalarApp from "./InstalarApp";
 import Shell from "./_tablero/Shell";
 import { abrirTablero } from "./_tablero/abrir";
+import { AbrirAyuda } from "./_tablero/Ayuda";
 import { Seccion, Tarjeta, Vacio, fecha } from "./_tablero/ui";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
 
   return <Shell {...t} activo="inicio" titulo="Inicio" subtitulo="Lo importante de tu negocio, al día."
     acciones={<>
-      <a href={`/asistente/${token}/chat`} className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-[#f6f3ec]">✨ Hablar con tu asistente</a>
+      <AbrirAyuda className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-[#f6f3ec] hover:border-[#00f2ff]/60">⚡ Pregúntale a tu asistente</AbrirAyuda>
       <InstalarApp conClave={!!espacio.tablero_clave_hash} />
       <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-4 py-2 text-sm font-semibold text-black">Excel</a>
       <a href={`/api/asistente/${token}/pdf`} className="rounded-lg border border-[#c4a882] px-4 py-2 text-sm font-semibold text-[#c4a882]">PDF</a>
@@ -68,7 +69,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
         </li>)}</ul>}
     </Seccion>}
 
-    <Seccion titulo="Pídeselo a tu asistente por WhatsApp">
+    <Seccion titulo="Pídeselo a tu asistente" nota="Por WhatsApp o con el botón de ayuda, abajo a la derecha.">
       <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2">
         {conInventario && <li className="rounded-lg border border-white/10 p-3">«Me llegaron 20 kg de azúcar»</li>}
         {conInventario && <li className="rounded-lg border border-white/10 p-3">«¿Qué me falta?»</li>}
