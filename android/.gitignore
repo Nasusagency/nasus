@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# La llave de firma NUNCA va al repo.
+*.jks
+*.keystore
+keystore.properties

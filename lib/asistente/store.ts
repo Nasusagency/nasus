@@ -38,6 +38,15 @@ export async function getEspacio(id: string): Promise<Espacio> {
   return ok(await db().from("asistente_espacios").select(COLS_ESPACIO).eq("id", id).maybeSingle(), "asistente_espacio_lectura") as Espacio;
 }
 
+/** Espacios cuyo token empieza con alguno de estos prefijos (16 hex, de las cookies del tablero). */
+export async function espaciosPorPrefijo(prefijos: string[]): Promise<Espacio[]> {
+  const validos = prefijos.filter((p) => /^[a-f0-9]{16}$/.test(p)).slice(0, 10);
+  if (!validos.length) return [];
+  const { data, error } = await db().from("asistente_espacios").select(COLS_ESPACIO).or(validos.map((p) => `token.like.${p}%`).join(",")).limit(20);
+  if (error) throw new Error("asistente_espacio_lectura");
+  return ((data ?? []) as Espacio[]).filter((e) => validos.includes(e.token.slice(0, 16)));
+}
+
 export async function getEspacioPorToken(token: string): Promise<Espacio | null> {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
   const { data } = await db().from("asistente_espacios").select(COLS_ESPACIO).eq("token", token).maybeSingle();

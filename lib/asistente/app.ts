@@ -30,3 +30,32 @@ export function manifiestoTablero(token: string, nombre: string) {
     ],
   };
 }
+
+// ── App de Android (TWA) ─────────────────────────────────────────────────────
+
+/** Paquete de la app en Google Play. Cambiarlo obliga a publicar otra app. */
+export const ANDROID_PAQUETE_DEFAULT = "mx.nasus.asistente";
+
+/** Prefijos de token (16 hex) de las cookies de acceso al tablero que trae el navegador. */
+export function prefijosDeCookies(nombres: string[]): string[] {
+  const set = new Set<string>();
+  for (const n of nombres) {
+    const m = n.match(/^nasus_(?:sesion|tablero)_([0-9a-f]{16})$/);
+    if (m) set.add(m[1]);
+  }
+  return [...set].slice(0, 10);
+}
+
+/** Huellas SHA-256 del certificado de firma («AA:BB:…», 32 bytes). Las inválidas se ignoran. */
+export function huellasAndroid(raw: string | undefined): string[] {
+  return (raw ?? "").split(/[\s,]+/).map((h) => h.trim().toUpperCase()).filter((h) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(h));
+}
+
+/** Digital Asset Links: autoriza a la app a abrir nasus.mx sin barra de dirección. Sin huella, lista vacía. */
+export function assetLinks(paquete: string, huellas: string[]) {
+  if (!huellas.length || !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(paquete)) return [];
+  return [{
+    relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    target: { namespace: "android_app", package_name: paquete, sha256_cert_fingerprints: huellas },
+  }];
+}
