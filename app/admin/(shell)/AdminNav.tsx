@@ -7,6 +7,7 @@ import { Spinner } from "./_ui/Button";
 import Logo from "@/app/_components/Logo";
 
 const NAV = [
+  { href: "/admin/ia", label: "Nasus IA", icon: "✦" },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
   { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
   { href: "/admin", label: "Dashboard", icon: "◈" },

@@ -9,7 +9,7 @@ const FUNCIONES: Record<string, string> = {
   whatsapp_agente: "WhatsApp · agente (Groq)", whatsapp_claude: "WhatsApp · respuesta Claude", whatsapp_master: "WhatsApp · agente maestro",
   whatsapp_observador: "WhatsApp · observador", whatsapp_ticket: "WhatsApp · detección de solicitud", asistente_texto: "Asistente de texto (sitio)",
   asistente_inventario: "Nasus Assistant · inventario", voz_gpt_live: "Voz en vivo (GPT-Live)", propuestas_generar: "Propuestas (admin)", cotizaciones: "Cotizaciones", facturas: "Extractor de facturas",
-  documentos: "Validador de documentos", fotos: "Validador de fotos", uag_validacion: "UAG (validación)", llm: "Otras llamadas",
+  admin_ia: "Nasus IA (panel)", documentos: "Validador de documentos", fotos: "Validador de fotos", uag_validacion: "UAG (validación)", llm: "Otras llamadas",
 };
 const n = (v: number) => v.toLocaleString("es-MX");
 const usd = (v: number | null, sinPrecio = false) => v === null ? "—" : `${sinPrecio ? "≥ " : ""}US$ ${v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 })}`;

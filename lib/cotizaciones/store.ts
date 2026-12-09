@@ -174,6 +174,7 @@ const ABIERTAS = ["generando", "borrador", "aprobada", "enviada"];
 const DIAS_DUPLICADO = 30;
 
 const ETIQUETA_ORIGEN = {
+  manual: "Solicitud del equipo de Nasus desde su IA del panel (resumen del equipo):",
   whatsapp: "Solicitud detectada por el asistente de WhatsApp (resumen del asistente, no de Nasus):",
   llamada: "Solicitud detectada en una llamada con el cliente (resumen de la IA a partir de la llamada):",
   reunion: "Solicitud detectada en una reunión con el cliente (resumen de la IA a partir de la reunión):",
