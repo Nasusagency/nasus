@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { rolIA } from "@/lib/guia/classify";
 
 /** Visitas a los artículos (tabla articulo_visitas, migración 0048), resumidas por artículo. Sin PII. */
@@ -70,7 +71,7 @@ export async function visitasArticulos(): Promise<Map<string, ResumenArticulo> |
   const supabase = createServiceClient();
   if (!supabase) return null;
   const desde = new Date(Date.now() - DIAS_VISITAS * 86_400_000).toISOString();
-  const { data, error } = await supabase.from("articulo_visitas").select("slug,tipo_visitante,agente,referer_host,ip_hash").gte("ts", desde).limit(50000);
+  const { data, error } = await leerTodo<FilaVisita>((a, b) => supabase.from("articulo_visitas").select("slug,tipo_visitante,agente,referer_host,ip_hash").gte("ts", desde).order("id").range(a, b), 200_000);
   if (error) return null;
   return resumirVisitas((data ?? []) as FilaVisita[]);
 }

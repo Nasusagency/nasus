@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { estimarCostoUsd } from "@/lib/consumo/precios";
@@ -150,8 +151,8 @@ export async function disenarCambio(espacioId: string, esquema: EsquemaNegocio, 
 /** Gasto estimado de IA del espacio en el mes en curso, en MXN (tipo de cambio aproximado). */
 export async function gastoMesMxn(espacioId: string, ahora = new Date()): Promise<number> {
   const inicio = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1)).toISOString();
-  const { data, error } = await db().from("ai_usage_log").select("model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens")
-    .eq("cliente", espacioId).gte("ts", inicio).limit(20000);
+  const { data, error } = await leerTodo<{ model: string | null; input_tokens: number | null; output_tokens: number | null; cache_read_tokens: number | null; cache_write_tokens: number | null }>((a, b) => db().from("ai_usage_log").select("model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens")
+    .eq("cliente", espacioId).gte("ts", inicio).order("id").range(a, b));
   if (error) throw new Error("asistente_gasto_lectura");
   const usd = (data ?? []).reduce((s, r) => s + (estimarCostoUsd(r.model ?? "", {
     input: r.input_tokens ?? 0, output: r.output_tokens ?? 0, cacheRead: r.cache_read_tokens ?? 0, cacheWrite: r.cache_write_tokens ?? 0,

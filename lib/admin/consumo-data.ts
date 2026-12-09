@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { estimarCostoUsd } from "@/lib/consumo/precios";
 
 type Fila = { ts: string; provider: string; model: string; feature: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; seconds: number | null };
@@ -28,8 +29,8 @@ export async function getConsumo(days: number) {
   if (!supabase) return null;
   const desde = new Date(Date.now() - Math.max(1, Math.min(days, 365)) * 86400000).toISOString();
   const [uso, mensajes] = await Promise.all([
-    supabase.from("ai_usage_log").select("ts,provider,model,feature,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,seconds").gte("ts", desde).order("ts", { ascending: false }).limit(50000),
-    supabase.from("whatsapp_mensajes").select("created_at,direccion,sender_type").gte("created_at", desde).limit(50000),
+    leerTodo<Fila>((a, b) => supabase.from("ai_usage_log").select("ts,provider,model,feature,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,seconds").gte("ts", desde).order("ts", { ascending: false }).order("id", { ascending: false }).range(a, b), 200_000),
+    leerTodo<{ created_at: string; direccion: string; sender_type: string | null }>((a, b) => supabase.from("whatsapp_mensajes").select("created_at,direccion,sender_type").gte("created_at", desde).order("id").range(a, b), 200_000),
   ]);
   if (uso.error) return { error: true as const };
   const filas = (uso.data ?? []) as Fila[];
@@ -49,7 +50,7 @@ export async function getConsumo(days: number) {
   // Gasto por cliente de Nasus Assistant. Consulta aparte y sin error fatal: antes de la migración 0039
   // la columna `cliente` no existe y el resto del tablero debe seguir funcionando.
   let porCliente: Grupo[] = [];
-  const delCliente = await supabase.from("ai_usage_log").select("model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,cliente").gte("ts", desde).not("cliente", "is", null).limit(50000);
+  const delCliente = await leerTodo<{ model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cliente: string }>((a, b) => supabase.from("ai_usage_log").select("model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,cliente").gte("ts", desde).not("cliente", "is", null).order("id").range(a, b), 200_000);
   if (!delCliente.error && delCliente.data?.length) {
     const rows = delCliente.data as Array<{ model: string; input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cliente: string }>;
     const ids = [...new Set(rows.map((r) => r.cliente))];

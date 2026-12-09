@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 
 export interface FilaEspacio {
   id: string; nombre: string; sector: string | null; estado: string; plan: string; prueba_vence_at: string; created_at: string;
@@ -18,9 +19,9 @@ export async function getAsistenteAdmin(): Promise<{ espacios: FilaEspacio[]; al
   const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const [esp, mie, mov, uso, alt, art] = await Promise.all([
     db.from("asistente_espacios").select("id,nombre,sector,estado,plan,prueba_vence_at,created_at,registro_origen,mp_estado,atribucion,cancelado_at,seguimiento_2d_at,seguimiento_15d_at,reactivado_at,meta_ad_account_id,google_ads_customer_id,anuncios_sync_at,anuncios_error,slug_publico").order("created_at", { ascending: false }).limit(300),
-    db.from("asistente_miembros").select("espacio_id,numero,rol").limit(3000),
-    db.from("asistente_movimientos").select("espacio_id").is("anulado_at", null).limit(50000),
-    db.from("ai_usage_log").select("cliente,input_tokens,output_tokens").gte("ts", desde).not("cliente", "is", null).limit(50000),
+    leerTodo((a, b) => db.from("asistente_miembros").select("espacio_id,numero,rol").order("espacio_id").order("numero").range(a, b), 10_000),
+    leerTodo((a, b) => db.from("asistente_movimientos").select("espacio_id").is("anulado_at", null).order("id").range(a, b), 500_000),
+    leerTodo((a, b) => db.from("ai_usage_log").select("cliente,input_tokens,output_tokens").gte("ts", desde).not("cliente", "is", null).order("id").range(a, b), 200_000),
     db.from("asistente_altas").select("numero,updated_at,atribucion,mp_estado,origen").order("updated_at", { ascending: false }).limit(100),
     db.from("asistente_articulos").select("id,espacio_id,titulo,tema,estado,slug,publicado_at").in("estado", ["generando", "borrador", "publicado"]).order("created_at", { ascending: false }).limit(500),
   ]);

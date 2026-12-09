@@ -294,6 +294,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
    - Rutas que usan `sharp` o `Buffer` → Node.js runtime (sin `export const runtime = "edge"`)
    - Rutas de API de clientes B2B → `export const maxDuration = 30` para evitar timeout en Vercel
 
+6b. **Lecturas de más de 1,000 filas:** Supabase (PostgREST) corta cada consulta en 1,000 filas aunque se pida `.limit(20000)`, sin error. Para contar o resumir tablas grandes usar `leerTodo` (`lib/supabase/paginar.ts`, páginas con `.range()` y orden que termine en `id`).
+
 7. **Construcción local primero:** Toda la lógica se desarrolla y prueba localmente antes de hacer push. No subir código sin TypeScript limpio (`npx tsc --noEmit` sin errores).
 
 8. **Prompt caching:** Usar `cache_control: { type: "ephemeral" }` en los system prompts de Claude para reducir costos, **verificando primero que el prompt rebase el mínimo cacheable del modelo**. Por debajo del mínimo la marca no da error: simplemente no cachea nada, en silencio.

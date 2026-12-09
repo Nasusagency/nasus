@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { sincronizarLead, sincronizarPorEspacio } from "./crm";
 import {
   normalizar, ALTA_VIGENCIA_MS, ALTA_WEB_VIGENCIA_MS, CONTEXTO_VIGENCIA_MS, PRUEBA_MOVIMIENTOS,
@@ -185,19 +186,23 @@ export async function contarMovimientos(espacioId: string): Promise<number> {
 const num = (v: unknown) => Number(v);
 
 export async function listarMovimientos(espacioId: string, opciones: { desde?: Date; hasta?: Date; limite?: number } = {}): Promise<Movimiento[]> {
-  let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at,extra").eq("espacio_id", espacioId).order("created_at", { ascending: false }).limit(opciones.limite ?? 5000);
-  if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
-  if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
-  const { data, error } = await q;
+  const { data, error } = await leerTodo((a, b) => {
+    let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at,extra").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
+    if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
+    if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
+    return q.range(a, b);
+  }, opciones.limite ?? 50_000);
   if (error) throw new Error("asistente_movimientos_lectura");
   return ((data ?? []) as Array<Record<string, unknown>>).map((m) => ({ ...(m as unknown as Movimiento), cantidad: num(m.cantidad), monto: m.monto == null ? null : num(m.monto) }));
 }
 
 export async function listarPagos(espacioId: string, opciones: { desde?: Date; hasta?: Date } = {}): Promise<Pago[]> {
-  let q = db().from("asistente_pagos").select("id,contraparte,monto,anulado_at,created_at").eq("espacio_id", espacioId).order("created_at", { ascending: false }).limit(5000);
-  if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
-  if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
-  const { data, error } = await q;
+  const { data, error } = await leerTodo((a, b) => {
+    let q = db().from("asistente_pagos").select("id,contraparte,monto,anulado_at,created_at").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
+    if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
+    if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
+    return q.range(a, b);
+  }, 50_000);
   if (error) throw new Error("asistente_pagos_lectura");
   return ((data ?? []) as Array<Record<string, unknown>>).map((p) => ({ ...(p as unknown as Pago), monto: num(p.monto) }));
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { rolIA } from "./classify";
 
 /**
@@ -28,8 +29,8 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
   if (existente?.length) return { ok: true, skipped: true };
 
   const desde = new Date(Date.now() - 86400000).toISOString();
-  const { data, error } = await supabase.from("laberinto_visitas")
-    .select("ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).limit(20000);
+  const { data, error } = await leerTodo<Visita>((a, b) => supabase.from("laberinto_visitas")
+    .select("ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).order("id").range(a, b));
   if (error) return { ok: false };
   const rows = (data ?? []) as Visita[];
 
