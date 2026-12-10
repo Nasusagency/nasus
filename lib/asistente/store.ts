@@ -186,8 +186,9 @@ export async function insertarPago(espacioId: string, contraparte: string, monto
   if (res.error) throw new Error("asistente_pago_escritura");
 }
 
+/** Movimientos que cuentan para el tope de la prueba: los importados de Excel no cuentan. */
 export async function contarMovimientos(espacioId: string): Promise<number> {
-  const { count, error } = await db().from("asistente_movimientos").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).is("anulado_at", null);
+  const { count, error } = await db().from("asistente_movimientos").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).is("anulado_at", null).is("importacion_id", null);
   if (error) throw new Error("asistente_movimientos_lectura");
   return count ?? 0;
 }

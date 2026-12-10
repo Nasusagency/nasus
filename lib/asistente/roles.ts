@@ -7,7 +7,7 @@ import type { Plan } from "./core";
 import type { SeccionId } from "./menu-tablero";
 
 export type Rol = "dueno" | "encargado" | "equipo";
-export type Permiso = "modulos" | "equipo" | "whatsapp_conectar";
+export type Permiso = "modulos" | "equipo" | "whatsapp_conectar" | "importar";
 
 export const NOMBRE_ROL: Record<Rol, string> = { dueno: "Dueño", encargado: "Encargado", equipo: "Equipo" };
 export const esRol = (v: unknown): v is Rol => v === "dueno" || v === "encargado" || v === "equipo";

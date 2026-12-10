@@ -9,6 +9,33 @@ import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import { filasAvanzadas } from "@/lib/asistente/inventario-avanzado";
+import { esTipoImport, PLANTILLAS } from "@/lib/asistente/importar";
+
+/** Hojas por sección del tablero (`?hoja=`): descargar solo lo que se está viendo. */
+const HOJAS: Record<string, string[]> = {
+  inventario: ["Inventario", "Reorden y márgenes"],
+  movimientos: ["Movimientos"],
+  cobros: ["Por cobrar", "Movimientos"],
+  clientes: ["Clientes y proveedores"],
+};
+const DESCARGA = (archivo: string) => ({
+  "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "content-disposition": `attachment; filename="${archivo}"`,
+  "cache-control": "no-store",
+  "x-robots-tag": "noindex",
+  "referrer-policy": "no-referrer",
+});
+
+/** Plantilla vacía (con dos filas de ejemplo) para importar: mismas columnas que reconoce el importador. */
+function plantilla(tipo: keyof typeof PLANTILLAS): Response {
+  const p = PLANTILLAS[tipo];
+  const wb = XLSX.utils.book_new();
+  const hoja = XLSX.utils.json_to_sheet(p.ejemplo, { header: p.columnas.map((c) => c.titulo) });
+  hoja["!cols"] = p.columnas.map((c) => ({ wch: Math.max(12, c.titulo.length + 4) }));
+  XLSX.utils.book_append_sheet(wb, hoja, p.nombre.slice(0, 31).replace(/[:\\/?*[\]]/g, " "));
+  const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+  return new Response(new Uint8Array(buffer), { headers: DESCARGA(`plantilla-${tipo}.xlsx`) });
+}
 
 /** Columnas de campos propios para una fila (texto neutralizado contra fórmulas). */
 const extras = (cols: CampoDef[], extra: Record<string, unknown> | null | undefined) =>
@@ -31,6 +58,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     return Response.redirect(new URL(`/asistente/${token}`, _req.url), 303);
   }
 
+  const url = new URL(_req.url);
+  const tipoPlantilla = url.searchParams.get("plantilla");
+  if (esTipoImport(tipoPlantilla)) return plantilla(tipoPlantilla);
+  const soloHojas = HOJAS[url.searchParams.get("hoja") ?? ""] ?? null;
+
   const [productos, movs, pagos, esquema, tablas, contactos, metricas] = await Promise.all([
     store.listarProductos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id),
     cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
@@ -46,7 +78,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calcularStock(productos, movs).map((f) => ({
-    Producto: seguro(f.producto.nombre), Unidad: seguro(f.producto.unidad), Hay: f.stock, Estado: f.bajo ? "Bajo" : "OK",
+    Producto: seguro(f.producto.nombre), Unidad: seguro(f.producto.unidad), Hay: f.stock, "Mínimo": f.producto.stock_minimo ?? "", Estado: f.bajo ? "Bajo" : "OK",
     ...extras(colsProd, f.producto.extra),
   }))), "Inventario");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movs.map((m) => ({
@@ -89,15 +121,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(t.registros.map((r) => ({ Fecha: fechaMX(r.created_at), ...extras(cols, r.datos) }))), hoja);
   }
 
+  if (soloHojas) {
+    const quedan = wb.SheetNames.filter((n) => soloHojas.includes(n));
+    if (quedan.length) {
+      for (const n of wb.SheetNames) if (!quedan.includes(n)) delete wb.Sheets[n];
+      wb.SheetNames = quedan;
+    }
+  }
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
-  const archivo = `inventario-${normalizar(espacio.nombre).replace(/\s+/g, "-").slice(0, 40) || "nasus"}.xlsx`;
-  return new Response(new Uint8Array(buffer), {
-    headers: {
-      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "content-disposition": `attachment; filename="${archivo}"`,
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-      "referrer-policy": "no-referrer",
-    },
-  });
+  const seccion = soloHojas ? `${url.searchParams.get("hoja")}-` : "inventario-";
+  const archivo = `${seccion}${normalizar(espacio.nombre).replace(/\s+/g, "-").slice(0, 40) || "nasus"}.xlsx`;
+  return new Response(new Uint8Array(buffer), { headers: DESCARGA(archivo) });
 }

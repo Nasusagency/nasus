@@ -5,7 +5,11 @@ import { PLANES } from "@/lib/asistente/planes";
 import InstalarApp from "../InstalarApp";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
-import { Seccion } from "../_tablero/ui";
+import { Seccion, fecha } from "../_tablero/ui";
+import { BarraDatos, opcionesImport } from "../_tablero/Datos";
+import { DeshacerImport } from "../_tablero/Importar";
+import { listarImportaciones } from "@/lib/asistente/importar-store";
+import { PLANTILLAS } from "@/lib/asistente/importar";
 import Modulos from "./Modulos";
 import Equipo from "./Equipo";
 import { NOMBRE_ROL, puede, rolesAsignables } from "@/lib/asistente/roles";
@@ -16,7 +20,11 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
   const t = await abrirTablero(params, searchParams);
   if ("candado" in t) return t.candado;
   const { token, espacio } = t;
-  const miembros = await store.listarMiembros(espacio.id).catch(() => []);
+  const puedeImportar = opcionesImport(t).length > 0;
+  const [miembros, importaciones] = await Promise.all([
+    store.listarMiembros(espacio.id).catch(() => []),
+    puedeImportar ? listarImportaciones(espacio.id, 10).catch(() => []) : Promise.resolve([]),
+  ]);
   const plan = PLANES.find((p) => p.id === espacio.plan);
   const modulos = MODULOS.map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, incluido: incluido(espacio.plan, m.id), encendido: moduloActivo(espacio.plan, espacio.modulos, m.id), desde: PLANES.find((p) => p.id === m.desde)?.nombre ?? "" }));
 
@@ -36,6 +44,21 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
       <Equipo token={token} roles={rolesAsignables(espacio.plan)} nombres={NOMBRE_ROL} esDueno={puede(t.identidad.rol, "equipo") && !t.soporte} puedeCerrarPropia={t.identidad.via === "sesion"}
         personas={miembros.map((m) => ({ id: m.id, nombre: m.nombre, numero: m.numero.slice(-4), rol: m.rol, yo: m.id === t.identidad.miembroId }))} />
     </Seccion>
+
+    {puedeImportar && <Seccion titulo="Importar desde Excel" nota="Lo importado no cuenta para el límite de la prueba. Deshacer anula sus movimientos y pagos; los productos y contactos se quedan.">
+      <div className="space-y-3">
+        <BarraDatos t={t} />
+        {importaciones.length > 0 && <ul className="divide-y divide-white/5 rounded-xl border border-white/10 text-sm">
+          {importaciones.map((i) => <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${i.deshecha_at ? "text-zinc-600" : ""}`}>
+            <span>{PLANTILLAS[i.tipo].nombre} <span className="text-xs text-zinc-500">· {fecha(i.created_at)} · {i.origen === "whatsapp" ? "por WhatsApp" : i.origen === "soporte" ? "por soporte Nasus" : "desde el tablero"}</span></span>
+            <span className="flex items-center gap-3 text-xs text-zinc-400">
+              {i.movimientos + i.creados + i.actualizados} registros{i.errores ? ` · ${i.errores} saltadas` : ""}
+              {i.deshecha_at ? <span>deshecha</span> : i.tipo !== "contactos" && <DeshacerImport token={token} id={i.id} />}
+            </span>
+          </li>)}
+        </ul>}
+      </div>
+    </Seccion>}
 
     <Seccion titulo="Acceso y descargas">
       <div className="space-y-3 rounded-xl border border-white/10 p-4 text-sm text-zinc-300">

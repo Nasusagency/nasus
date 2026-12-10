@@ -84,12 +84,33 @@ export const MANUAL: Apartado[] = [
         "Foto de una nota, remisión o ticket: la lee y registra lo que trae. Empieza con 📷.",
         "Si le falta un dato, te lo pregunta antes de registrar.",
         "Si se equivocó, escribe DESHACER y anula lo último que registraste.",
+        "Excel o CSV adjunto: carga tu lista de productos, clientes, compras, ventas o pagos de un jalón (ver «Trae tus datos de Excel»).",
       ] },
       { tipo: "palabras", items: [
         ["DESHACER", "Anula lo último que registraste."],
         ["TABLERO o ENTRAR", "Te manda un enlace para entrar al tablero (sirve 15 minutos, una sola vez)."],
       ] },
       { tipo: "consejo", texto: "Usa siempre el mismo nombre para cada cliente o producto («Don Juan», no a veces «Juan» y a veces «el de la esquina»): así sus cuentas se suman solas." },
+    ],
+  },
+  {
+    id: "importar", grupo: "empezar", titulo: "Trae tus datos de Excel", icono: "📊",
+    resumen: "Si ya llevas tu inventario, tus clientes o tus ventas en Excel, súbelo y empiezas con todo cargado. No tienes que acomodarlo: reconoce las columnas por su nombre.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "En el tablero toca «📤 Subir Excel» (en Inventario, Cobros, Clientes o Ajustes) y elige tu archivo. O mándale el archivo a tu asistente por WhatsApp.",
+        "Te dice cuántos productos, registros o contactos cargó y qué filas se saltó y por qué.",
+        "Si algo salió mal, toca «Deshacer» o escríbele DESHACER IMPORTACIÓN: anula todo lo que cargó ese archivo.",
+      ] },
+      { tipo: "lista", items: [
+        "Productos e inventario: nombre, unidad, existencia, mínimo, costo, precio y SKU. La existencia ajusta lo que hay hoy.",
+        "Compras y ventas: fecha, producto, cantidad, con quién y monto. En ventas, «A deber: Sí» la manda a Cobros.",
+        "Pagos y abonos: fecha, cliente y monto.",
+        "Clientes y proveedores (plan Pro): nombre, teléfono, tipo y nota.",
+        "Excel (.xlsx) o CSV, hasta 500 filas y 2 MB por archivo, hasta 10 archivos al día.",
+      ] },
+      { tipo: "palabras", items: [["DESHACER IMPORTACIÓN", "Anula lo último que cargaste de un Excel (últimos 7 días)."]] },
+      { tipo: "consejo", texto: "Lo que cargas de Excel no cuenta para los 50 movimientos de la prueba. Si dudas del formato, descarga la plantilla desde el mismo botón: trae dos filas de ejemplo." },
     ],
   },
   {

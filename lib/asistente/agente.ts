@@ -24,12 +24,15 @@ import {
 import * as store from "./store";
 import { cancelarSuscripcion } from "./suscripcion";
 import { hashClave } from "./clave";
-import { NADA_EN_FOTO, leerImagen, transcribirAudio } from "./media";
+import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./media";
+import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
+import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tiposPermitidos } from "./importar-store";
 import type { Espacio, Miembro } from "./store";
 import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
 import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
+import { puede } from "./roles";
 import * as esquemaStore from "./esquema-store";
 import { listarLeads } from "./leads-store";
 import { formatearLeads } from "./leads";
@@ -50,6 +53,7 @@ const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").rep
 export const enlaceTablero = (token: string) => `${sitio()}/asistente/${token}`;
 
 type Media = { id: string; mime: string };
+type Documento = { id: string; mime: string; nombre: string };
 /** Envía la respuesta. El webhook pasa uno que además la guarda en el inbox de Nasus. */
 export type Enviar = (to: string, texto: string) => Promise<unknown>;
 
@@ -64,7 +68,7 @@ export async function esDelAsistente(from: string): Promise<boolean> {
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -102,6 +106,15 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     }
     await store.setClaveTablero(espacio.id, hashClave(clave.clave));
     await responder(`Listo, tu tablero y tu Excel ahora piden contraseña: «${clave.clave}». En cada celular o compu se pone una sola vez y queda recordada. Si la cambias, se cierra en todos los dispositivos.\nTe recomiendo borrar tu mensaje con la contraseña de este chat.\n${enlaceTablero(espacio.token)}`);
+    return true;
+  }
+
+  // Excel o CSV adjunto: se importa sin pasar por la IA. «DESHACER IMPORTACIÓN» lo revierte completo.
+  if (input.documento) { await importarDocumento(espacio, miembro, numero, input.documento, responder); return true; }
+  if (input.text && esDeshacerImportacion(input.text)) {
+    if (!puede(miembro.rol, "importar")) { await responder("Solo el dueño o el encargado pueden deshacer una importación."); return true; }
+    const r = await deshacerImportacion(espacio.id).catch(() => null);
+    await responder(r ? `Listo, deshice la importación de ${PLANTILLAS[r.tipo].nombre.toLowerCase()}: anulé ${r.anulados} registros.` : "No encontré una importación de los últimos 7 días para deshacer.");
     return true;
   }
 
@@ -672,3 +685,23 @@ async function registrarPago(entrada: Record<string, unknown>, miembro: Miembro,
   return `💵 Pago de ${contraparte}: ${dinero.format(monto)}.\n${saldo ? `Todavía debe ${dinero.format(saldo.saldo)}.` : "No le queda deuda registrada."}`;
 }
 
+
+
+/** Excel o CSV por WhatsApp: dueño o encargado; se descarga en memoria, se importa y se responde el resumen. */
+async function importarDocumento(espacio: Espacio, miembro: Miembro, numero: string, doc: Documento, responder: (t: string) => Promise<unknown>) {
+  if (!puede(miembro.rol, "importar")) { await responder("Solo el dueño o el encargado pueden cargar archivos. Pídeselo a ellos o escríbeme los datos."); return; }
+  const formato = formatoArchivo(doc.nombre, doc.mime);
+  if (!formato) { await responder("Por ahora solo leo Excel (.xlsx) o CSV. Si es otro archivo, escríbeme lo que quieres registrar."); return; }
+  if (espacio.estado === "vencido") { await responder("Tu asistente ya no está activo, así que no puedo cargar el archivo."); return; }
+  const archivo = await descargarMedia(doc.id, MAX_BYTES_IMPORT);
+  if (!archivo) { await responder("No pude descargar el archivo (máximo 2 MB). ¿Me lo mandas de nuevo?"); return; }
+  try {
+    const hojas = await leerArchivo(new Uint8Array(archivo.bytes), formato);
+    const r = await importar(espacio, analizar(hojas, tiposPermitidos(espacio)), { origen: "whatsapp", numero });
+    await responder(`${textoResumen(r)}\n${r.tipo === "contactos" ? "" : "Si algo salió mal, escribe DESHACER IMPORTACIÓN.\n"}Míralo en tu tablero: ${enlaceTablero(espacio.token)}`);
+  } catch (err) {
+    if (err instanceof ErrorImport) { await responder(`${err.mensaje}\nTambién puedes descargar una plantilla en tu tablero, en Ajustes.`); return; }
+    console.error("[asistente/importar]", err instanceof Error ? err.message : "error");
+    await responder("No pude cargar el archivo. Intenta de nuevo en un momento.");
+  }
+}

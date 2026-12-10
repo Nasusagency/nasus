@@ -6,6 +6,7 @@ import { cuentaDe, listarMensajes } from "@/lib/asistente/whatsapp-propio-store"
 import { contarLeadsNuevos } from "@/lib/asistente/leads-store";
 import InstalarApp from "./InstalarApp";
 import Shell from "./_tablero/Shell";
+import { Arranque } from "./_tablero/Datos";
 import { abrirTablero } from "./_tablero/abrir";
 import { AbrirAyuda } from "./_tablero/Ayuda";
 import { Seccion, Tarjeta, Vacio, fecha } from "./_tablero/ui";
@@ -61,6 +62,8 @@ export default async function Inicio({ params, searchParams }: { params: Promise
       {sinResponder != null && <Tarjeta etiqueta="WhatsApp sin responder" valor={sinResponder} href={`${base}/whatsapp`} alerta={sinResponder > 0} />}
     </div>
 
+    {conInventario && !productos.length && !movs.length && <Arranque t={t} titulo="Empieza aquí: trae lo que ya tienes" ejemplo="Tengo 200 kg de azúcar y 48 refrescos" />}
+
     {conInventario && <Seccion titulo="Últimos movimientos">
       {movs.length === 0 ? <Vacio>Todavía no hay movimientos. Escríbele a tu asistente, por ejemplo: «Vendí 3 cajas de refresco a Don Juan en $450».</Vacio>
         : <ul className="divide-y divide-white/5 rounded-lg border border-white/10 text-sm">{movs.slice(0, 6).map((m) => <li key={m.id} className={`flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 ${m.anulado_at ? "text-zinc-600 line-through" : ""}`}>
@@ -77,6 +80,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
         {conRecordatorios && <li className="rounded-lg border border-white/10 p-3">«Recuérdame cobrarle a Don Juan el viernes»</li>}
         <li className="rounded-lg border border-white/10 p-3">«Agrega a Juan 33 1234 5678» (para tu equipo)</li>
         <li className="rounded-lg border border-white/10 p-3">DESHACER anula lo último que registraste</li>
+        <li className="rounded-lg border border-white/10 p-3">📎 Mándale tu Excel o CSV y lo carga solo</li>
       </ul>
     </Seccion>
 

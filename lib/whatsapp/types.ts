@@ -7,6 +7,8 @@ export interface WhatsAppMediaObject {
   id?: string;
   mime_type?: string;
   caption?: string;
+  /** Solo en documentos. */
+  filename?: string;
 }
 
 export interface WhatsAppTextMessage {
@@ -18,6 +20,8 @@ export interface WhatsAppTextMessage {
   image?: WhatsAppMediaObject;
   /** Nota de voz o audio (lo usa solo Nasus Assistant). */
   audio?: WhatsAppMediaObject;
+  /** Archivo adjunto (lo usa solo Nasus Assistant: Excel o CSV para importar). */
+  document?: WhatsAppMediaObject;
   /** Solo en el primer mensaje que llega desde un anuncio "clic a WhatsApp" de Meta. */
   referral?: WhatsAppAdReferral;
 }
@@ -72,6 +76,8 @@ export interface IncomingMessage {
   /** Media id de una nota de voz o audio. Solo lo usa Nasus Assistant; el flujo de Nasus la ignora como antes. */
   audioId?: string;
   audioMime?: string;
+  /** Documento adjunto. Solo lo usa Nasus Assistant (importar Excel); el flujo de Nasus lo ignora. */
+  documento?: { id: string; mime: string; nombre: string };
   /** Anuncio de Meta que originó la conversación (si vino de uno). */
   adReferral?: AdReferral;
 }

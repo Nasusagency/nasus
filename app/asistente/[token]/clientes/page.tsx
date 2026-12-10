@@ -3,6 +3,7 @@ import * as store from "@/lib/asistente/store";
 import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import { calcularFichas, filasDirectorio } from "@/lib/asistente/directorio";
 import Shell from "../_tablero/Shell";
+import { Arranque, BarraDatos } from "../_tablero/Datos";
 import { abrirTablero } from "../_tablero/abrir";
 import { NoDisponible, Tabla, Td, Th, Vacio, fecha } from "../_tablero/ui";
 
@@ -18,8 +19,10 @@ export default async function Clientes({ params, searchParams }: { params: Promi
   const [contactos, movs, pagos, productos] = await Promise.all([store.listarContactos(espacio.id), store.listarMovimientos(espacio.id), store.listarPagos(espacio.id), store.listarProductos(espacio.id)]);
   const filas = filasDirectorio(calcularFichas(contactos, movs, pagos, productos));
 
-  return <Shell {...t} activo="clientes" titulo="Clientes y proveedores" subtitulo={`${filas.length} en tu directorio`}>
-    {filas.length === 0 ? <Vacio>Se agregan solos cuando registras con quién fue, por ejemplo: «Le vendí 3 cajas a Don Juan». Para guardar su teléfono: «Guarda a Don Juan, 33 1234 5678».</Vacio>
+  return <Shell {...t} activo="clientes" titulo="Clientes y proveedores" subtitulo={`${filas.length} en tu directorio`}
+    acciones={filas.length ? <BarraDatos t={t} hoja="clientes" sugerido="contactos" /> : undefined}>
+    {filas.length === 0 && <Arranque t={t} titulo="Trae tu lista de clientes y proveedores" ejemplo="Guarda a Don Juan, 33 1234 5678, es cliente" sugerido="contactos" />}
+    {filas.length === 0 ? <Vacio>También se agregan solos cuando registras con quién fue, por ejemplo: «Le vendí 3 cajas a Don Juan». Para guardar su teléfono: «Guarda a Don Juan, 33 1234 5678».</Vacio>
       : <Tabla cabeza={<><Th>Nombre</Th><Th>Tipo</Th><Th>Teléfono</Th><Th>Productos</Th><Th derecha>Vendido</Th><Th derecha>Comprado</Th><Th derecha>Debe</Th><Th>Última vez</Th></>}>
         {filas.slice(0, 300).map((f) => <tr key={f.nombre} className="border-t border-white/5">
           <Td>{f.nombre}{f.nota && <span className="block text-xs text-zinc-500">{f.nota}</span>}</Td>

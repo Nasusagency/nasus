@@ -184,6 +184,9 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
           mediaMime: esImagen ? msg.image?.mime_type : undefined,
           audioId: msg.type === "audio" ? msg.audio?.id : undefined,
           audioMime: msg.type === "audio" ? msg.audio?.mime_type : undefined,
+          documento: msg.type === "document" && msg.document?.id
+            ? { id: msg.document.id, mime: msg.document.mime_type ?? "", nombre: (msg.document.filename ?? "").slice(0, 120) }
+            : undefined,
           adReferral: msg.referral
             ? {
                 adId: msg.referral.source_id ?? null,
@@ -242,6 +245,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         from, text, enviar,
         imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
         audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+        documento: mensaje.documento,
         // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
         atribucion: async () => {
           const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
