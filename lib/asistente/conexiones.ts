@@ -64,7 +64,7 @@ export function pedidoNegocio(servicio: ServicioNegocio, opcion: unknown, dato: 
       return opcion === "tengo" && c ? { dato: c, nota: "Ya tiene correo: dejarlo como remitente y respuesta." } : null;
     }
     case "pagina_web": {
-      if (opcion === "crear") return { dato: null, nota: "No tiene página: hacerle una (requerimiento extra)." };
+      if (opcion === "crear") return { dato: null, nota: "No tiene página: hacerle una (requerimiento extra). Incluir aviso de privacidad y casilla de permiso sin marcar (formulario conectado a su tablero)." };
       const u = limpiarPagina(dato);
       return opcion === "tengo" && u ? { dato: u, nota: "Ya tiene página: conectar su formulario y el botón de WhatsApp." } : null;
     }

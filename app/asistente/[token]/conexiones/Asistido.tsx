@@ -189,7 +189,7 @@ export default function Asistido(p: Props) {
         <button type="button" disabled={ocupado} className={boton} onClick={() => pedir("crear")}>No, házmela</button>
         <button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-zinc-200" onClick={() => setPaso("tengo")}>Sí, ya tengo</button>
       </div>
-      <p className="text-[11px] text-zinc-500">Hacerla es un trabajo aparte: te mandamos la propuesta por WhatsApp, sin compromiso.</p>
+      <p className="text-[11px] text-zinc-500">Hacerla es un trabajo aparte: te mandamos la propuesta por WhatsApp, sin compromiso. Ya incluye aviso de privacidad y casilla de permiso, para que puedas mandar correos.</p>
     </div>}
     {p.servicio === "pagina_web" && paso === "tengo" && <div className="mt-3 space-y-2">
       <p className="text-xs text-zinc-300">¿Con qué está hecha?</p>

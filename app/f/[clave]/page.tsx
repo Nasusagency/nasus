@@ -37,7 +37,7 @@ export default async function FormularioNegocio({ params, searchParams }: { para
           <button type="submit" className="w-full rounded-lg bg-[#0d0d14] py-3 text-sm font-semibold text-white">Enviar</button>
         </form>
       </>}
-      <p className="mt-8 text-xs text-zinc-500">Tus datos los recibe {e.nombre} a través de Nasus Assistant. <Link href="/privacidad#asistente" className="underline">Aviso de privacidad</Link>.</p>
+      <p className="mt-8 text-xs text-zinc-500">Tus datos los recibe {e.nombre} a través de Nasus Assistant. <Link href={`/f/${clave}/privacidad`} className="underline">Aviso de privacidad</Link>.</p>
     </div>
   </main>;
 }

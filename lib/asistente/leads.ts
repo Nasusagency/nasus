@@ -98,6 +98,7 @@ export function codigoFormulario(base: string, clave: string, negocio: string): 
   <textarea name="mensaje" maxlength="1000" rows="4" placeholder="¿En qué te ayudamos?" style="padding:10px;border:1px solid #ccc;border-radius:8px"></textarea>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
   <label style="font-size:13px"><input type="checkbox" name="acepto" value="si"> ${consentimiento}</label>
+  <a href="${base.replace(/\/$/, "")}/f/${clave}/privacidad" target="_blank" rel="noopener" style="font-size:12px;color:#666">Aviso de privacidad</a>
   <button type="submit" style="padding:12px;border:0;border-radius:8px;background:#111;color:#fff;font-weight:600">Enviar</button>
 </form>`;
 }

@@ -3,7 +3,7 @@ import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import { puede } from "@/lib/asistente/roles";
 import { SERVICIOS, enmascararCuenta, estadoConexion } from "@/lib/asistente/conexiones";
 import { cuentasAnunciosDe, solicitudesDe } from "@/lib/asistente/conexiones-store";
-import { botonDetectado, formClave, siteUrl } from "@/lib/asistente/leads-store";
+import { botonDetectado, correoRespuesta, formClave, siteUrl } from "@/lib/asistente/leads-store";
 import { revisarDominio } from "@/lib/asistente/correo-dominio";
 import { cuentaDe } from "@/lib/asistente/whatsapp-propio-store";
 import Shell from "../_tablero/Shell";
@@ -11,6 +11,7 @@ import { abrirTablero } from "../_tablero/abrir";
 import { Seccion, fecha } from "../_tablero/ui";
 import Servicio from "./Servicio";
 import Asistido from "./Asistido";
+import Privacidad from "./Privacidad";
 import { SERVICIOS_NEGOCIO, esServicioNegocio } from "@/lib/asistente/conexiones";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const [eWa, eLeads, eAnuncios] = [estadoModulo(espacio.plan, espacio.modulos, "whatsapp_propio"), estadoModulo(espacio.plan, espacio.modulos, "leads"), estadoModulo(espacio.plan, espacio.modulos, "anuncios")];
   const eCorreos = estadoModulo(espacio.plan, espacio.modulos, "correos");
   const gestiona = puede(identidad.rol, "modulos");
-  const [wa, clave, solicitudes, cuentas, detectado, dominio] = await Promise.all([
+  const [wa, clave, solicitudes, cuentas, detectado, dominio, correoContacto] = await Promise.all([
     eWa === "activo" ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
     // Con leads encendido la clave se crea al abrir (idempotente): así la línea para pegar siempre está lista.
     eLeads === "activo" && puede(identidad.rol, "modulos") ? formClave(espacio.id).catch(() => null) : Promise.resolve(null),
@@ -39,6 +40,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
     cuentasAnunciosDe(espacio.id).catch(() => null),
     botonDetectado(espacio.id).catch(() => null),
     eCorreos === "activo" && gestiona ? revisarDominio(espacio.id).catch(() => null) : Promise.resolve(null),
+    eLeads === "activo" && gestiona ? correoRespuesta(espacio.id).catch(() => null) : Promise.resolve(null),
   ]);
   const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
   const puedePedirNegocio = puede(identidad.rol, "modulos") && !t.soporte;
@@ -63,6 +65,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
             correoInvitar={process.env.ASISTENTE_SOPORTE_CORREO || null}
             dominio={id === "correo" ? dominio : null} puedeDominio={id === "correo" && eCorreos === "activo" && puedePedirNegocio} />;
         })}
+        {clave && <Privacidad aviso={`${sitio}/f/${clave}/privacidad`} correoListo={!!correoContacto} correos={eCorreos === "activo" ? `${base}/correos` : null} />}
         <Fila nombre="Formulario para tus redes" descripcion="Un enlace para tu bio de Instagram o Facebook: cada contacto cae en tu tablero."
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, "Ver")} />
       </ul>

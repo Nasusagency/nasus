@@ -48,3 +48,24 @@ test("plugin de WordPress: encola el botón con la clave y valida entradas", () 
   const zip = zipSync({ "nasus-contacto/nasus-contacto.php": strToU8(php) });
   assert.equal(strFromU8(unzipSync(zip)["nasus-contacto/nasus-contacto.php"]), php);
 });
+
+import { avisoPrivacidadNegocio } from "@/lib/asistente/privacidad-negocio";
+import { codigoFormulario } from "@/lib/asistente/leads";
+
+test("aviso de privacidad del negocio: responsable, casilla opcional, baja y contacto", () => {
+  const a = avisoPrivacidadNegocio({ negocio: "Tienda <b>Lupita</b>\n", correo: "hola@lupita.mx", enlaceFormulario: "https://nasus.mx/f/x" });
+  const todo = a.flatMap((s) => [s.titulo, ...s.parrafos]).join(" ");
+  assert.match(todo, /Tienda b Lupita \/b es responsable/);
+  assert.doesNotMatch(todo, /[<>]/);
+  assert.match(todo, /nunca viene marcada/);
+  assert.match(todo, /darte de baja/);
+  assert.match(todo, /hola@lupita\.mx/);
+  const sin = avisoPrivacidadNegocio({ negocio: "", correo: null, enlaceFormulario: "https://nasus.mx/f/x" }).flatMap((s) => s.parrafos).join(" ");
+  assert.match(sin, /formulario de contacto \(https:\/\/nasus\.mx\/f\/x\)/);
+});
+
+test("el formulario para pegar enlaza el aviso del negocio y la casilla va sin marcar", () => {
+  const html = codigoFormulario("https://nasus.mx/", "b".repeat(24), "Tienda");
+  assert.match(html, /href="https:\/\/nasus\.mx\/f\/b{24}\/privacidad"/);
+  assert.doesNotMatch(html, /checked/);
+});
