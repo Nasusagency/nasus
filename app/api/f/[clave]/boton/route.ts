@@ -1,5 +1,7 @@
 import { esFormClave } from "@/lib/asistente/leads";
-import { espacioPorFormClave, espacioRecibe, siteUrl } from "@/lib/asistente/leads-store";
+import { after } from "next/server";
+import { dominioDe } from "@/lib/asistente/leads";
+import { anotarBoton, espacioPorFormClave, espacioRecibe, siteUrl } from "@/lib/asistente/leads-store";
 
 export const dynamic = "force-dynamic";
 
@@ -7,14 +9,17 @@ export const dynamic = "force-dynamic";
  * Botón «Contáctanos» para la página del negocio: una sola línea que se pega en su sitio
  * (`<script src="https://nasus.mx/api/f/<clave>/boton" async></script>`). Dibuja un botón flotante que
  * abre el formulario del negocio (/f/<clave>) en otra pestaña: cada contacto cae en su tablero.
- * No lee ni manda nada de la página donde vive, no pone cookies y no carga nada más.
+ * No lee ni manda nada de la página donde vive, no pone cookies y no carga nada más. Del navegador solo se
+ * usa el dominio que lo pidió (Origin/Referer) para marcar la página como conectada en «Tus cuentas».
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ clave: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ clave: string }> }) {
   const { clave } = await params;
   const vacio = () => new Response("/* sin formulario */", { status: 404, headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=300" } });
   if (!esFormClave(clave)) return vacio();
   const espacio = await espacioPorFormClave(clave).catch(() => null);
   if (!espacio || !espacioRecibe(espacio)) return vacio();
+  const dominio = dominioDe(req.headers.get("origin") ?? req.headers.get("referer"));
+  after(() => anotarBoton(clave, dominio));
   const destino = JSON.stringify(`${siteUrl()}/f/${clave}`);
   const js = `(function(){if(window.__nasusBoton)return;window.__nasusBoton=1;
 var a=document.createElement("a");a.href=${destino};a.target="_blank";a.rel="noopener";a.textContent="\\uD83D\\uDCAC Contáctanos";
@@ -24,7 +29,8 @@ a.style.cssText="position:fixed;right:18px;bottom:18px;z-index:2147483000;backgr
   return new Response(js, {
     headers: {
       "content-type": "text/javascript; charset=utf-8",
-      "cache-control": "public, max-age=3600",
+      // Sin caché compartida: así cada página que lo carga llega al servidor (máx. una vez por hora por navegador).
+      "cache-control": "private, max-age=3600",
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
     },

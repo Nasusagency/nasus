@@ -76,10 +76,11 @@ export function verificarBajaLead(token: string, secreto: string): string | null
 }
 
 /** Nombre del remitente: el del negocio, sin caracteres que rompan el encabezado. */
-export function remitenteNegocio(negocio: string, desde: string): string {
+export function remitenteNegocio(negocio: string, desde: string, propio = false): string {
   const direccion = desde.match(/<([^>]+)>/)?.[1] ?? desde;
   const nombre = negocio.replace(/["<>\\]/g, "").replace(/[\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Tu negocio";
-  return `"${nombre} vía Nasus" <${direccion}>`;
+  // Con dominio propio verificado sale de su dirección y con su nombre; si no, de la de Nasus «vía Nasus».
+  return propio ? `"${nombre}" <${direccion}>` : `"${nombre} vía Nasus" <${direccion}>`;
 }
 
 // ── Código para pegar en la página del negocio ───────────────────────────────

@@ -3,7 +3,8 @@ import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import { puede } from "@/lib/asistente/roles";
 import { SERVICIOS, enmascararCuenta, estadoConexion } from "@/lib/asistente/conexiones";
 import { cuentasAnunciosDe, solicitudesDe } from "@/lib/asistente/conexiones-store";
-import { formClave, siteUrl } from "@/lib/asistente/leads-store";
+import { botonDetectado, formClave, siteUrl } from "@/lib/asistente/leads-store";
+import { revisarDominio } from "@/lib/asistente/correo-dominio";
 import { cuentaDe } from "@/lib/asistente/whatsapp-propio-store";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
@@ -28,12 +29,16 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const { token, espacio, identidad } = t;
   const base = `/asistente/${token}`;
   const [eWa, eLeads, eAnuncios] = [estadoModulo(espacio.plan, espacio.modulos, "whatsapp_propio"), estadoModulo(espacio.plan, espacio.modulos, "leads"), estadoModulo(espacio.plan, espacio.modulos, "anuncios")];
-  const [wa, clave, solicitudes, cuentas] = await Promise.all([
+  const eCorreos = estadoModulo(espacio.plan, espacio.modulos, "correos");
+  const gestiona = puede(identidad.rol, "modulos");
+  const [wa, clave, solicitudes, cuentas, detectado, dominio] = await Promise.all([
     eWa === "activo" ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
     // Con leads encendido la clave se crea al abrir (idempotente): así la línea para pegar siempre está lista.
     eLeads === "activo" && puede(identidad.rol, "modulos") ? formClave(espacio.id).catch(() => null) : Promise.resolve(null),
     solicitudesDe(espacio.id).catch(() => []),
     cuentasAnunciosDe(espacio.id).catch(() => null),
+    botonDetectado(espacio.id).catch(() => null),
+    eCorreos === "activo" && gestiona ? revisarDominio(espacio.id).catch(() => null) : Promise.resolve(null),
   ]);
   const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
   const puedePedirNegocio = puede(identidad.rol, "modulos") && !t.soporte;
@@ -47,11 +52,16 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
       <ul className="space-y-3">
         {SERVICIOS_NEGOCIO.map((id) => {
           const sol = solicitudes.find((x) => x.servicio === id) ?? null;
-          const conectado = (id === "whatsapp" && !!wa && wa.estado !== "desconectada") || (id === "pagina_web" && !!clave && sol?.estado === "atendida");
+          const conectado = (id === "whatsapp" && !!wa && wa.estado !== "desconectada") || (id === "pagina_web" && !!detectado)
+            || (id === "correo" && dominio?.estado === "verificado");
           const estado = conectado || sol?.estado === "atendida" ? "conectada" : sol?.estado === "solicitada" || sol?.estado === "rechazada" ? sol.estado : "sin_conectar";
           return esServicioNegocio(id) && <Asistido key={id} token={token} servicio={id} estado={estado} motivo={sol?.motivo} puedePedir={puedePedirNegocio}
             conectarYo={id === "whatsapp" && eWa === "activo" ? `${base}/whatsapp` : null}
-            snippet={id === "pagina_web" ? snippet : null} formulario={id === "pagina_web" && clave ? `${sitio}/f/${clave}` : null} />;
+            snippet={id === "pagina_web" ? snippet : null} formulario={id === "pagina_web" && clave ? `${sitio}/f/${clave}` : null}
+            detectado={id === "pagina_web" ? detectado?.dominio ?? null : null}
+            pluginWp={id === "pagina_web" && clave ? `/api/asistente/${token}/plugin-wordpress` : null}
+            correoInvitar={process.env.ASISTENTE_SOPORTE_CORREO || null}
+            dominio={id === "correo" ? dominio : null} puedeDominio={id === "correo" && eCorreos === "activo" && puedePedirNegocio} />;
         })}
         <Fila nombre="Formulario para tus redes" descripcion="Un enlace para tu bio de Instagram o Facebook: cada contacto cae en tu tablero."
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, "Ver")} />

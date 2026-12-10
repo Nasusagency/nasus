@@ -59,7 +59,7 @@ export function pedidoNegocio(servicio: ServicioNegocio, opcion: unknown, dato: 
       if (opcion !== "api" && opcion !== "nuevo") return null;
       return { dato: opcion, nota: opcion === "api" ? "Ya tiene WhatsApp Business API: conectarlo." : "Quiere un número nuevo con la API (su WhatsApp actual no se puede conectar)." };
     case "correo": {
-      if (opcion === "crear") return { dato: null, nota: "No tiene correo del negocio: crearle uno." };
+      if (opcion === "crear") return { dato: null, nota: "No tiene dominio: cotizarle dominio + correo (trabajo aparte)." };
       const c = limpiarCorreo(dato);
       return opcion === "tengo" && c ? { dato: c, nota: "Ya tiene correo: dejarlo como remitente y respuesta." } : null;
     }
@@ -77,6 +77,22 @@ export function limpiarCorreo(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const c = v.trim().toLowerCase();
   return c.length <= 254 && /^[^\s@<>"']+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(c) ? c : null;
+}
+
+/** Correos gratuitos: no se puede enviar «desde» ellos (no son del negocio); solo sirven para recibir respuestas. */
+const GRATUITOS = new Set(["gmail.com", "googlemail.com", "hotmail.com", "hotmail.es", "hotmail.com.mx", "outlook.com", "outlook.es", "live.com", "live.com.mx", "msn.com", "yahoo.com", "yahoo.com.mx", "yahoo.es", "icloud.com", "me.com", "aol.com", "prodigy.net.mx", "proton.me", "protonmail.com", "gmx.com", "zoho.com"]);
+
+/**
+ * Para enviar desde el correo del negocio: el correo limpio y su dominio. Devuelve el motivo si no se puede:
+ * «gratuito» (Gmail, Hotmail…) o «reservado» (dominios de Nasus).
+ */
+export function correoConDominio(v: unknown): { correo: string; dominio: string } | "invalido" | "gratuito" | "reservado" {
+  const correo = limpiarCorreo(v);
+  if (!correo) return "invalido";
+  const dominio = correo.split("@")[1];
+  if (GRATUITOS.has(dominio)) return "gratuito";
+  if (/(^|\.)nasus\.(mx|lat|online)$/.test(dominio) || dominio.length > 253) return "reservado";
+  return { correo, dominio };
 }
 
 /** Página del negocio: solo dominio y ruta, con https. «mitienda.com» también sirve. */

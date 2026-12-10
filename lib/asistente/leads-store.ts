@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { EMAIL_RE, REMITENTE_DEFAULT, textoAHtml } from "@/lib/email/core";
 import { moduloActivo } from "./modulos";
+import { remitenteVerificado } from "./correo-dominio";
 import type { Espacio } from "./store";
 import {
   ASUNTO_MAX, CORREOS_DIA_DEFAULT, CORREOS_MES_DEFAULT, CUERPO_MAX, LEADS_ESPACIO_DIA, LEADS_IP_HORA,
@@ -45,6 +46,29 @@ export async function espacioPorFormClave(clave: string): Promise<EspacioForm | 
   const { data, error } = await db().from("asistente_espacios").select("id,nombre,plan,modulos,estado,prueba_vence_at,mp_estado,limite_movimientos").eq("form_clave", clave).maybeSingle();
   if (error) throw new Error("asistente_form_lectura");
   return (data as EspacioForm | null) ?? null;
+}
+
+/**
+ * El botón «Contáctanos» se cargó en una página: se anota el dominio para marcar la página como conectada.
+ * Solo escribe si cambió el dominio o pasaron 6 h (no en cada visita). Nunca lanza.
+ */
+export async function anotarBoton(clave: string, dominio: string | null): Promise<void> {
+  if (!dominio || /(^|\.)(nasus\.mx|nasus\.lat|localhost|vercel\.app)$/.test(dominio)) return;
+  try {
+    const { data } = await db().from("asistente_espacios").select("id,boton_dominio,boton_visto_at").eq("form_clave", clave).maybeSingle();
+    const e = data as { id: string; boton_dominio: string | null; boton_visto_at: string | null } | null;
+    if (!e) return;
+    if (e.boton_dominio === dominio && e.boton_visto_at && Date.now() - Date.parse(e.boton_visto_at) < 6 * 3600_000) return;
+    await db().from("asistente_espacios").update({ boton_dominio: dominio.slice(0, 253), boton_visto_at: new Date().toISOString() }).eq("id", e.id);
+  } catch { /* no afecta al botón */ }
+}
+
+/** Dónde se vio funcionando el botón «Contáctanos» en los últimos 30 días (null si no se ha visto). */
+export async function botonDetectado(espacioId: string): Promise<{ dominio: string; vistoAt: string } | null> {
+  const { data } = await db().from("asistente_espacios").select("boton_dominio,boton_visto_at").eq("id", espacioId).maybeSingle();
+  const e = data as { boton_dominio: string | null; boton_visto_at: string | null } | null;
+  if (!e?.boton_dominio || !e.boton_visto_at || Date.now() - Date.parse(e.boton_visto_at) > 30 * 24 * HORA) return null;
+  return { dominio: e.boton_dominio, vistoAt: e.boton_visto_at };
 }
 
 export async function formClave(espacioId: string, rotar = false): Promise<string> {
@@ -186,7 +210,7 @@ export async function enviarCorreoLead(p: EnvioNegocio): Promise<ResultadoCorreo
   const s = secreto();
   if (!apiKey || !s) return "no_configurado";
   const d = db();
-  const replyTo = await correoRespuesta(p.espacio.id);
+  const [replyTo, propio] = await Promise.all([correoRespuesta(p.espacio.id), remitenteVerificado(p.espacio.id).catch(() => null)]);
   if (!replyTo) return "sin_respuesta";
   const { data: l } = await d.from("asistente_leads").select("id,correo,acepta_correos,baja_at").eq("espacio_id", p.espacio.id).eq("id", p.leadId).maybeSingle();
   const lead = l as { id: string; correo: string | null; acepta_correos: boolean; baja_at: string | null } | null;
@@ -212,7 +236,7 @@ export async function enviarCorreoLead(p: EnvioNegocio): Promise<ResultadoCorreo
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
-        from: remitenteNegocio(p.espacio.nombre, process.env.EMAIL_FROM || REMITENTE_DEFAULT),
+        from: propio ? remitenteNegocio(p.espacio.nombre, propio, true) : remitenteNegocio(p.espacio.nombre, process.env.EMAIL_FROM || REMITENTE_DEFAULT),
         to: [lead.correo],
         reply_to: replyTo,
         subject: asunto,
