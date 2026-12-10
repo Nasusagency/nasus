@@ -9,6 +9,8 @@ import { moduloActivo } from "@/lib/asistente/modulos";
 import { MANUAL_RUTA } from "@/lib/asistente/manual";
 import MenuMovil from "./MenuMovil";
 import Ayuda from "./Ayuda";
+import { LlamadasEntrantes } from "./Llamadas";
+import { llamadasActivas } from "@/lib/asistente/llamadas-negocio";
 import Rayo from "../../_ui/Rayo";
 import type { Identidad } from "@/lib/asistente/sesion";
 import { NOMBRE_ROL, puedeVer } from "@/lib/asistente/roles";
@@ -35,7 +37,13 @@ function Enlaces({ items, activo }: { items: ItemMenu[]; activo: SeccionId }) {
 export default async function Shell({ token, espacio, identidad, soporte = false, activo, titulo, subtitulo, acciones, children }: {
   token: string; espacio: store.Espacio; identidad: Identidad; soporte?: boolean; activo: SeccionId; titulo: string; subtitulo?: ReactNode; acciones?: ReactNode; children: ReactNode;
 }) {
-  const [tablas, usados] = await Promise.all([store.hayTablas(espacio.id).catch(() => false), espacio.estado === "prueba" ? store.contarMovimientos(espacio.id).catch(() => 0) : Promise.resolve(0)]);
+  // Las entrantes al número del negocio suenan en todo el tablero (no en la vista de soporte).
+  const conLlamadas = !soporte && identidad.via !== "soporte" && puedeVer(identidad.rol, "whatsapp") && moduloActivo(espacio.plan, espacio.modulos, "whatsapp_propio");
+  const [tablas, usados, llamadas] = await Promise.all([
+    store.hayTablas(espacio.id).catch(() => false),
+    espacio.estado === "prueba" ? store.contarMovimientos(espacio.id).catch(() => 0) : Promise.resolve(0),
+    conLlamadas ? llamadasActivas(espacio.id).catch(() => false) : Promise.resolve(false),
+  ]);
   const items = menuTablero(token, espacio.plan, espacio.modulos, { tablas, rol: identidad.rol });
   const permitido = puedeVer(identidad.rol, activo);
   const prueba = evaluarPrueba(espacio, usados);
@@ -89,5 +97,6 @@ export default async function Shell({ token, espacio, identidad, soporte = false
       </div>
     </main>
     <Ayuda token={token} seccion={activo} sugerencias={sugerencias} puedeEscribir={!soporte} />
+    {llamadas && <LlamadasEntrantes token={token} />}
   </div>;
 }

@@ -12,6 +12,7 @@ import { Seccion, fecha } from "../_tablero/ui";
 import Servicio from "./Servicio";
 import Asistido from "./Asistido";
 import Privacidad from "./Privacidad";
+import { llamadasActivas } from "@/lib/asistente/llamadas-negocio";
 import { SERVICIOS_NEGOCIO, esServicioNegocio } from "@/lib/asistente/conexiones";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,8 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   ]);
   const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
   const puedePedirNegocio = puede(identidad.rol, "modulos") && !t.soporte;
+  const waActiva = !!wa && wa.estado === "activa";
+  const llamadasOn = waActiva ? await llamadasActivas(espacio.id).catch(() => false) : false;
   const sitio = siteUrl();
   const snippet = clave ? `<script src="${sitio}/api/f/${clave}/boton" async></script>` : null;
   const enlace = (href: string, txt: string) => <Link href={href} className="text-xs text-[#c4a882] underline">{txt}</Link>;
@@ -54,7 +57,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
       <ul className="space-y-3">
         {SERVICIOS_NEGOCIO.map((id) => {
           const sol = solicitudes.find((x) => x.servicio === id) ?? null;
-          const conectado = (id === "whatsapp" && !!wa && wa.estado !== "desconectada") || (id === "pagina_web" && !!detectado)
+          const conectado = (id === "whatsapp" && !!wa && wa.estado !== "desconectada") || (id === "pagina_web" && !!detectado) || (id === "llamadas" && llamadasOn)
             || (id === "correo" && dominio?.estado === "verificado");
           const estado = conectado || sol?.estado === "atendida" ? "conectada" : sol?.estado === "solicitada" || sol?.estado === "rechazada" ? sol.estado : "sin_conectar";
           return esServicioNegocio(id) && <Asistido key={id} token={token} servicio={id} estado={estado} motivo={sol?.motivo} puedePedir={puedePedirNegocio}
@@ -63,6 +66,8 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
             detectado={id === "pagina_web" ? detectado?.dominio ?? null : null}
             pluginWp={id === "pagina_web" && clave ? `/api/asistente/${token}/plugin-wordpress` : null}
             correoInvitar={process.env.ASISTENTE_SOPORTE_CORREO || null}
+            llamadas={id === "llamadas" ? (llamadasOn ? "activas" : waActiva ? "lista" : eWa === "activo" ? "sin_whatsapp" : "plan") : null}
+            bandeja={`${base}/whatsapp`}
             dominio={id === "correo" ? dominio : null} puedeDominio={id === "correo" && eCorreos === "activo" && puedePedirNegocio} />;
         })}
         {clave && <Privacidad aviso={`${sitio}/f/${clave}/privacidad`} correoListo={!!correoContacto} correos={eCorreos === "activo" ? `${base}/correos` : null} />}

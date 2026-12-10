@@ -50,7 +50,7 @@ async function guardarSecreto(pnid: string, token: string, pin: string) {
   const { error } = await db().rpc("asistente_wa_token_guardar", { pnid, token: JSON.stringify({ token, pin }) });
   if (error) throw new Error("asistente_wa_vault");
 }
-async function leerToken(pnid: string): Promise<string | null> {
+export async function leerToken(pnid: string): Promise<string | null> {
   const { data, error } = await db().rpc("asistente_wa_token_leer", { pnid });
   if (error || typeof data !== "string") return null;
   try { return (JSON.parse(data) as { token?: string }).token ?? null; } catch { return null; }

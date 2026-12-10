@@ -9,12 +9,14 @@ import { NoDisponible } from "../_tablero/ui";
 import { puede } from "@/lib/asistente/roles";
 import Responder from "./Responder";
 import Desconectar from "./Desconectar";
+import { ActivarLlamadas, BotonLlamar } from "../_tablero/Llamadas";
+import { llamadasActivas } from "@/lib/asistente/llamadas-negocio";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "WhatsApp del negocio", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const hora = (iso: string) => new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-const TIPO: Record<string, string> = { imagen: "📷 Foto", audio: "🎤 Audio", documento: "📄 Documento", otro: "Mensaje" };
+const TIPO: Record<string, string> = { imagen: "📷 Foto", audio: "🎤 Audio", documento: "📄 Documento", otro: "Mensaje", llamada: "📞 Llamada" };
 
 /** Tu WhatsApp (Pro): conectar el número del negocio y su bandeja. Responder exige tablero con contraseña. */
 export default async function Bandeja({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ c?: string; e?: string }> }) {
@@ -37,6 +39,8 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
   }
 
   const { c } = await searchParams;
+  const llamadas = cuenta.estado === "activa" && await llamadasActivas(espacio.id).catch(() => false);
+  const gestiona = puede(t.identidad.rol, "whatsapp_conectar") && !t.soporte;
   const conversaciones = agruparConversaciones(await listarMensajes(espacio.id));
   const contacto = esContacto(c) ? c : null;
   const hilo = contacto ? (await listarMensajes(espacio.id, contacto)).reverse() : [];
@@ -44,7 +48,7 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
 
   return <Shell {...t} activo="whatsapp" titulo="Tu WhatsApp"
     subtitulo={<>{cuenta.nombre_verificado ?? ""} {cuenta.numero_visible ?? ""}{cuenta.estado === "error" ? " · hay que reconectar" : ""}</>}
-    acciones={puede(t.identidad.rol, "whatsapp_conectar") && !t.soporte ? <Desconectar token={token} /> : undefined}>
+    acciones={gestiona ? <div className="flex flex-wrap items-center gap-3">{cuenta.estado === "activa" && <ActivarLlamadas token={token} activas={llamadas} />}<Desconectar token={token} /></div> : undefined}>
     <div className="grid gap-4 md:grid-cols-[260px_1fr]">
       <ul className="max-h-[70vh] overflow-y-auto rounded-lg border border-white/10">
         {conversaciones.length === 0 && <li className="p-4 text-sm text-zinc-400">Todavía no te escriben a este número.</li>}
@@ -57,7 +61,10 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
       </ul>
       <section className="flex min-h-[50vh] flex-col rounded-lg border border-white/10 p-3">
         {!contacto ? <p className="m-auto text-sm text-zinc-500">Elige una conversación.</p> : <>
-          <p className="mb-3 text-sm text-zinc-400">{actual?.nombre ?? ""} <span className="font-mono">+{contacto}</span></p>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <p className="text-sm text-zinc-400">{actual?.nombre ?? ""} <span className="font-mono">+{contacto}</span></p>
+            {llamadas && !t.soporte && <BotonLlamar token={token} contacto={contacto} nombre={actual?.nombre ?? `+${contacto}`} />}
+          </div>
           <div className="flex-1 space-y-2 overflow-y-auto">{hilo.map((m, i) => <div key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.direccion === "saliente" ? "ml-auto bg-[#25D366]/15" : "bg-white/5"}`}>
             {m.texto ?? TIPO[m.tipo] ?? ""}<span className="mt-1 block text-[10px] text-zinc-500">{hora(m.created_at)}</span>
           </div>)}</div>

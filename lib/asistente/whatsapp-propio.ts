@@ -4,6 +4,7 @@
  * llegan al mismo webhook que el 1602. Aquí se separan por phone_number_id y se arman las conversaciones.
  */
 import type { WhatsAppChange, WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
+import { extraerEventosLlamada, type EventoLlamada } from "@/lib/whatsapp/llamadas-core";
 
 export const GRAPH_VERSION_TP = "v23.0";
 export const VENTANA_MS = 24 * 3_600_000;
@@ -14,15 +15,24 @@ export interface MensajeCliente { phoneNumberId: string; messageId: string; from
  * Parte el webhook: lo del número de Nasus (o sin metadata, como antes) sigue el flujo de siempre;
  * lo de números de negocios conectados va aparte. Sin `nasusPnid` configurado, todo es de Nasus.
  */
-export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: string | undefined): { nasus: WhatsAppWebhookPayload; clientes: MensajeCliente[] } {
-  if (!nasusPnid) return { nasus: payload, clientes: [] };
+export interface LlamadasCliente { phoneNumberId: string; eventos: EventoLlamada[] }
+
+export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: string | undefined): { nasus: WhatsAppWebhookPayload; clientes: MensajeCliente[]; llamadas: LlamadasCliente[] } {
+  if (!nasusPnid) return { nasus: payload, clientes: [], llamadas: [] };
   const clientes: MensajeCliente[] = [];
+  const llamadas: LlamadasCliente[] = [];
   const entry = (payload.entry ?? []).map((e) => {
     const propios: WhatsAppChange[] = [];
     for (const ch of e.changes ?? []) {
       const pnid = ch.value?.metadata?.phone_number_id;
       if (!pnid || pnid === nasusPnid) { propios.push(ch); continue; }
       if (!/^\d{5,25}$/.test(pnid)) continue;
+      // Llamadas al número del negocio: van a sus propias tablas, nunca a las del 1602.
+      if (ch.field === "calls") {
+        const eventos = extraerEventosLlamada({ entry: [{ changes: [ch] }] });
+        if (eventos.length) llamadas.push({ phoneNumberId: pnid, eventos });
+        continue;
+      }
       const nombres = new Map((ch.value?.contacts ?? []).map((c) => [c.wa_id ?? "", c.profile?.name ?? ""]));
       for (const m of ch.value?.messages ?? []) {
         if (!m?.id || !m.from || !/^\d{8,15}$/.test(m.from)) continue;
@@ -33,7 +43,7 @@ export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: strin
     }
     return { ...e, changes: propios };
   });
-  return { nasus: { ...payload, entry }, clientes };
+  return { nasus: { ...payload, entry }, clientes, llamadas };
 }
 
 export interface FilaMensaje { contacto: string; nombre: string | null; direccion: "entrante" | "saliente"; tipo: string; texto: string | null; created_at: string; enviado_por?: string | null }
@@ -41,7 +51,8 @@ export interface Conversacion { contacto: string; nombre: string | null; ultimo:
 
 /** ¿Se le puede escribir texto libre? Solo dentro de 24 h desde su último mensaje (regla de Meta). */
 export function ventanaAbierta(mensajes: FilaMensaje[], ahora: Date = new Date()): boolean {
-  const ultimoEntrante = mensajes.filter((m) => m.direccion === "entrante").reduce((max, m) => Math.max(max, Date.parse(m.created_at)), 0);
+  // Una llamada no abre la ventana de mensajes: solo cuenta lo que el cliente escribió.
+  const ultimoEntrante = mensajes.filter((m) => m.direccion === "entrante" && m.tipo !== "llamada").reduce((max, m) => Math.max(max, Date.parse(m.created_at)), 0);
   return ultimoEntrante > 0 && ahora.getTime() - ultimoEntrante < VENTANA_MS;
 }
 
@@ -71,3 +82,10 @@ export const esContacto = (v: unknown): v is string => typeof v === "string" && 
 export const textoAvisoDueno = (nombre: string | null, enlace: string) =>
   `💬 ${nombre ? `${nombre} te escribió` : "Un cliente te escribió"} a tu WhatsApp del negocio.\nResponde desde tu bandeja: ${enlace}`;
 
+
+/** Línea que deja una llamada en el hilo de la bandeja. */
+export function textoLlamada(direccion: "entrante" | "saliente", estado: string, duracionSeg: number | null): string {
+  const dur = duracionSeg && duracionSeg > 0 ? ` · ${Math.floor(duracionSeg / 60)}:${String(duracionSeg % 60).padStart(2, "0")}` : "";
+  if (direccion === "entrante") return estado === "terminada" ? `📞 Llamada recibida${dur}` : estado === "rechazada" ? "📞 Llamada rechazada" : "📞 Llamada perdida";
+  return estado === "terminada" ? `📞 Llamaste${dur}` : estado === "fallida" ? "📞 La llamada no salió" : "📞 Llamaste · no contestó";
+}

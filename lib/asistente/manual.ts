@@ -253,7 +253,7 @@ export const MANUAL: Apartado[] = [
         "Página web: si no tienes, te la hacemos (trabajo aparte, te mandamos la propuesta). Si ya tienes, eliges con qué está hecha: en WordPress descargas un plugin y lo activas; en Wix, Shopify u otra pegas una línea. Aparece un botón «Contáctanos», cada contacto cae en tu tablero y la página se marca «Conectada» sola. O nos invitas como colaborador y lo hacemos por ti.",
         "Correo: si tienes uno con tu dominio (ventas@tunegocio.com), te damos unos registros para copiar donde compraste tu dominio y, al verificarse solo, tus correos salen de esa dirección. Con Gmail u Hotmail las respuestas te llegan ahí. Si no tienes dominio, te lo conseguimos (trabajo aparte).",
         "Privacidad: tu aviso de privacidad ya está publicado y la casilla de permiso viene en tu formulario. Pon el enlace del aviso en el pie de tu página. Bienvenida, respuestas y avisos van a quien te escribió; promociones solo a quien marcó la casilla, nunca a listas compradas ni a contactos de Excel.",
-        "Llamadas: pide activarlas y lo hacemos contigo (necesita tu WhatsApp conectado).",
+        "Llamadas: con tu WhatsApp Business API conectado, «Activar llamadas» y listo. Tus clientes te llaman a tu número y contestas desde el tablero (suena en cualquier pantalla); tú llamas con «📞 Llamar» en la bandeja a quien ya te escribió. Cada llamada queda en el hilo. Meta cobra las salientes por minuto a tu cuenta; si alguien no ha dado permiso, el botón «Pedir permiso» se lo pide.",
       ] },
       { tipo: "pasos", items: [
         "Entra a «Tus cuentas» en el tablero.",
