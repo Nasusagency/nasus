@@ -530,11 +530,9 @@ export default function VoiceAssistant() {
     void iniciar();
   }, [detener, estado, iniciar, limpiarAudio, terminarLive]);
 
-  // El panel admin es una herramienta operativa del CRM, no la landing comercial:
-  // el FAB del asistente de voz no debe flotar ahí. Se prueba desde
-  // /internal/voice-test (misma auth admin, fuera del nav del CRM).
-  // En la landing la demo vive en una tarjeta (VoiceCard): sin botón flotante.
-  if (!soportado || pathname === "/" || pathname?.startsWith("/admin") || pathname?.startsWith("/asistente")) return null;
+  // Sin botón flotante en el sitio: la demo de voz vive en la tarjeta de Inicio (VoiceCard).
+  // Solo queda en /internal/voice-test (auth admin) para probarlo.
+  if (!soportado || !pathname?.startsWith("/internal/voice-test")) return null;
 
   const activo = estado === "listening" || estado === "live";
   const color = activo || estado === "speaking" ? CYAN : GOLD;
