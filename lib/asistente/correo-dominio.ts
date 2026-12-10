@@ -94,7 +94,7 @@ export async function iniciarDominio(espacioId: string, correoEntrada: unknown):
   const r = await resend("", { method: "POST", body: { name: c.dominio } });
   if (!r.ok) {
     console.error(`[asistente/correo-dominio] alta ${r.status}`);
-    if (r.status === 403 || r.status === 409 || r.status === 422) throw new ErrorDominio("ocupado", "Ese dominio ya está dado de alta en otro lado. Escríbenos y lo resolvemos.");
+    if (r.status === 409 || r.status === 422) throw new ErrorDominio("ocupado", "Ese dominio ya está dado de alta en otro lado. Escríbenos y lo resolvemos.");
     throw new ErrorDominio("resend", "No se pudo dar de alta. Intenta en un rato.");
   }
   const id = corto(r.json?.id, 80);
