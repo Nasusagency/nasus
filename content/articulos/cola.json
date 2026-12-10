@@ -173,5 +173,15 @@
       "/casos/ceemi"
     ],
     "hecho": false
+  },
+  {
+    "palabra_clave": "Nasus WhatsApp Assistant",
+    "enfoque": "Qué es el producto, cómo funciona, qué no hace (no es OTP) y en qué se distingue de Nasus Assistant.",
+    "enlazar": [
+      "/casos/whatsapp-assistant",
+      "/atencion-y-ventas/calificacion-de-leads",
+      "/atencion-y-ventas/paso-a-humano"
+    ],
+    "hecho": true
   }
 ]
