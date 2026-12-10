@@ -64,6 +64,24 @@ export function limpiarPedido(tema: unknown, detalles: unknown): { tema: string;
   return { tema: t, detalles: d || null };
 }
 
+/** ¿Hay uno redactándose? (un «generando» de más de 10 min se da por perdido, igual que al pedir). */
+export const redactandoAhora = (lista: Array<{ estado: string; created_at: string }>, ahora = Date.now()) =>
+  lista.some((a) => a.estado === "generando" && ahora - Date.parse(a.created_at) < 10 * 60_000);
+
+/** Tema que se guarda cuando el dueño toca «Escribe uno por mí» sin escribir tema. */
+export const TEMA_AUTO = "Tema libre (lo elige el asistente)";
+
+/**
+ * «Escribe uno por mí»: sin tema, la redacción elige el que más ayude a que lo encuentren en Google con sus
+ * propios datos, sin repetir lo que ya escribió.
+ */
+export function temaAutomatico(previos: string[]): { tema: string; detalles: string } {
+  const evitar = previos.map((t) => linea(t, 80)).filter(Boolean).slice(0, 8);
+  const base = "El dueño no eligió tema: elige tú el tema más útil para que sus clientes lo encuentren en Google, con base en a qué se dedica y lo que vende. Que sea práctico (cómo elegir, cómo cuidar, preguntas frecuentes).";
+  const texto = evitar.length ? `${base} No repitas estos temas: ${evitar.join("; ")}.` : base;
+  return { tema: TEMA_AUTO, detalles: texto.replace(/[<>]/g, "").slice(0, DETALLES_MAX) };
+}
+
 export type RespuestaArticulo = "publicar" | "descartar" | null;
 /** «PUBLICAR» / «DESCARTAR» (solas, con o sin «artículo»). */
 export function esRespuestaArticulo(texto: string): RespuestaArticulo {

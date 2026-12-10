@@ -4,10 +4,13 @@
  */
 import { limpiarCuentaGoogle, limpiarCuentaMeta } from "./anuncios";
 
-export type ServicioId = "meta_ads" | "google_ads" | "tiktok_ads" | "chatgpt_ads";
+export type ServicioAnuncios = "meta_ads" | "google_ads" | "tiktok_ads" | "chatgpt_ads";
+/** «Hazlo por mí»: el negocio lo pide con un clic y el equipo de Nasus lo deja listo. */
+export type ServicioNegocio = "whatsapp" | "correo" | "pagina_web" | "llamadas";
+export type ServicioId = ServicioAnuncios | ServicioNegocio;
 export type EstadoSolicitud = "solicitada" | "rechazada" | "atendida";
 
-export interface ServicioInfo { id: ServicioId; nombre: string; descripcion: string; dato: { etiqueta: string; ejemplo: string } | null; pasos: string[] }
+export interface ServicioInfo { id: ServicioAnuncios; nombre: string; descripcion: string; dato: { etiqueta: string; ejemplo: string } | null; pasos: string[] }
 
 export const SERVICIOS: ServicioInfo[] = [
   {
@@ -32,7 +35,62 @@ export const SERVICIOS: ServicioInfo[] = [
   },
 ];
 
-export const esServicioId = (v: unknown): v is ServicioId => SERVICIOS.some((s) => s.id === v);
+export const SERVICIOS_NEGOCIO: ServicioNegocio[] = ["whatsapp", "correo", "pagina_web", "llamadas"];
+export const esServicioNegocio = (v: unknown): v is ServicioNegocio => SERVICIOS_NEGOCIO.includes(v as ServicioNegocio);
+export const esServicioId = (v: unknown): v is ServicioId => SERVICIOS.some((s) => s.id === v) || esServicioNegocio(v);
+
+/** Nombre para avisos y el panel de la agencia. */
+export const NOMBRE_SERVICIO: Record<ServicioId, string> = {
+  meta_ads: "Meta Ads", google_ads: "Google Ads", tiktok_ads: "TikTok Ads", chatgpt_ads: "Anuncios en ChatGPT",
+  whatsapp: "WhatsApp del negocio", correo: "Correo del negocio", pagina_web: "Página web", llamadas: "Llamadas",
+};
+
+/** Tipos de WhatsApp: solo la API de WhatsApp Business se puede conectar. */
+export type TipoWhatsapp = "api" | "business" | "personal" | "nuevo";
+export const esTipoWhatsapp = (v: unknown): v is TipoWhatsapp => v === "api" || v === "business" || v === "personal" || v === "nuevo";
+
+/**
+ * Lo que pide el negocio en «Hazlo por mí». `opcion` es el camino que eligió (p. ej. «crear» o «tengo»),
+ * `dato` lo único que se le pregunta (un correo, su página). Devuelve null si no es válido.
+ */
+export function pedidoNegocio(servicio: ServicioNegocio, opcion: unknown, dato: unknown): { dato: string | null; nota: string } | null {
+  switch (servicio) {
+    case "whatsapp":
+      if (opcion !== "api" && opcion !== "nuevo") return null;
+      return { dato: opcion, nota: opcion === "api" ? "Ya tiene WhatsApp Business API: conectarlo." : "Quiere un número nuevo con la API (su WhatsApp actual no se puede conectar)." };
+    case "correo": {
+      if (opcion === "crear") return { dato: null, nota: "No tiene correo del negocio: crearle uno." };
+      const c = limpiarCorreo(dato);
+      return opcion === "tengo" && c ? { dato: c, nota: "Ya tiene correo: dejarlo como remitente y respuesta." } : null;
+    }
+    case "pagina_web": {
+      if (opcion === "crear") return { dato: null, nota: "No tiene página: hacerle una (requerimiento extra)." };
+      const u = limpiarPagina(dato);
+      return opcion === "tengo" && u ? { dato: u, nota: "Ya tiene página: conectar su formulario y el botón de WhatsApp." } : null;
+    }
+    case "llamadas":
+      return opcion === "activar" ? { dato: null, nota: "Quiere hacer y recibir llamadas desde su tablero." } : null;
+  }
+}
+
+export function limpiarCorreo(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const c = v.trim().toLowerCase();
+  return c.length <= 254 && /^[^\s@<>"']+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(c) ? c : null;
+}
+
+/** Página del negocio: solo dominio y ruta, con https. «mitienda.com» también sirve. */
+export function limpiarPagina(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  if (!t || t.length > 200) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname) || u.username || u.password) return null;
+    return `https://${u.hostname.toLowerCase()}${u.pathname === "/" ? "" : u.pathname}`.slice(0, 200);
+  } catch { return null; }
+}
 
 /** Limpia el dato según el servicio. undefined = inválido; null = no aplica. */
 export function limpiarDato(servicio: ServicioId, v: unknown): string | null | undefined {
@@ -46,7 +104,7 @@ export const limpiarNota = (v: unknown) => typeof v === "string" ? v.replace(/[\
 export type EstadoConexion = "conectada" | "con_error" | "solicitada" | "rechazada" | "sin_conectar";
 
 /** Meta y Google: conectada si la agencia ya guardó la cuenta; si no, el estado de la solicitud. */
-export function estadoConexion(servicio: ServicioId, espacio: { meta_ad_account_id?: string | null; google_ads_customer_id?: string | null; anuncios_error?: string | null }, solicitud: { estado: EstadoSolicitud } | null): EstadoConexion {
+export function estadoConexion(servicio: ServicioAnuncios, espacio: { meta_ad_account_id?: string | null; google_ads_customer_id?: string | null; anuncios_error?: string | null }, solicitud: { estado: EstadoSolicitud } | null): EstadoConexion {
   const cuenta = servicio === "meta_ads" ? espacio.meta_ad_account_id : servicio === "google_ads" ? espacio.google_ads_customer_id : null;
   if (cuenta) {
     // El error se guarda como «meta:…», «google:…» o «base:…»: solo marca la tarjeta que falló.

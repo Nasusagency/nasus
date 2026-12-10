@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
-import { SERVICIOS, type EstadoSolicitud, type ServicioId } from "./conexiones";
+import { NOMBRE_SERVICIO, type EstadoSolicitud, type ServicioId } from "./conexiones";
 
 function db() {
   const c = createServiceClient();
@@ -29,9 +29,9 @@ export async function solicitar(espacio: { id: string; nombre: string }, servici
     espacio_id: espacio.id, servicio, estado: "solicitada", dato, nota: nota || null, motivo: null, updated_at: new Date().toISOString(),
   }, { onConflict: "espacio_id,servicio" });
   if (error) throw new Error("asistente_conexion_guardar");
-  const nombre = SERVICIOS.find((s) => s.id === servicio)?.nombre ?? servicio;
+  const nombre = NOMBRE_SERVICIO[servicio];
   const sitio = (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
-  await avisarAdmin(`🔌 ${espacio.nombre.slice(0, 80)} pidió conectar ${nombre} (Nasus Assistant). Revísalo en /admin/asistente.`, {
+  await avisarAdmin(`🔌 ${espacio.nombre.slice(0, 80)} pidió «${nombre}» con un clic (Nasus Assistant). Revísalo en /admin/asistente.`, {
     motivo: `Conectar ${nombre}`.slice(0, 60), contacto: espacio.nombre.slice(0, 60), enlace: `${sitio}/admin/asistente`,
   }).catch(() => null);
 }

@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const NOMBRE: Record<string, string> = { meta_ads: "Meta Ads", google_ads: "Google Ads", tiktok_ads: "TikTok Ads", chatgpt_ads: "Anuncios en ChatGPT" };
+import { NOMBRE_SERVICIO } from "@/lib/asistente/conexiones";
+
+const NOMBRE: Record<string, string> = NOMBRE_SERVICIO;
 
 /**
  * Conexiones que pidió el cliente desde su tablero. Meta/Google: verifica que la cuenta sea suya y que ya la
@@ -30,6 +32,6 @@ export default function Solicitudes({ id, solicitudes }: { id: string; solicitud
       <button disabled={ocupado} onClick={() => resolver(x.servicio, "atendida")} className="rounded border border-zinc-300 bg-white px-2 py-0.5 hover:bg-zinc-100 disabled:opacity-40">Atendida</button>
       <button disabled={ocupado} onClick={() => resolver(x.servicio, "rechazada")} className="text-red-600 hover:underline disabled:opacity-40">Rechazar</button>
     </div>)}
-    <p className="text-[10px] text-zinc-500">Meta/Google: confirma con el cliente que la cuenta es suya y que ya la compartió; luego «Guardar y sincronizar» abajo.</p>
+    <p className="text-[10px] text-zinc-500">WhatsApp, correo, página y llamadas: «Hazlo por mí» del cliente; escríbele, déjalo listo y márcalo atendida. Meta/Google: confirma con el cliente que la cuenta es suya y que ya la compartió; luego «Guardar y sincronizar» abajo.</p>
   </div>;
 }

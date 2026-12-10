@@ -8,6 +8,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   ARTICULOS_MES, ESQUEMA_ARTICULO, SYSTEM_ARTICULO, aSlug, limpiarRedaccion, mensajeArticulo, slugNegocio, textoBorradorListo,
   type EstadoArticulo,
+  TEMA_AUTO,
 } from "./articulos";
 import { tokenArticulo } from "./articulos-token";
 
@@ -51,6 +52,7 @@ export async function pedirArticulo(espacioId: string, numero: string, pedido: {
     await db().from("asistente_articulos").update({ estado: "error", updated_at: new Date().toISOString() }).eq("id", data.id);
     return "No pude empezar a escribir el artículo ahora. Pídemelo de nuevo en unos minutos.";
   }
+  if (pedido.tema === TEMA_AUTO) return "✍️ Va. Elijo un buen tema para tu negocio y lo escribo. En unos minutos te mando el enlace para que lo leas antes de publicarlo.";
   return `✍️ Va. Escribo un artículo sobre «${pedido.tema}» y en unos minutos te mando el enlace para que lo leas antes de publicarlo.`;
 }
 

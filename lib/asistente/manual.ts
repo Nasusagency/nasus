@@ -229,10 +229,10 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "articulos", grupo: "crecer", titulo: "Artículos para buscadores", icono: "📝", plan: "promax", secciones: ["articulos"],
-    resumen: "Pide un artículo sobre tu negocio; te llega para revisarlo y solo se publica si dices PUBLICAR.",
+    resumen: "Un clic en «✨ Escribe uno por mí» y tu asistente elige el tema con lo que vendes y lo escribe. Solo se publica si tú lo apruebas.",
     bloques: [
       { tipo: "ejemplos", items: ["Escribe un artículo sobre cómo elegir el mejor pan para una fiesta"] },
-      { tipo: "lista", items: ["Uno a la vez, hasta 8 al mes.", "Usa solo los datos de tu negocio: no inventa precios ni testimonios.", "Responde PUBLICAR o DESCARTAR. Nada se publica sin ti."] },
+      { tipo: "lista", items: ["En el tablero: «✨ Escribe uno por mí» (o «Prefiero elegir el tema»). Lo lees y tocas Publicar o Descartar.", "Uno a la vez, hasta 8 al mes.", "Usa solo los datos de tu negocio: no inventa precios ni testimonios.", "Responde PUBLICAR o DESCARTAR. Nada se publica sin ti."] },
     ],
   },
   {
@@ -245,8 +245,14 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "cuentas", grupo: "cuentas", titulo: "Vincular tus cuentas", icono: "🔗", secciones: ["conexiones"],
-    resumen: "No necesitas programar ni saber de sistemas. Tú pides la vinculación y nuestro equipo la revisa y la deja lista.",
+    resumen: "No necesitas programar ni saber de sistemas. Tú eliges con un clic y nuestro equipo lo deja listo.",
     bloques: [
+      { tipo: "lista", items: [
+        "WhatsApp: dinos qué WhatsApp usas. El normal y la app de WhatsApp Business no se pueden conectar (Meta no lo permite): sigue registrando con tu asistente o pide un número conectado y te lo damos de alta. Si ya tienes WhatsApp Business API, lo conectamos por ti.",
+        "Correo: si no tienes correo del negocio, te creamos uno; si ya tienes, nos lo pasas y lo dejamos listo. La configuración técnica la hacemos nosotros.",
+        "Página web: si no tienes, te la hacemos (trabajo aparte, te mandamos la propuesta). Si ya tienes, copia una línea y pégala en tu página (en Wix, Shopify o WordPress, en «código personalizado»): aparece un botón «Contáctanos» y cada contacto cae en tu tablero. O pásanos tu página y lo hacemos por ti.",
+        "Llamadas: pide activarlas y lo hacemos contigo (necesita tu WhatsApp conectado).",
+      ] },
       { tipo: "pasos", items: [
         "Entra a «Tus cuentas» en el tablero.",
         "Elige la cuenta (Meta Ads, Google Ads, TikTok Ads o anuncios en ChatGPT) y sigue los pasos que salen ahí: son de copiar y pegar.",

@@ -120,3 +120,32 @@ test("rechaza archivos dañados, columnas desconocidas y módulos apagados", asy
   assert.throws(() => analizar([{ nombre: "x", filas: [["a", "b"], [1, 2]] }], TIPOS_IMPORT), ErrorImport);
   assert.throws(() => analizar([{ nombre: "x", filas: [["Nombre", "Teléfono"], ["Ana", "3312345678"]] }], ["productos"], "contactos"), ErrorImport);
 });
+
+// ── «Tus cuentas»: Hazlo por mí ──
+import { limpiarCorreo, limpiarPagina, pedidoNegocio, esServicioId } from "@/lib/asistente/conexiones";
+
+test("Hazlo por mí: opciones válidas y datos limpios", () => {
+  assert.equal(pedidoNegocio("whatsapp", "api", null)?.dato, "api");
+  assert.equal(pedidoNegocio("whatsapp", "personal", null), null);
+  assert.equal(pedidoNegocio("correo", "crear", null)?.dato, null);
+  assert.equal(pedidoNegocio("correo", "tengo", "Ventas@MiTienda.mx ")?.dato, "ventas@mitienda.mx");
+  assert.equal(pedidoNegocio("correo", "tengo", "no es correo"), null);
+  assert.equal(pedidoNegocio("pagina_web", "tengo", "mitienda.com/inicio")?.dato, "https://mitienda.com/inicio");
+  assert.equal(pedidoNegocio("llamadas", "activar", null)?.nota.length! > 0, true);
+  assert.equal(limpiarPagina("javascript:alert(1)"), null);
+  assert.equal(limpiarPagina("https://user:pw@x.com"), null);
+  assert.equal(limpiarCorreo("a@b"), null);
+  assert.ok(esServicioId("pagina_web"));
+  assert.ok(!esServicioId("otro"));
+});
+
+import { temaAutomatico, TEMA_AUTO, redactandoAhora } from "@/lib/asistente/articulos";
+
+test("artículo con un clic: tema libre sin repetir y sin marcas", () => {
+  const p = temaAutomatico(["Cómo elegir <café>", "Errores comunes"]);
+  assert.equal(p.tema, TEMA_AUTO);
+  assert.match(p.detalles, /No repitas/);
+  assert.ok(!/[<>]/.test(p.detalles));
+  assert.ok(redactandoAhora([{ estado: "generando", created_at: new Date(Date.now() - 60_000).toISOString() }]));
+  assert.ok(!redactandoAhora([{ estado: "generando", created_at: new Date(Date.now() - 3_600_000).toISOString() }]));
+});
