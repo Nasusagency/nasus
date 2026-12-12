@@ -15,6 +15,7 @@ const ERRORES: Record<string, string> = {
   tope_mes: "Ya usaste tus publicaciones de este mes.", borradores: "Tienes muchos borradores abiertos; programa o descarta alguno.",
   texto: "El texto pasa de 2,200 caracteres o de 30 hashtags.", cuando: "Elige una fecha a partir de ahora y dentro de 60 días.",
   destinos: "Elige al menos una cuenta conectada.", archivo: "No pudimos leer el archivo. Súbelo de nuevo.",
+  texto_threads: "Threads acepta hasta 500 caracteres: acorta el texto o quita Threads.",
   limite: "Ya pediste muchas sugerencias hoy. Escribe el texto o inténtalo mañana.", no_existe: "Ese borrador ya no existe. Sube el archivo de nuevo.",
 };
 
@@ -36,6 +37,7 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
+  const conThreads = cuentas.some((c) => c.red === "threads" && elegidas.includes(c.id));
 
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista.url); }, [vista]);
 
@@ -108,6 +110,9 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
         <div className="space-y-3">
           <label className="block text-xs text-zinc-400">Texto de la publicación
             <textarea value={texto} maxLength={2200} rows={5} onChange={(e) => setTexto(e.target.value)} className={campo} placeholder="Escríbelo tú o pide una sugerencia" />
+            <span className={`mt-1 block text-right ${conThreads && texto.length > 500 ? "text-amber-400" : "text-zinc-500"}`}>
+              {texto.length} / {conThreads ? "500 (Threads)" : "2,200"}
+            </span>
           </label>
           <div className="flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1 text-xs text-zinc-400">Idea (opcional)

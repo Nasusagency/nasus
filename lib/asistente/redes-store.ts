@@ -44,7 +44,24 @@ export async function desconectar(espacioId: string, cuentaRowId: string): Promi
   return (data ?? []).length > 0;
 }
 
-/** Para publicar (fase siguiente): token de una cuenta del espacio. */
+/**
+ * Reemplaza el token de una cuenta (renovación) y su vencimiento. Primero la fila (si ya la desconectaron, no
+ * se escribe nada) y después Vault; si la fila desapareció en medio, se borra el secreto para no dejarlo huérfano.
+ */
+export async function actualizarToken(espacioId: string, red: RedId, cuentaId: string, token: CuentaConectada["token"]): Promise<void> {
+  const fila = () => db().from("asistente_redes_cuentas").select("id").eq("espacio_id", espacioId).eq("red", red).eq("cuenta_id", cuentaId);
+  const { data: hay, error } = await db().from("asistente_redes_cuentas").update({ token_expira_at: token.expira ?? null, estado: "conectada", error: null, updated_at: new Date().toISOString() })
+    .eq("espacio_id", espacioId).eq("red", red).eq("cuenta_id", cuentaId).select("id");
+  if (error) throw new Error("asistente_redes_guardar");
+  if (!(hay ?? []).length) return;
+  const clave = claveVault(espacioId, red, cuentaId);
+  const { error: ev } = await db().rpc("asistente_redes_token_guardar", { clave, token: JSON.stringify(token) });
+  if (ev) throw new Error("asistente_redes_vault");
+  const { data: sigue } = await fila();
+  if (!(sigue ?? []).length) await db().rpc("asistente_redes_token_borrar", { clave });
+}
+
+/** Token de una cuenta del espacio (para publicar). */
 export async function tokenDe(espacioId: string, red: RedId, cuentaId: string): Promise<CuentaConectada["token"] | null> {
   const { data, error } = await db().rpc("asistente_redes_token_leer", { clave: claveVault(espacioId, red, cuentaId) });
   if (error || typeof data !== "string") return null;
