@@ -72,6 +72,11 @@ test("redes: solo se conecta lo encendido en ASISTENTE_REDES y con llaves", asyn
     assert.equal(configurado("google"), true);
     assert.equal(configurado("x"), false, "sin llaves");
     assert.equal(configurado("meta"), false, "con llaves pero sin encender");
+    process.env.ASISTENTE_REDES = "google,x,meta";
+    assert.equal(configurado("meta"), false, "Meta sin configuración de Login for Business");
+    process.env.META_REDES_CONFIG_ID = "123";
+    assert.equal(configurado("meta"), true);
+    assert.equal(new URL(urlAutorizar("meta", "s", "v")).searchParams.get("config_id"), "123");
     const u = new URL(urlAutorizar("google", "st.ate", "verificador"));
     assert.equal(u.searchParams.get("code_challenge"), desafioPkce("verificador"));
     assert.equal(u.searchParams.get("access_type"), "offline");

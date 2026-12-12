@@ -39,12 +39,13 @@ $$;
 
 create or replace function public.asistente_redes_token_leer(clave text)
 returns text language sql security definer set search_path = '' as $$
-  select decrypted_secret from vault.decrypted_secrets where name = 'asistente_redes:' || clave limit 1;
+  select decrypted_secret from vault.decrypted_secrets
+  where clave ~ '^[0-9a-f-]{36}:[a-z]{1,12}:[A-Za-z0-9_.-]{1,80}$' and name = 'asistente_redes:' || clave limit 1;
 $$;
 
 create or replace function public.asistente_redes_token_borrar(clave text)
 returns void language sql security definer set search_path = '' as $$
-  delete from vault.secrets where name = 'asistente_redes:' || clave;
+  delete from vault.secrets where clave ~ '^[0-9a-f-]{36}:[a-z]{1,12}:[A-Za-z0-9_.-]{1,80}$' and name = 'asistente_redes:' || clave;
 $$;
 
 revoke all on function public.asistente_redes_token_guardar(text, text) from public, anon, authenticated;

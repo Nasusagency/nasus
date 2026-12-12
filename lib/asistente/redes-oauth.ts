@@ -37,6 +37,9 @@ function credenciales(p: ProveedorId): Cred | null {
  */
 export function configurado(p: ProveedorId): boolean {
   const activas = (process.env.ASISTENTE_REDES || "").split(",").map((s) => s.trim().toLowerCase());
+  // Meta exige una configuración de Facebook Login for Business: la persona elige qué páginas comparte, así
+  // no se guardan tokens de páginas de otros negocios que también administre.
+  if (p === "meta" && !process.env.META_REDES_CONFIG_ID) return false;
   return activas.includes(p) && !!credenciales(p);
 }
 
@@ -50,8 +53,8 @@ export function urlAutorizar(p: ProveedorId, state: string, verificador: string)
   switch (p) {
     case "meta": {
       const config = process.env.META_REDES_CONFIG_ID;
-      const permisos: Record<string, string> = config ? { config_id: config } : { scope: "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management" };
-      return `https://www.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}/dialog/oauth?${qs({ client_id: c.id, redirect_uri, state, response_type: "code", ...permisos })}`;
+      if (!config) throw new Error("meta_sin_config");
+      return `https://www.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}/dialog/oauth?${qs({ client_id: c.id, redirect_uri, state, response_type: "code", config_id: config })}`;
     }
     case "threads":
       return `https://threads.net/oauth/authorize?${qs({ client_id: c.id, redirect_uri, state, response_type: "code", scope: "threads_basic,threads_content_publish" })}`;

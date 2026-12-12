@@ -10,7 +10,7 @@ Estado: dic-2026. **Construido: conectar cuentas** (fase 1, parte A; migración 
 
 | Proveedor | Dónde se crea la app | Permisos que pide | Revisión |
 |---|---|---|---|
-| `meta` | developers.facebook.com (misma app de Tech Provider) | pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish, business_management | App Review de Meta |
+| `meta` | developers.facebook.com (misma app de Tech Provider) + configuración de Login for Business (`META_REDES_CONFIG_ID`) | pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish, business_management | App Review de Meta |
 | `threads` | developers.facebook.com (caso de uso Threads) | threads_basic, threads_content_publish | App Review |
 | `google` | Google Cloud (pantalla de consentimiento externa) | youtube.upload, youtube.readonly | Verificación de Google; sin auditoría de YouTube los videos suben privados |
 | `tiktok` | developers.tiktok.com (Login Kit + Content Posting) | user.info.basic, video.upload, video.publish | Auditoría; sin ella lo publicado es privado |

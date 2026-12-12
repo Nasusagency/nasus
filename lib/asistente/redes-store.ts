@@ -50,3 +50,10 @@ export async function tokenDe(espacioId: string, red: RedId, cuentaId: string): 
   if (error || typeof data !== "string") return null;
   try { return JSON.parse(data); } catch { return null; }
 }
+
+/** ¿El miembro sigue en el espacio como dueño o encargado? (se revisa otra vez al regresar de la red). */
+export async function miembroPuedeConectar(espacioId: string, miembroId: string): Promise<boolean> {
+  const { data, error } = await db().from("asistente_miembros").select("rol").eq("espacio_id", espacioId).eq("id", miembroId).maybeSingle();
+  if (error) throw new Error("asistente_redes_miembro");
+  return data?.rol === "dueno" || data?.rol === "encargado";
+}

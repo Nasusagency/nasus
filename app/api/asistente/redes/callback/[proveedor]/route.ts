@@ -4,7 +4,7 @@ import { moduloActivo } from "@/lib/asistente/modulos";
 import { esProveedorId, redIncluida } from "@/lib/asistente/redes";
 import { COOKIE_OAUTH, leerEstado } from "@/lib/asistente/redes-estado";
 import { canjear, configurado } from "@/lib/asistente/redes-oauth";
-import { guardarCuentas } from "@/lib/asistente/redes-store";
+import { guardarCuentas, miembroPuedeConectar } from "@/lib/asistente/redes-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -33,7 +33,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   };
   const code = q.get("code");
   if (q.get("error") || !code) return volver("redes_error=cancelado");
-  if (!configurado(proveedor) || !moduloActivo(espacio.plan, espacio.modulos, "redes")) return volver("redes_error=no_incluido");
+  if (!configurado(proveedor) || !moduloActivo(espacio.plan, espacio.modulos, "redes") || espacio.estado === "vencido") return volver("redes_error=no_incluido");
+  // La persona pudo perder el permiso en estos 10 min (quitada del equipo o cambio de rol).
+  if (estado.m && !await miembroPuedeConectar(espacio.id, estado.m).catch(() => false)) return volver("redes_error=sin_permiso");
 
   try {
     const cuentas = (await canjear(proveedor, code, estado.v)).filter((c) => redIncluida(espacio.plan, c.red));
