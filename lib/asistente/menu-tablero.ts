@@ -7,7 +7,7 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "tablas" | "conexiones" | "ajustes";
+export type SeccionId = "inicio" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "publicaciones" | "tablas" | "conexiones" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
@@ -21,6 +21,7 @@ export const SECCIONES: Seccion[] = [
   { id: "recordatorios", ruta: "recordatorios", nombre: "Recordatorios", icono: "⏰", modulo: "recordatorios" },
   { id: "whatsapp", ruta: "whatsapp", nombre: "Tu WhatsApp", icono: "💬", modulo: "whatsapp_propio" },
   { id: "anuncios", ruta: "anuncios", nombre: "Anuncios", icono: "📣", modulo: "anuncios" },
+  { id: "publicaciones", ruta: "publicaciones", nombre: "Publicaciones", icono: "📅", modulo: "redes" },
   { id: "articulos", ruta: "articulos", nombre: "Artículos", icono: "📝", modulo: "seo" },
   { id: "automatizaciones", ruta: "automatizaciones", nombre: "Automatizaciones", icono: "⚙️", modulo: "automatizaciones" },
   { id: "tablas", ruta: "tablas", nombre: "Mis tablas", icono: "🗂️", modulo: null },
