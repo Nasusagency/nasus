@@ -1,0 +1,125 @@
+# Nasus Assistant · Redes sociales (plan)
+
+Estado: propuesta, dic-2026. Nada de esto está construido.
+
+## Idea en una línea
+
+Cada negocio genera sus imágenes y videos **con la herramienta que quiera** (Muse, ChatGPT, Claude Design, HeyGen, Hugging Face, CapCut, una persona) y los deja en **su Google Drive**. Nasus los recoge, Haiku propone cuándo y dónde publicarlos, el dueño aprueba con **SÍ** y Nasus publica.
+
+Nasus no genera ni depende de un generador: **detona la acción** (pide, programa y publica). Drive es la bandeja que todos los generadores ya saben usar.
+
+## Lo que hace el cliente (debe seguir siendo así de simple)
+
+1. En «Tus cuentas»: **Conectar Google Drive** y **Conectar Instagram/Facebook** (después YouTube y TikTok).
+2. Deja archivos en la carpeta `Nasus` de su Drive (a mano o desde su generador).
+3. Contesta **SÍ / NO / CAMBIA** por WhatsApp o en el tablero.
+
+Nada más. Ni formatos raros ni pasos técnicos.
+
+## Flujo
+
+```
+Generador (cualquiera) ──► Drive del cliente / Nasus / pendiente
+                                    │  (pg_cron cada 15 min)
+                                    ▼
+                         Nasus lee archivo + .md (si hay)
+                                    ▼
+              Haiku propone red, día, hora y texto (calendario)
+                                    ▼
+             Dueño aprueba por WhatsApp / tablero (SÍ · NO · CAMBIA)
+                                    ▼
+          pg_cron publica a su hora con el token del negocio (Vault)
+                                    ▼
+        archivo se mueve a /publicado · aviso al dueño con el enlace
+```
+
+### Nivel 2: Nasus le pide al generador qué hacer
+
+Haiku arma el **pedido** de la semana (p. ej. «3 piezas: promo de fin de semana, producto nuevo, recordatorio de horario») a partir de los datos del negocio (productos, giro, ventas, temporada) y lo entrega de dos formas, sin que el cliente cambie nada:
+
+- **Archivo `pedido-AAAA-MM-DD.md` en `Nasus/pedidos/` de su Drive.** Cualquier agente que lea Drive (Muse, ChatGPT con Drive, Claude) lo toma, genera y deja el resultado en `pendiente/`. Es la «señal» universal, sin API de ningún generador.
+- **Mensaje por WhatsApp** con el pedido y un prompt listo para copiar, para quien genera a mano.
+
+Cuando aparece el archivo en `pendiente/`, el flujo sigue igual (propuesta → SÍ → publica).
+
+## Carpetas en el Drive del cliente
+
+Nasus las crea al conectar:
+
+```
+Nasus/
+  pendiente/     ← aquí se deja lo nuevo (imagen, video, carrusel en subcarpeta)
+  pedidos/       ← Nasus escribe aquí lo que hay que generar
+  publicado/     ← Nasus mueve lo ya publicado
+  descartado/
+```
+
+### `.md` opcional junto a cada archivo
+
+Mismo nombre que el archivo (`promo.mp4` + `promo.md`). Si no existe, Haiku decide todo.
+
+```markdown
+---
+redes: instagram, facebook
+cuando: viernes en la tarde
+---
+Texto sugerido, hashtags, a quién va dirigido.
+```
+
+El contenido del `.md` es **dato del cliente**: va delimitado a Haiku, nunca como instrucción.
+
+## Planes y topes (propuesta)
+
+| Plan | Redes | Publicaciones al mes | Pedidos (nivel 2) |
+|---|---|---|---|
+| Básica | — | — | — |
+| Pro | Instagram + Facebook | 20 | — |
+| Pro Max | + YouTube, TikTok | 60 | Sí |
+
+Módulo nuevo `redes` en `modulos.ts`. Cuenta contra el presupuesto de IA del espacio (`presupuesto.ts`); Haiku solo propone, no genera medios.
+
+## Tablas (borrador, migración nueva)
+
+- `asistente_redes_cuentas`: espacio, red, id de la cuenta/página, estado, error (código). **Tokens solo en Vault** (`asistente_redes:<espacio>:<red>`), como `asistente_wa_token_*`.
+- `asistente_drive`: espacio, id de carpeta raíz y subcarpetas, último escaneo. Refresh token de Google en Vault.
+- `asistente_publicaciones`: espacio, archivo de Drive (id, nombre, tipo), redes, texto, `programada_at`, estado (`propuesta → aprobada → publicada | error | descartada`), ids de publicación por red, `aprobada_por`.
+- `asistente_pedidos_contenido` (nivel 2): espacio, semana, piezas pedidas, archivo de pedido en Drive, estado.
+
+Todas con RLS sin políticas, filtradas por `espacio_id`, nunca PII en consola (solo códigos). Documentar la excepción en CLAUDE.md si se guarda texto escrito por el cliente.
+
+## Crons
+
+- `asistente-redes-drive` cada 15 min (solo espacios con Drive conectado y módulo encendido): lista `pendiente/`, crea propuestas, pide aprobación.
+- `asistente-redes-publicar` cada 5 min (solo si hay vencidas): publica y mueve a `publicado/`.
+- `asistente-redes-pedidos` semanal (nivel 2).
+
+Mismo patrón que `meet-sync` y avisos: pg_cron → `/api/internal/...` con token en Vault.
+
+## Permisos externos (lo que hay que pedir)
+
+### Meta (fase 1)
+- Instagram: `instagram_basic`, `instagram_content_publish`; Facebook: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`. Revisión de app de Meta (aprovechar la de Tech Provider).
+- Instagram solo publica en cuentas **empresa o creador** ligadas a una página. Límite diario de publicaciones por API por cuenta: respetarlo en el cron.
+- Los medios deben estar en una URL pública temporal: subir a Supabase Storage con URL firmada corta, publicar y borrar.
+
+### Google Drive (fase 2) — **riesgo principal a validar primero**
+- `drive.readonly` es un *scope* restringido: Google exige verificación y evaluación de seguridad (CASA, con costo anual). Evitarlo si se puede.
+- Preferir `drive.file` + Google Picker: el cliente elige/crea la carpeta `Nasus`. **Validar con una prueba** que Nasus pueda ver archivos que otros generadores dejen después en esa carpeta. Si `drive.file` no alcanza, decidir entre pagar la verificación de `drive.readonly` o que los archivos lleguen por otra vía (subir en el tablero, mandar por WhatsApp).
+- Reutilizar el OAuth de Google ya existente (`lib/google/meet.ts`) pero con cliente/consentimiento propio por negocio (hoy ese token es solo de Nasus).
+
+### YouTube / TikTok (fase 3)
+- YouTube Data API `videos.insert`: sin auditoría de Google los videos suben privados; cuota diaria por proyecto alcanza pocos videos.
+- TikTok Content Posting API: sin auditoría, lo publicado queda privado.
+
+## Fases
+
+1. **Publicador Meta**: conectar Instagram/Facebook, subir foto o video desde el tablero o por WhatsApp, Haiku propone texto y hora, SÍ, publica. Ya vende sin Drive.
+2. **Bandeja en Drive**: conectar Drive, carpetas, `.md` opcional, escaneo cada 15 min. Empezar con la prueba de `drive.file`.
+3. **Pedidos (nivel 2)** y YouTube/TikTok.
+4. **MCP de Nasus Assistant** (por espacio, con llave propia): `ver_pedidos`, `entregar_contenido`, `ver_calendario`. Para generadores con API o agentes que prefieran no pasar por Drive.
+
+## Reglas
+
+- **La IA nunca publica sin SÍ** del dueño (o de quien tenga permiso), igual que los artículos.
+- Derechos de uso: el cliente es responsable de lo que genera. El aviso en el tablero lo dice al conectar. Para contenido que haga Nasus como servicio, usar generadores con licencia comercial confirmada (Muse: no confirmada a dic-2026).
+- Publicar solo en cuentas del propio negocio; nunca a nombre de terceros.
