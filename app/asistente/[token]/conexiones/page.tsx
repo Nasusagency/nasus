@@ -18,6 +18,9 @@ import { configurado } from "@/lib/asistente/redes-oauth";
 import { cuentasRedesDe } from "@/lib/asistente/redes-store";
 import { PLANES } from "@/lib/asistente/planes";
 import Redes, { type RedVista } from "./Redes";
+import AnunciosMeta from "./AnunciosMeta";
+import { anunciosConfigurado, cuentasAnunciosMetaDe } from "@/lib/asistente/anuncios-cuentas";
+import { ERRORES_ANUNCIOS, textoEstadoCuenta } from "@/lib/asistente/anuncios-crear";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +32,7 @@ function Fila({ nombre, descripcion, estado, accion }: { nombre: string; descrip
   </li>;
 }
 
-export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; redes?: string; n?: string; redes_error?: string }> }) {
+export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; redes?: string; n?: string; redes_error?: string; anuncios?: string; anuncios_error?: string }> }) {
   const t = await abrirTablero(params, searchParams);
   const sp = await searchParams;
   if ("candado" in t) return t.candado;
@@ -39,7 +42,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const eCorreos = estadoModulo(espacio.plan, espacio.modulos, "correos");
   const eRedes = estadoModulo(espacio.plan, espacio.modulos, "redes");
   const gestiona = puede(identidad.rol, "modulos");
-  const [wa, clave, solicitudes, cuentas, detectado, dominio, correoContacto, cuentasRedes] = await Promise.all([
+  const [wa, clave, solicitudes, cuentas, detectado, dominio, correoContacto, cuentasRedes, cuentasAds] = await Promise.all([
     eWa === "activo" ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
     // Con leads encendido la clave se crea al abrir (idempotente): así la línea para pegar siempre está lista.
     eLeads === "activo" && puede(identidad.rol, "modulos") ? formClave(espacio.id).catch(() => null) : Promise.resolve(null),
@@ -49,6 +52,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
     eCorreos === "activo" && gestiona ? revisarDominio(espacio.id).catch(() => null) : Promise.resolve(null),
     eLeads === "activo" && gestiona ? correoRespuesta(espacio.id).catch(() => null) : Promise.resolve(null),
     eRedes === "activo" ? cuentasRedesDe(espacio.id).catch(() => []) : Promise.resolve([]),
+    eAnuncios === "activo" ? cuentasAnunciosMetaDe(espacio.id).catch(() => []) : Promise.resolve([]),
   ]);
   const redes: RedVista[] = REDES.map((r) => ({
     id: r.id, nombre: r.nombre, icono: r.icono, descripcion: r.descripcion, requisito: r.requisito, proveedor: r.proveedor,
@@ -59,6 +63,9 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   }));
   const avisoRedes = sp.redes_error && ERRORES_REDES[sp.redes_error] ? { ok: false, txt: ERRORES_REDES[sp.redes_error] }
     : sp.redes ? { ok: true, txt: `Listo: conectamos ${Number(sp.n) > 1 ? `${Number(sp.n)} cuentas` : "tu cuenta"}.` } : null;
+  const avisoAnuncios = sp.anuncios_error && ERRORES_ANUNCIOS[sp.anuncios_error] ? { ok: false, txt: ERRORES_ANUNCIOS[sp.anuncios_error] }
+    : sp.anuncios ? { ok: true, txt: `Listo: conectamos ${Number(sp.n) > 1 ? `${Number(sp.n)} cuentas publicitarias` : "tu cuenta publicitaria"}.` } : null;
+  const vistaAds = cuentasAds.map((c) => { const e = textoEstadoCuenta(c.estado_meta); return { id: c.id, nombre: c.nombre, cuenta: enmascararCuenta(c.cuenta_id), moneda: c.moneda, estado: e.txt, ok: e.ok, conError: c.estado === "con_error" }; });
   const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
   const puedePedirNegocio = puede(identidad.rol, "modulos") && !t.soporte;
   const sitio = siteUrl();
@@ -94,7 +101,9 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
         : <Redes token={token} redes={redes} puedeConectar={gestiona && !t.soporte} />}
     </Seccion>
     </div>
-    <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Por seguridad, cada cuenta la revisa el equipo de Nasus antes de vincularla: así nadie puede ver datos de otro negocio. Solo pedimos permiso de ver reportes; nunca tocamos tus campañas." : undefined}>
+    <div id="anuncios" className="scroll-mt-20">
+    <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Reportes: cada cuenta la revisa el equipo de Nasus antes de vincularla y solo tiene permiso de ver. Lanzar anuncios usa tu propio permiso de Meta y nada se enciende sin que respondas ANUNCIAR." : undefined}>
+      {avisoAnuncios && <p role="status" className={`mb-3 rounded-lg px-3 py-2 text-xs ${avisoAnuncios.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>{avisoAnuncios.txt}</p>}
       {eAnuncios !== "activo" ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">{eAnuncios === "no_incluido" ? <>Ver tus anuncios de Meta, Google, TikTok y ChatGPT viene en Pro Max. {planes}</> : <>El módulo de anuncios está apagado. {enlace(`${base}/ajustes`, "Encenderlo en Ajustes")}</>}</p>
         : <ul className="space-y-3">{SERVICIOS.map((s) => {
           const sol = solicitudes.find((x) => x.servicio === s.id) ?? null;
@@ -105,9 +114,12 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
             : estado === "solicitada" ? "Lo estamos revisando; te escribimos por WhatsApp para terminar."
             : estado === "rechazada" ? `No se pudo vincular${sol?.motivo ? `: ${sol.motivo}` : ""}. Puedes intentarlo de nuevo.` : null;
           return <Servicio key={s.id} token={token} servicio={s.id} nombre={s.nombre} descripcion={s.descripcion} pasos={s.pasos} dato={s.dato} estado={estado} detalle={detalle} puedePedir={puedePedir} />;
-        })}</ul>}
+        })}
+        {(anunciosConfigurado() || vistaAds.length > 0) && <AnunciosMeta token={token} disponible={anunciosConfigurado()} cuentas={vistaAds} puedeConectar={gestiona && !t.soporte} />}
+        </ul>}
       {eAnuncios === "activo" && cuentas && (cuentas.meta_ad_account_id || cuentas.google_ads_customer_id) && <p className="mt-3 text-xs">{enlace(`${base}/anuncios`, "Ver tus anuncios →")}</p>}
       <p className="mt-4 text-xs text-zinc-500">¿Dudas? {enlace("/asistente/manual#cuentas", "Cómo vincular tus cuentas, paso a paso")}</p>
     </Seccion>
+    </div>
   </Shell>;
 }

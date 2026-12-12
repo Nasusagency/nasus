@@ -1,6 +1,6 @@
 # Nasus Assistant · Lanzar anuncios en Meta (plan)
 
-Estado: dic-2026, **plan, nada construido**. Hoy el módulo `anuncios` (Pro Max) solo **lee** gasto y resultados (`lib/asistente/anuncios*.ts`, migraciones 0052–0053). Este plan agrega **crear y lanzar** campañas en la cuenta publicitaria del propio negocio.
+Estado: dic-2026. **Construido: fase 1, conectar la cuenta publicitaria** (migración 0068). Topes decididos: Pro Max hasta $500 MXN diarios y $5,000 por campaña. Pendiente decidir: si el encargado puede encender y si la gestión se cobra aparte. Hoy el módulo `anuncios` (Pro Max) solo **lee** gasto y resultados (`lib/asistente/anuncios*.ts`, migraciones 0052–0053). Este plan agrega **crear y lanzar** campañas en la cuenta publicitaria del propio negocio.
 
 ## Idea en una línea
 
@@ -75,8 +75,8 @@ El archivo del creativo sale del bucket `asistente-redes` (mismo flujo de subida
 
 1. Verificación del negocio de Nasus en el Business Manager (si no está completa).
 2. En la app de Meta: agregar el caso de uso de Marketing API y pedir **acceso avanzado** a `ads_management` y `ads_read` en App Review, con video de la pantalla «Promocionar» y del flujo de confirmación.
-3. Agregar esos permisos a la configuración de Login for Business de redes.
-4. Encender con una variable nueva (`ASISTENTE_ANUNCIOS_CREAR=true`); sin ella todo queda en solo lectura.
+3. Crear una **configuración aparte** de Login for Business solo para anuncios (`ads_management`, `ads_read`) y ponerla en `META_ANUNCIOS_CONFIG_ID`; registrar la URL de regreso `https://nasus.mx/api/asistente/redes/callback/meta_ads`.
+4. Encender con `ASISTENTE_ANUNCIOS_CREAR=true`; sin ella la tarjeta no aparece y todo queda en solo lectura.
 
 ## Lo que tiene que hacer cada negocio
 
@@ -86,7 +86,7 @@ El archivo del creativo sale del bucket `asistente-redes` (mismo flujo de subida
 
 ## Fases
 
-1. **Conectar la cuenta publicitaria** con el token del negocio (Vault) y mostrar sus cuentas y moneda. Sin crear nada.
+1. ✅ **Conectar la cuenta publicitaria** con el token del negocio (Vault) y mostrar sus cuentas, moneda y estado. Sin crear nada. Solo las cuentas que eligió (`granular_scopes`), hasta 5.
 2. **Promocionar desde el tablero:** tráfico y reconocimiento, creación en pausa, confirmación ANUNCIAR, pausar, reporte con el motor actual.
 3. **Por WhatsApp:** «anúnciala» sobre una foto o video, con la misma confirmación que publicar.
 4. **Anuncios a WhatsApp** (cuando la página tenga el número vinculado).
@@ -96,6 +96,5 @@ Cada fase pasa por el agente de seguridad antes de entrar a main.
 
 ## Preguntas abiertas
 
-- Topes por plan: ¿presupuesto diario máximo y gasto total por campaña? (propuesta: Pro Max hasta $500 MXN diarios y $5,000 por campaña).
 - ¿El encargado puede encender anuncios o solo el dueño?
 - ¿Cobramos aparte la gestión o va incluida en Pro Max? (no cambia el código, sí los textos de `planes.ts`).
