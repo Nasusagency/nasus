@@ -53,12 +53,11 @@
 | Ruta | Descripción |
 |------|-------------|
 | `/admin/login` | Acceso con ADMIN_EMAIL + ADMIN_PASSWORD |
-| `/admin` | Dashboard: stats, clientes recientes, cambios |
+| `/admin` | Dashboard: stats, clientes recientes |
 | `/admin/clientes` | CRM — lista de clientes con fases |
-| `/admin/clientes/[slug]` | Detalle: milestones, endpoints, notas, cambios |
+| `/admin/clientes/[slug]` | Detalle: milestones, endpoints, notas |
 | `/admin/cotizaciones` | Cotizador: Claude (Opus 5.5) redacta el borrador con el contexto del lead; la persona pone precios, agrega demo y aprueba (ver §4 «Cotizador») |
 | `/admin/cotizaciones/anteriores`, `/admin/propuestas` | Flujo anterior (crm_quotes → crm_proposals, tarifas por hora + revisor) y generador viejo: solo histórico, fuera del menú |
-| `/admin/cambios` | Control de cambios — CRUD con estados |
 
 #### API Endpoints
 | Ruta | Descripción |
@@ -72,8 +71,6 @@
 | `POST /api/admin/login` | Autenticación admin |
 | `POST /api/admin/logout` | Cierre de sesión admin |
 | `POST /api/admin/propuestas/generar` | Generación de propuesta con Claude streaming |
-| `GET/POST /api/admin/cambios` | CRUD de cambios |
-| `PATCH/DELETE /api/admin/cambios/[id]` | Actualizar/eliminar cambio |
 | `GET/POST /api/admin/propuestas` | Guardar/listar propuestas |
 
 ---
@@ -230,8 +227,6 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 
 ### 6. Reglas de Desarrollo
 
-1. **Cambios en producción:** Nunca desplegar cambios que afecten a un cliente sin registrarlos primero en `/admin/cambios` con estado aprobado.
-
 1b. **Rutas de diagnóstico** (`/api/test-*`): solo con sesión de admin (`lib/admin/require-admin.ts`); sin ella responden 404. Nunca dejar rutas que llamen a la IA o escriban datos accesibles sin autenticación.
 
 2. **Endpoints por cliente:** Cada cliente B2B tiene su propia ruta aislada `app/api/[cliente]/`. Nunca compartir lógica de validación entre clientes distintos sin abstraer en `lib/`.
@@ -340,7 +335,7 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 lib/
   admin/
     auth.ts          — JWT sign/verify (Web Crypto, sin dependencias externas)
-    data.ts          — Store en memoria: clientes, propuestas, cambios (seed: UAG)
+    data.ts          — Store en memoria: clientes, propuestas (seed: UAG)
   uag/
     engine.ts        — Orquestador de validación UAG
     types.ts         — Tipos e interfaces UAG
