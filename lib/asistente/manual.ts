@@ -228,6 +228,14 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
+    id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", secciones: ["publicaciones"],
+    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook e Instagram.",
+    bloques: [
+      { tipo: "pasos", items: ["Conecta Facebook e Instagram en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
+      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
+    ],
+  },
+  {
     id: "articulos", grupo: "crecer", titulo: "Artículos para buscadores", icono: "📝", plan: "promax", secciones: ["articulos"],
     resumen: "Un clic en «✨ Escribe uno por mí» y tu asistente elige el tema con lo que vendes y lo escribe. Solo se publica si tú lo apruebas.",
     bloques: [
