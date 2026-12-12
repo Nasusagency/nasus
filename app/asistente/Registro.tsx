@@ -10,7 +10,7 @@ import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 import { datosTikTok, trackTikTok } from "@/lib/tiktok/pixel";
 import { trackMeta } from "@/lib/meta/pixel";
 
-import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
+import { WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
 export const MARCA_REGISTRO = "nasus_asistente_registrado";
 type Fase =
@@ -193,7 +193,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
                   <a href={WA} data-cta-location="asistente_registro" className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
-                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «{PALABRA_GIRO[giro ?? "inventario"]}» para empezar.</p>
+                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Se abre con el mensaje listo: solo dale enviar.</p>
                 </div>
               </>
             )}

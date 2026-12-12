@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { recordCrmActivity } from "@/lib/crm/service";
+import { NOMBRE_PROVISIONAL } from "./core";
 
 /**
  * Nasus Assistant dentro del CRM: cada registro es un lead de `whatsapp_leads` con su ciclo
@@ -27,6 +28,8 @@ export interface DatosLead {
 
 /** Crea o actualiza el lead del número y registra el cambio de ciclo. Devuelve el id del lead o null. */
 export async function sincronizarLead(d: DatosLead): Promise<string | null> {
+  // El nombre provisional («Mi negocio») no es el nombre de la empresa: no se copia al CRM.
+  if (d.empresa === NOMBRE_PROVISIONAL) d = { ...d, empresa: null };
   try {
     const db = createServiceClient();
     if (!db) return null;
@@ -107,4 +110,28 @@ export async function permisoWhatsapp(numero: string): Promise<boolean> {
     const { data } = await db.from("crm_consents").select("status").eq("channel", "whatsapp").in("address", buildLookupCandidates(numero)).order("created_at", { ascending: false }).limit(1).maybeSingle();
     return data?.status === "granted";
   } catch { return false; }
+}
+
+/** Al ponerle nombre al negocio: lo copia al lead solo si aún no tenía empresa. Nunca lanza. */
+export async function nombreEmpresaSiVacio(numero: string, empresa: string): Promise<void> {
+  try {
+    const db = createServiceClient();
+    if (!db) return;
+    await db.from("whatsapp_leads").update({ nombre_empresa: empresa.slice(0, 120) }).in("numero", buildLookupCandidates(numero)).is("nombre_empresa", null);
+  } catch (err) {
+    console.error("[asistente/crm] empresa", err instanceof Error ? err.message : "error");
+  }
+}
+
+/** ¿El número ya es un lead de la agencia (no del asistente)? Falla cerrado: si no se puede leer, sí. */
+export async function esLeadDeAgencia(numero: string): Promise<boolean> {
+  try {
+    const db = createServiceClient();
+    if (!db) return true;
+    const { data, error } = await db.from("whatsapp_leads").select("origin_source").in("numero", buildLookupCandidates(numero)).limit(5);
+    if (error) return true;
+    return ((data ?? []) as Array<{ origin_source: string | null }>).some((l) => !String(l.origin_source ?? "").startsWith("assistant_"));
+  } catch {
+    return true;
+  }
 }

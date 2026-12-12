@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { NOMBRE_PROVISIONAL } from "@/lib/asistente/core";
 import { esFormClave } from "@/lib/asistente/leads";
 import { correoRespuesta, espacioPorFormClave, siteUrl } from "@/lib/asistente/leads-store";
 import { avisoPrivacidadNegocio } from "@/lib/asistente/privacidad-negocio";
@@ -13,7 +14,8 @@ export default async function AvisoNegocio({ params }: { params: Promise<{ clave
   const { clave } = await params;
   if (!esFormClave(clave)) notFound();
   const e = await espacioPorFormClave(clave).catch(() => null);
-  if (!e) notFound();
+  // Sin nombre real el aviso no puede decir quién es el responsable.
+  if (!e || e.nombre === NOMBRE_PROVISIONAL) notFound();
   const correo = await correoRespuesta(e.id).catch(() => null);
   const secciones = avisoPrivacidadNegocio({ negocio: e.nombre, correo, enlaceFormulario: `${siteUrl()}/f/${clave}` });
   return <main className="min-h-screen bg-[#f6f3ec] px-4 py-10 text-[#0d0d14]">

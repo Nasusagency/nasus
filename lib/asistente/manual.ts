@@ -59,7 +59,7 @@ export const MANUAL: Apartado[] = [
     resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tarjeta no se cobra nada hoy y la prueba no tiene tope de movimientos.",
     bloques: [
       { tipo: "pasos", items: [
-        "Escribe «demo inventario» (o «demo pedidos», «demo citas») al WhatsApp de Nasus. El asistente te pregunta el nombre de tu negocio y listo.",
+        "Toca «Probar gratis en WhatsApp» (o escribe «Hola, quiero probar Nasus Assistant 5 días gratis» al WhatsApp de Nasus). La prueba empieza en ese momento; el nombre de tu negocio se lo dices cuando quieras: «Mi negocio se llama …».",
         "Registra tu primer movimiento: «entraron 20 kg de azúcar» o «vendí 2 refrescos».",
         "Pregúntale: «¿qué me falta?», «¿quién me debe?» o «resumen de hoy».",
         "Escribe TABLERO para recibir tu enlace de acceso y ver todo en la compu o el celular.",
