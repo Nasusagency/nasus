@@ -30,7 +30,7 @@ export default async function Publicaciones({ params, searchParams }: { params: 
 
   return <Shell {...t} activo="publicaciones" titulo="Publicaciones" subtitulo={`Sube una foto o un video y elige cuándo sale en Facebook e Instagram. ${usadas} de ${tope} este mes.`}>
     {!puedePublicar ? <p className="text-sm text-zinc-400">{t.soporte ? "Vista de soporte: Nasus no publica a nombre del negocio." : "Las publicaciones las programa el dueño o un encargado."}</p>
-      : !publicables.length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Primero conecta tu página de Facebook o tu Instagram. <Link href={`/asistente/${token}/conexiones#redes`} className="text-[#c4a882] underline">Ir a «Tus cuentas»</Link></p>
+      : !publicables.length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Primero conecta tu página de Facebook, tu Instagram o tu Threads. <Link href={`/asistente/${token}/conexiones#redes`} className="text-[#c4a882] underline">Ir a «Tus cuentas»</Link></p>
       : usadas >= tope ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Ya usaste tus {tope} publicaciones de este mes. {espacio.plan === "pro" && <Link href="/asistente/planes" className="text-[#c4a882] underline">Pro Max trae 60</Link>}</p>
       : <Publicar token={token} cuentas={publicables} sugerido={horarioSugerido()} />}
 

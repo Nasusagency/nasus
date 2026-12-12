@@ -1,6 +1,6 @@
 # Nasus Assistant · Redes sociales (plan)
 
-Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). También publicar por WhatsApp (migración 0066). Falta carruseles, las demás redes, Drive y pedidos.
+Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). También publicar por WhatsApp (migración 0066) y en Threads (migración 0067). Falta carruseles, las demás redes, Drive y pedidos.
 
 ## Hecho: conectar cuentas (fase 1A)
 
@@ -18,7 +18,7 @@ Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y 
 | `linkedin` | linkedin.com/developers (Share on LinkedIn + Sign In with OpenID) | openid, profile, w_member_social | Páginas de empresa requieren Community Management API |
 | `pinterest` | developers.pinterest.com | boards:read, pins:read, pins:write, user_accounts:read | Acceso estándar |
 
-Vencimientos: páginas de Meta no vencen; Threads y LinkedIn duran 60 días, TikTok/X/Pinterest traen refresh token. Renovarlos es parte de la fase de publicar.
+Vencimientos: páginas de Meta no vencen; Threads y LinkedIn duran 60 días, TikTok/X/Pinterest traen refresh token. Threads ya se renueva solo (0067); los demás, al construir su publicador.
 
 ## Idea en una línea
 
@@ -162,7 +162,8 @@ Mismo patrón que `meet-sync` y avisos: pg_cron → `/api/internal/...` con toke
 - pg_cron cada 5 min publica: Facebook `/{page}/photos|videos`; Instagram contenedor → espera → `media_publish` (Reels para video). Toma atómica y marca `intento` para no publicar dos veces. Avisa por WhatsApp al terminar.
 - Topes: Pro 20 al mes, Pro Max 60; 20 subidas y 30 sugerencias al día.
 - Por WhatsApp: foto con «publícala» o un video → propuesta (texto, cuentas, hora) → PUBLICAR / PUBLICAR YA / DESCARTAR / «TEXTO: …». La descarga y el texto corren en `/api/internal/asistente/redes/proponer` (5 min).
-- Pendiente: carruseles, elegir hora o cuentas por WhatsApp, Threads y el resto de redes.
+- Threads: mismo flujo que Instagram, texto ≤ 500, tokens de 60 días renovados solos por el reloj.
+- Pendiente: carruseles, elegir hora o cuentas por WhatsApp, YouTube, TikTok, X, LinkedIn y Pinterest.
 
 ## Fases
 

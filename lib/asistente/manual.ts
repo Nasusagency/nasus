@@ -229,11 +229,11 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", secciones: ["publicaciones"],
-    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook e Instagram.",
+    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook, Instagram y Threads.",
     bloques: [
-      { tipo: "pasos", items: ["Conecta Facebook e Instagram en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
+      { tipo: "pasos", items: ["Conecta Facebook, Instagram o Threads en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
       { tipo: "lista", items: ["Por WhatsApp: mándale a tu asistente la foto con «publícala» (o cualquier video). Te responde con el texto, las cuentas y la hora.", "Responde PUBLICAR para programarla, PUBLICAR YA para que salga ahora, DESCARTAR, o «TEXTO: …» para cambiar el texto."] },
-      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
+      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Threads: texto de hasta 500 caracteres; el permiso dura 60 días y lo renovamos solos mientras sigas conectado.", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
     ],
   },
   {

@@ -13,7 +13,13 @@ export type EstadoDestino = "pendiente" | "procesando" | "publicada" | "error";
 export interface Destino { cuenta: string; red: RedId; cuenta_id: string; nombre: string | null; estado: EstadoDestino; ref?: string | null; contenedor?: string | null; url?: string | null; error?: string | null; desde?: string | null; intento?: string | null }
 
 /** Redes que ya tienen publicador. */
-export const REDES_PUBLICABLES: RedId[] = ["facebook", "instagram"];
+export const REDES_PUBLICABLES: RedId[] = ["facebook", "instagram", "threads"];
+/** Límite de texto por red (Threads corta en 500). */
+export const LIMITE_TEXTO: Partial<Record<RedId, number>> = { instagram: 2200, threads: 500 };
+/** ¿El texto cabe en todas las redes elegidas? Devuelve la primera que no. */
+export function redSinEspacio(texto: string, redes: RedId[]): RedId | null {
+  return redes.find((r) => texto.length > (LIMITE_TEXTO[r] ?? Infinity)) ?? null;
+}
 
 /** Publicaciones programadas por mes según el plan. */
 export const PUBLICACIONES_MES: Record<Plan, number> = { basica: 0, pro: 20, promax: 60 };
@@ -103,6 +109,10 @@ export function textoError(codigo: string | null | undefined): string {
   if (c === "ig_tiempo") return "Instagram tardó demasiado en procesar el video.";
   if (c === "ig_proceso") return "Instagram no aceptó el video (revisa que dure de 3 a 90 s y sea vertical u horizontal estándar).";
   if (c === "archivo") return "No encontramos el archivo. Súbelo de nuevo.";
+  if (c === "threads_tiempo") return "Threads tardó demasiado en procesar el archivo.";
+  if (c === "threads_proceso") return "Threads no aceptó el archivo (videos MP4 o MOV de hasta 5 min).";
+  if (/^threads_(190|102)$/.test(c)) return "El permiso de Threads venció. Vuelve a conectarlo en «Tus cuentas».";
+  if (/^threads_(10|200)$/.test(c)) return "Threads no dio permiso para publicar. Vuelve a conectarlo y acepta los permisos.";
   if (c === "incierto") return "Se cortó la conexión mientras publicábamos: revisa en la red si salió antes de intentarlo otra vez.";
   if (/^meta_(190|102|463|467)$/.test(c)) return "El permiso de la cuenta venció. Vuelve a conectarla en «Tus cuentas».";
   if (/^meta_(10|200|3|294)$/.test(c)) return "La cuenta no dio permiso para publicar. Vuelve a conectarla y acepta los permisos.";
@@ -117,14 +127,14 @@ const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g,
 /** ¿El pie de la foto pide publicarla? (los videos siempre se ofrecen: no son notas ni tickets) */
 export function pidePublicar(pie: string | null | undefined): boolean {
   if (!pie) return false;
-  return /\b(publica(la|lo|r|mela|melo)?|publiques|postea(la|lo|r)?|subela|subelo|sube(la|lo)? a (mis )?(redes|face|facebook|insta|instagram)|para (mis )?(redes|face|facebook|insta|instagram|ig|fb)|en (mis )?(redes|face|facebook|insta|instagram))\b/.test(sinAcentos(pie));
+  return /\b(publica(la|lo|r|mela|melo)?|publiques|postea(la|lo|r)?|subela|subelo|sube(la|lo)? a (mis )?(redes|face|facebook|insta|instagram|threads)|para (mis )?(redes|face|facebook|insta|instagram|ig|fb|threads)|en (mis )?(redes|face|facebook|insta|instagram|threads))\b/.test(sinAcentos(pie));
 }
 
 /** Lo que queda del pie como idea para el texto, sin la orden de publicar. */
 export function ideaDelPie(pie: string | null | undefined): string {
   if (!pie) return "";
   return pie
-    .replace(/(^|\s)(s[uú]be(la|lo)?\s+a|para|en|a)\s+(mis\s+)?(redes|face|facebook|insta|instagram|ig|fb)(?=$|[\s,.;:!])/gi, " ")
+    .replace(/(^|\s)(s[uú]be(la|lo)?\s+a|para|en|a)\s+(mis\s+)?(redes|face|facebook|insta|instagram|ig|fb|threads)(?=$|[\s,.;:!])/gi, " ")
     .replace(/(^|\s)(publ[ií]ca(la|lo|mela|melo)?|publicar|post[eé]a(la|lo)?|postear|s[uú]bela|s[uú]belo)(?=$|[\s,.;:!])/gi, " ")
     .replace(/\s+/g, " ").replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, "").trim().slice(0, 300);
 }
@@ -159,7 +169,7 @@ export function horaLegible(iso: string, ahora = Date.now()): string {
 
 /** Mensaje con la propuesta. */
 export function textoPropuesta(texto: string, destinos: Pick<Destino, "red" | "nombre">[], cuando: string, ahora = Date.now()): string {
-  const red = (r: RedId) => (r === "facebook" ? "Facebook" : r === "instagram" ? "Instagram" : r);
+  const red = (r: RedId) => (r === "facebook" ? "Facebook" : r === "instagram" ? "Instagram" : r === "threads" ? "Threads" : r);
   const donde = destinos.map((d) => `${red(d.red)}${d.nombre ? ` (${d.nombre})` : ""}`).join(", ");
   return `📣 Te propongo esta publicación:\n\n${texto || "(sin texto)"}\n\nEn: ${donde}\nCuándo: ${horaLegible(cuando, ahora)}\n\nResponde PUBLICAR para programarla, PUBLICAR YA para que salga ahora o DESCARTAR. Para cambiar el texto escribe «TEXTO: tu texto». Otra hora u otras cuentas: tablero → Publicaciones.`;
 }

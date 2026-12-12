@@ -101,3 +101,18 @@ test("publicar por WhatsApp: token de la ruta interna", () => {
   assert.ok(!verificarTokenPropuesta("x", "wamid_1", t, "secreto"));
   assert.ok(!verificarTokenPropuesta(id, "wamid_1", t, null));
 });
+
+import { redSinEspacio, REDES_PUBLICABLES as PUB } from "../lib/asistente/publicaciones";
+
+test("Threads: publicable, límite de 500 y mensajes", () => {
+  assert.ok(PUB.includes("threads"));
+  assert.equal(redSinEspacio("x".repeat(500), ["facebook", "threads"]), null);
+  assert.equal(redSinEspacio("x".repeat(501), ["facebook", "threads"]), "threads");
+  assert.equal(redSinEspacio("x".repeat(2000), ["facebook", "instagram"]), null);
+  assert.equal(redSinEspacio("x".repeat(2201), ["instagram"]), "instagram");
+  assert.ok(pidePublicar("súbela a threads"));
+  assert.equal(ideaDelPie("para threads, oferta de hoy"), "oferta de hoy");
+  assert.match(textoError("threads_190"), /Threads venció/);
+  assert.match(textoError("threads_tiempo"), /Threads/);
+  assert.match(textoPropuesta("hola", [{ red: "threads", nombre: "@pan" }], "2026-12-13T01:00:00Z", Date.parse("2026-12-12T18:00:00Z")), /Threads \(@pan\)/);
+});
