@@ -116,6 +116,10 @@ export async function crearEspacio(input: { nombre: string; sector: string | nul
   return espacio;
 }
 
+export async function renombrarEspacio(espacioId: string, nombre: string): Promise<void> {
+  ok(await db().from("asistente_espacios").update({ nombre: nombre.slice(0, 120) }).eq("id", espacioId), "asistente_espacio_escritura");
+}
+
 export async function agregarMiembro(espacioId: string, numero: string, nombre: string | null): Promise<"ok" | "existe"> {
   const { error } = await db().from("asistente_miembros").insert({ espacio_id: espacioId, numero, nombre: nombre?.slice(0, 80) ?? null, rol: "equipo" });
   if (!error) return "ok";

@@ -18,7 +18,7 @@ import {
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
-  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
+  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
@@ -28,7 +28,8 @@ import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./me
 import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
 import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tiposPermitidos } from "./importar-store";
 import type { Espacio, Miembro } from "./store";
-import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
+import { QUE_REGISTRAR_GIRO, esIntencionPrueba, giroDePalabraAlta, type Giro } from "./giro";
+import { nombreEmpresaSiVacio } from "./crm";
 import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
@@ -71,7 +72,7 @@ export async function esDelAsistente(from: string): Promise<boolean> {
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean> }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -85,7 +86,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
       if (!dicho) { await enviar(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
       return atenderAlta(input.from, numero, dicho, enviar, input.atribucion);
     }
-    return atenderAlta(input.from, numero, input.text, enviar, input.atribucion);
+    return atenderAlta(input.from, numero, input.text, enviar, input.atribucion, input.desdeAsistente, input.primerContacto);
   }
 
   let espacio = await store.getEspacio(miembro.espacio_id);
@@ -109,6 +110,15 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     }
     await store.setClaveTablero(espacio.id, hashClave(clave.clave));
     await responder(`Listo, tu tablero y tu Excel ahora piden contraseña: «${clave.clave}». En cada celular o compu se pone una sola vez y queda recordada. Si la cambias, se cierra en todos los dispositivos.\nTe recomiendo borrar tu mensaje con la contraseña de este chat.\n${enlaceTablero(espacio.token)}`);
+    return true;
+  }
+
+  // «Mi negocio se llama …» (solo el dueño): la prueba empieza sin preguntar el nombre; aquí se lo pone.
+  const nuevoNombre = input.text && miembro.rol === "dueno" ? parseNombreNegocio(input.text, espacio.nombre === NOMBRE_PROVISIONAL) : null;
+  if (nuevoNombre) {
+    await store.renombrarEspacio(espacio.id, nuevoNombre);
+    await nombreEmpresaSiVacio(numero, nuevoNombre);
+    await responder(`Listo, tu negocio ahora se llama «${nuevoNombre}». Así sale en tu tablero, Excel y PDF.`);
     return true;
   }
 
@@ -288,12 +298,20 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
 // ── Alta conversacional: negocio → a qué se dedica y qué registrar → prueba ─
 
-async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar, atribucion?: ResolverAtribucion): Promise<boolean> {
+async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar, atribucion?: ResolverAtribucion, desdeAsistente?: () => Promise<boolean>, primerContacto?: () => Promise<boolean>): Promise<boolean> {
   const alta = await store.getAlta(numero);
   const responder = (t: string) => enviar(from, t);
   const giroTexto = giroDePalabraAlta(text);
   if (alta?.correo) await store.olvidarCorreoAlta(numero); // ya escribió: no hace falta el correo de «falta un paso»
-  if (giroTexto || esPalabraAlta(text, palabraAlta())) {
+  // La prueba empieza con el primer mensaje si quiere probar (el texto prellenado, aunque lo edite) o si llegó
+  // desde un botón de Nasus Assistant (ID invisible del clic), escriba lo que escriba.
+  // «demo …» (la palabra de siempre) o un alta ya abierta: como antes. Lo nuevo (el texto prellenado aunque lo
+  // editen, o cualquier texto desde un botón del Assistant) solo en el primer contacto: nunca a un prospecto o
+  // cliente de la agencia ni a un admin que ya habla con el 1602 (el miembro del asistente ya no vuelve al bot de ventas).
+  const explicita = /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
+  const nueva = !explicita && (esIntencionPrueba(text) || (!alta && !!text && !!desdeAsistente && (await desdeAsistente().catch(() => false))));
+  const permitida = explicita || !!alta || (nueva && !!primerContacto && (await primerContacto().catch(() => false)));
+  if ((explicita || nueva) && permitida) {
     const giro = giroTexto ?? alta?.giro ?? null;
     if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio
       if (giro) return darBienvenida(responder, numero, alta, alta.nombre, QUE_REGISTRAR_GIRO[giro], giro);
@@ -302,7 +320,11 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
     }
     if (alta) await store.reiniciarPasoAlta(numero, giro); // conserva atribución y tarjeta del registro web
     else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
-    await responder(textoPreguntaNegocio(giro));
+    // Sin preguntas antes: la prueba arranca ya y lo primero es usarlo. El nombre se pone después.
+    const fresca = await store.getAlta(numero);
+    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
+    await store.borrarAlta(numero);
+    await responder(textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
     return true;
   }
   if (!alta || !text) return false;

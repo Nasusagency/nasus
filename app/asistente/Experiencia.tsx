@@ -119,7 +119,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk, deAnu
           <button type="button" onClick={() => abrirWhatsapp("asistente_hero")} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#00f2ff] lg:mt-6 lg:w-auto lg:text-base">
             <span aria-hidden="true">💬</span> Probar gratis en WhatsApp <span aria-hidden="true">→</span>
           </button>
-          <p className="mt-2 text-center text-[11px] text-zinc-600 lg:text-left">5 días gratis, sin tarjeta.{" "}
+          <p className="mt-2 text-center text-[11px] text-zinc-600 lg:text-left">Se abre WhatsApp con el mensaje listo. Sin tarjeta, cancelas cuando quieras.{" "}
             <button type="button" onClick={() => abrirRegistro("asistente_hero")} className="underline underline-offset-2">O regístrate y elige tu plan</button></p>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">

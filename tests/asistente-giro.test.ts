@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { enlaceWhatsappAlta, esGiroAlta, giroDePalabraAlta, QUE_REGISTRAR_GIRO } from "@/lib/asistente/giro";
+import { enlaceWhatsappAlta, esGiroAlta, esIntencionPrueba, giroDePalabraAlta, QUE_REGISTRAR_GIRO } from "@/lib/asistente/giro";
 import { calcularStock, formatearFaltantes, TEXTO_PREGUNTA_NEGOCIO, textoBienvenida, textoPreguntaNegocio, type Movimiento } from "@/lib/asistente/core";
 import { bloqueBienvenidaPlan } from "@/lib/asistente/correo-bienvenida";
 import { columnasConPropias, generarPdfTablero, MAX_COLUMNAS_PROPIAS, textoPdf } from "@/lib/asistente/pdf";
@@ -19,10 +19,19 @@ describe("giro de la web a WhatsApp", () => {
     assert.equal(giroDePalabraAlta("quiero una demo"), null);
     assert.equal(giroDePalabraAlta("pedidos"), null);
   });
-  test("enlace a WhatsApp por giro (inventario por defecto)", () => {
-    assert.equal(enlaceWhatsappAlta("pedidos"), "https://wa.me/523329621602?text=demo%20pedidos");
-    assert.equal(enlaceWhatsappAlta(null), "https://wa.me/523329621602?text=demo%20inventario");
+  test("enlace a WhatsApp con un mensaje humano (no una contraseña)", () => {
+    const texto = (u: string) => decodeURIComponent(u.split("text=")[1]);
+    assert.equal(texto(enlaceWhatsappAlta(null)), "Hola, quiero probar Nasus Assistant 5 días gratis");
+    assert.equal(texto(enlaceWhatsappAlta("pedidos")), "Hola, quiero probar Nasus Assistant 5 días gratis para mis pedidos y ventas");
+    assert.ok(esIntencionPrueba(texto(enlaceWhatsappAlta(null))));
+    assert.equal(giroDePalabraAlta(texto(enlaceWhatsappAlta(null))), null, "sin giro elegido: sin giro");
     for (const g of ["inventario", "pedidos", "citas"] as const) assert.equal(giroDePalabraAlta(decodeURIComponent(enlaceWhatsappAlta(g).split("text=")[1])), g);
+  });
+  test("intención de probar: el texto prellenado aunque lo editen, sin confundir a prospectos de la agencia", () => {
+    for (const t of ["hola quiero probar nasus assistant", "Nasus Assistant prueba?", "demo inventario", "Hola, quiero probar Nasus Assistant 5 días gratis para mis citas"]) assert.ok(esIntencionPrueba(t), t);
+    for (const t of ["hola", "¿tienen prueba gratis?", "quiero probarlo gratis", "vi lo de Nasus Assistant pero quiero algo a la medida", "quiero un asistente de whatsapp para mi empresa", "quiero una demo", "precio"]) assert.ok(!esIntencionPrueba(t), t);
+    assert.equal(giroDePalabraAlta("quiero probar nasus assistant gratis para mi inventario"), "inventario");
+    assert.equal(giroDePalabraAlta("nasus assistant prueba para mis ventas"), "pedidos");
   });
   test("esGiroAlta solo acepta los tres", () => {
     assert.ok(esGiroAlta("citas"));
@@ -163,5 +172,27 @@ describe("planes: solo prometen lo que existe", () => {
     for (const p of PLANES) assert.match(p.personas, new RegExp(String(MIEMBROS_POR_PLAN[p.id])));
     const b = bloqueBienvenidaPlan("promax", "inventario", false);
     assert.doesNotMatch(b, /clientes te trae/i);
+  });
+});
+
+import { parseNombreNegocio, textoBienvenidaRapida } from "../lib/asistente/core";
+
+describe("prueba al primer mensaje", () => {
+  test("nombre del negocio después", () => {
+    assert.equal(parseNombreNegocio("Mi negocio se llama Abarrotes Lupita"), "Abarrotes Lupita");
+    assert.equal(parseNombreNegocio("Mi tienda se llama La Esquina."), "La Esquina");
+    assert.equal(parseNombreNegocio("Se llama Don Juan"), null, "respuesta a otra pregunta");
+    assert.equal(parseNombreNegocio("Se llama La Esquina", true), "La Esquina", "con nombre provisional sí");
+    assert.equal(parseNombreNegocio("Nombre: Pan <b>Rico</b>", true), "Pan b Rico /b");
+    assert.equal(parseNombreNegocio("vendí 3 cocas"), null);
+    assert.equal(parseNombreNegocio("mi negocio se llama x"), null);
+  });
+  test("la bienvenida guía el uso (audio) y no pregunta antes", () => {
+    const t = textoBienvenidaRapida("2026-12-17T18:00:00Z", 50, "https://nasus.mx/asistente/x", "inventario");
+    assert.match(t, /ya empezó/);
+    assert.match(t, /audio/);
+    assert.match(t, /sin tarjeta/);
+    assert.match(t, /Mi negocio se llama/);
+    assert.match(textoBienvenidaRapida("2026-12-17T18:00:00Z", 50, "u", "citas"), /agendaras una cita/);
   });
 });

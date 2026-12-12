@@ -154,6 +154,14 @@ export async function getHistorial(
   }
 }
 
+/** ¿La conversación ya tiene mensajes? Falla cerrado: si no se puede leer, responde que sí. */
+export async function tieneHistorial(conversationId: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  if (!supabase) return true;
+  const { count, error } = await supabase.from(TABLA_MENSAJES).select("id", { count: "exact", head: true }).eq("conversation_id", conversationId);
+  return error ? true : (count ?? 0) > 0;
+}
+
 /**
  * Busca el número en la tabla de clientes. Devuelve null si no está dado de
  * alta o si está pausado (`activo = false`): ambos casos son modo demo.

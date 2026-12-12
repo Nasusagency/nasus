@@ -7,6 +7,7 @@ import { checkRateLimit, markMessageSeen } from "@/lib/whatsapp/rate-limit";
 import { verifyMetaSignature } from "@/lib/whatsapp/signature";
 import {
   getCliente,
+  tieneHistorial,
   getConversationMode,
   getHistorial,
   ensureConversation,
@@ -21,6 +22,7 @@ import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handl
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
 import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
+import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
 import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
@@ -251,6 +253,19 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         video: mensaje.video ? { id: mensaje.video.id, mime: mensaje.video.mime } : undefined,
         documento: mensaje.documento,
         // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
+        // Primer contacto: sin historial en el 1602, no es cliente, ni admin, ni lead de la agencia.
+        primerContacto: async () => {
+          if (isMasterAdmin) return false;
+          if (await getCliente(from).catch(() => true)) return false;
+          if (await tieneHistorial(convId)) return false;
+          return !(await esLeadDeAgencia(from));
+        },
+        // ¿El clic vino de un botón de Nasus Assistant? Así cualquier primer mensaje arranca la prueba.
+        desdeAsistente: async () => {
+          if (!tokenAttributionId) return false;
+          const a = await atribucionDeClic(tokenAttributionId).catch(() => null);
+          return !!a?.cta && a.cta.startsWith("asistente");
+        },
         atribucion: async () => {
           const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
           return id ? atribucionDeClic(id) : null;

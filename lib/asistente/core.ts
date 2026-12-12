@@ -276,6 +276,49 @@ export function textoBienvenida(nombreNegocio: string, venceISO: string, limite:
   ].join("\n");
 }
 
+/** Nombre provisional cuando la prueba empieza con el primer mensaje (se cambia con «Mi negocio se llama …»). */
+export const NOMBRE_PROVISIONAL = "Mi negocio";
+
+const PRIMER_USO: Record<Giro, string> = {
+  inventario: "«Vendí 3 refrescos a Don Juan, me quedó a deber 60»",
+  pedidos: "«Pedido de Laura: 2 pasteles de chocolate, 900 pesos, me dejó 300»",
+  citas: "«Cita con Laura el viernes a las 4»",
+};
+
+/**
+ * Bienvenida cuando la prueba empieza con el primer mensaje: sin preguntas antes; lo primero es usarlo.
+ * El nombre del negocio va al final y es opcional.
+ */
+export function textoBienvenidaRapida(venceISO: string, limite: number, enlace: string, giro?: Giro | null): string {
+  const g = giro ?? "inventario";
+  return [
+    `¡Listo! Tu prueba gratis de Nasus Assistant ya empezó: ${PRUEBA_DIAS} días (hasta el ${fmtFecha(venceISO)}), sin tarjeta y sin compromiso.`,
+    "",
+    `Pruébalo ahora: mándame un audio 🎤 como si ${g === "citas" ? "agendaras una cita" : g === "pedidos" ? "anotaras un pedido" : "registraras una venta"}, por ejemplo:`,
+    PRIMER_USO[g],
+    "O escríbelo, como le dirías a un empleado. Yo lo anoto y te digo cómo vas.",
+    "",
+    "Más cosas que puedes pedirme:",
+    ...EJEMPLOS_GIRO[g].slice(1, 4),
+    "",
+    `Hasta ${limite} movimientos en la prueba. Si me equivoco, escribe DESHACER. Tu tablero (Excel y PDF): ${enlace}`,
+    "¿Cómo se llama tu negocio? Cuando quieras escríbeme «Mi negocio se llama …».",
+  ].join("\n");
+}
+
+/**
+ * «Mi negocio se llama Abarrotes Lupita» → «Abarrotes Lupita». Las formas cortas («Se llama …», «Nombre: …»)
+ * solo cuentan mientras el negocio tiene el nombre provisional: si no, pueden ser respuesta a otra pregunta.
+ */
+export function parseNombreNegocio(texto: string, provisional = false): string | null {
+  const largo = /^\s*(?:mi negocio se llama|el negocio se llama|mi tienda se llama|el nombre de mi negocio es)\s+(.+?)\s*[.!]*\s*$/i.exec(texto);
+  const corto = provisional ? /^\s*(?:se llama|nombre del negocio\s*:?|nombre\s*:)\s+(.+?)\s*[.!]*\s*$/i.exec(texto) : null;
+  const m = largo ?? corto;
+  if (!m) return null;
+  const n = m[1].replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+  return n.length >= 2 && n.length <= 80 ? n : null;
+}
+
 export function textoAyuda(enlace: string): string {
   return [
     "Puedo registrar entradas, salidas, cobros y decirte tu inventario.",
