@@ -1,6 +1,24 @@
 # Nasus Assistant · Redes sociales (plan)
 
-Estado: propuesta, dic-2026. Nada de esto está construido.
+Estado: dic-2026. **Construido: conectar cuentas** (fase 1, parte A; migración 0064). Falta publicar, Drive y pedidos.
+
+## Hecho: conectar cuentas (fase 1A)
+
+- «Tus cuentas» → «Redes sociales»: una tarjeta por red (Facebook, Instagram, Threads, YouTube, TikTok, X, LinkedIn, Pinterest) con Conectar, cuentas conectadas y Desconectar. Módulo `redes` desde Pro; Pro trae Facebook, Instagram y Threads, Pro Max todas.
+- Cada red usa su propio inicio de sesión (OAuth, PKCE donde aplica). Tokens solo en Vault. Una red sin app aprobada sale «Muy pronto» con «Avísame cuando esté».
+- Para encender una red: crear la app en esa plataforma, registrar la URL `https://nasus.mx/api/asistente/redes/callback/<proveedor>`, poner llaves en Vercel y agregar el proveedor a `ASISTENTE_REDES`.
+
+| Proveedor | Dónde se crea la app | Permisos que pide | Revisión |
+|---|---|---|---|
+| `meta` | developers.facebook.com (misma app de Tech Provider) | pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish, business_management | App Review de Meta |
+| `threads` | developers.facebook.com (caso de uso Threads) | threads_basic, threads_content_publish | App Review |
+| `google` | Google Cloud (pantalla de consentimiento externa) | youtube.upload, youtube.readonly | Verificación de Google; sin auditoría de YouTube los videos suben privados |
+| `tiktok` | developers.tiktok.com (Login Kit + Content Posting) | user.info.basic, video.upload, video.publish | Auditoría; sin ella lo publicado es privado |
+| `x` | developer.x.com (OAuth 2.0, app confidencial) | tweet.read, tweet.write, users.read, media.write, offline.access | Plan de pago por uso de la API |
+| `linkedin` | linkedin.com/developers (Share on LinkedIn + Sign In with OpenID) | openid, profile, w_member_social | Páginas de empresa requieren Community Management API |
+| `pinterest` | developers.pinterest.com | boards:read, pins:read, pins:write, user_accounts:read | Acceso estándar |
+
+Vencimientos: páginas de Meta no vencen; Threads y LinkedIn duran 60 días, TikTok/X/Pinterest traen refresh token. Renovarlos es parte de la fase de publicar.
 
 ## Idea en una línea
 
