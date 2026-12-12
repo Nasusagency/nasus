@@ -13,6 +13,11 @@ import Servicio from "./Servicio";
 import Asistido from "./Asistido";
 import Privacidad from "./Privacidad";
 import { SERVICIOS_NEGOCIO, esServicioNegocio } from "@/lib/asistente/conexiones";
+import { ERRORES_REDES, REDES, redIncluida, servicioRed } from "@/lib/asistente/redes";
+import { configurado } from "@/lib/asistente/redes-oauth";
+import { cuentasRedesDe } from "@/lib/asistente/redes-store";
+import { PLANES } from "@/lib/asistente/planes";
+import Redes, { type RedVista } from "./Redes";
 
 export const dynamic = "force-dynamic";
 
@@ -24,15 +29,17 @@ function Fila({ nombre, descripcion, estado, accion }: { nombre: string; descrip
   </li>;
 }
 
-export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; redes?: string; n?: string; redes_error?: string }> }) {
   const t = await abrirTablero(params, searchParams);
+  const sp = await searchParams;
   if ("candado" in t) return t.candado;
   const { token, espacio, identidad } = t;
   const base = `/asistente/${token}`;
   const [eWa, eLeads, eAnuncios] = [estadoModulo(espacio.plan, espacio.modulos, "whatsapp_propio"), estadoModulo(espacio.plan, espacio.modulos, "leads"), estadoModulo(espacio.plan, espacio.modulos, "anuncios")];
   const eCorreos = estadoModulo(espacio.plan, espacio.modulos, "correos");
+  const eRedes = estadoModulo(espacio.plan, espacio.modulos, "redes");
   const gestiona = puede(identidad.rol, "modulos");
-  const [wa, clave, solicitudes, cuentas, detectado, dominio, correoContacto] = await Promise.all([
+  const [wa, clave, solicitudes, cuentas, detectado, dominio, correoContacto, cuentasRedes] = await Promise.all([
     eWa === "activo" ? cuentaDe(espacio.id).catch(() => null) : Promise.resolve(null),
     // Con leads encendido la clave se crea al abrir (idempotente): así la línea para pegar siempre está lista.
     eLeads === "activo" && puede(identidad.rol, "modulos") ? formClave(espacio.id).catch(() => null) : Promise.resolve(null),
@@ -41,7 +48,17 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
     botonDetectado(espacio.id).catch(() => null),
     eCorreos === "activo" && gestiona ? revisarDominio(espacio.id).catch(() => null) : Promise.resolve(null),
     eLeads === "activo" && gestiona ? correoRespuesta(espacio.id).catch(() => null) : Promise.resolve(null),
+    eRedes === "activo" ? cuentasRedesDe(espacio.id).catch(() => []) : Promise.resolve([]),
   ]);
+  const redes: RedVista[] = REDES.map((r) => ({
+    id: r.id, nombre: r.nombre, icono: r.icono, descripcion: r.descripcion, requisito: r.requisito, proveedor: r.proveedor,
+    bloqueadaDesde: redIncluida(espacio.plan, r.id) ? null : PLANES.find((p) => p.id === r.desde)?.nombre ?? "Plan superior",
+    disponible: configurado(r.proveedor),
+    avisame: solicitudes.some((x) => x.servicio === servicioRed(r.id) && x.estado === "solicitada"),
+    cuentas: cuentasRedes.filter((c) => c.red === r.id).map((c) => ({ id: c.id, nombre: c.nombre, estado: c.estado, vence: c.token_expira_at })),
+  }));
+  const avisoRedes = sp.redes_error && ERRORES_REDES[sp.redes_error] ? { ok: false, txt: ERRORES_REDES[sp.redes_error] }
+    : sp.redes ? { ok: true, txt: `Listo: conectamos ${Number(sp.n) > 1 ? `${Number(sp.n)} cuentas` : "tu cuenta"}.` } : null;
   const puedePedir = puede(identidad.rol, "modulos") && !t.soporte && eAnuncios === "activo";
   const puedePedirNegocio = puede(identidad.rol, "modulos") && !t.soporte;
   const sitio = siteUrl();
@@ -49,7 +66,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const enlace = (href: string, txt: string) => <Link href={href} className="text-xs text-[#c4a882] underline">{txt}</Link>;
   const planes = enlace("/asistente/planes", "Ver planes");
 
-  return <Shell {...t} activo="conexiones" titulo="Tus cuentas" subtitulo="Vincula tu WhatsApp, tu página y tus cuentas de anuncios. Sin programar: tú lo pides y nosotros lo dejamos listo.">
+  return <Shell {...t} activo="conexiones" titulo="Tus cuentas" subtitulo="Vincula tu WhatsApp, tu página, tus redes sociales y tus cuentas de anuncios. Sin programar: tú lo pides y nosotros lo dejamos listo.">
     <Seccion titulo="Tu negocio" nota="Tú eliges y nosotros lo dejamos listo: sin programadores ni trámites. Te escribimos por WhatsApp si hace falta algo.">
       <ul className="space-y-3">
         {SERVICIOS_NEGOCIO.map((id) => {
@@ -70,6 +87,13 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, "Ver")} />
       </ul>
     </Seccion>
+    <div id="redes" className="scroll-mt-20">
+    <Seccion titulo="Redes sociales" nota={eRedes === "activo" ? "Conecta tus cuentas con el inicio de sesión de cada red: nunca vemos tu contraseña. Nada se publica sin que tú digas SÍ." : undefined}>
+      {avisoRedes && <p role="status" className={`mb-3 rounded-lg px-3 py-2 text-xs ${avisoRedes.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>{avisoRedes.txt}</p>}
+      {eRedes !== "activo" ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">{eRedes === "no_incluido" ? <>Conectar tus redes y programar publicaciones viene desde Pro. {planes}</> : <>El módulo de redes sociales está apagado. {enlace(`${base}/ajustes`, "Encenderlo en Ajustes")}</>}</p>
+        : <Redes token={token} redes={redes} puedeConectar={gestiona && !t.soporte} />}
+    </Seccion>
+    </div>
     <Seccion titulo="Anuncios" nota={eAnuncios === "activo" ? "Por seguridad, cada cuenta la revisa el equipo de Nasus antes de vincularla: así nadie puede ver datos de otro negocio. Solo pedimos permiso de ver reportes; nunca tocamos tus campañas." : undefined}>
       {eAnuncios !== "activo" ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">{eAnuncios === "no_incluido" ? <>Ver tus anuncios de Meta, Google, TikTok y ChatGPT viene en Pro Max. {planes}</> : <>El módulo de anuncios está apagado. {enlace(`${base}/ajustes`, "Encenderlo en Ajustes")}</>}</p>
         : <ul className="space-y-3">{SERVICIOS.map((s) => {

@@ -3,7 +3,7 @@ import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
 import { puede } from "@/lib/asistente/roles";
 import { moduloActivo } from "@/lib/asistente/modulos";
-import { esServicioId, esServicioNegocio, limpiarDato, limpiarNota, pedidoNegocio } from "@/lib/asistente/conexiones";
+import { esServicioId, esServicioNegocio, esServicioRed, limpiarDato, limpiarNota, pedidoNegocio } from "@/lib/asistente/conexiones";
 import { cancelar, solicitar } from "@/lib/asistente/conexiones-store";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (quien.via === "soporte" || !puede(quien.rol, "modulos")) return NextResponse.json({ error: "sin_permiso" }, { status: 403 });
 
   const b = await req.json().catch(() => null) as { accion?: unknown; servicio?: unknown; dato?: unknown; nota?: unknown; opcion?: unknown } | null;
-  if (!b || !esServicioId(b.servicio)) return NextResponse.json({ error: "datos_invalidos" }, { status: 400 });
+  // Las redes se piden en /api/asistente/[token]/redes (requieren el módulo «redes»).
+  if (!b || !esServicioId(b.servicio) || esServicioRed(b.servicio)) return NextResponse.json({ error: "datos_invalidos" }, { status: 400 });
   const negocio = esServicioNegocio(b.servicio);
   if (!negocio && !moduloActivo(espacio.plan, espacio.modulos, "anuncios")) return NextResponse.json({ error: "no_incluido" }, { status: 403 });
   try {
