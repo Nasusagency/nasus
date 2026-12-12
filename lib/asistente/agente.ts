@@ -33,6 +33,9 @@ import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonaliz
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import { puede } from "./roles";
+import * as publicaciones from "./publicaciones-store";
+import { ideaDelPie, pidePublicar, respuestaPublicacion } from "./publicaciones";
+import { dispararPropuesta } from "./publicaciones-disparo";
 import * as esquemaStore from "./esquema-store";
 import { listarLeads } from "./leads-store";
 import { formatearLeads } from "./leads";
@@ -68,7 +71,7 @@ export async function esDelAsistente(from: string): Promise<boolean> {
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -115,6 +118,40 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     if (!puede(miembro.rol, "importar")) { await responder("Solo el dueño o el encargado pueden deshacer una importación."); return true; }
     const r = await deshacerImportacion(espacio.id).catch(() => null);
     await responder(r ? `Listo, deshice la importación de ${PLANTILLAS[r.tipo].nombre.toLowerCase()}: anulé ${r.anulados} registros.` : "No encontré una importación de los últimos 7 días para deshacer.");
+    return true;
+  }
+
+  // Publicar en redes por WhatsApp (módulo «redes», dueño o encargado): foto con «publícala» o cualquier video
+  // → propuesta (texto de Haiku, cuentas y hora) → SÍ / AHORA / NO / «TEXTO: …». No publica sin el SÍ.
+  const publicador = puede(miembro.rol, "modulos") && moduloActivo(espacio.plan, espacio.modulos, "redes");
+  if (publicador && input.text && !input.imagen && !input.video) {
+    const r = respuestaPublicacion(input.text);
+    const abierta = r ? await publicaciones.propuestaWhatsapp(espacio.id, miembro.id).catch(() => null) : null;
+    // «PUBLICAR»/«DESCARTAR» también responden al borrador de artículo: gana lo más reciente.
+    const articulo = r && abierta && r.accion !== "texto" && miembro.rol === "dueno" && moduloActivo(espacio.plan, espacio.modulos, "seo")
+      ? await articulos.borradorReciente(espacio.id).catch(() => null) : null;
+    const ganaArticulo = !!(articulo && abierta && Date.parse(articulo.updated_at) > Date.parse(abierta.created_at));
+    if (r && abierta && !ganaArticulo) {
+      await responder(await publicaciones.responderPropuestaWhatsapp(espacio, abierta, r).catch(() => "No pude hacerlo ahora. Inténtalo en unos minutos o desde tu tablero → Publicaciones."));
+      return true;
+    }
+  }
+  if (input.video || (input.imagen && pidePublicar(input.text))) {
+    const sinRedes = "Publicar en tus redes viene en los planes Pro y Pro Max. Mira los planes en https://nasus.mx/asistente/planes";
+    if (!moduloActivo(espacio.plan, espacio.modulos, "redes")) { await responder(sinRedes); return true; }
+    if (!publicador) { await responder("Solo el dueño o el encargado pueden publicar en las redes del negocio."); return true; }
+    const media = (input.video ?? input.imagen)!;
+    const r = await publicaciones.iniciarDesdeWhatsapp(espacio, miembro.id, input.video ? "video" : "imagen", ideaDelPie(input.text))
+      .catch(() => ({ mensaje: "No pude preparar la publicación ahora. Inténtalo en unos minutos o súbela en tu tablero → Publicaciones." }));
+    if ("mensaje" in r) { await responder(r.mensaje); return true; }
+    // La descarga, el archivo y el texto van en otra invocación (hasta 5 min): el webhook solo tiene 30 s.
+    const ok = await dispararPropuesta(r.id, media.id);
+    if (!ok) {
+      await publicaciones.cancelar(espacio.id, r.id).catch(() => null);
+      await responder("No pude preparar la publicación ahora. Inténtalo en unos minutos o súbela en tu tablero → Publicaciones.");
+      return true;
+    }
+    await responder(input.video ? "🎬 Recibí tu video. Te mando la propuesta de publicación en un momento." : "📷 Recibí tu foto. Te mando la propuesta de publicación en un momento.");
     return true;
   }
 

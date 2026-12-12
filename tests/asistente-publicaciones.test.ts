@@ -57,3 +57,47 @@ test("publicaciones: menú y ayuda", () => {
   assert.ok(!equipo.some((i) => i.id === "publicaciones"));
   assert.equal(ayudaDeSeccion("publicaciones")[0].id, "publicaciones");
 });
+
+import { pidePublicar, ideaDelPie, respuestaPublicacion, horaLegible, textoPropuesta } from "../lib/asistente/publicaciones";
+
+test("publicar por WhatsApp: intención, idea y respuestas", () => {
+  assert.ok(pidePublicar("Publícala con algo de navidad"));
+  assert.ok(pidePublicar("súbela a mis redes"));
+  assert.ok(pidePublicar("para insta"));
+  assert.ok(pidePublicar("POSTEALA"));
+  assert.ok(!pidePublicar("nota de la compra de hoy"));
+  assert.ok(!pidePublicar(""));
+  assert.ok(!pidePublicar("publicidad de coca"), "no confundir con publicidad");
+  assert.equal(ideaDelPie("Publícala, pan de muerto recién salido"), "pan de muerto recién salido");
+  assert.equal(ideaDelPie("súbela a mis redes"), "");
+  assert.deepEqual(respuestaPublicacion("Publicar"), { accion: "si" });
+  assert.deepEqual(respuestaPublicacion("sí, publícala"), { accion: "si" });
+  assert.deepEqual(respuestaPublicacion("PUBLICAR YA!"), { accion: "ahora" });
+  assert.deepEqual(respuestaPublicacion("Descartar"), { accion: "no" });
+  for (const corto of ["sí", "si", "ok", "ya", "va", "dale", "no", "ahora"]) assert.equal(respuestaPublicacion(corto), null, corto);
+  assert.deepEqual(respuestaPublicacion("TEXTO: Pan calientito 🍞 #pan"), { accion: "texto", texto: "Pan calientito 🍞 #pan" });
+  assert.equal(respuestaPublicacion("vendí 3 cocas"), null);
+});
+
+test("publicar por WhatsApp: hora y propuesta", () => {
+  const ahora = Date.parse("2026-12-12T18:00:00Z"); // 12:00 CDMX
+  assert.equal(horaLegible("2026-12-13T01:00:00Z", ahora), "hoy 7:00 p.m.");
+  assert.equal(horaLegible("2026-12-13T19:00:00Z", ahora), "mañana 1:00 p.m.");
+  const t = textoPropuesta("Hola #pan", [{ red: "facebook", nombre: "Panadería" }, { red: "instagram", nombre: "@pan" }], "2026-12-13T01:00:00Z", ahora);
+  assert.match(t, /Hola #pan/);
+  assert.match(t, /Facebook \(Panadería\), Instagram \(@pan\)/);
+  assert.match(t, /hoy 7:00 p\.m\./);
+  assert.match(t, /PUBLICAR YA/);
+});
+
+import { tokenPropuesta, verificarTokenPropuesta } from "../lib/asistente/publicaciones-disparo";
+
+test("publicar por WhatsApp: token de la ruta interna", () => {
+  const id = "123e4567-e89b-12d3-a456-426614174000";
+  const t = tokenPropuesta(id, "wamid_1", "secreto");
+  assert.ok(verificarTokenPropuesta(id, "wamid_1", t, "secreto"));
+  assert.ok(!verificarTokenPropuesta(id, "wamid_2", t, "secreto"), "otro media");
+  assert.ok(!verificarTokenPropuesta(id, "wamid_1", t, "otro"), "otro secreto");
+  assert.ok(!verificarTokenPropuesta("x", "wamid_1", t, "secreto"));
+  assert.ok(!verificarTokenPropuesta(id, "wamid_1", t, null));
+});

@@ -1,6 +1,6 @@
 # Nasus Assistant · Redes sociales (plan)
 
-Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). Falta subir por WhatsApp, las demás redes, Drive y pedidos.
+Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). También publicar por WhatsApp (migración 0066). Falta carruseles, las demás redes, Drive y pedidos.
 
 ## Hecho: conectar cuentas (fase 1A)
 
@@ -161,11 +161,12 @@ Mismo patrón que `meet-sync` y avisos: pg_cron → `/api/internal/...` con toke
 - Tablero → «Publicaciones»: subir foto o video (directo al bucket privado `asistente-redes` con URL firmada), «✨ Sugerir texto» (Haiku 5.5 con la imagen), elegir cuentas de Facebook/Instagram, hora sugerida (1 p.m. o 7 p.m.), ahora u otra. Programar = SÍ.
 - pg_cron cada 5 min publica: Facebook `/{page}/photos|videos`; Instagram contenedor → espera → `media_publish` (Reels para video). Toma atómica y marca `intento` para no publicar dos veces. Avisa por WhatsApp al terminar.
 - Topes: Pro 20 al mes, Pro Max 60; 20 subidas y 30 sugerencias al día.
-- Pendiente: mandar la foto por WhatsApp al asistente, carruseles, Threads y el resto de redes.
+- Por WhatsApp: foto con «publícala» o un video → propuesta (texto, cuentas, hora) → PUBLICAR / PUBLICAR YA / DESCARTAR / «TEXTO: …». La descarga y el texto corren en `/api/internal/asistente/redes/proponer` (5 min).
+- Pendiente: carruseles, elegir hora o cuentas por WhatsApp, Threads y el resto de redes.
 
 ## Fases
 
-1. **Publicador Meta** (tablero hecho; falta por WhatsApp): conectar Instagram/Facebook, subir foto o video desde el tablero o por WhatsApp, Haiku propone texto y hora, SÍ, publica. Ya vende sin Drive.
+1. **Publicador Meta** (hecho: tablero y WhatsApp): conectar Instagram/Facebook, subir foto o video desde el tablero o por WhatsApp, Haiku propone texto y hora, SÍ, publica. Ya vende sin Drive.
 2. **Bandeja en Drive**: conectar Drive, carpetas, `.md` opcional, escaneo cada 15 min. Empezar con la prueba de `drive.file`.
 3. **Pedidos (nivel 2)** y YouTube/TikTok.
 4. **MCP de Nasus Assistant** (por espacio, con llave propia): `ver_pedidos`, `entregar_contenido`, `ver_calendario`. Para generadores con API o agentes que prefieran no pasar por Drive.

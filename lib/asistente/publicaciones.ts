@@ -109,3 +109,57 @@ export function textoError(codigo: string | null | undefined): string {
   if (c === "meta_9" || c === "meta_4" || c === "meta_32" || c === "meta_368") return "La red pidió esperar (límite de publicaciones). Intenta más tarde.";
   return "La red rechazó la publicación. Intenta de nuevo o escríbenos.";
 }
+
+// ── Por WhatsApp ─────────────────────────────────────────────────────────────
+
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** ¿El pie de la foto pide publicarla? (los videos siempre se ofrecen: no son notas ni tickets) */
+export function pidePublicar(pie: string | null | undefined): boolean {
+  if (!pie) return false;
+  return /\b(publica(la|lo|r|mela|melo)?|publiques|postea(la|lo|r)?|subela|subelo|sube(la|lo)? a (mis )?(redes|face|facebook|insta|instagram)|para (mis )?(redes|face|facebook|insta|instagram|ig|fb)|en (mis )?(redes|face|facebook|insta|instagram))\b/.test(sinAcentos(pie));
+}
+
+/** Lo que queda del pie como idea para el texto, sin la orden de publicar. */
+export function ideaDelPie(pie: string | null | undefined): string {
+  if (!pie) return "";
+  return pie
+    .replace(/(^|\s)(s[uú]be(la|lo)?\s+a|para|en|a)\s+(mis\s+)?(redes|face|facebook|insta|instagram|ig|fb)(?=$|[\s,.;:!])/gi, " ")
+    .replace(/(^|\s)(publ[ií]ca(la|lo|mela|melo)?|publicar|post[eé]a(la|lo)?|postear|s[uú]bela|s[uú]belo)(?=$|[\s,.;:!])/gi, " ")
+    .replace(/\s+/g, " ").replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, "").trim().slice(0, 300);
+}
+
+export type RespuestaPublicacion = { accion: "si" | "ahora" | "no" } | { accion: "texto"; texto: string };
+
+/**
+ * Respuesta a una propuesta de publicación por WhatsApp. Palabras explícitas (no «sí», «ok» ni «ya»: esos
+ * pueden responder otra pregunta del asistente y una publicación es pública).
+ */
+export function respuestaPublicacion(t: string): RespuestaPublicacion | null {
+  const crudo = t.trim();
+  const m = /^texto\s*:\s*([\s\S]+)$/i.exec(crudo);
+  if (m) return { accion: "texto", texto: m[1].trim() };
+  const s = sinAcentos(crudo).replace(/[¡!¿?.,]/g, "").replace(/\s+/g, " ").trim();
+  if (/^(si )?(publicar|publicala|publicalo) (ya|ahora|ahora mismo)$/.test(s)) return { accion: "ahora" };
+  if (/^(si )?(publicar|publicala|publicalo|programar|programala|programalo)$/.test(s)) return { accion: "si" };
+  if (/^(descartar|descartala|descartalo|no publicar|no la publiques|no lo publiques)$/.test(s)) return { accion: "no" };
+  return null;
+}
+
+/** Hora legible en México («hoy 7:00 p.m.», «mañana 1:00 p.m.», «sáb 20 dic 7:00 p.m.»). */
+export function horaLegible(iso: string, ahora = Date.now()): string {
+  const f = (d: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", ...o }).format(d);
+  const t = Date.parse(iso);
+  const dia = (d: number) => f(d, { year: "numeric", month: "2-digit", day: "2-digit" });
+  const hora = f(t, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?a\.?\s?m\.?/i, " a.m.").replace(/\s?p\.?\s?m\.?/i, " p.m.");
+  if (dia(t) === dia(ahora)) return `hoy ${hora}`;
+  if (dia(t) === dia(ahora + 86400_000)) return `mañana ${hora}`;
+  return `${f(t, { weekday: "short", day: "numeric", month: "short" })} ${hora}`;
+}
+
+/** Mensaje con la propuesta. */
+export function textoPropuesta(texto: string, destinos: Pick<Destino, "red" | "nombre">[], cuando: string, ahora = Date.now()): string {
+  const red = (r: RedId) => (r === "facebook" ? "Facebook" : r === "instagram" ? "Instagram" : r);
+  const donde = destinos.map((d) => `${red(d.red)}${d.nombre ? ` (${d.nombre})` : ""}`).join(", ");
+  return `📣 Te propongo esta publicación:\n\n${texto || "(sin texto)"}\n\nEn: ${donde}\nCuándo: ${horaLegible(cuando, ahora)}\n\nResponde PUBLICAR para programarla, PUBLICAR YA para que salga ahora o DESCARTAR. Para cambiar el texto escribe «TEXTO: tu texto». Otra hora u otras cuentas: tablero → Publicaciones.`;
+}
