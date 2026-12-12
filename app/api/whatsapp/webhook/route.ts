@@ -168,6 +168,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 
         // En una imagen el texto útil es el pie de foto, si lo trae.
         const esImagen = msg.type === "image";
+        const esVideo = msg.type === "video";
         const texto =
           msg.type === "text"
             ? (msg.text?.body ?? "").trim()
@@ -184,6 +185,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
           mediaMime: esImagen ? msg.image?.mime_type : undefined,
           audioId: msg.type === "audio" ? msg.audio?.id : undefined,
           audioMime: msg.type === "audio" ? msg.audio?.mime_type : undefined,
+          video: esVideo && msg.video?.id ? { id: msg.video.id, mime: msg.video.mime_type ?? "video/mp4", pie: (msg.video.caption ?? "").trim().slice(0, 1000) } : undefined,
           documento: msg.type === "document" && msg.document?.id
             ? { id: msg.document.id, mime: msg.document.mime_type ?? "", nombre: (msg.document.filename ?? "").slice(0, 120) }
             : undefined,
@@ -242,9 +244,11 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente" });
       };
       const atendido = await manejarAsistente({
-        from, text, enviar,
+        // El pie de un video solo lo lee el asistente (el bot de ventas de Nasus sigue sin verlo).
+        from, text: text || mensaje.video?.pie || "", enviar,
         imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
         audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+        video: mensaje.video ? { id: mensaje.video.id, mime: mensaje.video.mime } : undefined,
         documento: mensaje.documento,
         // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
         atribucion: async () => {

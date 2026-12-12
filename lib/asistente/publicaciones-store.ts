@@ -18,7 +18,7 @@ import { tokenDe } from "./redes-store";
 import { pasoMeta } from "./publicar-meta";
 import {
   BORRADORES_MAX, PUBLICACIONES_MES, REDES_PUBLICABLES, SUBIDAS_DIA, SUGERENCIAS_DIA, codigoError, estadoFinal, limpiarTexto, recorteInstagram, validarArchivo, validarCuando,
-  type Destino, type EstadoPublicacion, type TipoMedio,
+  horaLegible, horarioSugerido, textoPropuesta, type Destino, type EstadoPublicacion, type RespuestaPublicacion, type TipoMedio,
 } from "./publicaciones";
 
 const BUCKET = "asistente-redes";
@@ -64,13 +64,8 @@ export async function usadasMes(espacioId: string, ahora = new Date()): Promise<
 export async function crearBorrador(e: EspacioMin, miembroId: string | null, mime: unknown, tamano: unknown): Promise<{ id: string; subirUrl: string } | "tipo" | "tamano" | "tope_mes" | "borradores"> {
   const a = validarArchivo(mime, tamano);
   if (typeof a === "string") return a;
-  if (await usadasMes(e.id) >= PUBLICACIONES_MES[e.plan]) return "tope_mes";
-  const [abiertos, hoy] = await Promise.all([
-    db().from("asistente_publicaciones").select("id", { count: "exact", head: true }).eq("espacio_id", e.id).eq("estado", "borrador"),
-    db().from("asistente_publicaciones").select("id", { count: "exact", head: true }).eq("espacio_id", e.id).gte("created_at", new Date(Date.now() - 24 * HORA).toISOString()),
-  ]);
-  if (abiertos.error || hoy.error) throw new Error("asistente_publicaciones_lectura");
-  if ((abiertos.count ?? 0) >= BORRADORES_MAX || (hoy.count ?? 0) >= SUBIDAS_DIA) return "borradores";
+  const cupo = await revisarCupo(e);
+  if (cupo) return cupo;
   const { data, error } = await db().from("asistente_publicaciones").insert({ espacio_id: e.id, creada_por: miembroId, tipo: a.tipo, estado: "borrador" }).select("id").single();
   if (error || !data) throw new Error("asistente_publicacion_crear");
   const archivo = `${e.id}/${data.id}.${a.ext}`;
@@ -78,6 +73,18 @@ export async function crearBorrador(e: EspacioMin, miembroId: string | null, mim
   if (ef || !firma) throw new Error("asistente_publicacion_firma");
   await db().from("asistente_publicaciones").update({ archivo }).eq("id", data.id);
   return { id: data.id, subirUrl: firma.signedUrl };
+}
+
+/** Tope del mes, borradores abiertos y subidas del día. */
+async function revisarCupo(e: EspacioMin): Promise<"tope_mes" | "borradores" | null> {
+  if (await usadasMes(e.id) >= PUBLICACIONES_MES[e.plan]) return "tope_mes";
+  const [abiertos, hoy] = await Promise.all([
+    db().from("asistente_publicaciones").select("id", { count: "exact", head: true }).eq("espacio_id", e.id).eq("estado", "borrador"),
+    db().from("asistente_publicaciones").select("id", { count: "exact", head: true }).eq("espacio_id", e.id).gte("created_at", new Date(Date.now() - 24 * HORA).toISOString()),
+  ]);
+  if (abiertos.error || hoy.error) throw new Error("asistente_publicaciones_lectura");
+  if ((abiertos.count ?? 0) >= BORRADORES_MAX || (hoy.count ?? 0) >= SUBIDAS_DIA) return "borradores";
+  return null;
 }
 
 async function descargar(archivo: string): Promise<Buffer | null> {
@@ -143,10 +150,10 @@ export async function programar(e: EspacioMin, id: string, texto: unknown, cuent
   } else if (!(await existe(archivo))) return "archivo";
 
   const destinos: Destino[] = validas.map((c) => ({ cuenta: c.id, red: c.red, cuenta_id: c.cuenta_id, nombre: c.nombre, estado: "pendiente" }));
-  const { error } = await db().from("asistente_publicaciones").update({ texto: t, destinos, programada_at: fecha, estado: "programada", archivo, updated_at: new Date().toISOString() })
-    .eq("espacio_id", e.id).eq("id", p.id).eq("estado", "borrador");
+  const { data: hecha, error } = await db().from("asistente_publicaciones").update({ texto: t, destinos, programada_at: fecha, estado: "programada", archivo, updated_at: new Date().toISOString() })
+    .eq("espacio_id", e.id).eq("id", p.id).eq("estado", "borrador").select("id");
   if (error) throw new Error("asistente_publicacion_programar");
-  return "ok";
+  return (hecha ?? []).length ? "ok" : "no_existe";
 }
 
 /** Cancela un borrador o una programada que aún no empieza. Borra el archivo. */
@@ -200,6 +207,104 @@ export async function sugerirTexto(e: EspacioMin, id: string, idea: unknown): Pr
     console.error("[asistente/redes] sugerir", err instanceof Error ? err.name : "error");
     return "fallo";
   }
+}
+
+// ── Por WhatsApp: foto o video → propuesta → SÍ ──────────────────────────────
+
+const MINUTOS_PROPUESTA = 30;
+const tipoBase = (m: string) => m.split(";")[0].trim().toLowerCase();
+
+/** Cuentas a las que se puede publicar hoy (conectadas, de redes con publicador y del plan). */
+async function cuentasPublicables(e: EspacioMin): Promise<Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>> {
+  const { data } = await db().from("asistente_redes_cuentas").select("id,red,cuenta_id,nombre").eq("espacio_id", e.id).eq("estado", "conectada").order("created_at");
+  return ((data ?? []) as Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>)
+    .filter((c) => REDES_PUBLICABLES.includes(c.red) && redIncluida(e.plan, c.red));
+}
+
+/**
+ * Paso 1 (en el webhook, rápido): revisa cuentas y cupo y crea el borrador con la idea del pie como texto
+ * provisional. Devuelve el id o el mensaje para la persona. La descarga y el texto van en la ruta interna.
+ */
+export async function iniciarDesdeWhatsapp(e: EspacioMin, miembroId: string, tipo: TipoMedio, idea: string): Promise<{ id: string } | { mensaje: string }> {
+  if (!vigente(e)) return { mensaje: "Tu espacio no está activo ahora mismo. Activa tu membresía para seguir publicando." };
+  const cuentas = await cuentasPublicables(e);
+  if (!cuentas.length) return { mensaje: "Primero conecta tu Facebook o Instagram en tu tablero → Tus cuentas → Redes sociales." };
+  const cupo = await revisarCupo(e);
+  if (cupo === "tope_mes") return { mensaje: `Ya usaste las ${PUBLICACIONES_MES[e.plan]} publicaciones de este mes de tu plan.` };
+  if (cupo) return { mensaje: "Tienes muchas publicaciones a medias o ya subiste muchas hoy. Revisa tu tablero → Publicaciones." };
+  // Solo una propuesta abierta por persona: las anteriores por WhatsApp se descartan.
+  const { data: previas } = await db().from("asistente_publicaciones").select("id").eq("espacio_id", e.id).eq("creada_por", miembroId).eq("origen", "whatsapp").eq("estado", "borrador");
+  for (const v of (previas ?? []) as Array<{ id: string }>) await cancelar(e.id, v.id);
+  const { data, error } = await db().from("asistente_publicaciones").insert({ espacio_id: e.id, creada_por: miembroId, tipo, estado: "borrador", origen: "whatsapp", texto: limpiarTexto(idea) ?? "" }).select("id").single();
+  if (error || !data) throw new Error("asistente_publicacion_crear");
+  return { id: data.id as string };
+}
+
+/**
+ * Paso 2 (ruta interna, hasta 5 min): baja el archivo de WhatsApp, lo guarda en el bucket, pide el texto a
+ * Haiku y deja la propuesta (cuentas y hora) en el borrador. Manda la propuesta a quien la pidió. No publica.
+ */
+export async function completarDesdeWhatsapp(id: string, mediaId: string, descargar: (id: string, max: number) => Promise<{ bytes: Buffer; mime: string } | null>): Promise<void> {
+  const { data } = await db().from("asistente_publicaciones").select(`${COLS},espacio_id,creada_por,origen`).eq("id", id).maybeSingle();
+  const p = data as (Publicacion & { espacio_id: string; creada_por: string | null; origen: string }) | null;
+  if (!p || p.origen !== "whatsapp" || p.estado !== "borrador" || p.archivo || !p.creada_por || Date.now() - Date.parse(p.created_at) > 10 * 60_000) return;
+  const { data: esp } = await db().from("asistente_espacios").select("id,nombre,plan,modulos,estado,mp_estado,prueba_vence_at,limite_movimientos,sector,giro").eq("id", p.espacio_id).maybeSingle();
+  const e = esp as EspacioMin | null;
+  const decir = (texto: string, corto: string) => avisar(p.espacio_id, p.creada_por, texto, corto);
+  const fallar = async (texto: string) => { await cancelar(p.espacio_id, p.id); await decir(texto, "No pude preparar tu publicación, revisa tu tablero"); };
+  if (!e || !vigente(e)) return fallar("Tu espacio no está activo ahora mismo, no preparé la publicación.");
+
+  const archivo = await descargar(mediaId, p.tipo === "video" ? 50 * 1024 * 1024 : 8 * 1024 * 1024);
+  if (!archivo) return fallar("No pude abrir el archivo. Mándamelo otra vez (fotos hasta 8 MB, videos hasta 50 MB).");
+  const a = validarArchivo(tipoBase(archivo.mime), archivo.bytes.length);
+  if (a === "tipo" || (typeof a !== "string" && a.tipo !== p.tipo)) return fallar("Ese formato no lo puedo publicar. Mándame la foto (JPG o PNG) o el video en MP4.");
+  if (a === "tamano") return fallar("El archivo es muy pesado para publicarlo (fotos hasta 8 MB, videos hasta 50 MB).");
+  const ruta = `${e.id}/${p.id}.${a.ext}`;
+  const { error: eu } = await bucket().upload(ruta, archivo.bytes, { contentType: tipoBase(archivo.mime), upsert: false });
+  if (eu) return fallar("No pude guardar el archivo. Inténtalo en unos minutos.");
+  const { data: marcada } = await db().from("asistente_publicaciones").update({ archivo: ruta }).eq("id", p.id).eq("estado", "borrador").is("archivo", null).select("id");
+  if (!(marcada ?? []).length) { await bucket().remove([ruta]).catch(() => null); return; }
+
+  const idea = p.texto ?? "";
+  const sugerido = await sugerirTexto(e, p.id, idea).catch(() => "fallo" as const);
+  const texto = sugerido === "no_existe" || sugerido === "limite" || sugerido === "fallo" ? limpiarTexto(idea) ?? "" : sugerido;
+  const cuentas = await cuentasPublicables(e);
+  if (!cuentas.length) return fallar("Ya no veo cuentas conectadas. Revisa tu tablero → Tus cuentas.");
+  const cuando = horarioSugerido();
+  const destinos: Destino[] = cuentas.map((c) => ({ cuenta: c.id, red: c.red, cuenta_id: c.cuenta_id, nombre: c.nombre, estado: "pendiente" }));
+  await db().from("asistente_publicaciones").update({ texto, destinos, programada_at: cuando, updated_at: new Date().toISOString() }).eq("id", p.id).eq("espacio_id", e.id).eq("estado", "borrador");
+  await decir(textoPropuesta(texto, destinos, cuando) + (texto ? "" : "\n\n(No pude sugerir un texto: mándame «TEXTO: …» o responde PUBLICAR para que salga sin texto.)"), "Tu publicación está lista para revisar, escríbeme para verla");
+}
+
+/** Propuesta abierta de esta persona (≤ 30 min). */
+export async function propuestaWhatsapp(espacioId: string, miembroId: string): Promise<Publicacion | null> {
+  const { data } = await db().from("asistente_publicaciones").select(COLS).eq("espacio_id", espacioId).eq("creada_por", miembroId).eq("origen", "whatsapp").eq("estado", "borrador").not("archivo", "is", null)
+    .gte("updated_at", new Date(Date.now() - MINUTOS_PROPUESTA * 60_000).toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return (data as Publicacion | null) ?? null;
+}
+
+export async function responderPropuestaWhatsapp(e: EspacioMin, p: Publicacion, r: RespuestaPublicacion): Promise<string> {
+  if (r.accion === "no") {
+    await cancelar(e.id, p.id);
+    return "Listo, la descarté.";
+  }
+  const destinos = (Array.isArray(p.destinos) ? p.destinos : []) as Destino[];
+  if (r.accion === "texto") {
+    const t = limpiarTexto(r.texto);
+    if (t === null) return "Ese texto es muy largo (máximo 2,200 caracteres y 30 hashtags). Mándamelo más corto con «TEXTO: …».";
+    await db().from("asistente_publicaciones").update({ texto: t, updated_at: new Date().toISOString() }).eq("id", p.id).eq("espacio_id", e.id).eq("estado", "borrador");
+    const cuando = p.programada_at && Date.parse(p.programada_at) > Date.now() + 5 * 60_000 ? p.programada_at : horarioSugerido();
+    return textoPropuesta(t, destinos, cuando);
+  }
+  const cuando = r.accion === "ahora" || !p.programada_at || Date.parse(p.programada_at) <= Date.now() + 60_000 ? (r.accion === "ahora" ? "ahora" : horarioSugerido()) : p.programada_at;
+  const res = await programar(e, p.id, p.texto ?? "", destinos.map((d) => d.cuenta), cuando);
+  if (res === "ok") return r.accion === "ahora"
+    ? "Listo, la estoy publicando. En unos minutos te mando los enlaces."
+    : `Listo, quedó programada para ${horaLegible(cuando)}. Te aviso cuando salga. Puedes cancelarla en tu tablero → Publicaciones.`;
+  if (res === "tope_mes") return `Ya usaste las ${PUBLICACIONES_MES[e.plan]} publicaciones de este mes de tu plan.`;
+  if (res === "destinos") return "Una de las cuentas ya no está conectada. Revísala en tu tablero → Tus cuentas y mándame la foto otra vez.";
+  if (res === "archivo") return "No pude preparar el archivo. Mándamelo otra vez.";
+  return "Ya no encuentro esa publicación. Mándame la foto o el video otra vez.";
 }
 
 // ── Reloj (pg_cron cada 5 min) ───────────────────────────────────────────────
