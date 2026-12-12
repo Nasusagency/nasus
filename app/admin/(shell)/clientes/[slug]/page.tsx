@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getCliente, getCambios } from "@/lib/admin/data";
-import ClienteActions from "./ClienteActions";
+import { getCliente } from "@/lib/admin/data";
 
 const FASE_COLOR: Record<string, string> = {
   Prospecto: "text-zinc-400 bg-zinc-800",
@@ -11,12 +10,6 @@ const FASE_COLOR: Record<string, string> = {
   Cerrado: "text-zinc-500 bg-zinc-900",
 };
 
-const ESTADO_COLOR: Record<string, string> = {
-  Pendiente: "text-yellow-400 bg-yellow-950/30",
-  "En revisión": "text-blue-400 bg-blue-950/30",
-  Aprobado: "text-emerald-400 bg-emerald-950/30",
-  Rechazado: "text-red-400 bg-red-950/30",
-};
 
 export default async function ClienteDetailPage({
   params,
@@ -26,8 +19,6 @@ export default async function ClienteDetailPage({
   const { slug } = await params;
   const cliente = getCliente(slug);
   if (!cliente) notFound();
-
-  const cambios = getCambios(slug);
 
   const doneCount = cliente.milestones?.filter((m) => m.done).length ?? 0;
   const totalCount = cliente.milestones?.length ?? 0;
@@ -205,40 +196,6 @@ export default async function ClienteDetailPage({
           </div>
         )}
 
-        {/* Cambios */}
-        <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-5">
-          <h2 className="text-xs font-mono text-zinc-400 uppercase tracking-widest mb-4">
-            Control de cambios
-          </h2>
-          {cambios.length > 0 ? (
-            <div className="flex flex-col gap-2 mb-4">
-              {cambios.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-2"
-                >
-                  <div>
-                    <p className="text-sm text-zinc-300">{c.descripcion}</p>
-                    {c.solicitadoPor && (
-                      <p className="text-xs text-zinc-500 mt-0.5">
-                        Por: {c.solicitadoPor}
-                      </p>
-                    )}
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full whitespace-nowrap ${ESTADO_COLOR[c.estado] ?? "text-zinc-400"}`}
-                  >
-                    {c.estado}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-zinc-600 mb-4">Sin cambios registrados.</p>
-          )}
-
-          <ClienteActions clienteSlug={slug} />
-        </div>
       </div>
     </div>
   );
