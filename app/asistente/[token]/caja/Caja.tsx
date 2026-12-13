@@ -1,0 +1,121 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { ClienteCaja, FormaCobro, ProductoCaja } from "@/lib/asistente/caja";
+import { ticketTexto } from "@/lib/asistente/caja";
+
+type Linea = { clave: string; productoId: string | null; nombre: string; unidad: string; cantidad: number; precio: string };
+
+const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const precioNum = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); return s.trim() && Number.isFinite(n) && n >= 0 ? n : null; };
+const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : null);
+
+/** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
+export default function Caja({ token, negocio, productos, clientes, soloLectura }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+  const [busca, setBusca] = useState("");
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [cliente, setCliente] = useState("");
+  const [forma, setForma] = useState<FormaCobro>("contado");
+  const [abono, setAbono] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<{ texto: string; tel: string | null } | null>(null);
+
+  const q = norm(busca);
+  const visibles = useMemo(() => (q ? productos.filter((p) => norm(p.nombre).includes(q)) : productos).slice(0, 40), [productos, q]);
+  const sugeridos = useMemo(() => { const c = norm(cliente); return c ? clientes.filter((x) => norm(x.nombre).includes(c) && norm(x.nombre) !== c).slice(0, 5) : []; }, [clientes, cliente]);
+  const elegido = clientes.find((x) => norm(x.nombre) === norm(cliente)) ?? null;
+  const total = lineas.reduce((s, l) => s + (precioNum(l.precio) ?? 0) * l.cantidad, 0);
+  const sinPrecio = lineas.some((l) => precioNum(l.precio) == null);
+
+  function agregar(p: { id: string | null; nombre: string; unidad: string; precio: number | null }) {
+    setTicket(null); setError(null);
+    setLineas((ls) => {
+      const i = ls.findIndex((l) => (p.id ? l.productoId === p.id : !l.productoId && norm(l.nombre) === norm(p.nombre)));
+      if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, cantidad: l.cantidad + 1 } : l));
+      return [...ls, { clave: crypto.randomUUID(), productoId: p.id, nombre: p.nombre, unidad: p.unidad, cantidad: 1, precio: p.precio != null ? String(p.precio) : "" }];
+    });
+  }
+  const cambiar = (clave: string, cambio: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, ...cambio } : l)).filter((l) => l.cantidad > 0));
+
+  async function cobrar() {
+    setEnviando(true); setError(null);
+    const cuerpo = {
+      lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
+      cliente: cliente.trim() || null, forma, abono: forma === "abono" ? precioNum(abono) : null,
+    };
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
+    setEnviando(false);
+    if (!j?.ok || !j.lineas) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
+    const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
+    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora }, fecha), tel: waNumero(elegido?.telefono ?? null) });
+    setLineas([]); setCliente(""); setForma("contado"); setAbono("");
+  }
+
+  const boton = (activo: boolean) => `rounded-full border px-3 py-1.5 text-xs ${activo ? "border-[#c4a882] bg-[#c4a882]/10 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`;
+
+  return <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <section className="min-w-0 space-y-3">
+      <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar producto…" aria-label="Buscar producto" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+      {productos.length === 0 && !q && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Aún no tienes productos. Escribe uno en el buscador y agrégalo, o registra tus ventas por WhatsApp: la caja se arma sola con lo que vendes.</p>}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+        {visibles.map((p) => <button key={p.id} type="button" disabled={soloLectura} onClick={() => agregar(p)}
+          className="rounded-xl border border-white/10 bg-white/[.02] p-3 text-left transition hover:border-[#c4a882]/60 disabled:opacity-60">
+          <span className="block truncate text-sm text-[#f6f3ec]">{p.nombre}</span>
+          <span className="mt-1 block font-mono text-xs text-zinc-400">{p.precio != null ? pesos(p.precio) : "sin precio"} · {p.unidad}</span>
+        </button>)}
+        {q && !visibles.some((p) => norm(p.nombre) === q) && !soloLectura && <button type="button" onClick={() => { agregar({ id: null, nombre: busca.trim(), unidad: "pza", precio: null }); setBusca(""); }}
+          className="rounded-xl border border-dashed border-[#c4a882]/50 p-3 text-left text-sm text-[#c4a882]">+ Agregar «{busca.trim()}»</button>}
+      </div>
+    </section>
+
+    <aside className="space-y-3 rounded-2xl border border-white/10 bg-white/[.02] p-4 lg:sticky lg:top-4 lg:self-start">
+      <h2 className="font-[family-name:var(--font-display)] text-lg text-[#f6f3ec]">Venta</h2>
+      {lineas.length === 0 ? <p className="text-sm text-zinc-500">Toca un producto para agregarlo.</p> : <ul className="space-y-2">
+        {lineas.map((l) => <li key={l.clave} className="rounded-lg border border-white/5 p-2 text-sm">
+          <div className="flex items-center justify-between gap-2"><span className="truncate">{l.nombre}</span>
+            <button type="button" onClick={() => cambiar(l.clave, { cantidad: 0 })} aria-label={`Quitar ${l.nombre}`} className="text-xs text-zinc-500">✕</button></div>
+          <div className="mt-1 flex items-center gap-2">
+            <button type="button" onClick={() => cambiar(l.clave, { cantidad: Math.max(0, l.cantidad - 1) })} aria-label="Menos" className="h-7 w-7 rounded border border-white/10">−</button>
+            <input value={l.cantidad} inputMode="decimal" onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) cambiar(l.clave, { cantidad: n }); }} aria-label="Cantidad" className="w-14 rounded border border-white/10 bg-transparent px-1 py-1 text-center font-mono text-xs" />
+            <button type="button" onClick={() => cambiar(l.clave, { cantidad: l.cantidad + 1 })} aria-label="Más" className="h-7 w-7 rounded border border-white/10">+</button>
+            <span className="text-xs text-zinc-500">× $</span>
+            <input value={l.precio} inputMode="decimal" placeholder="precio" onChange={(e) => cambiar(l.clave, { precio: e.target.value })} aria-label="Precio por unidad" className="w-20 rounded border border-white/10 bg-transparent px-1 py-1 text-right font-mono text-xs" />
+          </div>
+        </li>)}
+      </ul>}
+
+      <div className="relative">
+        <input value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Cliente (opcional)" aria-label="Cliente" maxLength={80} className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+        {sugeridos.length > 0 && <ul className="absolute z-10 mt-1 w-full rounded-lg border border-white/10 bg-[#0d0d14] text-sm">
+          {sugeridos.map((c) => <li key={c.nombre}><button type="button" onClick={() => setCliente(c.nombre)} className="flex w-full justify-between px-3 py-2 text-left hover:bg-white/5"><span>{c.nombre}</span>{c.debe > 0 && <span className="text-xs text-amber-300">debe {pesos(c.debe)}</span>}</button></li>)}
+        </ul>}
+        {elegido && elegido.debe > 0 && <p className="mt-1 text-xs text-amber-300">{elegido.nombre} ya debe {pesos(elegido.debe)}.</p>}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={boton(forma === "contado")} onClick={() => setForma("contado")}>Pagó</button>
+        <button type="button" className={boton(forma === "fiado")} onClick={() => setForma("fiado")}>Fiado</button>
+        <button type="button" className={boton(forma === "abono")} onClick={() => setForma("abono")}>Dejó abono</button>
+      </div>
+      {forma === "abono" && <input value={abono} onChange={(e) => setAbono(e.target.value)} inputMode="decimal" placeholder="¿Cuánto dejó?" aria-label="Abono" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />}
+
+      <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
+      {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
+      <button type="button" disabled={soloLectura || enviando || !lineas.length} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
+        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
+      {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+
+      {ticket && <div className="space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">
+        <p className="text-sm text-emerald-300">✓ Venta registrada</p>
+        <pre className="whitespace-pre-wrap font-mono text-xs text-zinc-300">{ticket.texto}</pre>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <button type="button" onClick={() => navigator.clipboard?.writeText(ticket.texto)} className="rounded border border-white/10 px-2 py-1">Copiar ticket</button>
+          <a href={`https://wa.me/${ticket.tel ?? ""}?text=${encodeURIComponent(ticket.texto)}`} target="_blank" rel="noopener noreferrer" className="rounded border border-white/10 px-2 py-1">Mandar por WhatsApp</a>
+        </div>
+      </div>}
+    </aside>
+  </div>;
+}

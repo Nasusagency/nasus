@@ -6,11 +6,12 @@
  */
 import type { Plan } from "./core";
 
-export type ModuloId = "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones" | "leads" | "correos" | "redes";
+export type ModuloId = "caja" | "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones" | "leads" | "correos" | "redes";
 
 export interface ModuloInfo { id: ModuloId; nombre: string; descripcion: string; desde: Plan }
 
 export const MODULOS: ModuloInfo[] = [
+  { id: "caja", nombre: "Caja", descripcion: "Punto de venta: cobras en el tablero con tus productos y clientes", desde: "basica" },
   { id: "inventario", nombre: "Inventario", descripcion: "Entradas, salidas y existencias", desde: "basica" },
   { id: "cobros", nombre: "Cobros y fiado", descripcion: "Quién te debe y pagos", desde: "basica" },
   { id: "recordatorios", nombre: "Recordatorios", descripcion: "Te avisa por WhatsApp lo que le pidas", desde: "basica" },

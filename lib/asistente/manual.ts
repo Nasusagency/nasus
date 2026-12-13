@@ -114,6 +114,20 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
+    id: "caja", grupo: "dia", titulo: "Caja (punto de venta)", icono: "🧾", secciones: ["caja"],
+    resumen: "Cobra desde el tablero tocando tus productos. No tienes que armar un catálogo: se llena solo con lo que vendes.",
+    bloques: [
+      { tipo: "lista", items: [
+        "Tus productos más vendidos salen primero, con el último precio al que los vendiste (o el que le pusiste, en Pro).",
+        "Escribe un producto nuevo en el buscador y agrégalo: queda en tu inventario.",
+        "Cliente opcional: te sugiere los que ya te compraron y te avisa si ya te deben.",
+        "Pagó, Fiado o Dejó abono: lo fiado y los abonos caen en Cobros solos.",
+        "Al terminar te da el ticket para copiarlo o mandarlo por WhatsApp.",
+      ] },
+      { tipo: "consejo", texto: "Lo que cobras en la caja es lo mismo que registrar por WhatsApp: baja el inventario y sale en tu Excel." },
+    ],
+  },
+  {
     id: "inventario", grupo: "dia", titulo: "Inventario", icono: "📦", secciones: ["inventario"],
     resumen: "Lo que entra, lo que sale y cuánto queda de cada producto, al momento.",
     bloques: [
