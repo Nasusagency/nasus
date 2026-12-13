@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Demo from "./Demo";
-import Registro, { MARCA_REGISTRO } from "./Registro";
+import Registro, { MARCA_REGISTRO, type Metodo } from "./Registro";
+import type { PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 import { enlaceWhatsappAlta, esGiroAlta, type Giro } from "@/lib/asistente/giro";
 import { openTrackedWhatsApp, trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
@@ -36,7 +37,7 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
  * empieza ahí, sin tarjeta). El registro con plan y tarjeta queda como segunda opción.
  * Quien llega de un anuncio no ve la animación de entrada: en el navegador de Instagram cada segundo cuenta.
  */
-export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk, deAnuncio }: { conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean; deAnuncio: boolean }) {
+export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnuncio }: { metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; deAnuncio: boolean }) {
   const [intro, setIntro] = useState<"carga" | "sale" | "fin">(tarjetaOk || deAnuncio ? "fin" : "carga");
   const [registro, setRegistro] = useState(tarjetaOk);
   const [activada, setActivada] = useState(tarjetaOk);
@@ -145,7 +146,7 @@ export default function Experiencia({ conTarjeta, precioBasica, tarjetaOk, deAnu
         </section>
       </div>
 
-      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} conTarjeta={conTarjeta} precioBasica={precioBasica} tarjetaOk={activada} giro={giro} />}
+      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} metodos={metodos} precioBasica={precioBasica} tarjetaOk={activada} giro={giro} />}
     </main>
   );
 }

@@ -2,7 +2,8 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import * as store from "./store";
 import type { EspacioPrueba } from "./core";
-import { precioBasicaHoy } from "./planes";
+import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, precioBasicaHoy, type PlanId } from "./planes";
+import { cancelarSuscripcionPaypal, crearSuscripcionPaypal, paypalDisponible } from "./paypal";
 
 /**
  * Suscripción de Nasus Assistant en Mercado Pago (preapproval): 5 días de prueba con tarjeta y cobro
@@ -21,21 +22,46 @@ export const precioMensual = (): number | null => {
 export const precioCobro = (): number | null => { const n = precioMensual(); return n === null ? null : precioBasicaHoy(n); };
 export const tarjetaDisponible = (): boolean => precioMensual() !== null && !!process.env.MERCADOPAGO_ACCESS_TOKEN;
 
+export type Proveedor = "mercadopago" | "paypal";
+export const esProveedor = (v: unknown): v is Proveedor => v === "mercadopago" || v === "paypal";
+
+/** Lo que se cobra al mes (MXN, IVA incluido) en Mercado Pago por plan; null si ese plan no se puede cobrar ahí. */
+export function precioCobroPlan(plan: PlanId): number | null {
+  if (plan === "pro") return PRECIO_PRO;
+  if (plan === "promax") return PRECIO_PROMAX;
+  return precioCobro();
+}
+/** Con qué se puede pagar cada plan hoy (según las llaves configuradas). */
+export function metodosPago(plan: PlanId): Proveedor[] {
+  const out: Proveedor[] = [];
+  if (process.env.MERCADOPAGO_ACCESS_TOKEN && precioCobroPlan(plan) !== null) out.push("mercadopago");
+  if (paypalDisponible(plan, precioMensual() ?? PRECIO_BASICA_DEFAULT)) out.push("paypal");
+  return out;
+}
+
 const cab = () => ({ authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN ?? ""}`, "content-type": "application/json", "x-integrator-id": INTEGRATOR });
 
 /** Mensaje de error de Mercado Pago sin datos personales (correos y números largos fuera), para diagnosticar. */
 export const limpiarMensajeMp = (m: string) => m.replace(/\S+@\S+/g, "<correo>").replace(/\d{6,}/g, "<n>").replace(/\s+/g, " ").trim().slice(0, 140);
 
 /** `espacioId`: el número ya tiene espacio (prueba sin tarjeta); si no, la referencia se guarda en la alta. */
-export async function crearSuscripcion(numero: string, correo: string, espacioId?: string): Promise<string> {
-  const precio = precioCobro();
-  if (!precio || !process.env.MERCADOPAGO_ACCESS_TOKEN) throw new Error("asistente_pago_sin_config");
+export async function crearSuscripcion(numero: string, correo: string, espacioId?: string, opts: { plan?: PlanId; proveedor?: Proveedor } = {}): Promise<string> {
+  const plan = opts.plan ?? "basica";
+  const proveedor = opts.proveedor ?? "mercadopago";
   const ref = `asi_${randomBytes(12).toString("hex")}`;
+  if (proveedor === "paypal") {
+    const r = await crearSuscripcionPaypal({ ref, plan, normalBasica: precioMensual() ?? PRECIO_BASICA_DEFAULT });
+    if (espacioId) await store.guardarPagoEspacio(espacioId, ref, r.id, "paypal");
+    else await store.guardarPagoAlta(numero, ref, r.id, "paypal");
+    return r.url;
+  }
+  const precio = precioCobroPlan(plan);
+  if (!precio || !process.env.MERCADOPAGO_ACCESS_TOKEN) throw new Error("asistente_pago_sin_config");
   const res = await fetch("https://api.mercadopago.com/preapproval", {
     method: "POST",
     headers: cab(),
     body: JSON.stringify({
-      reason: "Nasus Assistant · membresía mensual",
+      reason: `Nasus Assistant ${plan === "pro" ? "Pro" : plan === "promax" ? "Pro Max" : "Básica"} · membresía mensual`,
       external_reference: ref,
       payer_email: correo,
       back_url: `${sitio()}/asistente?tarjeta=ok`,
@@ -64,7 +90,8 @@ export async function consultarSuscripcion(id: string): Promise<{ estado: Estado
   return estado ? { estado, ref: d.external_reference ?? null } : null;
 }
 
-export async function cancelarSuscripcion(id: string): Promise<boolean> {
+export async function cancelarSuscripcion(id: string, proveedor: Proveedor | null | undefined = "mercadopago"): Promise<boolean> {
+  if (proveedor === "paypal") return cancelarSuscripcionPaypal(id).catch(() => false);
   const res = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(id)}`, { method: "PUT", headers: cab(), body: JSON.stringify({ status: "cancelled" }) });
   return res.ok;
 }

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import * as store from "@/lib/asistente/store";
 import { MODULOS, incluido, moduloActivo } from "@/lib/asistente/modulos";
-import { PLANES } from "@/lib/asistente/planes";
+import { PLANES, mxn } from "@/lib/asistente/planes";
+import { metodosPago, precioCobroPlan } from "@/lib/asistente/suscripcion";
 import InstalarApp from "../InstalarApp";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
@@ -11,6 +12,7 @@ import { DeshacerImport } from "../_tablero/Importar";
 import { listarImportaciones } from "@/lib/asistente/importar-store";
 import { PLANTILLAS } from "@/lib/asistente/importar";
 import Modulos from "./Modulos";
+import Membresia from "./Membresia";
 import Equipo from "./Equipo";
 import { NOMBRE_ROL, puede, rolesAsignables } from "@/lib/asistente/roles";
 
@@ -28,6 +30,10 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
   const plan = PLANES.find((p) => p.id === espacio.plan);
   const modulos = MODULOS.map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, incluido: incluido(espacio.plan, m.id), encendido: moduloActivo(espacio.plan, espacio.modulos, m.id), desde: PLANES.find((p) => p.id === m.desde)?.nombre ?? "" }));
 
+  const metodos = metodosPago(espacio.plan);
+  const precioPlan = precioCobroPlan(espacio.plan);
+  const puedePagar = t.identidad.via !== "soporte" && t.identidad.rol === "dueno" && espacio.mp_estado !== "authorized" && metodos.length > 0 && precioPlan !== null;
+
   return <Shell {...t} activo="ajustes" titulo="Ajustes">
     <Seccion titulo="Tu plan">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4 text-sm">
@@ -35,6 +41,10 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
         <Link href="/asistente/planes" className="rounded-lg border border-[#c4a882] px-4 py-2 font-semibold text-[#c4a882]">Ver planes</Link>
       </div>
     </Seccion>
+
+    {puedePagar && <Seccion titulo="Membresía">
+      <Membresia token={token} metodos={metodos} precio={mxn(precioPlan!)} />
+    </Seccion>}
 
     <Seccion titulo="Módulos" nota="Lo que apagas desaparece del menú y tu asistente deja de ofrecerlo. Tus datos no se borran.">
       <Modulos token={token} modulos={modulos} protegido={puede(t.identidad.rol, "modulos") && !t.soporte} />

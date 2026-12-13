@@ -49,9 +49,9 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
   const { data: porActivar } = await db.from("asistente_espacios").select("id").eq("estado", "prueba").eq("mp_estado", "authorized").lte("prueba_vence_at", new Date(ahora).toISOString()).limit(50);
   for (const e of (porActivar ?? []) as Array<{ id: string }>) { await activarEspacio(e.id, null).then(() => { out.activados++; }).catch(() => {}); }
 
-  const { data: sinEmpezar } = await db.from("asistente_altas").select("numero,mp_preapproval_id").not("mp_preapproval_id", "is", null).lt("updated_at", new Date(ahora - 72 * HORA).toISOString()).limit(25);
-  for (const a of (sinEmpezar ?? []) as Array<{ numero: string; mp_preapproval_id: string }>) {
-    const ok = await cancelarSuscripcion(a.mp_preapproval_id).catch(() => false);
+  const { data: sinEmpezar } = await db.from("asistente_altas").select("numero,mp_preapproval_id,pago_proveedor").not("mp_preapproval_id", "is", null).lt("updated_at", new Date(ahora - 72 * HORA).toISOString()).limit(25);
+  for (const a of (sinEmpezar ?? []) as Array<{ numero: string; mp_preapproval_id: string; pago_proveedor: "mercadopago" | "paypal" | null }>) {
+    const ok = await cancelarSuscripcion(a.mp_preapproval_id, a.pago_proveedor).catch(() => false);
     if (ok) { await db.from("asistente_altas").delete().eq("numero", a.numero); out.cancelados++; }
   }
 
