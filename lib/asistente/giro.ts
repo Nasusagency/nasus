@@ -51,6 +51,16 @@ export function esIntencionPrueba(texto: string): boolean {
     || /\bdemo (inventarios?|pedidos?|ventas?|citas?|agenda)\b/.test(t);
 }
 
+/**
+ * ¿La campaña del anuncio clic-a-WhatsApp es de Nasus Assistant? Se reconoce por el nombre de la campaña en
+ * Meta (o el titular del anuncio si no hay token): debe decir «Nasus Assistant». «WhatsApp Assistant» o
+ * «asistente» a secas no cuentan (son de la agencia), así un anuncio de la agencia nunca mete a un prospecto en una prueba.
+ */
+export function esCampanaAsistente(nombre: string | null | undefined): boolean {
+  if (!nombre) return false;
+  return /\bnasus ?assistant\b/.test(sinAcentos(nombre).replace(/[_\-·|]+/g, " "));
+}
+
 /** Lo que se guarda como «qué quiere registrar» cuando el giro ya lo dice. */
 export const QUE_REGISTRAR_GIRO: Record<Giro, string> = {
   inventario: "Inventario: lo que entra, lo que sale y lo que queda",

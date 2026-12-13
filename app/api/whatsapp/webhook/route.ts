@@ -22,6 +22,7 @@ import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handl
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
 import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
+import { esCampanaAsistente } from "@/lib/asistente/giro";
 import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
 import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
@@ -225,6 +226,12 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   if (!markMessageSeen(messageId)) return;
 
+  // El referral del anuncio clic-a-WhatsApp se registra una sola vez por mensaje (lo piden el asistente y el CRM).
+  let referralId: Promise<string | null> | null = null;
+  const idDelAnuncio = () => mensaje.adReferral
+    ? (referralId ??= recordMetaAdReferral(mensaje.adReferral).catch(() => null))
+    : Promise.resolve(null);
+
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
   // el flujo de Nasus sigue igual. «BAJA» sigue el flujo normal de permisos.
@@ -260,14 +267,22 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
           if (await tieneHistorial(convId)) return false;
           return !(await esLeadDeAgencia(from));
         },
-        // ¿El clic vino de un botón de Nasus Assistant? Así cualquier primer mensaje arranca la prueba.
+        // ¿El clic vino de un botón de Nasus Assistant o de un anuncio de Meta de una campaña del Assistant?
+        // Así cualquier primer mensaje arranca la prueba (primerContacto sigue aplicando).
         desdeAsistente: async () => {
-          if (!tokenAttributionId) return false;
-          const a = await atribucionDeClic(tokenAttributionId).catch(() => null);
-          return !!a?.cta && a.cta.startsWith("asistente");
+          if (tokenAttributionId) {
+            const a = await atribucionDeClic(tokenAttributionId).catch(() => null);
+            return !!a?.cta && a.cta.startsWith("asistente");
+          }
+          // Clientes y admins nunca entran a una prueba: ni se registra el clic aquí (lo hace el CRM como siempre).
+          if (!mensaje.adReferral || isMasterAdmin) return false;
+          if (await getCliente(from).catch(() => true)) return false;
+          const id = await idDelAnuncio();
+          const a = id ? await atribucionDeClic(id).catch(() => null) : null;
+          return esCampanaAsistente(a?.campaign);
         },
         atribucion: async () => {
-          const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
+          const id = tokenAttributionId ?? await idDelAnuncio();
           return id ? atribucionDeClic(id) : null;
         },
       }).catch((err) => { logError("asistente", err); return false; });
@@ -287,7 +302,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // liga al lead igual que el token [N:...] del sitio. Best-effort: nunca rompe el flujo.
   let attributionId = tokenAttributionId;
   if (!attributionId && mensaje.adReferral && !cliente && !isMasterAdmin) {
-    attributionId = await recordMetaAdReferral(mensaje.adReferral).catch(() => null);
+    attributionId = await idDelAnuncio();
   }
   // Botón del sitio sin código: la frase prellenada identifica de qué botón vino.
   if (!attributionId && !cliente && !isMasterAdmin) {
