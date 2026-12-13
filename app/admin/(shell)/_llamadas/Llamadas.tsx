@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../_ui/Button";
+import { abrirConexion, esperarConexion, esperarIce, reloj } from "@/lib/whatsapp/webrtc";
 
 /**
  * Llamadas por WhatsApp desde el 1602 en el navegador (WebRTC). El servidor solo pasa los
@@ -21,42 +22,6 @@ const TEXTO_ESTADO: Record<Estado, string> = {
 async function json<T>(url: string, init?: RequestInit): Promise<{ ok: boolean; data: T & { message?: string } }> {
   const res = await fetch(url, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
   return { ok: res.ok, data: await res.json().catch(() => ({})) as T & { message?: string } };
-}
-
-/** Micrófono + RTCPeerConnection + salida de audio. */
-async function abrirConexion() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-  stream.getTracks().forEach(t => pc.addTrack(t, stream));
-  const audio = new Audio();
-  audio.autoplay = true;
-  pc.ontrack = e => { audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); audio.play().catch(() => {}); };
-  return { pc, stream, audio };
-}
-
-/** Meta no recibe candidatos sueltos: se espera a juntar todos (o 3 s) y se manda el SDP completo. */
-function esperarIce(pc: RTCPeerConnection, ms = 3000): Promise<void> {
-  if (pc.iceGatheringState === "complete") return Promise.resolve();
-  return new Promise(resolve => {
-    const fin = () => { pc.removeEventListener("icegatheringstatechange", revisar); clearTimeout(t); resolve(); };
-    const revisar = () => { if (pc.iceGatheringState === "complete") fin(); };
-    const t = setTimeout(fin, ms);
-    pc.addEventListener("icegatheringstatechange", revisar);
-  });
-}
-
-function esperarConexion(pc: RTCPeerConnection, ms = 8000): Promise<void> {
-  if (pc.connectionState === "connected") return Promise.resolve();
-  return new Promise(resolve => {
-    const fin = () => { pc.removeEventListener("connectionstatechange", revisar); clearTimeout(t); resolve(); };
-    const revisar = () => { if (pc.connectionState === "connected" || pc.connectionState === "failed") fin(); };
-    const t = setTimeout(fin, ms);
-    pc.addEventListener("connectionstatechange", revisar);
-  });
-}
-
-function reloj(seg: number): string {
-  return `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`;
 }
 
 /** Estado compartido de una llamada en curso (saliente o entrante). */

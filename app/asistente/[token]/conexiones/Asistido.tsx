@@ -22,6 +22,8 @@ type Props = {
   correoInvitar?: string | null;
   /** Correo con su dominio: estado y registros DNS (módulo «correos»). */
   dominio?: CorreoDominio | null; puedeDominio?: boolean;
+  /** Llamadas con su WhatsApp Business API: ya activas, listas para activar (número conectado), falta conectar el número o su plan no lo trae. */
+  llamadas?: "activas" | "lista" | "sin_whatsapp" | "plan" | null; bandeja?: string;
 };
 
 type Plataforma = "wordpress" | "wix" | "shopify" | "otra";
@@ -45,7 +47,7 @@ const INFO: Record<Servicio, { icono: string; nombre: string; descripcion: strin
   whatsapp: { icono: "💬", nombre: "WhatsApp de tu negocio", descripcion: "Que tus clientes te escriban a un número conectado y lo respondas desde tu tablero." },
   correo: { icono: "✉️", nombre: "Correo de tu negocio", descripcion: "Para responder a tus clientes y mandar campañas con tu nombre." },
   pagina_web: { icono: "🌐", nombre: "Tu página web", descripcion: "Que cada contacto de tu página caiga en tu tablero, o que te hagamos una." },
-  llamadas: { icono: "📞", nombre: "Llamadas", descripcion: "Haz y recibe llamadas de WhatsApp desde tu tablero, con resumen automático." },
+  llamadas: { icono: "📞", nombre: "Llamadas", descripcion: "Haz y recibe llamadas de WhatsApp con el número de tu negocio, desde tu tablero." },
 };
 
 const ETIQUETA: Record<Estado, [string, string]> = {
@@ -78,6 +80,14 @@ export default function Asistido(p: Props) {
     setOcupado(false);
     if (!r?.ok) { setError(r?.status === 400 ? (p.servicio === "correo" ? "Revisa el correo (ej. ventas@tunegocio.com)." : "Revisa la dirección (ej. tunegocio.com).") : "No se pudo enviar. Intenta de nuevo."); return; }
     setPaso(null); router.refresh();
+  }
+  async function activarLlamadas() {
+    setOcupado(true); setError(null);
+    const r = await fetch(`/api/asistente/${p.token}/llamadas`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "activar" }) }).catch(() => null);
+    const j = await r?.json().catch(() => null) as { message?: string } | null;
+    setOcupado(false);
+    if (!r?.ok) { setError(j?.message || "No se pudo activar."); return; }
+    router.refresh();
   }
   async function cancelar() {
     setOcupado(true);
@@ -213,9 +223,18 @@ export default function Asistido(p: Props) {
       </div>}
     </div>}
 
-    {puede && p.servicio === "llamadas" && <div className="mt-3 flex flex-wrap items-center gap-3">
+    {p.servicio === "llamadas" && p.llamadas === "activas" && <p className="mt-2 text-xs text-emerald-300">✓ Activadas en tu número. Llama desde tu <Link href={p.bandeja ?? "#"} className="underline">bandeja de WhatsApp</Link> y las que entren suenan en tu tablero.</p>}
+    {p.servicio === "llamadas" && p.llamadas === "lista" && p.puedePedir && <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button type="button" disabled={ocupado} className={boton} onClick={activarLlamadas}>Activar llamadas</button>
+      <span className="text-[11px] text-zinc-500">Tus clientes te llaman a tu número y contestas aquí; tú les llamas a quien ya te escribió. Meta cobra las salientes por minuto a tu cuenta.</span>
+    </div>}
+    {p.servicio === "llamadas" && p.llamadas === "sin_whatsapp" && puede && <div className="mt-3 space-y-2 text-xs text-zinc-300">
+      <p>Las llamadas salen de tu WhatsApp Business API. Primero conecta tu número (arriba, en «WhatsApp de tu negocio») y aquí las activas con un clic.</p>
+      <button type="button" disabled={ocupado} className={boton} onClick={() => pedir("activar")}>Hazlo por mí</button>
+    </div>}
+    {p.servicio === "llamadas" && (p.llamadas === "plan" || !p.llamadas) && puede && <div className="mt-3 flex flex-wrap items-center gap-3">
       <button type="button" disabled={ocupado} className={boton} onClick={() => pedir("activar")}>Quiero activarlo</button>
-      <span className="text-[11px] text-zinc-500">Lo activamos contigo; necesita tu WhatsApp conectado.</span>
+      <span className="text-[11px] text-zinc-500">Necesita tu WhatsApp Business API conectado (plan Pro). Te ayudamos por WhatsApp.</span>
     </div>}
 
     {error && <p className="mt-2 text-xs text-red-400" role="alert">{error}</p>}

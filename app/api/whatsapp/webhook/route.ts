@@ -25,6 +25,7 @@ import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asisten
 import { esCampanaAsistente } from "@/lib/asistente/giro";
 import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
+import { procesarLlamadasNegocio } from "@/lib/asistente/llamadas-negocio";
 import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
 import type {
@@ -130,6 +131,7 @@ export async function POST(req: NextRequest) {
   // Números de negocios conectados (Nasus Assistant · Tech Provider): nunca entran al CRM de Nasus.
   const separado = separarPayload(payload, process.env.WHATSAPP_PHONE_NUMBER_ID);
   if (separado.clientes.length > 0) after(() => recibirMensajes(separado.clientes, enlaceBandeja));
+  if (separado.llamadas.length > 0) after(() => procesarLlamadasNegocio(separado.llamadas));
   payload = separado.nasus;
 
   const mensajes = extractMessages(payload);
