@@ -6,7 +6,30 @@ import { normalizeSource } from "@/lib/acquisition/attribution";
 const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "asistente_paso"]);
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) || null : null;
 
+// Solo lo manda el sitio (AcquisitionTracker, mismo origen). Un POST desde otra página o un script con
+// otro Origin no cuenta: inflaría el funnel y mandaría «Contact» falsos a TikTok.
+function origenPropio(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return request.headers.get("sec-fetch-site") !== "cross-site";
+  try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
+}
+
+// Tope por IP (por instancia, best effort): una página normal manda unos cuantos eventos por visita.
+const POR_IP_MIN = 60;
+const ips = new Map<string, { n: number; hasta: number }>();
+function permitir(ip: string): boolean {
+  const ahora = Date.now();
+  const e = ips.get(ip);
+  if (!e || ahora >= e.hasta) { ips.set(ip, { n: 1, hasta: ahora + 60_000 }); }
+  else if (++e.n > POR_IP_MIN) return false;
+  if (ips.size > 5000) for (const [k, v] of ips) if (ahora >= v.hasta) ips.delete(k);
+  return true;
+}
+
 export async function POST(request: Request) {
+  if (!origenPropio(request)) return NextResponse.json({ error: "origin" }, { status: 403 });
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? "desconocida";
+  if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
   const userAgent = request.headers.get("user-agent");
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }

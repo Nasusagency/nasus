@@ -1,3 +1,4 @@
+import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { PHOTO_REGISTRY } from "@/lib/photos/config/index";
@@ -28,6 +29,11 @@ function checkRateLimit(key: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Llama a la IA: solo con sesión (la página /fotos ya la exige en el middleware).
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Inicia sesión para validar fotografías." }, { status: 401 });
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??
