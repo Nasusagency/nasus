@@ -112,6 +112,29 @@ async function anotarEnBandeja(ll: LlamadaNegocio): Promise<void> {
   if (error && error.code !== "23505") console.error(`[asistente/llamadas] bandeja code=${error.code}`);
 }
 
+/** Cierra lo que quedó abierto sin que llegara el fin de Meta (navegador cerrado, evento perdido): borra los SDP. */
+async function cerrarVencidas(espacioId: string): Promise<void> {
+  const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  const { data } = await db().from("asistente_wa_llamadas").select("id,direccion,estado").eq("espacio_id", espacioId)
+    .in("estado", ESTADOS_ABIERTOS).lt("created_at", hace(5)).limit(10);
+  for (const f of (data ?? []) as { id: string; direccion: string; estado: string }[]) {
+    if (f.estado === "conectada") {
+      const { data: c } = await db().from("asistente_wa_llamadas").select("created_at").eq("id", f.id).maybeSingle();
+      if (!c || Date.parse(c.created_at as string) > Date.now() - 3 * 3_600_000) continue;
+      await actualizar(f.id, { estado: "terminada", terminada_at: new Date().toISOString() });
+    } else {
+      await actualizar(f.id, { estado: f.direccion === "entrante" ? "perdida" : "fallida", terminada_at: new Date().toISOString(), ...(f.direccion === "saliente" ? { error: "sin_respuesta" } : {}) });
+    }
+  }
+}
+
+/** Solo clientes que ya le escribieron al negocio (las líneas de llamada no cuentan). */
+async function esConocido(espacioId: string, contacto: string): Promise<boolean> {
+  const { data } = await db().from("asistente_wa_mensajes").select("id").eq("espacio_id", espacioId).eq("contacto", contacto)
+    .eq("direccion", "entrante").neq("tipo", "llamada").limit(1);
+  return !!data?.length;
+}
+
 export async function obtener(espacioId: string, id: string): Promise<LlamadaNegocio | null> {
   if (!UUID.test(id)) return null;
   const { data } = await db().from("asistente_wa_llamadas").select(COLS).eq("espacio_id", espacioId).eq("id", id).maybeSingle();
@@ -125,16 +148,17 @@ export async function iniciar(espacioId: string, contacto: string, sdp: unknown,
   if ("error" in cr) return { ok: false, status: cr.status, error: cr.error };
   if (!cr.activas) return { ok: false, status: 409, error: "Activa las llamadas en «Tus cuentas»." };
   // Solo a clientes que ya le escribieron al negocio: no es un marcador abierto.
-  const { data: conocido } = await db().from("asistente_wa_mensajes").select("id").eq("espacio_id", espacioId).eq("contacto", contacto).eq("direccion", "entrante").limit(1);
-  if (!conocido?.length) return { ok: false, status: 403, error: "Solo puedes llamar a clientes que ya te escribieron." };
+  if (!(await esConocido(espacioId, contacto))) return { ok: false, status: 403, error: "Solo puedes llamar a clientes que ya te escribieron." };
+  await cerrarVencidas(espacioId);
   const { data: abierta } = await db().from("asistente_wa_llamadas").select("id").eq("espacio_id", espacioId)
-    .in("estado", ESTADOS_ABIERTOS).gte("created_at", new Date(Date.now() - 2 * 3600_000).toISOString()).limit(1);
+    .eq("direccion", "saliente").in("estado", ESTADOS_ABIERTOS).limit(1);
   if (abierta?.length) return { ok: false, status: 409, error: "Ya hay una llamada abierta en tu número." };
 
   const { data: fila, error } = await db().from("asistente_wa_llamadas").insert({
     espacio_id: espacioId, phone_number_id: cr.pnid, contacto, direccion: "saliente", estado: "marcando", sdp_oferta: sdp,
     iniciada_por: miembroId && UUID.test(miembroId) ? miembroId : null,
   }).select(COLS).single();
+  if (error?.code === "23505") return { ok: false, status: 409, error: "Ya hay una llamada abierta en tu número." };
   if (error || !fila) { console.error(`[asistente/llamadas] insert code=${error?.code ?? "sin_fila"}`); return { ok: false, status: 500, error: "No se pudo registrar la llamada." }; }
 
   const r = await graph(cr.pnid, cr.token, "calls", {
@@ -152,6 +176,7 @@ export async function iniciar(espacioId: string, contacto: string, sdp: unknown,
 
 /** Entrantes que siguen timbrando en el número del negocio. */
 export async function pendientes(espacioId: string): Promise<{ id: string; contacto: string; nombre: string | null }[]> {
+  await cerrarVencidas(espacioId);
   const { data } = await db().from("asistente_wa_llamadas").select("id,contacto").eq("espacio_id", espacioId)
     .eq("direccion", "entrante").eq("estado", "timbrando").gte("created_at", new Date(Date.now() - TIMBRE_MAX_MS).toISOString())
     .order("created_at", { ascending: false }).limit(3);
@@ -204,6 +229,7 @@ export async function pedirPermiso(espacioId: string, contacto: string, negocio:
   if (!/^\d{8,15}$/.test(contacto)) return { ok: false, status: 400, error: "Datos inválidos." };
   const cr = await credenciales(espacioId);
   if ("error" in cr) return { ok: false, status: cr.status, error: cr.error };
+  if (!(await esConocido(espacioId, contacto))) return { ok: false, status: 403, error: "Solo puedes pedir permiso a clientes que ya te escribieron." };
   const r = await graph(cr.pnid, cr.token, "messages", {
     messaging_product: "whatsapp", recipient_type: "individual", to: contacto, type: "interactive",
     interactive: {
@@ -230,6 +256,10 @@ async function porCallId(espacioId: string, callId: string, intentos = 1): Promi
 
 /** Llamada perdida: aviso al dueño por el 1602 (solo si habló con su asistente en las últimas 23 h). */
 async function avisarPerdida(espacioId: string): Promise<void> {
+  // Un aviso cada 30 min por negocio: la fila de la llamada ya está marcada, así que ella misma cuenta como 1.
+  const { count } = await db().from("asistente_wa_llamadas").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId)
+    .eq("direccion", "entrante").eq("estado", "perdida").gte("updated_at", new Date(Date.now() - 30 * 60_000).toISOString());
+  if ((count ?? 0) > 1) return;
   const [{ data: esp }, { data: dueno }] = await Promise.all([
     db().from("asistente_espacios").select("token").eq("id", espacioId).single(),
     db().from("asistente_miembros").select("numero,contexto_at").eq("espacio_id", espacioId).eq("rol", "dueno").maybeSingle(),
@@ -243,6 +273,10 @@ async function aplicar(espacioId: string, pnid: string, ev: EventoLlamada): Prom
   if (ev.tipo === "transcripcion") return; // v1 sin transcripción
   if (ev.tipo === "connect" && ev.direccion === "entrante") {
     if (await porCallId(espacioId, ev.callId)) return;
+    // Tope contra spam: máx. 5 llamadas entrantes por contacto cada hora (las demás ni se guardan).
+    const { count } = await db().from("asistente_wa_llamadas").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId)
+      .eq("contacto", ev.numero).eq("direccion", "entrante").gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+    if ((count ?? 0) >= 5) return;
     const { error } = await db().from("asistente_wa_llamadas").insert({
       espacio_id: espacioId, phone_number_id: pnid, call_id: ev.callId.slice(0, 200), contacto: ev.numero, direccion: "entrante", estado: "timbrando",
       sdp_oferta: ev.sdpTipo === "offer" ? ev.sdp : null,
