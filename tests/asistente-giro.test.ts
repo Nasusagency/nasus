@@ -196,3 +196,9 @@ describe("prueba al primer mensaje", () => {
     assert.match(textoBienvenidaRapida("2026-12-17T18:00:00Z", 50, "u", "citas"), /agendaras una cita/);
   });
 });
+
+test("giro: campaña de anuncio de Nasus Assistant", async () => {
+  const { esCampanaAsistente } = await import("../lib/asistente/giro");
+  for (const n of ["Nasus Assistant · Inventario", "NasusAssistant dic", "Prueba NASUS ASSISTANT 5 días", "promo-nasusassistant", "nasus_assistant_ig"]) assert.equal(esCampanaAsistente(n), true, n);
+  for (const n of ["Agencia · Leads", "Nasus WhatsApp Assistant · leads", "Asistente WhatsApp tiendas", "asistente_ig", "WhatsApp Assistant", "", null]) assert.equal(esCampanaAsistente(n as string), false, String(n));
+});
