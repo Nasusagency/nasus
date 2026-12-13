@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { GOOGLE_ADS_PROMPT, META_ADS_PROMPT } from "@/lib/facturas/prompts";
 import { extractJSON, normalizeFactura, arrayBufferToBase64 } from "@/lib/facturas/engine";
 import { registrarConsumo } from "@/lib/consumo/log";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "edge";
 export const maxDuration = 30;
@@ -26,6 +27,11 @@ function checkRateLimit(key: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Llama a la IA: solo con sesión (la página /facturas ya la exige en el middleware).
+  const auth = await createClient();
+  const { data: { user: sesion } } = await auth.auth.getUser();
+  if (!sesion) return errorResponse("Inicia sesión para extraer facturas.", 401);
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??

@@ -37,6 +37,11 @@ function checkRateLimit(key: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Llama a la IA y a Didit: solo con sesión (las páginas /validador ya la exigen en el middleware).
+  const auth = await createClient();
+  const { data: { user: sesion } } = await auth.auth.getUser();
+  if (!sesion) return NextResponse.json({ error: "Inicia sesión para validar documentos." }, { status: 401 });
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??

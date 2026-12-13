@@ -4,7 +4,7 @@ import { guiaSlugFromPath } from "@/lib/guia/routes";
 import { AGENT_FILES, articuloSlugFromPath, clientIp, logArticuloVisit, logVisit } from "@/lib/guia/log";
 import { classifyVisitor } from "@/lib/guia/classify";
 
-const PROTECTED = ["/fotos"];
+const PROTECTED = ["/fotos", "/validador", "/facturas"];
 const ADMIN_COOKIE = "nasus_admin";
 
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
