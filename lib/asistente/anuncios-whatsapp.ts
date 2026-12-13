@@ -164,7 +164,7 @@ async function avisar(espacioId: string, miembroId: string, texto: string, corto
     if (m.contexto_at && Date.now() - Date.parse(m.contexto_at) < 23 * HORA) await sendWhatsAppText(m.numero, texto.slice(0, 3800));
     else await sendWhatsAppTemplate(m.numero, process.env.ASISTENTE_RECORDATORIO_TEMPLATE || "asistente_recordatorio", "es_MX", [corto.slice(0, 200)]);
   } catch (err) {
-    console.error("[asistente/anuncios] aviso", err instanceof Error ? err.message : "error");
+    console.error("[asistente/anuncios] aviso", err instanceof Error ? err.name : "error");
   }
 }
 
@@ -200,6 +200,8 @@ export async function prepararDesdeWhatsapp(p: PedidoInterno, descargar: (id: st
     if (r.error === "duplicado") return;
     return decir(`No pude preparar el anuncio: ${errorTexto(r.error)}`);
   }
+  // La ventana de 30 min para ANUNCIAR empieza aquí (y solo aquí): otras escrituras tocan updated_at.
+  await db().from("asistente_campanas").update({ propuesta_at: new Date().toISOString() }).eq("espacio_id", e.id).eq("id", r.id).eq("estado", "en_pausa");
   await avisar(e.id, p.miembro, textoPropuestaAnuncio({
     texto: r.campana.texto, titulo: r.campana.titulo, url: r.campana.url, objetivo: r.campana.objetivo, zona: nombreZona(r.campana.zona),
     diario: r.campana.diario, dias: r.campana.dias, cuenta: cuenta.nombre, notaZona: nota ? `${nota}; puedes cambiarla` : null,
@@ -212,15 +214,20 @@ export interface PropuestaAnuncio { id: string; updated_at: string }
 
 /** Anuncio preparado por WhatsApp por esta persona, en pausa y de los últimos 30 min. */
 export async function propuestaAnuncio(espacioId: string, miembroId: string): Promise<PropuestaAnuncio | null> {
-  const { data } = await db().from("asistente_campanas").select("id,updated_at").eq("espacio_id", espacioId).eq("pedida_por", miembroId).eq("origen", "whatsapp").eq("estado", "en_pausa")
-    .gte("updated_at", new Date(Date.now() - MINUTOS_PROPUESTA * 60_000).toISOString()).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-  return (data as PropuestaAnuncio | null) ?? null;
+  const { data } = await db().from("asistente_campanas").select("id,propuesta_at").eq("espacio_id", espacioId).eq("pedida_por", miembroId).eq("origen", "whatsapp").eq("estado", "en_pausa")
+    .gte("propuesta_at", new Date(Date.now() - MINUTOS_PROPUESTA * 60_000).toISOString()).order("propuesta_at", { ascending: false }).limit(1).maybeSingle();
+  const f = data as { id: string; propuesta_at: string } | null;
+  return f ? { id: f.id, updated_at: f.propuesta_at } : null;
 }
 
-export async function responderAnuncio(e: { id: string; plan: Plan }, miembroId: string, p: PropuestaAnuncio, r: "anunciar" | "descartar"): Promise<string> {
+export async function responderAnuncio(e: EspacioMin, miembroId: string, p: PropuestaAnuncio, r: "anunciar" | "descartar"): Promise<string> {
   if (r === "descartar") {
     return (await descartar(e.id, p.id).catch(() => false)) ? "Listo, lo descarté. No se gastó nada." : "No pude descartarlo ahora. Hazlo en tu tablero → Anuncios.";
   }
+  // Encender gasta dinero: se vuelve a revisar todo lo que pudo cambiar desde la propuesta.
+  if (!moduloActivo(e.plan, e.modulos, "anuncios")) return "El módulo de anuncios está apagado o tu plan no lo incluye, así que no lo encendí.";
+  if (!anunciosConfigurado()) return "Lanzar anuncios desde Nasus no está disponible ahora mismo, así que no lo encendí.";
+  if (!vigente(e)) return "Tu espacio no está activo ahora mismo, así que no lo encendí. Activa tu membresía para lanzar anuncios.";
   const res = await encender(e, p.id, miembroId).catch(() => ({ ok: false as const, error: "fallo" }));
   if (res.ok) return "✅ Listo, tu anuncio está encendido. Meta lo revisa (suele tardar unos minutos) y empieza a mostrarse. Si quieres detenerlo, escribe PAUSAR ANUNCIOS.";
   return `No pude encenderlo: ${errorTexto(res.error)}`;

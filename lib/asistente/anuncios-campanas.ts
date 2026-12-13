@@ -275,7 +275,7 @@ async function activasDe(espacioId: string, excepto?: string): Promise<number> {
  * campaña en Meta que no esté terminada o descartada (incluye las que quedaron con error a medias).
  */
 export async function pausar(espacioId: string, id: string | null): Promise<{ pausadas: number; fallidas: number }> {
-  let q = db().from("asistente_campanas").select(COLS).eq("espacio_id", espacioId).not("meta_campana_id", "is", null).in("estado", ["activa", "activando", "pausada", "en_pausa", "rechazada", "error"]);
+  let q = db().from("asistente_campanas").select(COLS).eq("espacio_id", espacioId).not("meta_campana_id", "is", null).in("estado", id ? ["activa", "activando", "pausada", "en_pausa", "rechazada", "error"] : ["activa", "activando", "pausada", "rechazada", "error"]);
   if (id) q = q.eq("id", id);
   const { data } = await q;
   let pausadas = 0, fallidas = 0;

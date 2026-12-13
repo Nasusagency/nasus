@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   };
   if (!verificarTokenAnuncio(p, req.headers.get("x-anuncio-token") ?? "")) return new NextResponse(null, { status: 404 });
   after(() => prepararDesdeWhatsapp(p, descargarMedia).catch((err) => {
-    console.error("[asistente/anuncios] proponer", err instanceof Error ? err.message.slice(0, 60) : "error");
+    console.error("[asistente/anuncios] proponer", err instanceof Error ? err.name : "error");
   }));
   return NextResponse.json({ ok: true }, { status: 202 });
 }

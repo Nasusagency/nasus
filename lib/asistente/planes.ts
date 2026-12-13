@@ -114,6 +114,7 @@ export const PLANES: PlanInfo[] = [
       "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
     ],
     proximamente: [
+      "Lanza anuncios en Facebook e Instagram desde tu WhatsApp: mándale la foto con «anúnciala», revisa cuánto gastarías como máximo y responde ANUNCIAR (incluido en tu plan; el gasto en Meta lo pagas con tu tarjeta)",
       "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta",
       "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio",
     ],

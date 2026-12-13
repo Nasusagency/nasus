@@ -75,7 +75,7 @@ export async function esDelAsistente(from: string): Promise<boolean> {
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean> }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -162,6 +162,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
         return true;
       }
     } else if (abierta) {
+      if (input.sinDinero) { await responder("Para encender un anuncio responde ANUNCIAR desde tu WhatsApp, o entra al tablero con tu propio enlace (escribe TABLERO a tu asistente)."); return true; }
       await responder(await anunciosWa.responderAnuncio(espacio, miembro.id, abierta, "anunciar"));
       return true;
     } else if (respAnuncio === "anunciar") {

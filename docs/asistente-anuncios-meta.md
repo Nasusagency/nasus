@@ -14,7 +14,7 @@ El dueño dice «quiero anunciar esta foto, $100 diarios, 7 días, a gente de Gu
    - presupuesto diario máximo por campaña y gasto total máximo por campaña (los fija el plan y el dueño puede bajarlos, nunca subirlos);
    - duración de 1 a 30 días, siempre con fecha de fin (`end_time`), nunca abierta;
    - hasta 3 campañas activas por espacio.
-4. **Botón de pánico:** «PAUSAR ANUNCIOS» por WhatsApp o en el tablero pausa todo en Meta al momento. Cualquier miembro con acceso a anuncios puede pausar; solo el dueño enciende.
+4. **Botón de pánico:** «PAUSAR ANUNCIOS» por WhatsApp o en el tablero pausa todo en Meta al momento. El dueño o un encargado pueden pausar; solo el dueño prepara y enciende.
 5. **Categorías especiales bloqueadas:** vivienda, empleo, crédito y temas sociales o políticos requieren declaración y reglas aparte en Meta. En v1 se rechazan y se ofrece hacerlo con el equipo.
 6. **Sin PII:** las segmentaciones son por zona, edad y género; nada de listas de clientes ni audiencias personalizadas en v1. Las campañas nunca usan contactos importados.
 
@@ -94,7 +94,7 @@ El archivo del creativo sale del bucket `asistente-redes` (mismo flujo de subida
    - si algo falla al encender, la fila solo regresa a pausa si Meta confirma la pausa; si no, queda «activa» con el error (cuenta para el tope y la alcanza el botón de pausa);
    - apagar el módulo pausa todo; el cron diario de anuncios pausa lo de espacios vencidos o sin módulo;
    - la configuración de Login for Business también debe pedir `pages_show_list` y `pages_manage_ads` para usar la página en el anuncio (confirmar en App Review).
-3. **Por WhatsApp:** «anúnciala» sobre una foto o video, con la misma confirmación que publicar.
+3. ✅ **Por WhatsApp** (migración 0070, `lib/asistente/anuncios-whatsapp.ts`): foto con «anúnciala» / «promociónala» (solo el dueño, Pro Max con el módulo). El webhook revisa módulo, llaves, cuenta MXN activa, página de Facebook y el tope de 10 al día, y dispara `POST /api/internal/asistente/anuncios/proponer` (HMAC de espacio, miembro, media, hora y pie con `ADMIN_JWT_SECRET`; 10 min de vigencia; sin token 404; maxDuration 300). Ahí: foto ≤8 MB normalizada, Haiku 5.5 escribe texto y título (`feature = asistente_anuncio_texto`, dentro del presupuesto, idea delimitada como dato), **el código** lee monto, días, página y zona del pie (`pedidoDesdePie`; por omisión $50 × 7 días, todo México, reconocimiento; con página → visitas) y crea EN PAUSA con el mismo motor y topes del tablero (`origen = whatsapp`, `wa_media` única para no duplicar). Manda el resumen con el máximo; solo **ANUNCIAR** de esa persona en 30 min enciende y **DESCARTAR** borra (si también hay publicación o artículo pendiente, gana lo más reciente). «PAUSAR ANUNCIOS» (dueño o encargado) pausa todo aunque el módulo esté apagado o el espacio vencido. Videos: siguen en el tablero (fase siguiente).
 4. **Anuncios a WhatsApp** (cuando la página tenga el número vinculado).
 5. Después: Google Ads (API con escritura y developer token con acceso estándar), formularios de leads y audiencias.
 
@@ -102,5 +102,5 @@ Cada fase pasa por el agente de seguridad antes de entrar a main.
 
 ## Preguntas abiertas
 
-- ¿El encargado puede encender anuncios o solo el dueño?
-- ¿Cobramos aparte la gestión o va incluida en Pro Max? (no cambia el código, sí los textos de `planes.ts`).
+- ~~¿El encargado puede encender anuncios?~~ Decidido (dic-2026): **solo el dueño** prepara y enciende; el encargado solo pausa.
+- ~~¿Cobramos aparte la gestión?~~ Decidido: **va incluida en Pro Max** (el gasto en Meta lo paga el negocio con su tarjeta).
