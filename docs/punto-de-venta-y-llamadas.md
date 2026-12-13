@@ -7,7 +7,8 @@ Idea: no se arma un catálogo aparte. La caja se alimenta de lo que el negocio y
 | Fase | Qué | Estado |
 |---|---|---|
 | 1 | Pantalla «Caja» en el tablero (todos los planes, módulo `caja`, cualquier rol): productos más vendidos con precio sugerido (el del producto o el último de venta), producto nuevo desde el buscador, cliente con sugerencias y lo que debe, Pagó / Fiado / Dejó abono, ticket para copiar o mandar por WhatsApp. Respeta la prueba (la venta entra completa o no entra) y el tope de productos. | ✅ |
-| 2 | Pedidos: apartar una venta (pendiente → listo → entregado) y cobrarla al entregar; los pedidos que llegan por WhatsApp aparecen en la caja. Forma de pago (efectivo, transferencia, tarjeta) y corte de caja del día. | Pendiente |
+| 2a | Forma de pago (efectivo, transferencia, tarjeta; cambio en efectivo), «Cobrar deuda» sin vender nada y «Corte de hoy»: lo que entró por forma de pago, lo vendido, lo que quedó a deber, cada venta con «Cancelar» (anula sus movimientos y pagos; el equipo solo lo que cobró) y el corte para copiar o mandar por WhatsApp. Migración 0078 (`forma_pago`, `venta_id`). | ✅ |
+| 2b | Pedidos: apartar una venta (pendiente → listo → entregado) y cobrarla al entregar; los pedidos que llegan por WhatsApp aparecen en la caja. | Pendiente |
 | 3 | Folio de ticket, descuentos, lector de código de barras (SKU), cobro con enlace de Mercado Pago y factura desde la venta (facturación para negocios). | Pendiente |
 
 ## B. Llamadas telefónicas desde el CRM (Twilio)
@@ -16,7 +17,7 @@ Distinto de las llamadas por WhatsApp (que ya existen): aquí se marca a cualqui
 
 | Fase | Qué | Requisitos |
 |---|---|---|
-| 1 ✅ código (falta cuenta de Twilio y migración 0077) | «Llamar por teléfono» en la ficha del lead: Twilio llama primero a tu celular y, al contestar, conecta con el lead mostrando el número de Twilio. Estado y duración quedan en la ficha como llamada (`crm_interacciones`, medio teléfono). Sin grabación. | Cuenta de Twilio, un número de Twilio (en México pide documentos y puede tardar; uno de EE. UU. sale el mismo día), saldo. Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (sensible), `TWILIO_NUMERO`, `TWILIO_MI_TELEFONO`. |
+| 1 ✅ código y migración 0077 (falta cuenta de Twilio) | «Llamar por teléfono» en la ficha del lead: Twilio llama primero a tu celular y, al contestar, conecta con el lead mostrando el número de Twilio. Estado y duración quedan en la ficha como llamada (`crm_interacciones`, medio teléfono). Sin grabación. | Cuenta de Twilio, un número de Twilio (en México pide documentos y puede tardar; uno de EE. UU. sale el mismo día), saldo. Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (sensible), `TWILIO_NUMERO`, `TWILIO_MI_TELEFONO`. |
 | 2 | Llamar y contestar desde el navegador (Twilio Voice JS SDK) y entrantes al número de Twilio sonando en el panel, como las de WhatsApp. | Fase 1 + TwiML App y API Key de Twilio. |
 | 3 | Grabación con aviso al inicio y transcripción → resumen de la IA, acuerdos y cotización (`procesarInteraccion`), igual que Meet y WhatsApp. | Aviso de privacidad actualizado. |
 | 4 | Llamadas para negocios de Nasus Assistant (Pro). | Por definir cobro. |

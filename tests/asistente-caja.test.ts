@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogoCaja, clientesCaja, ticketTexto, validarVenta } from "@/lib/asistente/caja";
+import { catalogoCaja, clientesCaja, corteDeCaja, inicioDiaMexico, ticketTexto, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
 import type { Movimiento, Pago, Producto } from "@/lib/asistente/core";
 
 const prod = (id: string, nombre: string, precio: number | null = null): Producto => ({ id, nombre, unidad: "pza", stock_minimo: null, precio });
@@ -43,4 +43,65 @@ test("ticket: líneas, total y lo que queda", () => {
   assert.match(t, /2 kg Azúcar — \$60\.00/);
   assert.match(t, /Abonó \$20\.00 · queda \$40\.00/);
   assert.match(t, /Saldo total pendiente: \$140\.00/);
+});
+
+test("forma de pago: efectivo por omisión; en fiado no aplica", () => {
+  const l = [{ nombre: "Pan", cantidad: 1, precio: 10 }];
+  const a = validarVenta({ lineas: l });
+  assert.ok(a.ok && a.venta.formaPago === "efectivo");
+  const b = validarVenta({ lineas: l, formaPago: "tarjeta" });
+  assert.ok(b.ok && b.venta.formaPago === "tarjeta");
+  const c = validarVenta({ lineas: l, forma: "fiado", cliente: "Ana", formaPago: "tarjeta" });
+  assert.ok(c.ok && c.venta.formaPago === null);
+  const d = validarVenta({ lineas: l, formaPago: "bitcoin" });
+  assert.ok(d.ok && d.venta.formaPago === "efectivo");
+});
+
+test("cobro de deuda: exige cliente y monto", () => {
+  assert.deepEqual(validarPagoCaja({ monto: 10 }), { ok: false, codigo: "pago_sin_cliente" });
+  assert.deepEqual(validarPagoCaja({ cliente: "Ana", monto: 0 }), { ok: false, codigo: "pago_invalido" });
+  assert.deepEqual(validarPagoCaja({ cliente: "Ana", monto: "120.555", formaPago: "transferencia" }), { ok: true, pago: { cliente: "Ana", monto: 120.56, formaPago: "transferencia" } });
+});
+
+test("inicio del día en México", () => {
+  // 13-dic 03:00 UTC = 12-dic 21:00 en México
+  assert.equal(inicioDiaMexico(Date.parse("2026-12-13T03:00:00Z")).toISOString(), "2026-12-12T06:00:00.000Z");
+  assert.equal(inicioDiaMexico(Date.parse("2026-12-13T07:00:00Z")).toISOString(), "2026-12-13T06:00:00.000Z");
+});
+
+test("corte: por forma de pago, fiado menos abonos, pagos de deuda y lo de fuera aparte", () => {
+  const desde = new Date("2026-12-13T06:00:00Z");
+  const hoy = "2026-12-13T15:00:00Z";
+  const movs = [
+    mov({ nota: "Caja", venta_id: "v1", monto: 30, forma_pago: "efectivo", created_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v1", monto: 20, forma_pago: "efectivo", created_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v2", monto: 100, forma_pago: "tarjeta", created_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v3", monto: 200, fiado: true, contraparte: "Ana", created_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v4", monto: 80, fiado: true, contraparte: "Luis", created_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v5", monto: 999, forma_pago: "efectivo", created_at: hoy, anulado_at: hoy }),
+    mov({ nota: "Caja", venta_id: "v6", monto: 999, forma_pago: "efectivo", created_at: "2026-12-12T15:00:00Z" }),
+    mov({ nota: null, monto: 40, created_at: hoy }),
+  ];
+  const pagos: Pago[] = [
+    { id: "p1", contraparte: "Ana", monto: 50, anulado_at: null, created_at: hoy, forma_pago: "transferencia", venta_id: "v3" },
+    { id: "p2", contraparte: "Luis", monto: 25, anulado_at: null, created_at: hoy, forma_pago: "efectivo", venta_id: "d1" },
+    { id: "p3", contraparte: "Ana", monto: 15, anulado_at: null, created_at: hoy },
+  ];
+  const c = corteDeCaja(movs, pagos, desde);
+  assert.equal(c.vendido, 430);
+  assert.deepEqual(c.entro, { efectivo: 75, transferencia: 50, tarjeta: 100, sin_especificar: 0 });
+  assert.equal(c.entroTotal, 225);
+  assert.equal(c.fiado, 230);
+  assert.deepEqual(c.fuera, { ventas: 40, pagos: 15 });
+  const v1 = c.tickets.find((t) => t.ventaId === "v1")!;
+  assert.deepEqual([v1.total, v1.lineas, v1.forma], [50, 2, "contado"]);
+  const v3 = c.tickets.find((t) => t.ventaId === "v3")!;
+  assert.deepEqual([v3.forma, v3.cobrado, v3.formaPago], ["abono", 50, "transferencia"]);
+  assert.equal(c.tickets.find((t) => t.ventaId === "d1")?.forma, "pago");
+  assert.equal(c.tickets.length, 5);
+});
+
+test("ticket dice con qué pagó", () => {
+  const t = ticketTexto("Tienda", [{ nombre: "Pan", unidad: "pza", cantidad: 1, precio: 10 }], { total: 10, forma: "contado", abono: null, cliente: null, formaPago: "tarjeta" }, "hoy");
+  assert.match(t, /Pagado \(tarjeta\)/);
 });

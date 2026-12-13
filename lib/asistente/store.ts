@@ -177,16 +177,19 @@ export async function productoPorNombre(espacioId: string, nombre: string, unida
   return aProducto(creado.data as FilaProducto);
 }
 
-export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string, extra: Record<string, unknown> = {}): Promise<void> {
+/** Columnas de la caja: forma de pago y la venta a la que pertenece la línea (para el corte). */
+export interface ColumnasCaja { forma_pago?: "efectivo" | "transferencia" | "tarjeta" | null; venta_id?: string | null }
+
+export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string, extra: Record<string, unknown> = {}, caja: ColumnasCaja = {}): Promise<void> {
   const res = await db().from("asistente_movimientos").insert({
     espacio_id: espacioId, producto_id: productoId, tipo: item.tipo, cantidad: item.cantidad,
-    contraparte: item.contraparte, monto: item.monto, fiado: item.fiado, nota: item.nota, registrado_por: numero, extra,
+    contraparte: item.contraparte, monto: item.monto, fiado: item.fiado, nota: item.nota, registrado_por: numero, extra, ...caja,
   });
   if (res.error) throw new Error("asistente_movimiento_escritura");
 }
 
-export async function insertarPago(espacioId: string, contraparte: string, monto: number, numero: string): Promise<void> {
-  const res = await db().from("asistente_pagos").insert({ espacio_id: espacioId, contraparte: contraparte.slice(0, 80), monto, registrado_por: numero });
+export async function insertarPago(espacioId: string, contraparte: string, monto: number, numero: string, caja: ColumnasCaja = {}): Promise<void> {
+  const res = await db().from("asistente_pagos").insert({ espacio_id: espacioId, contraparte: contraparte.slice(0, 80), monto, registrado_por: numero, ...caja });
   if (res.error) throw new Error("asistente_pago_escritura");
 }
 
@@ -201,7 +204,7 @@ const num = (v: unknown) => Number(v);
 
 export async function listarMovimientos(espacioId: string, opciones: { desde?: Date; hasta?: Date; limite?: number } = {}): Promise<Movimiento[]> {
   const { data, error } = await leerTodo((a, b) => {
-    let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at,extra").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
+    let q = db().from("asistente_movimientos").select("id,producto_id,tipo,cantidad,contraparte,monto,fiado,nota,registrado_por,anulado_at,created_at,extra,forma_pago,venta_id").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
     if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
     if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
     return q.range(a, b);
@@ -212,7 +215,7 @@ export async function listarMovimientos(espacioId: string, opciones: { desde?: D
 
 export async function listarPagos(espacioId: string, opciones: { desde?: Date; hasta?: Date } = {}): Promise<Pago[]> {
   const { data, error } = await leerTodo((a, b) => {
-    let q = db().from("asistente_pagos").select("id,contraparte,monto,anulado_at,created_at").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
+    let q = db().from("asistente_pagos").select("id,contraparte,monto,registrado_por,anulado_at,created_at,forma_pago,venta_id").eq("espacio_id", espacioId).order("created_at", { ascending: false }).order("id", { ascending: false });
     if (opciones.desde) q = q.gte("created_at", opciones.desde.toISOString());
     if (opciones.hasta) q = q.lt("created_at", opciones.hasta.toISOString());
     return q.range(a, b);

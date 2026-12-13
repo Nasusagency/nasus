@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ClienteCaja, FormaCobro, ProductoCaja } from "@/lib/asistente/caja";
-import { ticketTexto } from "@/lib/asistente/caja";
+import type { ClienteCaja, FormaCobro, FormaPago, ProductoCaja } from "@/lib/asistente/caja";
+import { FORMAS_PAGO, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
+import Corte from "./Corte";
 
 type Linea = { clave: string; productoId: string | null; nombre: string; unidad: string; cantidad: number; precio: string };
 
@@ -12,7 +13,22 @@ const precioNum = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); r
 const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : null);
 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
-export default function Caja({ token, negocio, productos, clientes, soloLectura }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+  const [vista, setVista] = useState<"cobrar" | "corte">("cobrar");
+  const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
+  return <div className="space-y-4">
+    <div className="flex gap-2" role="tablist">
+      <button type="button" role="tab" aria-selected={vista === "cobrar"} className={pestaña(vista === "cobrar")} onClick={() => setVista("cobrar")}>Cobrar</button>
+      <button type="button" role="tab" aria-selected={vista === "corte"} className={pestaña(vista === "corte")} onClick={() => setVista("corte")}>Corte de hoy</button>
+    </div>
+    {vista === "cobrar" ? <Cobrar {...props} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} />}
+  </div>;
+}
+
+function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+  const [formaPago, setFormaPago] = useState<FormaPago>("efectivo");
+  const [recibe, setRecibe] = useState("");
+  const [deuda, setDeuda] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [cliente, setCliente] = useState("");
@@ -43,15 +59,31 @@ export default function Caja({ token, negocio, productos, clientes, soloLectura 
     setEnviando(true); setError(null);
     const cuerpo = {
       lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
-      cliente: cliente.trim() || null, forma, abono: forma === "abono" ? precioNum(abono) : null,
+      cliente: cliente.trim() || null, forma, abono: forma === "abono" ? precioNum(abono) : null, formaPago: forma === "fiado" ? null : formaPago,
     };
     const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
     const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
     setEnviando(false);
     if (!j?.ok || !j.lineas) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
     const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
-    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora }, fecha), tel: waNumero(elegido?.telefono ?? null) });
-    setLineas([]); setCliente(""); setForma("contado"); setAbono("");
+    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora, formaPago: cuerpo.formaPago }, fecha), tel: waNumero(elegido?.telefono ?? null) });
+    setLineas([]); setCliente(""); setForma("contado"); setAbono(""); setRecibe("");
+  }
+
+  /** Cobrar una deuda sin vender nada. */
+  async function cobrarDeuda() {
+    const monto = precioNum(deuda ?? "");
+    if (!elegido || !monto) { setError("Escribe cuánto pagó."); return; }
+    setEnviando(true); setError(null);
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "pago", cliente: elegido.nombre, monto, formaPago }) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; debeAhora?: number } | null : null;
+    setEnviando(false);
+    if (!j?.ok) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
+    const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
+    const texto = [`🧾 ${negocio}`, fecha, `Cliente: ${elegido.nombre}`, "", `Pago recibido: ${pesos(monto)} (${NOMBRE_FORMA[formaPago].toLowerCase()})`,
+      (j.debeAhora ?? 0) > 0 ? `Saldo pendiente: ${pesos(j.debeAhora ?? 0)}` : "Cuenta saldada ✓", "", "¡Gracias!"].join("\n");
+    setTicket({ texto, tel: waNumero(elegido.telefono) });
+    setDeuda(null); setCliente("");
   }
 
   const boton = (activo: boolean) => `rounded-full border px-3 py-1.5 text-xs ${activo ? "border-[#c4a882] bg-[#c4a882]/10 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`;
@@ -92,7 +124,15 @@ export default function Caja({ token, negocio, productos, clientes, soloLectura 
         {sugeridos.length > 0 && <ul className="absolute z-10 mt-1 w-full rounded-lg border border-white/10 bg-[#0d0d14] text-sm">
           {sugeridos.map((c) => <li key={c.nombre}><button type="button" onClick={() => setCliente(c.nombre)} className="flex w-full justify-between px-3 py-2 text-left hover:bg-white/5"><span>{c.nombre}</span>{c.debe > 0 && <span className="text-xs text-amber-300">debe {pesos(c.debe)}</span>}</button></li>)}
         </ul>}
-        {elegido && elegido.debe > 0 && <p className="mt-1 text-xs text-amber-300">{elegido.nombre} ya debe {pesos(elegido.debe)}.</p>}
+        {elegido && elegido.debe > 0 && <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-amber-300">
+          <span>{elegido.nombre} ya debe {pesos(elegido.debe)}.</span>
+          {!soloLectura && deuda == null && <button type="button" onClick={() => setDeuda(String(elegido.debe))} className="rounded border border-amber-300/40 px-2 py-0.5">Cobrar deuda</button>}
+        </div>}
+        {elegido && deuda != null && <div className="mt-2 flex items-center gap-2">
+          <input value={deuda} onChange={(e) => setDeuda(e.target.value)} inputMode="decimal" aria-label="Cuánto paga de su deuda" className="w-28 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm" />
+          <button type="button" disabled={enviando} onClick={cobrarDeuda} className="rounded-lg bg-[#c4a882] px-3 py-1.5 text-sm font-semibold text-[#050508] disabled:opacity-50">Recibir pago</button>
+          <button type="button" onClick={() => setDeuda(null)} className="text-xs text-zinc-500">Cancelar</button>
+        </div>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -101,9 +141,17 @@ export default function Caja({ token, negocio, productos, clientes, soloLectura 
         <button type="button" className={boton(forma === "abono")} onClick={() => setForma("abono")}>Dejó abono</button>
       </div>
       {forma === "abono" && <input value={abono} onChange={(e) => setAbono(e.target.value)} inputMode="decimal" placeholder="¿Cuánto dejó?" aria-label="Abono" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />}
+      {(forma !== "fiado" || deuda != null) && <div className="flex flex-wrap items-center gap-2" aria-label="Forma de pago">
+        <span className="text-xs text-zinc-500">Con:</span>
+        {FORMAS_PAGO.map((f) => <button key={f} type="button" className={boton(formaPago === f)} onClick={() => setFormaPago(f)}>{NOMBRE_FORMA[f]}</button>)}
+      </div>}
 
       <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
       {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
+      {forma === "contado" && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
+        <input value={recibe} onChange={(e) => setRecibe(e.target.value)} inputMode="decimal" placeholder="¿Con cuánto paga?" aria-label="Con cuánto paga" className="w-36 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm" />
+        {(precioNum(recibe) ?? 0) >= total && <span className="font-mono text-emerald-300">Cambio {pesos((precioNum(recibe) ?? 0) - total)}</span>}
+      </div>}
       <button type="button" disabled={soloLectura || enviando || !lineas.length} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
         {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}

@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Corte as CorteDatos } from "@/lib/asistente/caja";
+import { NOMBRE_FORMA } from "@/lib/asistente/caja";
+
+const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
+const hora = (iso: string) => new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
+const ETIQUETA = { contado: "Pagó", fiado: "Fiado", abono: "Abono", pago: "Pago de deuda" } as const;
+const FORMAS = ["efectivo", "transferencia", "tarjeta", "sin_especificar"] as const;
+
+function textoCorte(negocio: string, c: CorteDatos): string {
+  const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "full", timeZone: "America/Mexico_City" }).format(new Date());
+  return [`🧾 Corte de caja · ${negocio}`, fecha, "",
+    ...FORMAS.filter((f) => c.entro[f] > 0 || f !== "sin_especificar").map((f) => `${NOMBRE_FORMA[f]}: ${pesos(c.entro[f])}`),
+    `Total que entró: ${pesos(c.entroTotal)}`, "", `Vendido: ${pesos(c.vendido)} (${c.tickets.filter((t) => t.forma !== "pago").length} ventas)`,
+    `Quedó a deber: ${pesos(c.fiado)}`].join("\n");
+}
+
+async function leerCorte(token: string): Promise<CorteDatos | null> {
+  const r = await fetch(`/api/asistente/${token}/caja`, { cache: "no-store" }).catch(() => null);
+  const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; corte?: CorteDatos } | null : null;
+  return j?.ok && j.corte ? j.corte : null;
+}
+
+/** Corte de caja de hoy: lo que entró por forma de pago, lo vendido, lo fiado y cada venta (con cancelar). */
+export default function Corte({ token, negocio, soloLectura }: { token: string; negocio: string; soloLectura: boolean }) {
+  const [corte, setCorte] = useState<CorteDatos | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelando, setCancelando] = useState<string | null>(null);
+
+  const [version, setVersion] = useState(0);
+  const cargar = () => setVersion((v) => v + 1);
+  useEffect(() => {
+    let vivo = true;
+    leerCorte(token).then((c) => {
+      if (!vivo) return;
+      if (c) { setCorte(c); setError(null); } else setError("No se pudo cargar el corte. Revisa tu conexión.");
+    });
+    return () => { vivo = false; };
+  }, [token, version]);
+
+  async function cancelar(ventaId: string) {
+    if (!window.confirm("¿Cancelar esta venta? El inventario y la deuda regresan como estaban.")) return;
+    setCancelando(ventaId); setError(null);
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "anular", ventaId }) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string } | null : null;
+    setCancelando(null);
+    if (!j?.ok) { setError(j?.message ?? "No se pudo cancelar."); return; }
+    cargar();
+  }
+
+  if (!corte) return <p className="text-sm text-zinc-400" role={error ? "alert" : undefined}>{error ?? "Cargando corte…"}</p>;
+  const ventas = corte.tickets.filter((t) => t.forma !== "pago").length;
+
+  return <div className="space-y-4">
+    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="rounded-2xl border border-[#c4a882]/40 bg-[#c4a882]/5 p-4 sm:col-span-2">
+        <p className="text-xs uppercase tracking-wide text-zinc-400">Entró hoy</p>
+        <p className="font-mono text-3xl text-[#f6f3ec]">{pesos(corte.entroTotal)}</p>
+        <ul className="mt-2 space-y-0.5 text-sm">
+          {FORMAS.filter((f) => f !== "sin_especificar" || corte.entro[f] > 0).map((f) => <li key={f} className="flex justify-between"><span className="text-zinc-400">{NOMBRE_FORMA[f]}</span><span className="font-mono">{pesos(corte.entro[f])}</span></li>)}
+        </ul>
+      </div>
+      <div className="rounded-2xl border border-white/10 p-4"><p className="text-xs uppercase tracking-wide text-zinc-400">Vendido</p><p className="font-mono text-2xl">{pesos(corte.vendido)}</p><p className="text-xs text-zinc-500">{ventas} {ventas === 1 ? "venta" : "ventas"}</p></div>
+      <div className="rounded-2xl border border-white/10 p-4"><p className="text-xs uppercase tracking-wide text-zinc-400">Quedó a deber</p><p className="font-mono text-2xl text-amber-300">{pesos(corte.fiado)}</p></div>
+    </section>
+
+    {(corte.fuera.ventas > 0 || corte.fuera.pagos > 0) && <p className="text-xs text-zinc-500">Fuera de la caja (WhatsApp o chat) hoy también registraste {pesos(corte.fuera.ventas)} en ventas y {pesos(corte.fuera.pagos)} en pagos. No entran en este corte.</p>}
+
+    <div className="flex flex-wrap gap-2 text-xs">
+      <button type="button" onClick={() => navigator.clipboard?.writeText(textoCorte(negocio, corte))} className="rounded border border-white/10 px-3 py-1.5">Copiar corte</button>
+      <a href={`https://wa.me/?text=${encodeURIComponent(textoCorte(negocio, corte))}`} target="_blank" rel="noopener noreferrer" className="rounded border border-white/10 px-3 py-1.5">Mandar por WhatsApp</a>
+      <button type="button" onClick={cargar} className="rounded border border-white/10 px-3 py-1.5">Actualizar</button>
+    </div>
+    {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+
+    {corte.tickets.length === 0 ? <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Hoy todavía no se ha cobrado nada en la caja.</p> :
+      <ul className="divide-y divide-white/5 rounded-2xl border border-white/10">
+        {corte.tickets.map((t) => <li key={t.ventaId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+          <span className="font-mono text-xs text-zinc-500">{hora(t.hora)}</span>
+          <span className="min-w-0 flex-1 truncate">{t.cliente ?? "Mostrador"}{t.lineas > 0 && <span className="text-zinc-500"> · {t.lineas} {t.lineas === 1 ? "producto" : "productos"}</span>}</span>
+          <span className="text-xs text-zinc-400">{ETIQUETA[t.forma]}{t.formaPago ? ` · ${NOMBRE_FORMA[t.formaPago].toLowerCase()}` : ""}</span>
+          <span className="font-mono">{pesos(t.forma === "pago" ? t.cobrado : t.total)}</span>
+          {!soloLectura && <button type="button" disabled={cancelando === t.ventaId} onClick={() => cancelar(t.ventaId)} className="text-xs text-zinc-500 hover:text-red-400 disabled:opacity-50">Cancelar</button>}
+        </li>)}
+      </ul>}
+  </div>;
+}

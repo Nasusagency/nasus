@@ -33,8 +33,11 @@ export interface Movimiento {
   registrado_por: string | null; anulado_at: string | null; created_at: string;
   /** Campos propios del negocio (clave → valor), ya validados al guardar. */
   extra?: Record<string, unknown> | null;
+  /** Solo ventas de la caja: forma de pago y la venta a la que pertenece la línea. */
+  forma_pago?: FormaPago | null; venta_id?: string | null;
 }
-export interface Pago { id: string; contraparte: string; monto: number; anulado_at: string | null; created_at: string }
+export type FormaPago = "efectivo" | "transferencia" | "tarjeta";
+export interface Pago { id: string; contraparte: string; monto: number; anulado_at: string | null; created_at: string; registrado_por?: string | null; forma_pago?: FormaPago | null; venta_id?: string | null }
 export interface EspacioPrueba { estado: "prueba" | "activo" | "vencido"; prueba_vence_at: string; limite_movimientos: number; mp_estado?: "pending" | "authorized" | "paused" | "cancelled" | null }
 
 /** Minúsculas, sin acentos, sin signos y una sola `s` final fuera (aceites → aceite). */
