@@ -257,6 +257,12 @@ export async function guardarPagoEspacio(espacioId: string, pagoRef: string, pre
 
 /** Estado de la suscripción según Mercado Pago, aplicado a la alta o al espacio que lleve esa referencia. */
 export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<"espacio" | "alta" | "ninguno"> {
+  // Primera vez que el proveedor la confirma (transición atómica: dos webhooks seguidos no agradecen dos veces).
+  let nuevaId: string | null = null;
+  if (estado === "authorized") {
+    const t = await db().from("asistente_espacios").update({ mp_estado: "authorized" }).eq("pago_ref", pagoRef).or("mp_estado.is.null,mp_estado.neq.authorized").select("id");
+    nuevaId = ((t.data ?? []) as Array<{ id: string }>)[0]?.id ?? null;
+  }
   const e = await db().from("asistente_espacios").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("id,estado,prueba_vence_at");
   const filas = (e.data ?? []) as Array<{ id: string; estado: string; prueba_vence_at: string }>;
   if (filas.length) {
@@ -264,6 +270,7 @@ export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNulla
     if (estado === "authorized" && (f.estado === "vencido" || (f.estado === "prueba" && new Date(f.prueba_vence_at).getTime() <= Date.now()))) await activarEspacio(f.id, null);
     if ((estado === "cancelled" || estado === "paused") && f.estado === "activo") await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", f.id);
     if (estado === "cancelled" || estado === "paused") await sincronizarPorEspacio(f.id, "cancelado");
+    if (nuevaId) await (await import("./gracias")).agradecerSuscripcion(nuevaId);
     return "espacio";
   }
   const a = await db().from("asistente_altas").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("numero");
