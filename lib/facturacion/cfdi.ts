@@ -18,7 +18,20 @@ export type Concepto = ConceptoEntrada & {
 export type FacturaEntrada = {
   emisor: Emisor; receptor: Receptor; conceptos: Concepto[];
   serie?: string; formaPago: string; metodoPago: "PUE" | "PPD"; moneda?: string; fecha?: Date; condicionesPago?: string;
+  /** Solo para «PUBLICO EN GENERAL» (factura global). Si falta, se usa mensual con el mes y año de la fecha (hora de México). */
+  informacionGlobal?: { periodicidad: string; meses: string; anio: number };
 };
+
+export const RFC_PUBLICO_GENERAL = "XAXX010101000";
+/** CFDI 4.0: con RFC genérico nacional y nombre «PUBLICO EN GENERAL» el SAT exige el nodo InformacionGlobal. */
+export const esPublicoEnGeneral = (r: Pick<Receptor, "rfc" | "razonSocial">): boolean =>
+  normalizarRfc(r.rfc) === RFC_PUBLICO_GENERAL && r.razonSocial.trim().toUpperCase() === "PUBLICO EN GENERAL";
+
+/** Mes (01–12) y año de una fecha en hora de México. */
+export function mesAnioMexico(fecha: Date): { meses: string; anio: number } {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit" }).formatToParts(fecha);
+  return { meses: p.find((x) => x.type === "month")!.value, anio: Number(p.find((x) => x.type === "year")!.value) };
+}
 
 export type ErrorFactura = { campo: string; codigo: string };
 
@@ -35,6 +48,13 @@ export function validarFactura(f: FacturaEntrada): ErrorFactura[] {
   if (!esCodigoPostal(f.receptor.codigoPostal)) bad("receptor.codigoPostal", "cp_invalido");
   if (!f.receptor.razonSocial.trim()) bad("receptor.razonSocial", "requerido");
   if (!(USOS_CFDI as readonly string[]).includes(f.receptor.usoCfdi)) bad("receptor.usoCfdi", "uso_invalido");
+  if (esPublicoEnGeneral(f.receptor)) {
+    if (f.receptor.regimenFiscal !== "616") bad("receptor.regimenFiscal", "publico_requiere_616");
+    if (f.receptor.usoCfdi !== "S01") bad("receptor.usoCfdi", "publico_requiere_s01");
+    if (f.receptor.codigoPostal !== f.emisor.codigoPostal) bad("receptor.codigoPostal", "publico_cp_del_emisor");
+    const g = f.informacionGlobal;
+    if (g && (!/^0[1-5]$/.test(g.periodicidad) || !/^(0[1-9]|1[0-8])$/.test(g.meses) || !Number.isInteger(g.anio) || g.anio < 2022)) bad("informacionGlobal", "informacion_global_invalida");
+  }
   if (!(FORMAS_PAGO as readonly string[]).includes(f.formaPago)) bad("formaPago", "forma_pago_invalida");
   if (!(METODOS_PAGO as readonly string[]).includes(f.metodoPago)) bad("metodoPago", "metodo_pago_invalido");
   if (f.metodoPago === "PPD" && f.formaPago !== "99") bad("formaPago", "ppd_requiere_99");
@@ -78,5 +98,9 @@ export function aCuerpoFacturama(f: FacturaEntrada): { cuerpo: Record<string, un
     Receiver: { Rfc: normalizarRfc(f.receptor.rfc), Name: f.receptor.razonSocial.trim(), CfdiUse: f.receptor.usoCfdi, FiscalRegime: f.receptor.regimenFiscal, TaxZipCode: f.receptor.codigoPostal },
     Items: items,
   };
+  if (esPublicoEnGeneral(f.receptor)) {
+    const g = f.informacionGlobal ?? { periodicidad: "04", ...mesAnioMexico(f.fecha ?? new Date()) };
+    cuerpo.GlobalInformation = { Periodicity: g.periodicidad, Months: g.meses, Year: g.anio };
+  }
   return { cuerpo: JSON.parse(JSON.stringify(cuerpo)), totales }; // quita los undefined
 }

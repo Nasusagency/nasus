@@ -109,6 +109,9 @@ export const nombreRegimen = (c: string) => REGIMENES[c]?.nombre ?? c;
 
 /** Mensajes en español para los códigos que ve la persona. */
 export const MENSAJES: Record<string, string> = {
+  "factura_invalida:publico_requiere_616": "«Público en general» lleva régimen 616.",
+  "factura_invalida:publico_requiere_s01": "«Público en general» lleva uso S01 (sin efectos fiscales).",
+  "factura_invalida:publico_cp_del_emisor": "«Público en general» lleva el mismo código postal del emisor.",
   rfc_invalido: "El RFC no es válido.", regimen_no_compatible: "Ese régimen no corresponde a ese tipo de RFC.",
   cp_invalido: "El código postal debe tener 5 dígitos.", razon_requerida: "Falta la razón social (tal cual la constancia).",
   serie_invalida: "La serie solo admite letras y números (máx. 10).", uso_invalido: "Uso de CFDI no válido.",

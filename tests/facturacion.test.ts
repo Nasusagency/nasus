@@ -103,3 +103,18 @@ test("formularios: limpian y rechazan datos fiscales inválidos", () => {
   assert.deepEqual(limpiarProducto({ descripcion: "S", clave_prod_serv: "123", clave_unidad: "E48", precio_sin_iva: 1 }), { ok: false, codigo: "clave_invalida" });
   assert.deepEqual(limpiarProducto({ descripcion: "S", clave_prod_serv: "81112500", clave_unidad: "E48", precio_sin_iva: 1, iva_tasa: 0.2 }), { ok: false, codigo: "tasa_invalida" });
 });
+
+test("público en general: exige 616/S01/CP del emisor y agrega GlobalInformation mensual (hora de México)", () => {
+  const f: FacturaEntrada = {
+    emisor: { rfc: "EKU9003173C9", razonSocial: "ESCUELA KEMPER URGATE", regimenFiscal: "601", codigoPostal: "42501" },
+    receptor: { rfc: "XAXX010101000", razonSocial: "PUBLICO EN GENERAL", regimenFiscal: "616", codigoPostal: "42501", usoCfdi: "S01" },
+    conceptos: [{ claveProdServ: "81112500", claveUnidad: "E48", descripcion: "Servicio", cantidad: 1, precioUnitario: 100, objetoImp: "02", traslados: [{ impuesto: "IVA", tasa: 0.16 }] }],
+    formaPago: "03", metodoPago: "PUE", fecha: new Date("2027-01-01T03:00:00Z"), // 31-dic-2026 en México
+  };
+  const { cuerpo } = aCuerpoFacturama(f);
+  assert.deepEqual(cuerpo.GlobalInformation, { Periodicity: "04", Months: "12", Year: 2026 });
+  const mal = validarFactura({ ...f, receptor: { ...f.receptor, codigoPostal: "44100", usoCfdi: "G03" } }).map((e) => e.codigo);
+  assert.ok(mal.includes("publico_cp_del_emisor") && mal.includes("publico_requiere_s01"));
+  const otro = aCuerpoFacturama({ ...f, receptor: { ...f.receptor, rfc: "XAXX010101000", razonSocial: "JUAN PEREZ" } }).cuerpo;
+  assert.equal(otro.GlobalInformation, undefined);
+});
