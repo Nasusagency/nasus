@@ -16,7 +16,7 @@ Distinto de las llamadas por WhatsApp (que ya existen): aquí se marca a cualqui
 
 | Fase | Qué | Requisitos |
 |---|---|---|
-| 1 | «Llamar por teléfono» en la ficha del lead: Twilio llama primero a tu celular y, al contestar, conecta con el lead mostrando el número de Twilio. Estado y duración quedan en la ficha como llamada (`crm_interacciones`, medio teléfono). Sin grabación. | Cuenta de Twilio, un número de Twilio (en México pide documentos y puede tardar; uno de EE. UU. sale el mismo día), saldo. Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (sensible), `TWILIO_NUMERO`, `TWILIO_MI_TELEFONO`. |
+| 1 ✅ código (falta cuenta de Twilio y migración 0077) | «Llamar por teléfono» en la ficha del lead: Twilio llama primero a tu celular y, al contestar, conecta con el lead mostrando el número de Twilio. Estado y duración quedan en la ficha como llamada (`crm_interacciones`, medio teléfono). Sin grabación. | Cuenta de Twilio, un número de Twilio (en México pide documentos y puede tardar; uno de EE. UU. sale el mismo día), saldo. Variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (sensible), `TWILIO_NUMERO`, `TWILIO_MI_TELEFONO`. |
 | 2 | Llamar y contestar desde el navegador (Twilio Voice JS SDK) y entrantes al número de Twilio sonando en el panel, como las de WhatsApp. | Fase 1 + TwiML App y API Key de Twilio. |
 | 3 | Grabación con aviso al inicio y transcripción → resumen de la IA, acuerdos y cotización (`procesarInteraccion`), igual que Meet y WhatsApp. | Aviso de privacidad actualizado. |
 | 4 | Llamadas para negocios de Nasus Assistant (Pro). | Por definir cobro. |

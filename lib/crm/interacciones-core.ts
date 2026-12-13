@@ -5,7 +5,7 @@
 
 export type TipoInteraccion = "llamada" | "reunion";
 export type ResultadoInteraccion = "realizada" | "no_contesto" | "buzon" | "reprogramar";
-export type FuenteInteraccion = "manual" | "archivo" | "google_meet" | "whatsapp_llamada";
+export type FuenteInteraccion = "manual" | "archivo" | "google_meet" | "whatsapp_llamada" | "telefono";
 export type MedioInteraccion = "telefono" | "whatsapp" | "meet" | "zoom" | "presencial" | "otro";
 
 export const TIPOS: TipoInteraccion[] = ["llamada", "reunion"];

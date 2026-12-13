@@ -8,6 +8,7 @@ import {
 import { Button } from "../../_ui/Button";
 import { InlineMessage } from "../../_ui/InlineMessage";
 import { BotonLlamadaWhatsapp } from "../../_llamadas/Llamadas";
+import { BotonLlamadaTelefono } from "../../_llamadas/Telefono";
 
 const campo = "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900";
 
@@ -52,7 +53,7 @@ const VACIO = (tipo: TipoInteraccion): Borrador => ({
  * Llamadas y reuniones del contacto. «Llamar» abre el marcador del teléfono y arranca
  * un cronómetro; al colgar se registra con la duración y las notas.
  */
-export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId: string; numero: string | null; iniciales: Interaccion[] }) {
+export function LlamadasReuniones({ contactId, numero, iniciales, telefono = false }: { contactId: string; numero: string | null; iniciales: Interaccion[]; telefono?: boolean }) {
   const [lista, setLista] = useState(iniciales);
   const [form, setForm] = useState<Borrador | null>(null);
   const [inicio, setInicio] = useState<number | null>(null);
@@ -149,7 +150,7 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
       </div>}
     </div>
 
-    {numero && !f && <div className="mb-4"><BotonLlamadaWhatsapp contactId={contactId} /></div>}
+    {numero && !f && <div className="mb-4 space-y-2"><BotonLlamadaWhatsapp contactId={contactId} />{telefono && <BotonLlamadaTelefono contactId={contactId} />}</div>}
 
     {msg && <div className="mb-3"><InlineMessage tone={msg.tono}>{msg.t}</InlineMessage></div>}
 
@@ -204,7 +205,7 @@ export function LlamadasReuniones({ contactId, numero, iniciales }: { contactId:
     <div className="space-y-3">{lista.map(i => <article key={i.id} className="border-t border-zinc-200 pt-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-zinc-800">{i.tipo === "reunion" ? "🤝 Reunión" : "📞 Llamada"}{i.resultado !== "realizada" ? ` · ${ETIQUETA_RESULTADO[i.resultado]}` : ""}
-          <span className="font-normal text-zinc-500"> · {fecha(i.ocurrio_at)}{i.duracion_min != null ? ` · ${i.duracion_min} min` : ""}{i.medio ? ` · ${ETIQUETA_MEDIO[i.medio]}` : ""}{i.fuente === "google_meet" ? " · transcripción de Meet" : i.fuente === "whatsapp_llamada" ? " · grabada en WhatsApp" : i.fuente === "archivo" ? " · transcripción" : ""}</span></strong>
+          <span className="font-normal text-zinc-500"> · {fecha(i.ocurrio_at)}{i.duracion_min != null ? ` · ${i.duracion_min} min` : ""}{i.medio ? ` · ${ETIQUETA_MEDIO[i.medio]}` : ""}{i.fuente === "google_meet" ? " · transcripción de Meet" : i.fuente === "whatsapp_llamada" ? " · grabada en WhatsApp" : i.fuente === "archivo" ? " · transcripción" : i.fuente === "telefono" ? " · por Twilio" : ""}</span></strong>
         <button onClick={() => borrar(i.id)} className="text-zinc-400 hover:text-red-600">Borrar</button>
       </div>
       {i.resumen ? <p className="mt-1 whitespace-pre-wrap text-zinc-700">{i.resumen}</p>
