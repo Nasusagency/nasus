@@ -3,6 +3,7 @@ import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
 import { puede } from "@/lib/asistente/roles";
 import { esModuloId, incluido } from "@/lib/asistente/modulos";
+import { pausar } from "@/lib/asistente/anuncios-campanas";
 import { guardarModulo } from "@/lib/asistente/esquema-store";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (!incluido(espacio.plan, body.modulo)) return NextResponse.json({ error: "no_incluido" }, { status: 403 });
   try {
     await guardarModulo(espacio.id, espacio.plan, espacio.modulos, body.modulo, body.encendido);
+    // Apagar anuncios pausa lo que Nasus haya encendido en Meta (nunca se queda gastando sin pantalla).
+    if (body.modulo === "anuncios" && !body.encendido) await pausar(espacio.id, null).catch(() => null);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[asistente/modulos]", err instanceof Error ? err.message : "error");

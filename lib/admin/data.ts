@@ -1,5 +1,4 @@
 export type FaseCliente = "Prospecto" | "Propuesta" | "Activo" | "Pausa" | "Cerrado";
-export type EstadoCambio = "Pendiente" | "En revisión" | "Aprobado" | "Rechazado";
 
 export interface ClienteEndpoint {
   ruta: string;
@@ -35,16 +34,6 @@ export interface Propuesta {
   titulo: string;
   contenido: string;
   createdAt: string;
-}
-
-export interface CambioRequest {
-  id: string;
-  clienteSlug: string;
-  descripcion: string;
-  estado: EstadoCambio;
-  solicitadoPor?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 // ── Seed ─────────────────────────────────────────────────────────────────────
@@ -86,7 +75,6 @@ const UAG: Cliente = {
 
 const clientes = new Map<string, Cliente>([[UAG.slug, UAG]]);
 const propuestas = new Map<string, Propuesta>();
-const cambios = new Map<string, CambioRequest>();
 
 // ── Clientes ──────────────────────────────────────────────────────────────────
 
@@ -126,38 +114,4 @@ export function savePropuesta(
   const p: Propuesta = { ...data, createdAt: new Date().toISOString() };
   propuestas.set(p.slug, p);
   return p;
-}
-
-// ── Cambios ───────────────────────────────────────────────────────────────────
-
-export function getCambios(clienteSlug?: string): CambioRequest[] {
-  const all = [...cambios.values()].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt)
-  );
-  return clienteSlug ? all.filter((c) => c.clienteSlug === clienteSlug) : all;
-}
-
-export function saveCambio(
-  data: Omit<CambioRequest, "id" | "createdAt" | "updatedAt">
-): CambioRequest {
-  const id = `cambio-${Date.now()}`;
-  const now = new Date().toISOString();
-  const c: CambioRequest = { id, ...data, createdAt: now, updatedAt: now };
-  cambios.set(id, c);
-  return c;
-}
-
-export function updateCambioEstado(
-  id: string,
-  estado: EstadoCambio
-): CambioRequest | undefined {
-  const c = cambios.get(id);
-  if (!c) return undefined;
-  const updated = { ...c, estado, updatedAt: new Date().toISOString() };
-  cambios.set(id, updated);
-  return updated;
-}
-
-export function deleteCambio(id: string): boolean {
-  return cambios.delete(id);
 }

@@ -18,7 +18,7 @@ import {
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
-  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBloqueo,
+  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
@@ -28,11 +28,18 @@ import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./me
 import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
 import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tiposPermitidos } from "./importar-store";
 import type { Espacio, Miembro } from "./store";
-import { QUE_REGISTRAR_GIRO, giroDePalabraAlta, type Giro } from "./giro";
+import { QUE_REGISTRAR_GIRO, esIntencionPrueba, giroDePalabraAlta, type Giro } from "./giro";
+import { nombreEmpresaSiVacio } from "./crm";
 import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
 import { puede } from "./roles";
+import * as publicaciones from "./publicaciones-store";
+import * as anunciosWa from "./anuncios-whatsapp";
+import { pausar as pausarCampanas } from "./anuncios-campanas";
+import { esPausarAnuncios, pideAnunciar, respuestaAnuncio } from "./anuncios-crear";
+import { ideaDelPie, pidePublicar, respuestaPublicacion } from "./publicaciones";
+import { dispararPropuesta } from "./publicaciones-disparo";
 import * as esquemaStore from "./esquema-store";
 import { listarLeads } from "./leads-store";
 import { formatearLeads } from "./leads";
@@ -68,7 +75,7 @@ export async function esDelAsistente(from: string): Promise<boolean> {
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -82,7 +89,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
       if (!dicho) { await enviar(input.from, "No pude escuchar el audio. ¿Me lo escribes?"); return true; }
       return atenderAlta(input.from, numero, dicho, enviar, input.atribucion);
     }
-    return atenderAlta(input.from, numero, input.text, enviar, input.atribucion);
+    return atenderAlta(input.from, numero, input.text, enviar, input.atribucion, input.desdeAsistente, input.primerContacto);
   }
 
   let espacio = await store.getEspacio(miembro.espacio_id);
@@ -92,6 +99,17 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     espacio = await store.getEspacio(espacio.id);
   }
   const responder = (texto: string) => enviar(input.from, texto.slice(0, MAX_RESPUESTA));
+
+  // «PAUSAR ANUNCIOS»: el botón de pánico. Va antes que todo (incluso con el módulo apagado o el espacio vencido).
+  if (input.text && esPausarAnuncios(input.text)) {
+    if (!puede(miembro.rol, "modulos")) { await responder("Solo el dueño o un encargado pueden pausar los anuncios."); return true; }
+    const r = await pausarCampanas(espacio.id, null).catch(() => null);
+    if (!r) await responder("No pude pausar ahora. Pausa desde tu tablero → Anuncios o desde el Administrador de anuncios de Meta.");
+    else if (r.fallidas) await responder(`Pausé ${r.pausadas} y no pude pausar ${r.fallidas}. Pausa esa desde el Administrador de anuncios de Meta o tu tablero → Anuncios.`);
+    else if (r.pausadas) await responder("Listo, todos tus anuncios hechos con Nasus quedaron en pausa. Para volver a encender uno, entra a tu tablero → Anuncios.");
+    else await responder("No tienes anuncios hechos con Nasus en Meta.");
+    return true;
+  }
 
   // Contraseña del tablero: va antes que todo y nunca pasa por la IA ni se guarda en el contexto.
   const clave = input.text ? parseComandoClave(input.text) : null;
@@ -109,12 +127,86 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     return true;
   }
 
+  // «Mi negocio se llama …» (solo el dueño): la prueba empieza sin preguntar el nombre; aquí se lo pone.
+  const nuevoNombre = input.text && miembro.rol === "dueno" ? parseNombreNegocio(input.text, espacio.nombre === NOMBRE_PROVISIONAL) : null;
+  if (nuevoNombre) {
+    await store.renombrarEspacio(espacio.id, nuevoNombre);
+    await nombreEmpresaSiVacio(numero, nuevoNombre);
+    await responder(`Listo, tu negocio ahora se llama «${nuevoNombre}». Así sale en tu tablero, Excel y PDF.`);
+    return true;
+  }
+
   // Excel o CSV adjunto: se importa sin pasar por la IA. «DESHACER IMPORTACIÓN» lo revierte completo.
   if (input.documento) { await importarDocumento(espacio, miembro, numero, input.documento, responder); return true; }
   if (input.text && esDeshacerImportacion(input.text)) {
     if (!puede(miembro.rol, "importar")) { await responder("Solo el dueño o el encargado pueden deshacer una importación."); return true; }
     const r = await deshacerImportacion(espacio.id).catch(() => null);
     await responder(r ? `Listo, deshice la importación de ${PLANTILLAS[r.tipo].nombre.toLowerCase()}: anulé ${r.anulados} registros.` : "No encontré una importación de los últimos 7 días para deshacer.");
+    return true;
+  }
+
+  // Anuncios por WhatsApp (módulo «anuncios», Pro Max, solo el dueño): foto con «anúnciala» → campaña EN PAUSA →
+  // resumen → «ANUNCIAR» de esa misma persona en 30 min la enciende; «DESCARTAR» la borra.
+  const respAnuncio = !input.imagen && !input.video && miembro.rol === "dueno" ? respuestaAnuncio(input.text) : null;
+  if (respAnuncio) {
+    const abierta = await anunciosWa.propuestaAnuncio(espacio.id, miembro.id).catch(() => null);
+    if (abierta && respAnuncio === "descartar") {
+      // «DESCARTAR» también responde a la publicación en redes y al artículo: gana lo más reciente.
+      const [pub, art] = await Promise.all([
+        puede(miembro.rol, "modulos") && moduloActivo(espacio.plan, espacio.modulos, "redes") ? publicaciones.propuestaWhatsapp(espacio.id, miembro.id).catch(() => null) : null,
+        moduloActivo(espacio.plan, espacio.modulos, "seo") ? articulos.borradorReciente(espacio.id).catch(() => null) : null,
+      ]);
+      const t = Date.parse(abierta.updated_at);
+      if ((!pub || t > Date.parse(pub.created_at)) && (!art || t > Date.parse(art.updated_at))) {
+        await responder(await anunciosWa.responderAnuncio(espacio, miembro.id, abierta, "descartar"));
+        return true;
+      }
+    } else if (abierta) {
+      if (input.sinDinero) { await responder("Para encender un anuncio responde ANUNCIAR desde tu WhatsApp, o entra al tablero con tu propio enlace (escribe TABLERO a tu asistente)."); return true; }
+      await responder(await anunciosWa.responderAnuncio(espacio, miembro.id, abierta, "anunciar"));
+      return true;
+    } else if (respAnuncio === "anunciar") {
+      await responder("No tengo un anuncio esperando tu respuesta (la confirmación dura 30 minutos). Revisa tu tablero → Anuncios o mándame la foto con «anúnciala».");
+      return true;
+    }
+  }
+  if (input.imagen && pideAnunciar(input.text)) {
+    if (miembro.rol !== "dueno") { await responder("Solo el dueño del negocio puede preparar y encender anuncios."); return true; }
+    await responder(await anunciosWa.iniciarDesdeWhatsapp(espacio, miembro.id, input.imagen.id, input.text ?? "").catch(() => "No pude preparar el anuncio ahora. Inténtalo en unos minutos o hazlo en tu tablero → Anuncios."));
+    return true;
+  }
+
+  // Publicar en redes por WhatsApp (módulo «redes», dueño o encargado): foto con «publícala» o cualquier video
+  // → propuesta (texto de Haiku, cuentas y hora) → SÍ / AHORA / NO / «TEXTO: …». No publica sin el SÍ.
+  const publicador = puede(miembro.rol, "modulos") && moduloActivo(espacio.plan, espacio.modulos, "redes");
+  if (publicador && input.text && !input.imagen && !input.video) {
+    const r = respuestaPublicacion(input.text);
+    const abierta = r ? await publicaciones.propuestaWhatsapp(espacio.id, miembro.id).catch(() => null) : null;
+    // «PUBLICAR»/«DESCARTAR» también responden al borrador de artículo: gana lo más reciente.
+    const articulo = r && abierta && r.accion !== "texto" && miembro.rol === "dueno" && moduloActivo(espacio.plan, espacio.modulos, "seo")
+      ? await articulos.borradorReciente(espacio.id).catch(() => null) : null;
+    const ganaArticulo = !!(articulo && abierta && Date.parse(articulo.updated_at) > Date.parse(abierta.created_at));
+    if (r && abierta && !ganaArticulo) {
+      await responder(await publicaciones.responderPropuestaWhatsapp(espacio, abierta, r).catch(() => "No pude hacerlo ahora. Inténtalo en unos minutos o desde tu tablero → Publicaciones."));
+      return true;
+    }
+  }
+  if (input.video || (input.imagen && pidePublicar(input.text))) {
+    const sinRedes = "Publicar en tus redes viene en los planes Pro y Pro Max. Mira los planes en https://nasus.mx/asistente/planes";
+    if (!moduloActivo(espacio.plan, espacio.modulos, "redes")) { await responder(sinRedes); return true; }
+    if (!publicador) { await responder("Solo el dueño o el encargado pueden publicar en las redes del negocio."); return true; }
+    const media = (input.video ?? input.imagen)!;
+    const r = await publicaciones.iniciarDesdeWhatsapp(espacio, miembro.id, input.video ? "video" : "imagen", ideaDelPie(input.text))
+      .catch(() => ({ mensaje: "No pude preparar la publicación ahora. Inténtalo en unos minutos o súbela en tu tablero → Publicaciones." }));
+    if ("mensaje" in r) { await responder(r.mensaje); return true; }
+    // La descarga, el archivo y el texto van en otra invocación (hasta 5 min): el webhook solo tiene 30 s.
+    const ok = await dispararPropuesta(r.id, media.id);
+    if (!ok) {
+      await publicaciones.cancelar(espacio.id, r.id).catch(() => null);
+      await responder("No pude preparar la publicación ahora. Inténtalo en unos minutos o súbela en tu tablero → Publicaciones.");
+      return true;
+    }
+    await responder(input.video ? "🎬 Recibí tu video. Te mando la propuesta de publicación en un momento." : "📷 Recibí tu foto. Te mando la propuesta de publicación en un momento.");
     return true;
   }
 
@@ -159,7 +251,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   if (esCancelarMembresia(input.text)) {
     if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede cancelar la membresía."); return true; }
     if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
-    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id).catch(() => false);
+    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id, espacio.pago_proveedor).catch(() => false);
     if (hecho) await store.setMpEstadoEspacio(espacio.id, "cancelled");
     await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan.\n\n¿Nos cuentas en una frase qué faltó? Nos ayuda a mejorar. Y si quieres volver, escribe REACTIVAR." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
     return true;
@@ -251,12 +343,20 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
 // ── Alta conversacional: negocio → a qué se dedica y qué registrar → prueba ─
 
-async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar, atribucion?: ResolverAtribucion): Promise<boolean> {
+async function atenderAlta(from: string, numero: string, text: string, enviar: Enviar, atribucion?: ResolverAtribucion, desdeAsistente?: () => Promise<boolean>, primerContacto?: () => Promise<boolean>): Promise<boolean> {
   const alta = await store.getAlta(numero);
   const responder = (t: string) => enviar(from, t);
   const giroTexto = giroDePalabraAlta(text);
   if (alta?.correo) await store.olvidarCorreoAlta(numero); // ya escribió: no hace falta el correo de «falta un paso»
-  if (giroTexto || esPalabraAlta(text, palabraAlta())) {
+  // La prueba empieza con el primer mensaje si quiere probar (el texto prellenado, aunque lo edite) o si llegó
+  // desde un botón de Nasus Assistant (ID invisible del clic), escriba lo que escriba.
+  // «demo …» (la palabra de siempre) o un alta ya abierta: como antes. Lo nuevo (el texto prellenado aunque lo
+  // editen, o cualquier texto desde un botón del Assistant) solo en el primer contacto: nunca a un prospecto o
+  // cliente de la agencia ni a un admin que ya habla con el 1602 (el miembro del asistente ya no vuelve al bot de ventas).
+  const explicita = /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
+  const nueva = !explicita && (esIntencionPrueba(text) || (!alta && !!text && !!desdeAsistente && (await desdeAsistente().catch(() => false))));
+  const permitida = explicita || !!alta || (nueva && !!primerContacto && (await primerContacto().catch(() => false)));
+  if ((explicita || nueva) && permitida) {
     const giro = giroTexto ?? alta?.giro ?? null;
     if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio
       if (giro) return darBienvenida(responder, numero, alta, alta.nombre, QUE_REGISTRAR_GIRO[giro], giro);
@@ -265,7 +365,11 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
     }
     if (alta) await store.reiniciarPasoAlta(numero, giro); // conserva atribución y tarjeta del registro web
     else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
-    await responder(textoPreguntaNegocio(giro));
+    // Sin preguntas antes: la prueba arranca ya y lo primero es usarlo. El nombre se pone después.
+    const fresca = await store.getAlta(numero);
+    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
+    await store.borrarAlta(numero);
+    await responder(textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
     return true;
   }
   if (!alta || !text) return false;

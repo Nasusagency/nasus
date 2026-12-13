@@ -7,6 +7,7 @@ import { checkRateLimit, markMessageSeen } from "@/lib/whatsapp/rate-limit";
 import { verifyMetaSignature } from "@/lib/whatsapp/signature";
 import {
   getCliente,
+  tieneHistorial,
   getConversationMode,
   getHistorial,
   ensureConversation,
@@ -21,6 +22,8 @@ import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handl
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
 import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
+import { esCampanaAsistente } from "@/lib/asistente/giro";
+import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
 import { procesarLlamadasNegocio } from "@/lib/asistente/llamadas-negocio";
 import { enlaceBandeja, recibirMensajes } from "@/lib/asistente/whatsapp-propio-store";
@@ -170,6 +173,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 
         // En una imagen el texto útil es el pie de foto, si lo trae.
         const esImagen = msg.type === "image";
+        const esVideo = msg.type === "video";
         const texto =
           msg.type === "text"
             ? (msg.text?.body ?? "").trim()
@@ -186,6 +190,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
           mediaMime: esImagen ? msg.image?.mime_type : undefined,
           audioId: msg.type === "audio" ? msg.audio?.id : undefined,
           audioMime: msg.type === "audio" ? msg.audio?.mime_type : undefined,
+          video: esVideo && msg.video?.id ? { id: msg.video.id, mime: msg.video.mime_type ?? "video/mp4", pie: (msg.video.caption ?? "").trim().slice(0, 1000) } : undefined,
           documento: msg.type === "document" && msg.document?.id
             ? { id: msg.document.id, mime: msg.document.mime_type ?? "", nombre: (msg.document.filename ?? "").slice(0, 120) }
             : undefined,
@@ -223,6 +228,12 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   if (!markMessageSeen(messageId)) return;
 
+  // El referral del anuncio clic-a-WhatsApp se registra una sola vez por mensaje (lo piden el asistente y el CRM).
+  let referralId: Promise<string | null> | null = null;
+  const idDelAnuncio = () => mensaje.adReferral
+    ? (referralId ??= recordMetaAdReferral(mensaje.adReferral).catch(() => null))
+    : Promise.resolve(null);
+
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
   // el flujo de Nasus sigue igual. «BAJA» sigue el flujo normal de permisos.
@@ -244,13 +255,36 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente" });
       };
       const atendido = await manejarAsistente({
-        from, text, enviar,
+        // El pie de un video solo lo lee el asistente (el bot de ventas de Nasus sigue sin verlo).
+        from, text: text || mensaje.video?.pie || "", enviar,
         imagen: mediaId ? { id: mediaId, mime: mediaMime ?? "image/jpeg" } : undefined,
         audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
+        video: mensaje.video ? { id: mensaje.video.id, mime: mensaje.video.mime } : undefined,
         documento: mensaje.documento,
         // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
+        // Primer contacto: sin historial en el 1602, no es cliente, ni admin, ni lead de la agencia.
+        primerContacto: async () => {
+          if (isMasterAdmin) return false;
+          if (await getCliente(from).catch(() => true)) return false;
+          if (await tieneHistorial(convId)) return false;
+          return !(await esLeadDeAgencia(from));
+        },
+        // ¿El clic vino de un botón de Nasus Assistant o de un anuncio de Meta de una campaña del Assistant?
+        // Así cualquier primer mensaje arranca la prueba (primerContacto sigue aplicando).
+        desdeAsistente: async () => {
+          if (tokenAttributionId) {
+            const a = await atribucionDeClic(tokenAttributionId).catch(() => null);
+            return !!a?.cta && a.cta.startsWith("asistente");
+          }
+          // Clientes y admins nunca entran a una prueba: ni se registra el clic aquí (lo hace el CRM como siempre).
+          if (!mensaje.adReferral || isMasterAdmin) return false;
+          if (await getCliente(from).catch(() => true)) return false;
+          const id = await idDelAnuncio();
+          const a = id ? await atribucionDeClic(id).catch(() => null) : null;
+          return esCampanaAsistente(a?.campaign);
+        },
         atribucion: async () => {
-          const id = tokenAttributionId ?? (mensaje.adReferral ? await recordMetaAdReferral(mensaje.adReferral).catch(() => null) : null);
+          const id = tokenAttributionId ?? await idDelAnuncio();
           return id ? atribucionDeClic(id) : null;
         },
       }).catch((err) => { logError("asistente", err); return false; });
@@ -270,7 +304,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // liga al lead igual que el token [N:...] del sitio. Best-effort: nunca rompe el flujo.
   let attributionId = tokenAttributionId;
   if (!attributionId && mensaje.adReferral && !cliente && !isMasterAdmin) {
-    attributionId = await recordMetaAdReferral(mensaje.adReferral).catch(() => null);
+    attributionId = await idDelAnuncio();
   }
   // Botón del sitio sin código: la frase prellenada identifica de qué botón vino.
   if (!attributionId && !cliente && !isMasterAdmin) {

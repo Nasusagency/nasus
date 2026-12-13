@@ -1,4 +1,5 @@
 import "server-only";
+import { NOMBRE_PROVISIONAL } from "./core";
 
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAnthropic } from "@/lib/anthropic/client";
@@ -131,6 +132,8 @@ async function slugPublicoDe(espacioId: string): Promise<string> {
 }
 
 export async function publicarArticulo(espacioId: string, art: Articulo, negocio: string): Promise<string> {
+  // El slug público del negocio se fija al primer artículo: con el nombre provisional quedaría «mi-negocio».
+  if (negocio === NOMBRE_PROVISIONAL) return "Antes de publicar, dime cómo se llama tu negocio: escribe «Mi negocio se llama …».";
   const negocioSlug = await slugPublicoDe(espacioId);
   const base = aSlug(art.titulo ?? art.tema, 70) || `articulo-${art.id.slice(0, 8)}`;
   let slug = "";

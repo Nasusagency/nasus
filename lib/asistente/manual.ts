@@ -56,10 +56,10 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "empezar", grupo: "empezar", titulo: "Tus primeros 5 minutos", icono: "🚀",
-    resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tarjeta no se cobra nada hoy y la prueba no tiene tope de movimientos.",
+    resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tu pago registrado (tarjeta o PayPal) no se cobra nada hoy y la prueba no tiene tope de movimientos.",
     bloques: [
       { tipo: "pasos", items: [
-        "Escribe «demo inventario» (o «demo pedidos», «demo citas») al WhatsApp de Nasus. El asistente te pregunta el nombre de tu negocio y listo.",
+        "Toca «Probar gratis en WhatsApp» (o escribe «Hola, quiero probar Nasus Assistant 5 días gratis» al WhatsApp de Nasus). La prueba empieza en ese momento; el nombre de tu negocio se lo dices cuando quieras: «Mi negocio se llama …».",
         "Registra tu primer movimiento: «entraron 20 kg de azúcar» o «vendí 2 refrescos».",
         "Pregúntale: «¿qué me falta?», «¿quién me debe?» o «resumen de hoy».",
         "Escribe TABLERO para recibir tu enlace de acceso y ver todo en la compu o el celular.",
@@ -225,6 +225,16 @@ export const MANUAL: Apartado[] = [
       { tipo: "p", texto: "Primero vincula tus cuentas en «Tus cuentas» (abajo te decimos cómo). Una vez vinculadas, se actualizan solas cada día." },
       { tipo: "ejemplos", items: ["¿Cómo van mis anuncios?", "¿Cuánto gasté en anuncios este mes?"] },
       { tipo: "consejo", texto: "Si tus anuncios no tienen el pixel conectado, los resultados salen en 0: el gasto y los clics sí son reales." },
+      { tipo: "p", texto: "Muy pronto, lanzar anuncios desde Nasus: el dueño manda una foto con «anúnciala» (con lo que quiere gastar al día, cuántos días y dónde), recibe el anuncio en pausa con el máximo que gastaría y solo se enciende si responde ANUNCIAR. «PAUSAR ANUNCIOS» los detiene todos al momento (dueño o encargado)." },
+    ],
+  },
+  {
+    id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", secciones: ["publicaciones"],
+    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook, Instagram y Threads.",
+    bloques: [
+      { tipo: "pasos", items: ["Conecta Facebook, Instagram o Threads en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
+      { tipo: "lista", items: ["Por WhatsApp: mándale a tu asistente la foto con «publícala» (o cualquier video). Te responde con el texto, las cuentas y la hora.", "Responde PUBLICAR para programarla, PUBLICAR YA para que salga ahora, DESCARTAR, o «TEXTO: …» para cambiar el texto."] },
+      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Threads: texto de hasta 500 caracteres; el permiso dura 60 días y lo renovamos solos mientras sigas conectado.", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
     ],
   },
   {

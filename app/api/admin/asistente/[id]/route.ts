@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       await store.extenderPrueba(id, 5);
     } else if (body.accion === "vencer") {
       const e = await store.getEspacio(id);
-      if (e.mp_preapproval_id && e.mp_estado !== "cancelled") await cancelarSuscripcion(e.mp_preapproval_id).then(() => store.setMpEstadoEspacio(id, "cancelled")).catch(() => {});
+      if (e.mp_preapproval_id && e.mp_estado !== "cancelled") await cancelarSuscripcion(e.mp_preapproval_id, e.pago_proveedor).then((ok) => ok ? store.setMpEstadoEspacio(id, "cancelled") : undefined).catch(() => {});
       await store.marcarVencido(id);
     } else if (body.accion === "anuncios") {
       // Alta manual: el cliente ya compartió su cuenta de Meta con el Business Manager de Nasus

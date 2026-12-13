@@ -32,10 +32,22 @@ export async function descargarMedia(mediaId: string, max: number): Promise<{ by
     const info = (await meta.json()) as { url?: string; mime_type?: string; file_size?: number };
     if (!info.url || !/^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|whatsapp)\.(com|net)\//i.test(info.url)) return null;
     if (typeof info.file_size === "number" && info.file_size > max) return null;
-    const res = await fetch(info.url, { headers: auth, signal: AbortSignal.timeout(20_000) });
+    const res = await fetch(info.url, { headers: auth, signal: AbortSignal.timeout(max > 10 * 1024 * 1024 ? 120_000 : 20_000) });
     if (!res.ok) { console.error("[asistente/media] descarga", res.status); return null; }
-    const bytes = Buffer.from(await res.arrayBuffer());
-    return bytes.length > max ? null : { bytes, mime: info.mime_type ?? "" };
+    const largo = Number(res.headers.get("content-length") ?? "0");
+    if (largo > max || !res.body) return null;
+    // Se corta al pasar del tope aunque Meta no mande el tamaño.
+    const partes: Uint8Array[] = [];
+    let total = 0;
+    const lector = res.body.getReader();
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > max) { await lector.cancel().catch(() => null); return null; }
+      partes.push(value);
+    }
+    return { bytes: Buffer.concat(partes), mime: info.mime_type ?? "" };
   } catch {
     console.error("[asistente/media] red");
     return null;

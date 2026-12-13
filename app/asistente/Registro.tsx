@@ -10,7 +10,7 @@ import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 import { datosTikTok, trackTikTok } from "@/lib/tiktok/pixel";
 import { trackMeta } from "@/lib/meta/pixel";
 
-import { PALABRA_GIRO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
+import { WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a Mercado Pago»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
 export const MARCA_REGISTRO = "nasus_asistente_registrado";
 type Fase =
@@ -48,7 +48,9 @@ function formatearNumero(d: string, lada: string): string {
 const numeroValido = (d: string, lada: string) => (lada === "52" ? d.length === 10 : d.length >= 7 && d.length <= 12);
 
 /** Registro: 1) plan, 2) datos, 3) directo a Mercado Pago (Básica) o listo (Pro / Pro Max). El botón de avanzar siempre se ve. */
-export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk, giro }: { onCerrar: () => void; conTarjeta: boolean; precioBasica: number; tarjetaOk: boolean; giro: Giro | null }) {
+export type Metodo = "mercadopago" | "paypal";
+const NOMBRE_METODO: Record<Metodo, string> = { mercadopago: "Mercado Pago", paypal: "PayPal" };
+export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null }) {
   const WA = enlaceWhatsappAlta(giro);
   const [plan, setPlan] = useState<PlanId>("basica");
   const [lada, setLada] = useState("52");
@@ -62,10 +64,13 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
   const [fase, setFase] = useState<Fase>(tarjetaOk ? { t: "tarjeta_ok" } : { t: "plan" });
   const tip = useTip(4000);
   const precios: Record<PlanId, number> = { basica: precioBasica, pro: PRECIO_PRO, promax: PRECIO_PROMAX };
-  const pideTarjeta = conTarjeta && plan === "basica";
+  const [metodo, setMetodo] = useState<Metodo | null>(null);
+  const disponibles = metodos[plan] ?? [];
+  const pagoCon: Metodo | null = metodo && disponibles.includes(metodo) ? metodo : disponibles[0] ?? null;
+  const pideTarjeta = pagoCon !== null;
   const elegido = PLANES.find((p) => p.id === plan)!;
   const correoOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.trim());
-  const listoParaEnviar = acepto && numeroValido(digitos, lada) && (!pideTarjeta || correoOk) && !enviando;
+  const listoParaEnviar = acepto && numeroValido(digitos, lada) && (pagoCon !== "mercadopago" || correoOk) && !enviando;
 
   async function registrar(e: React.FormEvent) {
     e.preventDefault();
@@ -79,18 +84,18 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     if (document.referrer) atribucion.referrer = document.referrer;
     const tt = datosTikTok(); // mismo event_id para el pixel y la Events API
     try {
-      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro, tt }) });
+      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro, tt, proveedor: pagoCon }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         trackAsistentePaso("registrado", { plan, tarjeta: data.tarjeta ? "si" : "no" });
         if (!data.yaRegistrado) trackMeta("Lead", { content_name: `asistente_${plan}` });
         if (!data.yaRegistrado) trackTikTok("CompleteRegistration", { content_name: `asistente_${plan}` }, tt.eventId);
-        // Básica con tarjeta: directo a Mercado Pago. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
+        // Con método de pago: directo a Mercado Pago o PayPal. Si se sale de ahí, su registro y su prueba ya quedaron guardados.
         if (data.tarjeta && typeof data.pago === "string") {
           try { sessionStorage.setItem(MARCA_REGISTRO, giro ?? "1"); } catch { /* sin almacenamiento: al volver verá el inicio */ }
           setFase({ t: "pago" });
           const destino = data.pago;
-          // La conversión sale antes de irse a Mercado Pago (sin datos personales; con respaldo de 500 ms).
+          // La conversión sale antes de irse a pagar (sin datos personales; con respaldo de 500 ms).
           reportGoogleAdsRegistroConversion(() => window.location.assign(destino));
           return;
         }
@@ -98,7 +103,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
         setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null });
       } else {
         trackAsistentePaso("registro_error", { error: typeof data.error === "string" ? data.error.slice(0, 40) : String(res.status) });
-        if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago.");
+        if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago. Con PayPal no hace falta.");
         else if (data.error === "numero_invalido") setError("Revisa tu número de WhatsApp.");
         else if (res.status === 429) setError("Demasiados intentos. Prueba más tarde.");
         else setError("No pudimos registrarte ahora. Inténtalo de nuevo.");
@@ -111,7 +116,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
     }
   }
 
-  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: "Abriendo Mercado Pago…", listo: "¡Muy bien, activaste tu prueba!", tarjeta_ok: "¡Muy bien, activaste tu prueba!" }[fase.t];
+  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: `Abriendo ${NOMBRE_METODO[pagoCon ?? "mercadopago"]}…`, listo: "¡Muy bien, activaste tu prueba!", tarjeta_ok: "¡Muy bien, activaste tu prueba!" }[fase.t];
   const activada = fase.t === "tarjeta_ok" || (fase.t === "listo" && !fase.aviso);
 
   return (
@@ -154,7 +159,7 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
         {fase.t === "form" && (
           <form onSubmit={registrar} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-3 text-sm">
-              <p className="text-zinc-600">Plan <b>{elegido.nombre}</b> · 5 días gratis. {pideTarjeta ? `Después ${mxn(precioBasica)} al mes; cancelas cuando quieras.` : elegido.conEquipo ? "Te contactamos durante tu prueba para configurarlo contigo." : "Hasta 50 movimientos."}{" "}
+              <p className="text-zinc-600">Plan <b>{elegido.nombre}</b> · 5 días gratis. {pideTarjeta ? `Después ${mxn(precios[plan])} al mes; cancelas cuando quieras.` : elegido.conEquipo ? "Te contactamos durante tu prueba para configurarlo contigo." : "Hasta 50 movimientos."}{" "}
                 <button type="button" onClick={() => setFase({ t: "plan" })} className="underline">Cambiar</button></p>
               <div><span className={etiqueta}>Tu WhatsApp</span>
                 <div className="flex gap-2">
@@ -163,7 +168,14 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                   </select>
                   <input value={formatearNumero(digitos, lada)} onChange={(e) => setDigitos(limpiarNumero(e.target.value, lada))} inputMode="tel" autoComplete="tel-national" placeholder={lada === "52" ? "33 1234 5678" : "Tu número"} aria-label="Número de WhatsApp" className={`${campo} min-w-0 flex-1`} />
                 </div></div>
-              <label className="block"><span className={etiqueta}>Tu correo</span>
+              {disponibles.length > 1 && (
+                <div><span className={etiqueta}>Cómo quieres pagar</span>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Método de pago">
+                    {disponibles.map((m) => <button key={m} type="button" role="radio" aria-checked={pagoCon === m} onClick={() => setMetodo(m)}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${pagoCon === m ? "border-[#0d0d14] bg-white shadow-[2px_2px_0_#c4a882]" : "border-[#0d0d14]/20 bg-white/60"}`}>{m === "mercadopago" ? "Tarjeta (Mercado Pago)" : "PayPal"}</button>)}
+                  </div></div>
+              )}
+              <label className="block"><span className={etiqueta}>Tu correo{pagoCon === "paypal" ? " (opcional)" : ""}</span>
                 <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.com" maxLength={120} className={campo} />
                 <span className="mt-1 block text-[11px] text-zinc-500">Te mandamos ahí lo que incluye tu plan y el botón para abrir WhatsApp.</span></label>
               <label className="block"><span className={etiqueta}>Tu negocio</span>
@@ -178,12 +190,12 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
             </div>
             <div className="shrink-0 border-t border-[#0d0d14]/10 px-5 py-4">
               <button disabled={!listoParaEnviar} className={boton}>{enviando ? "Un momento…" : pideTarjeta ? "Empezar mi prueba (hoy $0)" : "Empezar mi prueba"}</button>
-              {pideTarjeta && <p className="mt-2 text-center text-[11px] text-zinc-500">Te llevamos a Mercado Pago para tu tarjeta. Hoy no se cobra nada.</p>}
+              {pideTarjeta && <p className="mt-2 text-center text-[11px] text-zinc-500">Te llevamos a {NOMBRE_METODO[pagoCon!]} para registrar tu pago. Hoy no se cobra nada.</p>}
             </div>
           </form>
         )}
 
-        {fase.t === "pago" && <p className="px-5 py-6 text-sm text-zinc-600">Te estamos llevando a Mercado Pago para registrar tu tarjeta. Hoy no se cobra nada.</p>}
+        {fase.t === "pago" && <p className="px-5 py-6 text-sm text-zinc-600">Te estamos llevando a {NOMBRE_METODO[pagoCon ?? "mercadopago"]} para registrar tu pago. Hoy no se cobra nada.</p>}
 
         {(fase.t === "listo" || fase.t === "tarjeta_ok") && (
           <div className="space-y-3 px-5 pb-5 pt-3 text-sm">
@@ -193,12 +205,12 @@ export default function Registro({ onCerrar, conTarjeta, precioBasica, tarjetaOk
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
                   <a href={WA} data-cta-location="asistente_registro" className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>
-                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Escribe «{PALABRA_GIRO[giro ?? "inventario"]}» para empezar.</p>
+                  <p className="mt-1 text-[11px] text-zinc-500">Guárdalo como «Nasus Assistant». Se abre con el mensaje listo: solo dale enviar.</p>
                 </div>
               </>
             )}
             {fase.t === "listo" && fase.pago ? (
-              <a href={fase.pago} className={`block ${boton}`}>Registrar mi tarjeta (hoy $0)</a>
+              <a href={fase.pago} className={`block ${boton}`}>Registrar mi pago (hoy $0)</a>
             ) : (
               <a href={WA} data-cta-location="asistente_registro" className={activada ? "block w-full rounded-lg bg-[#25d366] px-4 py-3 text-center font-semibold text-[#0d0d14]" : `block ${boton}`}>Abrir WhatsApp</a>
             )}
