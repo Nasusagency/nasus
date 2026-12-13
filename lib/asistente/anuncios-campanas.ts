@@ -114,8 +114,8 @@ export async function buscarZonas(espacioId: string, q: string): Promise<ZonaEnc
 // ── Crear en pausa ──────────────────────────────────────────────────────────
 
 /** Imagen subida por el navegador → JPEG limpio (sin EXIF, ≤1440 px). null si no es una imagen válida. */
-export async function normalizarImagen(bytes: Buffer, mime: string): Promise<Buffer | null> {
-  if (bytes.length === 0 || bytes.length > MAX_IMAGEN || !/^image\/(jpeg|png|webp)$/.test(mime)) return null;
+export async function normalizarImagen(bytes: Buffer, mime: string, max = MAX_IMAGEN): Promise<Buffer | null> {
+  if (bytes.length === 0 || bytes.length > max || !/^image\/(jpeg|png|webp)$/.test(mime)) return null;
   // El tipo lo dice el navegador; se revisa el formato real antes de decodificar (nada de SVG, TIFF o GIF).
   const meta = await sharp(bytes, { limitInputPixels: 25_000_000 }).metadata().catch(() => null);
   if (!meta || !["jpeg", "png", "webp"].includes(meta.format ?? "")) return null;
@@ -124,13 +124,14 @@ export async function normalizarImagen(bytes: Buffer, mime: string): Promise<Buf
 }
 
 export interface EspacioAnuncios { id: string; plan: Plan }
-export type ResultadoCrear = { ok: true; id: string } | { ok: false; error: string };
+export type ResultadoCrear = { ok: true; id: string; campana: CampanaValida } | { ok: false; error: string };
+export interface OrigenCampana { origen: "tablero" | "whatsapp"; waMedia?: string | null }
 
 /**
  * Valida, guarda la fila «creando» (una a la vez por espacio) y arma en Meta campaña → conjunto → imagen →
  * creativo → anuncio, todo en PAUSA. Cada id se guarda al momento; si algo falla se borra lo creado en Meta.
  */
-export async function crearEnPausa(e: EspacioAnuncios, miembroId: string | null, cuentaId: string, input: unknown, imagen: Buffer): Promise<ResultadoCrear> {
+export async function crearEnPausa(e: EspacioAnuncios, miembroId: string | null, cuentaId: string, input: unknown, imagen: Buffer, origen: OrigenCampana = { origen: "tablero" }): Promise<ResultadoCrear> {
   const cuenta = (await cuentasAnunciosMetaDe(e.id)).find((c) => c.cuenta_id === cuentaId);
   if (!cuenta || cuenta.estado !== "conectada") return { ok: false, error: "sin_token" };
   const v = validarCampana(input, e.plan, cuenta.moneda, cuenta.estado_meta);
@@ -143,8 +144,9 @@ export async function crearEnPausa(e: EspacioAnuncios, miembroId: string | null,
 
   const { data: fila, error } = await db().from("asistente_campanas").insert({
     espacio_id: e.id, cuenta_id: cuentaId, pedida_por: miembroId, nombre: c.nombre, objetivo: c.objetivo, diario_mxn: c.diario, dias: c.dias, zona: nombreZona(c.zona), estado: "creando",
+    origen: origen.origen, wa_media: origen.waMedia ?? null,
   }).select("id").single();
-  if (error || !fila) return { ok: false, error: error?.code === "23505" ? "ocupado" : "fallo" };
+  if (error || !fila) return { ok: false, error: error?.code === "23505" ? (/wa_media/.test(error.message ?? "") ? "duplicado" : "ocupado") : "fallo" };
   const id = (fila as { id: string }).id;
 
   let token = "", campanaMeta: string | null = null;
@@ -152,7 +154,7 @@ export async function crearEnPausa(e: EspacioAnuncios, miembroId: string | null,
     token = await tokenCuenta(e.id, cuentaId);
     campanaMeta = await crearPiezas(e.id, id, token, cuentaId, c, imagen, pagina.cuenta_id, ig?.cuenta_id ?? null);
     await actualizar(e.id, id, { estado: "en_pausa", error: null });
-    return { ok: true, id };
+    return { ok: true, id, campana: c };
   } catch (err) {
     const codigo = err instanceof ErrorMeta ? err.message : "fallo";
     // Lo que alcanzó a crearse se borra (borrar la campaña borra conjunto y anuncio).

@@ -35,6 +35,9 @@ import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./m
 import { permitido, presupuestoMxn } from "./presupuesto";
 import { puede } from "./roles";
 import * as publicaciones from "./publicaciones-store";
+import * as anunciosWa from "./anuncios-whatsapp";
+import { pausar as pausarCampanas } from "./anuncios-campanas";
+import { esPausarAnuncios, pideAnunciar, respuestaAnuncio } from "./anuncios-crear";
 import { ideaDelPie, pidePublicar, respuestaPublicacion } from "./publicaciones";
 import { dispararPropuesta } from "./publicaciones-disparo";
 import * as esquemaStore from "./esquema-store";
@@ -97,6 +100,17 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   }
   const responder = (texto: string) => enviar(input.from, texto.slice(0, MAX_RESPUESTA));
 
+  // «PAUSAR ANUNCIOS»: el botón de pánico. Va antes que todo (incluso con el módulo apagado o el espacio vencido).
+  if (input.text && esPausarAnuncios(input.text)) {
+    if (!puede(miembro.rol, "modulos")) { await responder("Solo el dueño o un encargado pueden pausar los anuncios."); return true; }
+    const r = await pausarCampanas(espacio.id, null).catch(() => null);
+    if (!r) await responder("No pude pausar ahora. Pausa desde tu tablero → Anuncios o desde el Administrador de anuncios de Meta.");
+    else if (r.fallidas) await responder(`Pausé ${r.pausadas} y no pude pausar ${r.fallidas}. Pausa esa desde el Administrador de anuncios de Meta o tu tablero → Anuncios.`);
+    else if (r.pausadas) await responder("Listo, todos tus anuncios hechos con Nasus quedaron en pausa. Para volver a encender uno, entra a tu tablero → Anuncios.");
+    else await responder("No tienes anuncios hechos con Nasus en Meta.");
+    return true;
+  }
+
   // Contraseña del tablero: va antes que todo y nunca pasa por la IA ni se guarda en el contexto.
   const clave = input.text ? parseComandoClave(input.text) : null;
   if (clave) {
@@ -128,6 +142,36 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     if (!puede(miembro.rol, "importar")) { await responder("Solo el dueño o el encargado pueden deshacer una importación."); return true; }
     const r = await deshacerImportacion(espacio.id).catch(() => null);
     await responder(r ? `Listo, deshice la importación de ${PLANTILLAS[r.tipo].nombre.toLowerCase()}: anulé ${r.anulados} registros.` : "No encontré una importación de los últimos 7 días para deshacer.");
+    return true;
+  }
+
+  // Anuncios por WhatsApp (módulo «anuncios», Pro Max, solo el dueño): foto con «anúnciala» → campaña EN PAUSA →
+  // resumen → «ANUNCIAR» de esa misma persona en 30 min la enciende; «DESCARTAR» la borra.
+  const respAnuncio = !input.imagen && !input.video && miembro.rol === "dueno" ? respuestaAnuncio(input.text) : null;
+  if (respAnuncio) {
+    const abierta = await anunciosWa.propuestaAnuncio(espacio.id, miembro.id).catch(() => null);
+    if (abierta && respAnuncio === "descartar") {
+      // «DESCARTAR» también responde a la publicación en redes y al artículo: gana lo más reciente.
+      const [pub, art] = await Promise.all([
+        puede(miembro.rol, "modulos") && moduloActivo(espacio.plan, espacio.modulos, "redes") ? publicaciones.propuestaWhatsapp(espacio.id, miembro.id).catch(() => null) : null,
+        moduloActivo(espacio.plan, espacio.modulos, "seo") ? articulos.borradorReciente(espacio.id).catch(() => null) : null,
+      ]);
+      const t = Date.parse(abierta.updated_at);
+      if ((!pub || t > Date.parse(pub.created_at)) && (!art || t > Date.parse(art.updated_at))) {
+        await responder(await anunciosWa.responderAnuncio(espacio, miembro.id, abierta, "descartar"));
+        return true;
+      }
+    } else if (abierta) {
+      await responder(await anunciosWa.responderAnuncio(espacio, miembro.id, abierta, "anunciar"));
+      return true;
+    } else if (respAnuncio === "anunciar") {
+      await responder("No tengo un anuncio esperando tu respuesta (la confirmación dura 30 minutos). Revisa tu tablero → Anuncios o mándame la foto con «anúnciala».");
+      return true;
+    }
+  }
+  if (input.imagen && pideAnunciar(input.text)) {
+    if (miembro.rol !== "dueno") { await responder("Solo el dueño del negocio puede preparar y encender anuncios."); return true; }
+    await responder(await anunciosWa.iniciarDesdeWhatsapp(espacio, miembro.id, input.imagen.id, input.text ?? "").catch(() => "No pude preparar el anuncio ahora. Inténtalo en unos minutos o hazlo en tu tablero → Anuncios."));
     return true;
   }
 
