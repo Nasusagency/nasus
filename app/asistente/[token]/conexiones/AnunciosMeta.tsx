@@ -38,7 +38,7 @@ export default function AnunciosMeta({ token, disponible, cuentas, puedeConectar
       <span className="min-w-0 truncate">{c.nombre ?? "Cuenta publicitaria"} · {c.cuenta}{c.moneda ? ` · ${c.moneda}` : ""} · <span className={c.ok && !c.conError ? "text-emerald-300" : "text-amber-300"}>{c.conError ? "vuelve a conectarla" : c.estado}</span></span>
       {puedeConectar && <button type="button" disabled={ocupado === c.id} onClick={() => desconectar(c)} className="shrink-0 text-zinc-500 underline">Desconectar</button>}
     </li>)}</ul>}
-    {cuentas.length > 0 && <p className="mt-2 text-[11px] text-zinc-500">Ya está lista para cuando se active «Promocionar». Por ahora no se crea ni se gasta nada.</p>}
+    {cuentas.length > 0 && <p className="mt-2 text-[11px] text-zinc-500">Lista. Prepara tu anuncio en <a href={`/asistente/${token}/anuncios`} className="underline">Anuncios → Promocionar</a>; nada se gasta hasta que escribas ANUNCIAR.</p>}
     {!cuentas.length && <p className="mt-2 text-[11px] text-zinc-500">Necesitas una cuenta publicitaria en Meta con método de pago.</p>}
     {puedeConectar && disponible && <div className="pt-3"><a href={`/api/asistente/${token}/anuncios/conectar`} className={boton}>{cuentas.length ? "Agregar otra cuenta" : "Conectar mi cuenta"}</a></div>}
     {error && <p className="mt-2 text-xs text-red-400" role="alert">{error}</p>}

@@ -16,7 +16,7 @@ const GRAPH = () => `https://graph.facebook.com/${version()}`;
 export const redirectUriAnuncios = () => `${sitio()}/api/asistente/redes/callback/meta_ads`;
 
 const env = (...nombres: string[]) => nombres.map((n) => process.env[n]).find((v) => !!v) || "";
-function credenciales(): { id: string; secret: string } | null {
+export function credenciales(): { id: string; secret: string } | null {
   const id = env("META_REDES_APP_ID", "META_APP_ID", "NEXT_PUBLIC_META_APP_ID");
   const secret = env("META_REDES_APP_SECRET", "META_APP_SECRET", "WHATSAPP_APP_SECRET");
   return id && secret ? { id, secret } : null;
