@@ -21,7 +21,7 @@ Facturama **timbra**; no declara ni lleva contabilidad. Eso lo hacemos nosotros 
 
 **Fase 1 — Facturar (esta rama).** Esquema (`0076`), validaciones, cálculo en centavos, cuerpo de Facturama, cliente del PAC contra sandbox. *Sin rutas públicas ni pantallas todavía* (cuando existan: sesión de admin, mismo origen y revisión del agente de seguridad). Listo cuando: una factura de prueba se timbra en el sandbox y se cancela.
 
-**Fase 2 — Emitir de verdad.** Pantalla admin (emisor, clientes, productos, nueva factura, lista), carga del CSD a Vault, XML/PDF por correo y WhatsApp, cancelación (motivos 01–04), complemento de pago (PPD) y notas de crédito.
+**Fase 2 — Emitir de verdad.** ✅ Hecho (dic-2026): pantalla `/admin/facturacion` (emisor, clientes, productos, nueva factura con retención RESICO, lista con XML/PDF y cancelación con motivos 01–04). El CSD se sube en el panel de Facturama (no en Nasus). Pendiente: XML/PDF por correo y WhatsApp, complemento de pago (PPD) y notas de crédito.
 
 **Fase 3 — Automatizar.** Factura al cobrar (Mercado Pago/PayPal), recurrentes, auto-factura del cliente (formulario con su RFC), conciliación de cobros contra CFDI.
 

@@ -72,3 +72,34 @@ test("factura inválida no se arma", () => {
   assert.throws(() => aCuerpoFacturama({ ...BASE, conceptos: [] }), /factura_invalida:sin_conceptos/);
   assert.throws(() => aCuerpoFacturama({ ...BASE, conceptos: [{ ...BASE.conceptos[0], claveProdServ: "12" }] }), /clave_invalida/);
 });
+
+import { aplicaRetencionResico, armarFactura, limpiarCliente, limpiarEmisor, limpiarProducto } from "../lib/facturacion/armar";
+
+const EMISOR_RESICO = { rfc: "ABCD880229XX1", razon_social: "PERSONA DE PRUEBA", regimen_fiscal: "626", codigo_postal: "44100", serie: "A" };
+const CLIENTE_MORAL = { rfc: "EKU9003173C9", razon_social: "ESCUELA KEMPER URGATE", regimen_fiscal: "601", codigo_postal: "78116", uso_cfdi: "G03" };
+const PRODUCTO = { id: "p1", descripcion: "Desarrollo de software", clave_prod_serv: "81112500", clave_unidad: "E48", precio_sin_iva: 10000, objeto_imp: "02", iva_tasa: 0.16 };
+
+test("armar: RESICO persona física a persona moral retiene 1.25 % de ISR", () => {
+  assert.equal(aplicaRetencionResico(EMISOR_RESICO, CLIENTE_MORAL), true);
+  assert.equal(aplicaRetencionResico(EMISOR_RESICO, { rfc: "ABCD880229XX1" }), false);
+  const f = armarFactura({ emisor: EMISOR_RESICO, cliente: CLIENTE_MORAL, productos: [PRODUCTO], lineas: [{ productoId: "p1", cantidad: 1 }], formaPago: "03", metodoPago: "PUE" });
+  assert.deepEqual(validarFactura(f), []);
+  const { totales } = aCuerpoFacturama(f);
+  assert.equal(totales.trasladado, 1600); assert.equal(totales.retenido, 125); assert.equal(totales.total, 11475);
+  const sin = armarFactura({ emisor: EMISOR_RESICO, cliente: CLIENTE_MORAL, productos: [PRODUCTO], lineas: [{ productoId: "p1", cantidad: 1 }], formaPago: "03", metodoPago: "PUE", retenerIsr: false });
+  assert.equal(aCuerpoFacturama(sin).totales.total, 11600);
+  assert.throws(() => armarFactura({ emisor: EMISOR_RESICO, cliente: CLIENTE_MORAL, productos: [PRODUCTO], lineas: [{ productoId: "otro", cantidad: 1 }], formaPago: "03", metodoPago: "PUE" }), /producto_no_encontrado/);
+});
+
+test("formularios: limpian y rechazan datos fiscales inválidos", () => {
+  const e = limpiarEmisor({ rfc: " abcd880229xx1 ", razon_social: "persona de prueba", regimen_fiscal: "626", codigo_postal: "44100", serie: "a" });
+  assert.ok(e.ok && e.v.rfc === "ABCD880229XX1" && e.v.razon_social === "PERSONA DE PRUEBA" && e.v.serie === "A");
+  assert.deepEqual(limpiarEmisor({ rfc: "XAXX010101000", razon_social: "X", regimen_fiscal: "616", codigo_postal: "44100" }), { ok: false, codigo: "rfc_invalido" });
+  assert.deepEqual(limpiarEmisor({ rfc: "EKU9003173C9", razon_social: "X", regimen_fiscal: "612", codigo_postal: "44100" }), { ok: false, codigo: "regimen_no_compatible" });
+  assert.deepEqual(limpiarCliente({ ...CLIENTE_MORAL, uso_cfdi: "ZZZ" }), { ok: false, codigo: "uso_invalido" });
+  assert.deepEqual(limpiarCliente({ ...CLIENTE_MORAL, correo: "no-es-correo" }), { ok: false, codigo: "correo_invalido" });
+  const p = limpiarProducto({ descripcion: "Servicio", clave_prod_serv: "81112500", clave_unidad: "e48", precio_sin_iva: "1293.1" });
+  assert.ok(p.ok && p.v.clave_unidad === "E48" && p.v.iva_tasa === 0.16 && p.v.precio_sin_iva === 1293.1);
+  assert.deepEqual(limpiarProducto({ descripcion: "S", clave_prod_serv: "123", clave_unidad: "E48", precio_sin_iva: 1 }), { ok: false, codigo: "clave_invalida" });
+  assert.deepEqual(limpiarProducto({ descripcion: "S", clave_prod_serv: "81112500", clave_unidad: "E48", precio_sin_iva: 1, iva_tasa: 0.2 }), { ok: false, codigo: "tasa_invalida" });
+});
