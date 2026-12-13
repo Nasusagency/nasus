@@ -47,6 +47,10 @@ export default function PlanesAsistente() {
                 <div><dt className="inline font-semibold">Soporte: </dt><dd className="inline">{p.soporte}</dd></div>
                 <div><dt className="inline font-semibold">Alta: </dt><dd className="inline">{p.conEquipo ? "la configuramos contigo durante tu prueba" : "tú mismo, en 3 minutos"}</dd></div>
               </dl>
+              <Link href={`/asistente?registro=1&plan=${p.id}`} className="mt-4 block rounded-lg bg-[#0d0d14] px-4 py-3 text-center text-sm font-semibold text-[#f6f3ec]">
+                Contratar {p.nombre} · 5 días gratis
+              </Link>
+              <p className="mt-1 text-center text-[11px] text-zinc-500">Después {mxn(precios[p.id])} al mes. Pagas con tarjeta o PayPal; cancelas cuando quieras.</p>
             </section>
           ))}
         </div>

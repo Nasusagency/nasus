@@ -37,9 +37,9 @@ function Rayo({ className = "", relleno = false }: { className?: string; relleno
  * empieza ahí, sin tarjeta). El registro con plan y tarjeta queda como segunda opción.
  * Quien llega de un anuncio no ve la animación de entrada: en el navegador de Instagram cada segundo cuenta.
  */
-export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnuncio }: { metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; deAnuncio: boolean }) {
+export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnuncio, registroInicial = false, planInicial = null }: { metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; deAnuncio: boolean; registroInicial?: boolean; planInicial?: PlanId | null }) {
   const [intro, setIntro] = useState<"carga" | "sale" | "fin">(tarjetaOk || deAnuncio ? "fin" : "carga");
-  const [registro, setRegistro] = useState(tarjetaOk);
+  const [registro, setRegistro] = useState(tarjetaOk || registroInicial);
   const [activada, setActivada] = useState(tarjetaOk);
   const [giro, setGiro] = useState<Giro | null>(null);
   const tip = useTip();
@@ -120,8 +120,10 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
           <button type="button" onClick={() => abrirWhatsapp("asistente_hero")} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#00f2ff] lg:mt-6 lg:w-auto lg:text-base">
             <span aria-hidden="true">💬</span> Probar gratis en WhatsApp <span aria-hidden="true">→</span>
           </button>
-          <p className="mt-2 text-center text-[11px] text-zinc-600 lg:text-left">Se abre WhatsApp con el mensaje listo. Sin tarjeta, cancelas cuando quieras.{" "}
-            <button type="button" onClick={() => abrirRegistro("asistente_hero")} className="underline underline-offset-2">O regístrate y elige tu plan</button></p>
+          <p className="mt-2 text-center text-[11px] text-zinc-600 lg:text-left">Se abre WhatsApp con el mensaje listo. Sin tarjeta, cancelas cuando quieras.</p>
+          <button type="button" onClick={() => abrirRegistro("asistente_hero")} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#0d0d14] px-6 py-3 text-sm font-bold text-[#0d0d14] transition hover:bg-[#0d0d14]/5">
+            Elegir plan y pagar <span aria-hidden="true">→</span>
+          </button>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">
           {giro ? (
@@ -146,7 +148,7 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
         </section>
       </div>
 
-      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} metodos={metodos} precioBasica={precioBasica} tarjetaOk={activada} giro={giro} />}
+      {registro && <Registro key={activada ? "activada" : "registro"} onCerrar={() => { setRegistro(false); setActivada(false); }} metodos={metodos} precioBasica={precioBasica} tarjetaOk={activada} giro={giro} planInicial={planInicial} />}
     </main>
   );
 }

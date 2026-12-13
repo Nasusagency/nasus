@@ -50,9 +50,9 @@ const numeroValido = (d: string, lada: string) => (lada === "52" ? d.length === 
 /** Registro: 1) plan, 2) datos, 3) directo a Mercado Pago (Básica) o listo (Pro / Pro Max). El botón de avanzar siempre se ve. */
 export type Metodo = "mercadopago" | "paypal";
 const NOMBRE_METODO: Record<Metodo, string> = { mercadopago: "Mercado Pago", paypal: "PayPal" };
-export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null }) {
+export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro, planInicial = null }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null; planInicial?: PlanId | null }) {
   const WA = enlaceWhatsappAlta(giro);
-  const [plan, setPlan] = useState<PlanId>("basica");
+  const [plan, setPlan] = useState<PlanId>(planInicial ?? "basica");
   const [lada, setLada] = useState("52");
   const [digitos, setDigitos] = useState("");
   const [correo, setCorreo] = useState("");
@@ -61,7 +61,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
   const [acepto, setAcepto] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [fase, setFase] = useState<Fase>(tarjetaOk ? { t: "tarjeta_ok" } : { t: "plan" });
+  const [fase, setFase] = useState<Fase>(tarjetaOk ? { t: "tarjeta_ok" } : planInicial ? { t: "form" } : { t: "plan" });
   const tip = useTip(4000);
   const precios: Record<PlanId, number> = { basica: precioBasica, pro: PRECIO_PRO, promax: PRECIO_PROMAX };
   const [metodo, setMetodo] = useState<Metodo | null>(null);
