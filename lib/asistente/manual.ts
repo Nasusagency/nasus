@@ -56,7 +56,7 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "empezar", grupo: "empezar", titulo: "Tus primeros 5 minutos", icono: "🚀",
-    resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tarjeta no se cobra nada hoy y la prueba no tiene tope de movimientos.",
+    resumen: "La prueba dura 5 días y llega hasta 50 movimientos. Con tu pago registrado (tarjeta o PayPal) no se cobra nada hoy y la prueba no tiene tope de movimientos.",
     bloques: [
       { tipo: "pasos", items: [
         "Toca «Probar gratis en WhatsApp» (o escribe «Hola, quiero probar Nasus Assistant 5 días gratis» al WhatsApp de Nasus). La prueba empieza en ese momento; el nombre de tu negocio se lo dices cuando quieras: «Mi negocio se llama …».",

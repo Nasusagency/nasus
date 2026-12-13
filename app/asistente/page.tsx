@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Experiencia from "./Experiencia";
-import { precioMensual, tarjetaDisponible } from "@/lib/asistente/suscripcion";
+import { metodosPago, precioMensual } from "@/lib/asistente/suscripcion";
 import { PRECIO_BASICA_DEFAULT, precioBasicaHoy } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
@@ -13,5 +13,5 @@ export default async function Asistente({ searchParams }: { searchParams: Promis
   const q = await searchParams;
   // Llega de un anuncio (Meta, Google o con UTM de pago): sin animación de entrada.
   const deAnuncio = ["fbclid", "gclid", "gbraid", "wbraid", "utm_source"].some((k) => typeof q[k] === "string" && q[k] !== "");
-  return <Experiencia conTarjeta={tarjetaDisponible()} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio} />;
+  return <Experiencia metodos={{ basica: metodosPago("basica"), pro: metodosPago("pro"), promax: metodosPago("promax") }} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio} />;
 }

@@ -10,7 +10,8 @@
     "test": "node --conditions=react-server --import tsx --test --test-concurrency=1 tests/**/*.test.ts",
     "google-ads:smoke": "node --conditions=react-server --import tsx scripts/google-ads-smoke.ts",
     "qa:reset-contact": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/qa-reset-contact.ts",
-    "articulo:generar": "tsx scripts/generar-articulo.ts"
+    "articulo:generar": "tsx scripts/generar-articulo.ts",
+    "paypal:planes": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/paypal-crear-planes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",

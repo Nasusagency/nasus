@@ -251,7 +251,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   if (esCancelarMembresia(input.text)) {
     if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede cancelar la membresía."); return true; }
     if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
-    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id).catch(() => false);
+    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id, espacio.pago_proveedor).catch(() => false);
     if (hecho) await store.setMpEstadoEspacio(espacio.id, "cancelled");
     await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan.\n\n¿Nos cuentas en una frase qué faltó? Nos ayuda a mejorar. Y si quieres volver, escribe REACTIVAR." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
     return true;
