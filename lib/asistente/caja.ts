@@ -124,7 +124,7 @@ export function inicioDiaMexico(ahora = Date.now()): Date {
   return new Date(`${f}T00:00:00-06:00`);
 }
 
-export interface TicketCorte { ventaId: string; hora: string; total: number; cobrado: number; forma: FormaCobro | "pago"; formaPago: FormaPago | null; cliente: string | null; lineas: number; registradoPor: string | null }
+export interface TicketCorte { ventaId: string; hora: string; total: number; cobrado: number; anticipoPrevio: number; forma: FormaCobro | "pago" | "anticipo"; formaPago: FormaPago | null; cliente: string | null; lineas: number; registradoPor: string | null }
 export interface Corte {
   tickets: TicketCorte[];
   /** Lo que se vendió en caja (incluye lo fiado). */
@@ -142,7 +142,7 @@ export interface Corte {
  * Ventas de caja = salidas con nota «Caja» (las viejas sin `venta_id` se agrupan por su propio id).
  * Pagos de caja = los que traen `forma_pago`; el resto de pagos y ventas del día va en «fuera».
  */
-export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date): Corte {
+export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date, pedidosInfo: { pedidos?: Set<string>; pagadoAntes?: Map<string, number> } = {}): Corte {
   const t0 = desde.getTime();
   const vivo = (x: { anulado_at: string | null; created_at: string }) => !x.anulado_at && new Date(x.created_at).getTime() >= t0;
   const entro: Corte["entro"] = { efectivo: 0, transferencia: 0, tarjeta: 0, sin_especificar: 0 };
@@ -154,7 +154,7 @@ export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date): Cor
     if (!vivo(m) || m.tipo !== "salida") continue;
     if (m.nota !== NOTA_CAJA) { fuera.ventas += m.monto ?? 0; continue; }
     const id = m.venta_id ?? m.id;
-    const t = tickets.get(id) ?? { ventaId: id, hora: m.created_at, total: 0, cobrado: 0, forma: m.fiado ? "fiado" : "contado", formaPago: m.forma_pago ?? null, cliente: m.contraparte, lineas: 0, registradoPor: m.registrado_por };
+    const t = tickets.get(id) ?? { ventaId: id, hora: m.created_at, total: 0, cobrado: 0, anticipoPrevio: 0, forma: m.fiado ? "fiado" : "contado", formaPago: m.forma_pago ?? null, cliente: m.contraparte, lineas: 0, registradoPor: m.registrado_por };
     const monto = m.monto ?? 0;
     t.total += monto; t.lineas += 1; vendido += monto;
     if (m.fiado) fiado += monto;
@@ -169,9 +169,14 @@ export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date): Cor
     const venta = p.venta_id ? tickets.get(p.venta_id) : undefined;
     if (venta) { venta.cobrado += p.monto; venta.forma = "abono"; venta.formaPago = p.forma_pago; fiado -= p.monto; continue; }
     const id = p.venta_id ?? p.id;
-    tickets.set(id, { ventaId: id, hora: p.created_at, total: p.monto, cobrado: p.monto, forma: "pago", formaPago: p.forma_pago, cliente: p.contraparte, lineas: 0, registradoPor: p.registrado_por ?? null });
+    tickets.set(id, { ventaId: id, hora: p.created_at, total: p.monto, cobrado: p.monto, anticipoPrevio: 0, forma: p.venta_id && pedidosInfo.pedidos?.has(p.venta_id) ? "anticipo" : "pago", formaPago: p.forma_pago, cliente: p.contraparte, lineas: 0, registradoPor: p.registrado_por ?? null });
   }
-  const lista = [...tickets.values()].map((t) => ({ ...t, total: r2(t.total), cobrado: r2(t.cobrado) })).sort((a, b) => b.hora.localeCompare(a.hora));
+  // Pedido entregado hoy: lo que dejó de anticipo otro día ya no es deuda.
+  for (const t of tickets.values()) {
+    const antes = pedidosInfo.pagadoAntes?.get(t.ventaId) ?? 0;
+    if (antes > 0 && t.lineas > 0) { t.anticipoPrevio = antes; fiado -= antes; }
+  }
+  const lista = [...tickets.values()].map((t) => ({ ...t, total: r2(t.total), cobrado: r2(t.cobrado), anticipoPrevio: r2(t.anticipoPrevio) })).sort((a, b) => b.hora.localeCompare(a.hora));
   for (const k of Object.keys(entro) as Array<keyof Corte["entro"]>) entro[k] = r2(entro[k]);
   return { tickets: lista, vendido: r2(vendido), entro, entroTotal: r2(entro.efectivo + entro.transferencia + entro.tarjeta + entro.sin_especificar), fiado: r2(Math.max(0, fiado)), fuera: { ventas: r2(fuera.ventas), pagos: r2(fuera.pagos) } };
 }
@@ -184,7 +189,7 @@ export const MENSAJES_CAJA: Record<string, string> = {
   tope_productos: "Tu plan ya llegó a su máximo de productos distintos.", bloqueado: "Tu prueba terminó o llegó a su límite de movimientos.",
   cupo: "No alcanzan los movimientos que te quedan en la prueba para esta venta.",
   pago_sin_cliente: "Escribe quién paga.", pago_invalido: "Escribe cuánto pagó.",
-  venta_no_encontrada: "Esa venta ya no está o no es de hoy.", sin_permiso: "Solo el dueño, el encargado o quien la cobró puede cancelar esta venta.",
+  venta_no_encontrada: "Esa venta ya no está o no es de hoy.", es_anticipo: "Es el anticipo de un pedido: para quitarlo, cancela el pedido en «Pedidos».", sin_permiso: "Solo el dueño, el encargado o quien la cobró puede cancelar esta venta.",
 };
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);

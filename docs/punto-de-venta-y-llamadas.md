@@ -8,7 +8,7 @@ Idea: no se arma un catálogo aparte. La caja se alimenta de lo que el negocio y
 |---|---|---|
 | 1 | Pantalla «Caja» en el tablero (todos los planes, módulo `caja`, cualquier rol): productos más vendidos con precio sugerido (el del producto o el último de venta), producto nuevo desde el buscador, cliente con sugerencias y lo que debe, Pagó / Fiado / Dejó abono, ticket para copiar o mandar por WhatsApp. Respeta la prueba (la venta entra completa o no entra) y el tope de productos. | ✅ |
 | 2a | Forma de pago (efectivo, transferencia, tarjeta; cambio en efectivo), «Cobrar deuda» sin vender nada y «Corte de hoy»: lo que entró por forma de pago, lo vendido, lo que quedó a deber, cada venta con «Cancelar» (anula sus movimientos y pagos; el equipo solo lo que cobró) y el corte para copiar o mandar por WhatsApp. Migración 0078 (`forma_pago`, `venta_id`). | ✅ |
-| 2b | Pedidos: apartar una venta (pendiente → listo → entregado) y cobrarla al entregar; los pedidos que llegan por WhatsApp aparecen en la caja. | Pendiente |
+| 2b | Pedidos (migración 0079, `asistente_pedidos`): «📦 Apartar» en Cobrar (cliente obligatorio, anticipo, fecha, nota) y pestaña «Pedidos» (apartado → listo → entregado o cancelado, avisar al cliente por WhatsApp, entregar con «pagó el resto» o «queda a deber»). El inventario se mueve al entregar: la venta usa el `venta_id` del pedido; el anticipo es un pago con ese id. Por WhatsApp: `apartar_pedido`, `consultar_pedidos`, `cambiar_pedido`. | ✅ |
 | 3 | Folio de ticket, descuentos, lector de código de barras (SKU), cobro con enlace de Mercado Pago y factura desde la venta (facturación para negocios). | Pendiente |
 
 ## B. Llamadas telefónicas desde el CRM (Twilio)

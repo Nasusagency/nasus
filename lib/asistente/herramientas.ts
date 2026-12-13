@@ -170,6 +170,42 @@ export const TOOLS_ANUNCIOS: LLMToolDefinition[] = [
   },
 ];
 
+/** Solo con el módulo «caja» (todos los planes): pedidos apartados. */
+export const PROMPT_PEDIDOS = `
+Pedidos (apartar para después):
+- «Apártale a Doña Mary 3 pasteles para el sábado, dejó $200», «pedido de Don Juan: 2 cajas de refresco para mañana»: apartar_pedido. cliente obligatorio; productos con su monto TOTAL por línea si lo dicen; anticipo = lo que dejó; para = fecha de entrega AAAA-MM-DD (hora de México) si la dicen. Apartar NO es vender: no uses registrar_movimientos.
+- «¿Qué pedidos tengo?», «¿qué tengo que entregar?»: consultar_pedidos.
+- «El 2 ya está listo», «entregué el de Doña Mary», «cancela el pedido de Don Juan»: cambiar_pedido con cual = número o nombre. Al entregar, pago_resto = false si dicen que se lo quedó a deber; si no, true.`;
+
+export const TOOLS_PEDIDOS: LLMToolDefinition[] = [
+  {
+    name: "apartar_pedido",
+    description: "Aparta un pedido para un cliente (se entrega y cobra después). No mueve inventario hasta entregarlo.",
+    input_schema: {
+      type: "object",
+      properties: {
+        cliente: { type: "string" },
+        productos: { type: "array", items: { type: "object", properties: { producto: { type: "string" }, cantidad: { type: "number" }, unidad: { type: "string" }, monto: { type: "number", description: "Total en pesos de esa línea." } }, required: ["producto", "cantidad"] } },
+        anticipo: { type: "number" },
+        para: { type: "string", description: "Fecha de entrega AAAA-MM-DD." },
+        nota: { type: "string" },
+      },
+      required: ["cliente", "productos"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "consultar_pedidos",
+    description: "Lista los pedidos abiertos (apartados y listos), de todos o de un cliente.",
+    input_schema: { type: "object", properties: { cliente: { type: "string" } }, required: [], additionalProperties: false },
+  },
+  {
+    name: "cambiar_pedido",
+    description: "Marca un pedido como listo, entregado (se registra la venta) o cancelado, por su número en la lista o el nombre del cliente.",
+    input_schema: { type: "object", properties: { cual: { type: "string" }, estado: { type: "string", enum: ["listo", "entregado", "cancelado"] }, pago_resto: { type: "boolean" } }, required: ["cual", "estado"], additionalProperties: false },
+  },
+];
+
 /** Solo con el módulo «leads» (Pro). */
 export const PROMPT_LEADS = `
 Leads de su página:

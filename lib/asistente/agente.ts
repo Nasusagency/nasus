@@ -3,7 +3,10 @@ import { ACCESO_MINUTOS, cerrarSesiones, crearEnlaceAcceso } from "./sesion";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO, PROMPT_LEADS } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO, PROMPT_LEADS, PROMPT_PEDIDOS } from "./herramientas";
+import { elegirPedido, formatearPedidos, MENSAJES_PEDIDO, NOMBRE_ESTADO, ordenarPedidos, restaPedido, resumenLineas, validarPedido } from "./pedidos";
+import { cambiarPedido, crearPedido, listarPedidos } from "./pedidos-store";
+import { MENSAJES_CAJA } from "./caja";
 import { DIAS_ANUNCIOS, desdeHace, formatearAnuncios, resumirAnuncios } from "./anuncios";
 import { cuentasAnuncios, listarMetricas } from "./anuncios-sync";
 import { esRespuestaArticulo, limpiarPedido } from "./articulos";
@@ -424,6 +427,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
       ...(activos.includes("anuncios") ? [{ type: "text" as const, text: PROMPT_ANUNCIOS }] : []),
       ...(activos.includes("leads") ? [{ type: "text" as const, text: PROMPT_LEADS }] : []),
+      ...(activos.includes("caja") ? [{ type: "text" as const, text: PROMPT_PEDIDOS }] : []),
       ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
       ...(esDueno && activos.includes("automatizaciones") ? [{ type: "text" as const, text: PROMPT_AUTOMATIZACIONES }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
@@ -537,6 +541,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
     }
     case "registrar_movimientos": return registrarMovimientos(entrada.movimientos, miembro, espacio, esquema);
     case "registrar_pago": return registrarPago(entrada, miembro, espacio);
+    case "apartar_pedido": case "consultar_pedidos": case "cambiar_pedido": return herramientaPedidos(llamada.name, entrada, miembro, espacio);
     case "consultar_stock": {
       const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
       const filtro = typeof entrada.producto === "string" ? entrada.producto.trim() : "";
@@ -808,4 +813,47 @@ async function importarDocumento(espacio: Espacio, miembro: Miembro, numero: str
     console.error("[asistente/importar]", err instanceof Error ? err.message : "error");
     await responder("No pude cargar el archivo. Intenta de nuevo en un momento.");
   }
+}
+
+const dineroMx = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
+
+/** Pedidos por WhatsApp (módulo «caja»). Mismas reglas que la caja del tablero. */
+async function herramientaPedidos(nombre: string, entrada: Record<string, unknown>, miembro: Miembro, espacio: Espacio): Promise<string> {
+  if (!moduloActivo(espacio.plan, espacio.modulos, "caja")) return "La caja y los pedidos están apagados. Enciéndelos en Ajustes del tablero.";
+  if (nombre === "apartar_pedido") {
+    const productos = Array.isArray(entrada.productos) ? entrada.productos as Array<Record<string, unknown>> : [];
+    const lineas = productos.map((x) => {
+      const cantidad = typeof x.cantidad === "number" ? x.cantidad : NaN;
+      const monto = typeof x.monto === "number" && x.monto >= 0 ? x.monto : null;
+      return { nombre: x.producto, unidad: x.unidad, cantidad, precio: monto != null && cantidad > 0 ? Math.round((monto / cantidad) * 100) / 100 : null };
+    });
+    const v = validarPedido({ cliente: entrada.cliente, lineas, anticipo: entrada.anticipo, entregaPara: entrada.para, nota: entrada.nota });
+    if (!v.ok) return MENSAJES_PEDIDO[v.codigo] ?? MENSAJES_CAJA[v.codigo] ?? "¿Para quién es y qué se lleva?";
+    const r = await crearPedido(espacio, miembro.numero, v.pedido, "whatsapp");
+    if (!r.ok) return MENSAJES_PEDIDO[r.codigo] ?? MENSAJES_CAJA[r.codigo] ?? "No pude apartarlo. Intenta de nuevo.";
+    const p = r.pedido;
+    return [`📦 Apartado para ${p.cliente}: ${resumenLineas(p.lineas)}.`,
+      p.total > 0 ? `Total ${dineroMx(p.total)}${p.anticipo > 0 ? `, dejó ${dineroMx(p.anticipo)}, resta ${dineroMx(restaPedido(p))}` : ""}.` : null,
+      p.entrega_para ? `Para el ${p.entrega_para.split("-").reverse().join("/")}.` : null,
+      "Cuando lo entregues dime «entregué el de " + p.cliente + "»."].filter(Boolean).join("\n");
+  }
+  const abiertos = ordenarPedidos((await listarPedidos(espacio.id)).filter((p) => p.estado === "apartado" || p.estado === "listo"));
+  if (nombre === "consultar_pedidos") {
+    const filtro = typeof entrada.cliente === "string" ? entrada.cliente.trim() : "";
+    const q = normalizar(filtro);
+    return formatearPedidos(filtro ? abiertos.filter((p) => normalizar(p.cliente).includes(q)) : abiertos, filtro || undefined);
+  }
+  const cual = typeof entrada.cual === "string" ? entrada.cual : typeof entrada.cual === "number" ? String(entrada.cual) : "";
+  const estado = entrada.estado === "listo" || entrada.estado === "entregado" || entrada.estado === "cancelado" ? entrada.estado : null;
+  if (!estado) return "¿Lo marco como listo, entregado o cancelado?";
+  const p = elegirPedido(abiertos, cual);
+  if (p === "varios") return `Hay varios pedidos que coinciden con «${cual}». Dime el número:\n\n${formatearPedidos(abiertos)}`;
+  if (!p) return abiertos.length ? `No encontré ese pedido.\n\n${formatearPedidos(abiertos)}` : "No tienes pedidos abiertos.";
+  const r = await cambiarPedido(espacio, p.id, estado, miembro.numero, miembro.rol, { pagoResto: entrada.pago_resto !== false, formaPago: "efectivo" });
+  if (!r.ok) return MENSAJES_PEDIDO[r.codigo] ?? MENSAJES_CAJA[r.codigo] ?? "No pude cambiarlo. Intenta de nuevo.";
+  if (estado === "entregado") {
+    const debe = r.debeAhora ?? 0;
+    return `✅ Entregado el pedido de ${p.cliente}. Ya quedó como venta${p.total > 0 ? ` (${dineroMx(p.total)})` : ""}.${debe > 0 ? `\nTodavía debe ${dineroMx(debe)}.` : ""}`;
+  }
+  return estado === "cancelado" ? `Cancelé el pedido de ${p.cliente}.${p.anticipo > 0 ? ` Quité su anticipo de ${dineroMx(p.anticipo)} (se da por devuelto).` : ""}` : `Listo: el pedido de ${p.cliente} quedó como «${NOMBRE_ESTADO.listo}».`;
 }

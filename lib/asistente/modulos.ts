@@ -11,7 +11,7 @@ export type ModuloId = "caja" | "inventario" | "cobros" | "recordatorios" | "dir
 export interface ModuloInfo { id: ModuloId; nombre: string; descripcion: string; desde: Plan }
 
 export const MODULOS: ModuloInfo[] = [
-  { id: "caja", nombre: "Caja", descripcion: "Punto de venta: cobras en el tablero con tus productos y clientes", desde: "basica" },
+  { id: "caja", nombre: "Caja", descripcion: "Punto de venta: cobras con tus productos y clientes, apartas pedidos y haces tu corte del día", desde: "basica" },
   { id: "inventario", nombre: "Inventario", descripcion: "Entradas, salidas y existencias", desde: "basica" },
   { id: "cobros", nombre: "Cobros y fiado", descripcion: "Quién te debe y pagos", desde: "basica" },
   { id: "recordatorios", nombre: "Recordatorios", descripcion: "Te avisa por WhatsApp lo que le pidas", desde: "basica" },

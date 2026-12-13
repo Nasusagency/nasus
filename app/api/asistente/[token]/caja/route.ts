@@ -5,6 +5,9 @@ import { numeroDeIdentidad } from "@/lib/asistente/chat-web";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { MENSAJES_CAJA, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
 import { anularVentaCaja, corteHoy, registrarPagoCaja, registrarVentaCaja } from "@/lib/asistente/caja-store";
+import { MENSAJES_PEDIDO, validarPedido, type EstadoPedido } from "@/lib/asistente/pedidos";
+import { cambiarPedido, crearPedido, listarPedidos } from "@/lib/asistente/pedidos-store";
+import { FORMAS_PAGO, type FormaPago } from "@/lib/asistente/caja";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -19,12 +22,14 @@ async function abrir(token: string) {
   return { espacio, quien } as const;
 }
 
-/** Corte de caja de hoy. Lectura: también la ve el soporte de Nasus. */
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+/** Corte de caja de hoy (o `?vista=pedidos`). Lectura: también la ve el soporte de Nasus. */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const a = await abrir((await params).token);
   if ("error" in a) return a.error;
+  const sinCache = { headers: { "cache-control": "private, no-store" } };
   try {
-    return NextResponse.json({ ok: true, corte: await corteHoy(a.espacio) }, { headers: { "cache-control": "private, no-store" } });
+    if (req.nextUrl.searchParams.get("vista") === "pedidos") return NextResponse.json({ ok: true, pedidos: await listarPedidos(a.espacio.id, { cerradosDias: 2 }) }, sinCache);
+    return NextResponse.json({ ok: true, corte: await corteHoy(a.espacio) }, sinCache);
   } catch (err) {
     console.error("[asistente/caja]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "fallo" }, { status: 500 });
@@ -45,8 +50,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (quien.via === "soporte") return NextResponse.json({ error: "soporte", message: "El soporte de Nasus no cobra por el negocio." }, { status: 403 });
 
   const cuerpo = await req.json().catch(() => null) as Record<string, unknown> | null;
-  const accion = cuerpo?.accion === "pago" || cuerpo?.accion === "anular" ? cuerpo.accion : "venta";
-  const mal = (codigo: string, status = 400) => NextResponse.json({ error: codigo, message: MENSAJES_CAJA[codigo] ?? "Revisa los datos." }, { status });
+  const accion = ["pago", "anular", "pedido", "pedido_estado"].includes(cuerpo?.accion as string) ? cuerpo!.accion as string : "venta";
+  const mal = (codigo: string, status = 400) => NextResponse.json({ error: codigo, message: MENSAJES_CAJA[codigo] ?? MENSAJES_PEDIDO[codigo] ?? "Revisa los datos." }, { status });
   try {
     const numero = await numeroDeIdentidad(espacio.id, quien);
     if (!numero) return NextResponse.json({ error: "sin_miembro" }, { status: 403 });
@@ -55,6 +60,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       if (!ventaId) return mal("venta_no_encontrada");
       const r = await anularVentaCaja(espacio, ventaId, numero, quien.rol);
       return r.ok ? NextResponse.json({ ok: true }) : mal(r.codigo, r.codigo === "sin_permiso" ? 403 : 409);
+    }
+    if (accion === "pedido") {
+      const p = validarPedido(cuerpo);
+      if (!p.ok) return mal(p.codigo);
+      const r = await crearPedido(espacio, numero, p.pedido, "caja");
+      return r.ok ? NextResponse.json({ ok: true, pedido: r.pedido }) : mal(r.codigo, 409);
+    }
+    if (accion === "pedido_estado") {
+      const id = typeof cuerpo?.id === "string" && /^[0-9a-f-]{36}$/i.test(cuerpo.id) ? cuerpo.id : null;
+      const estado = ["apartado", "listo", "entregado", "cancelado"].includes(cuerpo?.estado as string) ? cuerpo!.estado as EstadoPedido : null;
+      if (!id || !estado) return mal("pedido_no_encontrado");
+      const formaPago: FormaPago = FORMAS_PAGO.includes(cuerpo?.formaPago as FormaPago) ? cuerpo!.formaPago as FormaPago : "efectivo";
+      const r = await cambiarPedido(espacio, id, estado, numero, quien.rol, { pagoResto: cuerpo?.pagoResto !== false, formaPago });
+      return r.ok ? NextResponse.json({ ok: true, pedido: r.pedido, debeAhora: r.debeAhora ?? null }) : mal(r.codigo, r.codigo === "sin_permiso_cancelar" ? 403 : 409);
     }
     if (accion === "pago") {
       const p = validarPagoCaja(cuerpo);

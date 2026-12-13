@@ -30,7 +30,7 @@ export type ResultadoVenta = { ok: true; lineas: Array<{ nombre: string; unidad:
  * prueba vigente y con cupo para TODA la venta (no se registra a medias), tope de productos del plan.
  * `numero` = quien cobra (miembro del espacio). Nunca lanza con datos del cliente: errores solo con código.
  */
-export async function registrarVentaCaja(espacio: Espacio, numero: string, v: VentaValida): Promise<ResultadoVenta> {
+export async function registrarVentaCaja(espacio: Espacio, numero: string, v: VentaValida, opciones: { ventaId?: string } = {}): Promise<ResultadoVenta> {
   const usados = await store.contarMovimientos(espacio.id);
   const estado = evaluarPrueba(espacio, usados);
   if (!estado.permitido) {
@@ -61,7 +61,7 @@ export async function registrarVentaCaja(espacio: Espacio, numero: string, v: Ve
   }
 
   const fiado = v.forma !== "contado";
-  const ventaId = crypto.randomUUID();
+  const ventaId = opciones.ventaId ?? crypto.randomUUID();
   for (const r of resueltas) {
     const id = r.id ?? (await store.productoPorNombre(espacio.id, r.nombre, r.unidad)).id;
     const monto = r.precio == null ? null : Math.round(r.precio * r.cantidad * 100) / 100;
@@ -99,7 +99,30 @@ export async function registrarPagoCaja(espacio: Espacio, numero: string, p: { c
 export async function corteHoy(espacio: Espacio): Promise<Corte> {
   const desde = inicioDiaMexico();
   const [movs, pagos] = await Promise.all([store.listarMovimientos(espacio.id, { desde }), store.listarPagos(espacio.id, { desde })]);
-  return corteDeCaja(movs, pagos, desde);
+  // Pedidos: los anticipos de hoy se marcan como tales y lo que se dejó antes en un pedido entregado hoy no es deuda.
+  const ids = [...new Set([...movs, ...pagos].map((x) => x.venta_id).filter((x): x is string => !!x))];
+  const pedidos = new Set<string>();
+  const pagadoAntes = new Map<string, number>();
+  if (ids.length) {
+    const db = base();
+    for (let i = 0; i < ids.length; i += 200) {
+      const lote = ids.slice(i, i + 200);
+      const [ped, ant] = await Promise.all([
+        db.from("asistente_pedidos").select("venta_id").eq("espacio_id", espacio.id).in("venta_id", lote),
+        db.from("asistente_pagos").select("venta_id,monto").eq("espacio_id", espacio.id).in("venta_id", lote).is("anulado_at", null).lt("created_at", desde.toISOString()),
+      ]);
+      if (ped.error || ant.error) throw new Error("asistente_caja_lectura");
+      for (const r of ped.data ?? []) pedidos.add(r.venta_id as string);
+      for (const r of ant.data ?? []) pagadoAntes.set(r.venta_id as string, (pagadoAntes.get(r.venta_id as string) ?? 0) + Number(r.monto));
+    }
+  }
+  return corteDeCaja(movs, pagos, desde, { pedidos, pagadoAntes });
+}
+
+function base() {
+  const db = createServiceClient();
+  if (!db) throw new Error("asistente_sin_base");
+  return db;
 }
 
 /**
@@ -107,8 +130,7 @@ export async function corteHoy(espacio: Espacio): Promise<Corte> {
  * Dueño y encargado cancelan cualquiera; el equipo solo lo que cobró esa persona.
  */
 export async function anularVentaCaja(espacio: Espacio, ventaId: string, numero: string, rol: Rol): Promise<{ ok: true } | { ok: false; codigo: string }> {
-  const db = createServiceClient();
-  if (!db) throw new Error("asistente_sin_base");
+  const db = base();
   const desde = inicioDiaMexico().toISOString();
   const [m, p] = await Promise.all([
     db.from("asistente_movimientos").select("id,registrado_por").eq("espacio_id", espacio.id).eq("venta_id", ventaId).eq("nota", NOTA_CAJA).is("anulado_at", null).gte("created_at", desde),
@@ -118,11 +140,20 @@ export async function anularVentaCaja(espacio: Espacio, ventaId: string, numero:
   const filas = [...(m.data ?? []), ...(p.data ?? [])] as Array<{ id: string; registrado_por: string | null }>;
   if (!filas.length) return { ok: false, codigo: "venta_no_encontrada" };
   if (rol === "equipo" && filas.some((f) => f.registrado_por !== numero)) return { ok: false, codigo: "sin_permiso" };
+  // Un anticipo de un pedido que no se ha entregado se quita cancelando el pedido, no desde el corte.
+  const ped = await db.from("asistente_pedidos").select("id,estado").eq("espacio_id", espacio.id).eq("venta_id", ventaId).maybeSingle();
+  if (ped.error) throw new Error("asistente_caja_lectura");
+  if (ped.data && ped.data.estado !== "entregado") return { ok: false, codigo: "es_anticipo" };
   const ahora = new Date().toISOString();
+  // Solo lo de hoy: el anticipo de otro día se queda (el pedido vuelve a «listo» con su anticipo).
   const [a, b] = await Promise.all([
-    db.from("asistente_movimientos").update({ anulado_at: ahora }).eq("espacio_id", espacio.id).eq("venta_id", ventaId).is("anulado_at", null),
-    db.from("asistente_pagos").update({ anulado_at: ahora }).eq("espacio_id", espacio.id).eq("venta_id", ventaId).is("anulado_at", null),
+    db.from("asistente_movimientos").update({ anulado_at: ahora }).eq("espacio_id", espacio.id).eq("venta_id", ventaId).is("anulado_at", null).gte("created_at", desde),
+    db.from("asistente_pagos").update({ anulado_at: ahora }).eq("espacio_id", espacio.id).eq("venta_id", ventaId).is("anulado_at", null).gte("created_at", desde),
   ]);
   if (a.error || b.error) throw new Error("asistente_caja_anular");
+  if (ped.data) {
+    const r = await db.from("asistente_pedidos").update({ estado: "listo", entregado_at: null, updated_at: ahora }).eq("id", ped.data.id).eq("estado", "entregado");
+    if (r.error) throw new Error("asistente_pedido_escritura");
+  }
   return { ok: true };
 }

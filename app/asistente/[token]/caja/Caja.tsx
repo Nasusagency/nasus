@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { ClienteCaja, FormaCobro, FormaPago, ProductoCaja } from "@/lib/asistente/caja";
 import { FORMAS_PAGO, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
 import Corte from "./Corte";
+import Pedidos from "./Pedidos";
 
 type Linea = { clave: string; productoId: string | null; nombre: string; unidad: string; cantidad: number; precio: string };
 
@@ -14,14 +15,15 @@ const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : 
 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
 export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
-  const [vista, setVista] = useState<"cobrar" | "corte">("cobrar");
+  const [vista, setVista] = useState<"cobrar" | "pedidos" | "corte">("cobrar");
   const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
   return <div className="space-y-4">
     <div className="flex gap-2" role="tablist">
       <button type="button" role="tab" aria-selected={vista === "cobrar"} className={pestaña(vista === "cobrar")} onClick={() => setVista("cobrar")}>Cobrar</button>
+      <button type="button" role="tab" aria-selected={vista === "pedidos"} className={pestaña(vista === "pedidos")} onClick={() => setVista("pedidos")}>Pedidos</button>
       <button type="button" role="tab" aria-selected={vista === "corte"} className={pestaña(vista === "corte")} onClick={() => setVista("corte")}>Corte de hoy</button>
     </div>
-    {vista === "cobrar" ? <Cobrar {...props} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} />}
+    {vista === "cobrar" ? <Cobrar {...props} /> : vista === "pedidos" ? <Pedidos token={props.token} negocio={props.negocio} clientes={props.clientes} soloLectura={props.soloLectura} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} />}
   </div>;
 }
 
@@ -29,6 +31,10 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
   const [formaPago, setFormaPago] = useState<FormaPago>("efectivo");
   const [recibe, setRecibe] = useState("");
   const [deuda, setDeuda] = useState<string | null>(null);
+  const [apartar, setApartar] = useState(false);
+  const [anticipo, setAnticipo] = useState("");
+  const [para, setPara] = useState("");
+  const [nota, setNota] = useState("");
   const [busca, setBusca] = useState("");
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [cliente, setCliente] = useState("");
@@ -36,7 +42,7 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
   const [abono, setAbono] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ticket, setTicket] = useState<{ texto: string; tel: string | null } | null>(null);
+  const [ticket, setTicket] = useState<{ texto: string; tel: string | null; titulo?: string } | null>(null);
 
   const q = norm(busca);
   const visibles = useMemo(() => (q ? productos.filter((p) => norm(p.nombre).includes(q)) : productos).slice(0, 40), [productos, q]);
@@ -55,7 +61,27 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
   }
   const cambiar = (clave: string, cambio: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, ...cambio } : l)).filter((l) => l.cantidad > 0));
 
+  async function apartarPedido() {
+    if (!cliente.trim()) { setError("Para apartar, escribe para quién es."); return; }
+    setEnviando(true); setError(null);
+    const cuerpo = {
+      accion: "pedido", cliente: cliente.trim(), anticipo: precioNum(anticipo) ?? 0, entregaPara: para || null, nota: nota.trim() || null, formaPago,
+      lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
+    };
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; pedido?: { total: number; anticipo: number; lineas: Array<{ nombre: string; unidad: string; cantidad: number }> } } | null : null;
+    setEnviando(false);
+    if (!j?.ok || !j.pedido) { setError(j?.message ?? "No se pudo apartar. Revisa tu conexión."); return; }
+    const p = j.pedido;
+    const texto = [`📦 ${negocio}`, `Pedido de ${cuerpo.cliente}`, para ? `Para: ${para.split("-").reverse().join("/")}` : null, "",
+      ...p.lineas.map((l) => `• ${l.cantidad} ${l.unidad} ${l.nombre}`), "", p.total > 0 ? `Total: ${pesos(p.total)}` : null,
+      p.anticipo > 0 ? `Anticipo: ${pesos(p.anticipo)} · resta ${pesos(Math.max(0, p.total - p.anticipo))}` : null, "", "Te avisamos cuando esté listo."].filter((x) => x !== null).join("\n");
+    setTicket({ texto, tel: waNumero(elegido?.telefono ?? null), titulo: "✓ Pedido apartado" });
+    setLineas([]); setCliente(""); setApartar(false); setAnticipo(""); setPara(""); setNota("");
+  }
+
   async function cobrar() {
+    if (apartar) return apartarPedido();
     setEnviando(true); setError(null);
     const cuerpo = {
       lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
@@ -136,28 +162,35 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={boton(forma === "contado")} onClick={() => setForma("contado")}>Pagó</button>
-        <button type="button" className={boton(forma === "fiado")} onClick={() => setForma("fiado")}>Fiado</button>
-        <button type="button" className={boton(forma === "abono")} onClick={() => setForma("abono")}>Dejó abono</button>
+        <button type="button" className={boton(!apartar && forma === "contado")} onClick={() => { setApartar(false); setForma("contado"); }}>Pagó</button>
+        <button type="button" className={boton(!apartar && forma === "fiado")} onClick={() => { setApartar(false); setForma("fiado"); }}>Fiado</button>
+        <button type="button" className={boton(!apartar && forma === "abono")} onClick={() => { setApartar(false); setForma("abono"); }}>Dejó abono</button>
+        <button type="button" className={boton(apartar)} onClick={() => setApartar(true)}>📦 Apartar</button>
       </div>
-      {forma === "abono" && <input value={abono} onChange={(e) => setAbono(e.target.value)} inputMode="decimal" placeholder="¿Cuánto dejó?" aria-label="Abono" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />}
-      {(forma !== "fiado" || deuda != null) && <div className="flex flex-wrap items-center gap-2" aria-label="Forma de pago">
+      {apartar && <div className="space-y-2">
+        <input value={anticipo} onChange={(e) => setAnticipo(e.target.value)} inputMode="decimal" placeholder="Anticipo (opcional)" aria-label="Anticipo" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+        <label className="flex items-center gap-2 text-xs text-zinc-400">Para el día <input type="date" value={para} onChange={(e) => setPara(e.target.value)} className="rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm text-[#f6f3ec]" /></label>
+        <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={300} placeholder="Nota (opcional): sabor, color, dirección…" aria-label="Nota del pedido" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+        <p className="text-xs text-zinc-500">El inventario se descuenta al entregarlo.</p>
+      </div>}
+      {!apartar && forma === "abono" && <input value={abono} onChange={(e) => setAbono(e.target.value)} inputMode="decimal" placeholder="¿Cuánto dejó?" aria-label="Abono" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />}
+      {(apartar ? (precioNum(anticipo) ?? 0) > 0 : forma !== "fiado" || deuda != null) && <div className="flex flex-wrap items-center gap-2" aria-label="Forma de pago">
         <span className="text-xs text-zinc-500">Con:</span>
         {FORMAS_PAGO.map((f) => <button key={f} type="button" className={boton(formaPago === f)} onClick={() => setFormaPago(f)}>{NOMBRE_FORMA[f]}</button>)}
       </div>}
 
       <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
       {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
-      {forma === "contado" && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
+      {!apartar && forma === "contado" && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
         <input value={recibe} onChange={(e) => setRecibe(e.target.value)} inputMode="decimal" placeholder="¿Con cuánto paga?" aria-label="Con cuánto paga" className="w-36 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm" />
         {(precioNum(recibe) ?? 0) >= total && <span className="font-mono text-emerald-300">Cambio {pesos((precioNum(recibe) ?? 0) - total)}</span>}
       </div>}
       <button type="button" disabled={soloLectura || enviando || !lineas.length} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
-        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
+        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : apartar ? "Apartar pedido" : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
 
       {ticket && <div className="space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">
-        <p className="text-sm text-emerald-300">✓ Venta registrada</p>
+        <p className="text-sm text-emerald-300">{ticket.titulo ?? "✓ Venta registrada"}</p>
         <pre className="whitespace-pre-wrap font-mono text-xs text-zinc-300">{ticket.texto}</pre>
         <div className="flex flex-wrap gap-2 text-xs">
           <button type="button" onClick={() => navigator.clipboard?.writeText(ticket.texto)} className="rounded border border-white/10 px-2 py-1">Copiar ticket</button>

@@ -6,14 +6,14 @@ import { NOMBRE_FORMA } from "@/lib/asistente/caja";
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const hora = (iso: string) => new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
-const ETIQUETA = { contado: "Pagó", fiado: "Fiado", abono: "Abono", pago: "Pago de deuda" } as const;
+const ETIQUETA = { contado: "Pagó", fiado: "Fiado", abono: "Abono", pago: "Pago de deuda", anticipo: "Anticipo de pedido" } as const;
 const FORMAS = ["efectivo", "transferencia", "tarjeta", "sin_especificar"] as const;
 
 function textoCorte(negocio: string, c: CorteDatos): string {
   const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "full", timeZone: "America/Mexico_City" }).format(new Date());
   return [`🧾 Corte de caja · ${negocio}`, fecha, "",
     ...FORMAS.filter((f) => c.entro[f] > 0 || f !== "sin_especificar").map((f) => `${NOMBRE_FORMA[f]}: ${pesos(c.entro[f])}`),
-    `Total que entró: ${pesos(c.entroTotal)}`, "", `Vendido: ${pesos(c.vendido)} (${c.tickets.filter((t) => t.forma !== "pago").length} ventas)`,
+    `Total que entró: ${pesos(c.entroTotal)}`, "", `Vendido: ${pesos(c.vendido)} (${c.tickets.filter((t) => t.lineas > 0).length} ventas)`,
     `Quedó a deber: ${pesos(c.fiado)}`].join("\n");
 }
 
@@ -51,7 +51,7 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
   }
 
   if (!corte) return <p className="text-sm text-zinc-400" role={error ? "alert" : undefined}>{error ?? "Cargando corte…"}</p>;
-  const ventas = corte.tickets.filter((t) => t.forma !== "pago").length;
+  const ventas = corte.tickets.filter((t) => t.lineas > 0).length;
 
   return <div className="space-y-4">
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -81,8 +81,9 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
           <span className="font-mono text-xs text-zinc-500">{hora(t.hora)}</span>
           <span className="min-w-0 flex-1 truncate">{t.cliente ?? "Mostrador"}{t.lineas > 0 && <span className="text-zinc-500"> · {t.lineas} {t.lineas === 1 ? "producto" : "productos"}</span>}</span>
           <span className="text-xs text-zinc-400">{ETIQUETA[t.forma]}{t.formaPago ? ` · ${NOMBRE_FORMA[t.formaPago].toLowerCase()}` : ""}</span>
-          <span className="font-mono">{pesos(t.forma === "pago" ? t.cobrado : t.total)}</span>
-          {!soloLectura && <button type="button" disabled={cancelando === t.ventaId} onClick={() => cancelar(t.ventaId)} className="text-xs text-zinc-500 hover:text-red-400 disabled:opacity-50">Cancelar</button>}
+          {t.anticipoPrevio > 0 && <span className="text-xs text-zinc-500">ya había dejado {pesos(t.anticipoPrevio)}</span>}
+          <span className="font-mono">{pesos(t.lineas === 0 ? t.cobrado : t.total)}</span>
+          {!soloLectura && t.forma !== "anticipo" && <button type="button" disabled={cancelando === t.ventaId} onClick={() => cancelar(t.ventaId)} className="text-xs text-zinc-500 hover:text-red-400 disabled:opacity-50">Cancelar</button>}
         </li>)}
       </ul>}
   </div>;
