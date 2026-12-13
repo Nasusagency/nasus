@@ -27,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   try {
     const numero = await numeroDeIdentidad(espacio.id, quien);
     if (!numero) return NextResponse.json({ error: "sin_miembro" }, { status: 403 });
-    const respuestas = await chatearWeb(numero, texto);
+    const respuestas = await chatearWeb(numero, texto, quien.via !== "sesion");
     if (!respuestas) return NextResponse.json({ error: "apagado" }, { status: 503 });
     return NextResponse.json({ respuestas });
   } catch (err) {

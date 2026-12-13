@@ -225,6 +225,7 @@ export const MANUAL: Apartado[] = [
       { tipo: "p", texto: "Primero vincula tus cuentas en «Tus cuentas» (abajo te decimos cómo). Una vez vinculadas, se actualizan solas cada día." },
       { tipo: "ejemplos", items: ["¿Cómo van mis anuncios?", "¿Cuánto gasté en anuncios este mes?"] },
       { tipo: "consejo", texto: "Si tus anuncios no tienen el pixel conectado, los resultados salen en 0: el gasto y los clics sí son reales." },
+      { tipo: "p", texto: "Muy pronto, lanzar anuncios desde Nasus: el dueño manda una foto con «anúnciala» (con lo que quiere gastar al día, cuántos días y dónde), recibe el anuncio en pausa con el máximo que gastaría y solo se enciende si responde ANUNCIAR. «PAUSAR ANUNCIOS» los detiene todos al momento (dueño o encargado)." },
     ],
   },
   {

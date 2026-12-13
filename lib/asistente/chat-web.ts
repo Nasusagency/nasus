@@ -31,12 +31,14 @@ export async function numeroDeIdentidad(espacioId: string, quien: Identidad): Pr
  * DESHACER…), con los mismos topes, roles y módulos. La respuesta se devuelve aquí en vez de mandarse
  * por WhatsApp. No se guarda la conversación (solo el contexto corto de 30 min que ya usa el agente).
  */
-export async function chatearWeb(numero: string, texto: string): Promise<string[] | null> {
+export async function chatearWeb(numero: string, texto: string, porContrasena = false): Promise<string[] | null> {
   const respuestas: string[] = [];
   const atendido = await manejarAsistente({
     from: numero,
     text: texto.slice(0, CHAT_MAX),
     enviar: async (_to, t) => { respuestas.push(t); },
+    // Con la CONTRASEÑA (que a veces se comparte con el equipo) no se enciende nada que gaste dinero.
+    sinDinero: porContrasena,
   });
   return atendido ? respuestas : null;
 }

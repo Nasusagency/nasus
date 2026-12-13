@@ -217,3 +217,92 @@ export const TEXTO_ESTADO_CAMPANA: Record<EstadoCampana, string> = {
   creando: "Preparando…", en_pausa: "Lista, en pausa", activando: "Encendiendo…", activa: "Activa", pausada: "Pausada",
   rechazada: "Meta la rechazó", terminada: "Terminada", descartada: "Descartada", error: "Con error",
 };
+
+// ── Fase 3: por WhatsApp ────────────────────────────────────────────────────
+
+const sinAcentosA = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const palabras = (t: string) => sinAcentosA(t).replace(/[¡!¿?.,;:«»"']/g, " ").replace(/\s+/g, " ").trim();
+
+/** «PAUSAR ANUNCIOS» (y variantes exactas): el botón de pánico por WhatsApp. */
+export function esPausarAnuncios(t: string | null | undefined): boolean {
+  if (!t || t.length > 60) return false;
+  return /^(pausar|pausa|pausa todos|apagar|apaga|detener|deten|parar|para|quitar|quita)( todos)?( mis| los)? anuncios( ya| ahora)?$/.test(palabras(t));
+}
+
+/** ¿El pie de la foto pide un anuncio? («anúnciala», «promociónala», «hazle un anuncio»…) */
+export function pideAnunciar(pie: string | null | undefined): boolean {
+  if (!pie) return false;
+  return /\b(anunciala|anuncialo|anunciar(la|lo)?|anuncia(me)? (esto|esta|este)|promocionala|promocionalo|promocionar(la|lo)?|haz(me|le)? un anuncio|hazle anuncio|ponle (un )?anuncio|lanza(r)? (un )?anuncio|anuncio (en|para) (face|facebook|insta|instagram|meta))\b/.test(sinAcentosA(pie));
+}
+
+/** Respuesta a la propuesta de anuncio: solo ANUNCIAR o DESCARTAR (nunca «sí» u «ok»: un anuncio gasta dinero). */
+export function respuestaAnuncio(t: string | null | undefined): "anunciar" | "descartar" | null {
+  if (!t || t.length > 40) return null;
+  const s = palabras(t);
+  if (s === "anunciar") return "anunciar";
+  if (/^(descartar|descartala|descartalo|no anunciar|no lo anuncies|no la anuncies)$/.test(s)) return "descartar";
+  return null;
+}
+
+export const DIARIO_DEFAULT_MXN = 50;
+export const DIAS_DEFAULT = 7;
+
+export interface PedidoAnuncio { diario: number | null; dias: number | null; total: number | null; url: string | null; lugar: string | null; idea: string }
+
+const NUM = "(\\d{1,3}(?:[,.]\\d{3})*|\\d+)";
+const num = (s: string) => Number(s.replace(/[,.](?=\d{3}\b)/g, ""));
+
+/**
+ * Lee del pie lo que la persona dijo de dinero, días, página y zona. Es código, no IA: lo que no se entienda se
+ * queda en el valor por omisión y la persona lo ve en el resumen antes de ANUNCIAR.
+ */
+export function pedidoDesdePie(pie: string | null | undefined): PedidoAnuncio {
+  const crudo = (pie ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 600);
+  const s = sinAcentosA(crudo);
+  let diario: number | null = null, dias: number | null = null, total: number | null = null;
+  const d = new RegExp(`\\$?\\s?${NUM}\\s*(?:pesos|mxn|varos)?\\s*(?:diarios?|al dia|por dia|cada dia|x dia)`).exec(s);
+  if (d) diario = num(d[1]);
+  const t = new RegExp(`(?:total(?: de)?|en total|maximo(?: de)?|presupuesto(?: de)?)\\s*\\$?\\s?${NUM}|\\$?\\s?${NUM}\\s*(?:pesos|mxn)?\\s*(?:en total|de total|totales)`).exec(s);
+  if (t) total = num(t[1] ?? t[2]);
+  const n = /(?:por|durante|x)?\s*(\d{1,2})\s*dias?\b/.exec(s.replace(/al dia|por dia|cada dia|x dia/g, " "));
+  if (n) dias = Number(n[1]);
+  else if (/\b(una|1) semana\b/.test(s)) dias = 7;
+  else if (/\b(dos|2) semanas\b/.test(s)) dias = 14;
+  else if (/\b(tres|3) semanas\b/.test(s)) dias = 21;
+  else if (/\b(un|1) mes\b/.test(s)) dias = 30;
+  else if (/\bfin de semana\b/.test(s)) dias = 2;
+  if (!diario && total && (dias ?? DIAS_DEFAULT) > 0) diario = Math.floor(total / (dias ?? DIAS_DEFAULT));
+  const u = /\bhttps:\/\/[^\s<>"]+|\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|mx|com\.mx|shop|store|net|org|online|site|lat)(?:\/[^\s<>"]*)?/i.exec(crudo);
+  const url = u ? limpiarUrlAnuncio(u[0].startsWith("https://") ? u[0].replace(/[).,;]+$/, "") : `https://${u[0].replace(/[).,;]+$/, "")}`) : null;
+  let lugar: string | null = null;
+  if (/\btodo (el )?(pais|mexico)\b/.test(s)) lugar = "todo méxico";
+  else {
+    const l = /\b(?:solo en|en|para gente de|para la gente de|de la zona de|cerca de|alrededor de)\s+([a-zñ][a-zñ ]{2,40}?)(?=\s*(?:$|[,.;:!?\d$]|\bpor\b|\bdurante\b|\bcon\b|\by\b|\bhttps?\b))/.exec(s);
+    const malas = /^(mis |las |los |el |la |redes|face|facebook|insta|instagram|meta|ig|fb|threads|whatsapp|linea|internet|oferta|promocion|venta|total|pesos)/;
+    if (l && !malas.test(l[1].trim())) lugar = l[1].trim();
+  }
+  const idea = crudo
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/(^|\s)(an[uú]nciala|an[uú]ncialo|anunciar(la|lo)?|promoci[oó]nala|promoci[oó]nalo|promocionar(la|lo)?|haz(me|le)? un anuncio|ponle (un )?anuncio)(?=$|[\s,.;:!])/gi, " ")
+    .replace(/\$?\s?\d[\d,.]*\s*(pesos|mxn)?\s*(diarios?|al d[ií]a|por d[ií]a|en total|totales)?/gi, " ")
+    .replace(/(por|durante)\s+(\d+\s*d[ií]as?|una semana|dos semanas|un mes)/gi, " ")
+    .replace(/\s+/g, " ").replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, "").trim().slice(0, 300);
+  return { diario, dias, total, url, lugar, idea };
+}
+
+/** Resumen que se manda por WhatsApp antes de encender. */
+export function textoPropuestaAnuncio(c: { texto: string; titulo: string | null; url: string | null; objetivo: ObjetivoAnuncio; zona: string; diario: number; dias: number; cuenta: string | null; notaZona?: string | null }): string {
+  return [
+    "📣 Tu anuncio está listo, EN PAUSA (todavía no gasta nada):",
+    "",
+    c.titulo ? `*${c.titulo}*` : null,
+    c.texto,
+    "",
+    `• Objetivo: ${OBJETIVOS_ANUNCIO[c.objetivo].nombre}${c.url ? ` → ${c.url}` : ""}`,
+    `• Dónde: ${c.zona}${c.notaZona ? ` (${c.notaZona})` : ""}`,
+    `• Cuánto: ${textoResumenCampana({ diario: c.diario, dias: c.dias })}`,
+    c.cuenta ? `• Cuenta: ${c.cuenta}` : null,
+    "",
+    "Responde *ANUNCIAR* en los próximos 30 minutos para encenderlo, o *DESCARTAR*. Para cambiar el monto, los días o la zona, descártalo y mándame la foto otra vez diciendo, por ejemplo: «anúnciala, $80 al día por 5 días en Zapopan». También lo encuentras en tu tablero → Anuncios.",
+  ].filter((x) => x !== null).join("\n");
+}
