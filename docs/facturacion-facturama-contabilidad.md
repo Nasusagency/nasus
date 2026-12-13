@@ -39,9 +39,19 @@ Facturama **timbra**; no declara ni lleva contabilidad. Eso lo hacemos nosotros 
 - Idempotencia: índice único `(cuenta_id, origen, origen_ref)`: un pago nunca genera dos facturas. Estado `timbrando` antes de llamar al PAC; si la llamada muere a medias, la fila queda en `timbrando`/`error` y **no se reintenta a ciegas** (se consulta primero a Facturama).
 - La IA nunca decide montos, RFC ni claves SAT; propone, el código valida y una persona confirma lo no rutinario.
 
+## Régimen de Nasus (de la constancia de situación fiscal, nov-2026)
+
+Persona física. Dos regímenes vigentes a la vez: **Sueldos y Salarios (605)** desde 2018 y **RESICO (626)** desde el 01-ago-2026 para la actividad de procesamiento electrónico de información y hospedaje de páginas web. (RFC, CURP y domicilio **no** van a este repositorio: se capturan en la pantalla de emisor de la fase 2.)
+
+Obligaciones del RESICO según la constancia: pago provisional mensual de ISR y pago definitivo mensual de IVA, ambos a más tardar el **día 17** del mes siguiente, y declaración anual de ISR a más tardar el **30 de abril**. Consecuencias para el diseño (a confirmar con el contador):
+- **Cálculo mensual** de ISR (sobre ingresos *efectivamente cobrados*, no facturados) y de IVA (trasladado − acreditable). Por eso el cobro y el CFDI deben quedar ligados (`origen_ref`) y la fase 4 necesita los CFDI recibidos para el IVA acreditable.
+- **Retención de ISR del 1.25 %** cuando el cliente es persona moral: el cálculo y el cuerpo del CFDI ya soportan retenciones; falta decidir en qué conceptos se aplican.
+- Los ingresos por sueldos van aparte y se integran en la anual; no se mezclan en la contabilidad de Nasus.
+- Confirmar con el contador: tope de ingresos del RESICO, si aplica contabilidad electrónica (hasta donde sé, el RESICO de persona física no la lleva) y la clave de producto/servicio SAT correcta para el SaaS (la de las pruebas es de ejemplo).
+
 ## Lo que necesito de ti
 
-1. **Régimen fiscal de Nasus** (RESICO persona física, persona moral, etc.): cambia ISR, contabilidad electrónica y qué declaraciones aplican.
+1. ~~Régimen fiscal de Nasus~~ (hecho: RESICO persona física + sueldos).
 2. **Cuenta sandbox de Facturama** y, cuando toque, la de producción (plan con API).
 3. **Un contador** que valide fase 4 y 5 antes de depender de ellas.
 4. El **CSD de Nasus** (más adelante, y solo por la pantalla segura, nunca por chat).
