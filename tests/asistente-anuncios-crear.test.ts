@@ -106,6 +106,6 @@ test("confirmación, centavos, URL, estados y resumen", () => {
   assert.equal(estadoDesdeMeta("DISAPPROVED", "activa", null), "rechazada");
   assert.equal(estadoDesdeMeta("ACTIVE", "activa", new Date(Date.now() - 1000).toISOString()), "terminada");
   assert.equal(estadoDesdeMeta("CAMPAIGN_PAUSED", "activa", null), "pausada");
-  assert.equal(estadoDesdeMeta("ACTIVE", "pausada", null), "pausada");
+  assert.equal(estadoDesdeMeta("ACTIVE", "pausada", null), "activa");
   assert.equal(textoResumenCampana({ diario_mxn: 100, dias: 7 }), "$100 diarios × 7 días = $700 máximo");
 });

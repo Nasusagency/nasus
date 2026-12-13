@@ -175,7 +175,7 @@ export function validarCampana(input: unknown, plan: Plan, moneda: string | null
   return { ok: true, campana: { objetivo, nombre, texto, titulo, url, diario, dias, total, zona, edadMin, edadMax, genero } };
 }
 
-/** Lo que se le muestra al dueño antes de encender: el monto máximo exacto. */
+/** Lo que se le muestra al dueño antes de encender: el monto máximo exacto (se manda a Meta como presupuesto total). */
 export const fmtMXN = (n: number) => `$${n.toLocaleString("es-MX", { maximumFractionDigits: 2 })}`;
 export const textoResumenCampana = (c: { diario_mxn?: number; diario?: number; dias: number }) => {
   const d = c.diario ?? c.diario_mxn ?? 0;
@@ -206,7 +206,7 @@ export function estadoDesdeMeta(efectivo: string | null, actual: EstadoCampana, 
   if (finAt && Date.parse(finAt) <= ahora) return "terminada";
   switch (efectivo) {
     case "DISAPPROVED": return "rechazada";
-    case "ACTIVE": case "PENDING_REVIEW": case "IN_PROCESS": case "WITH_ISSUES": case "PREAPPROVED": case "PENDING_BILLING_INFO": return actual === "pausada" ? "pausada" : "activa";
+    case "ACTIVE": case "PENDING_REVIEW": case "IN_PROCESS": case "WITH_ISSUES": case "PREAPPROVED": case "PENDING_BILLING_INFO": return "activa"; // si Meta dice que corre, cuenta como activa
     case "PAUSED": case "CAMPAIGN_PAUSED": case "ADSET_PAUSED": return "pausada";
     case "DELETED": case "ARCHIVED": return "terminada";
     default: return actual;

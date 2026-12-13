@@ -4,7 +4,7 @@ import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
 import { NoDisponible, Tabla, Td, Th, Vacio } from "../_tablero/ui";
-import Promocionar, { type CampanaVista } from "./Promocionar";
+import Promocionar, { PausarTodo, type CampanaVista } from "./Promocionar";
 import { anunciosConfigurado, cuentasAnunciosMetaDe } from "@/lib/asistente/anuncios-cuentas";
 import { listarCampanas, revisarCampanas, type Campana } from "@/lib/asistente/anuncios-campanas";
 import { ERRORES_CAMPANA, MIN_DIARIO_MXN, OBJETIVOS_ANUNCIO, TEXTO_ESTADO_CAMPANA, TOPES_ANUNCIOS, fmtMXN, textoEstadoCuenta, textoResumenCampana } from "@/lib/asistente/anuncios-crear";
@@ -34,7 +34,14 @@ export default async function Anuncios({ params, searchParams }: { params: Promi
   if ("candado" in t) return t.candado;
   const { token, espacio } = t;
   const estado = estadoModulo(espacio.plan, espacio.modulos, "anuncios");
-  if (estado !== "activo") return <Shell {...t} activo="anuncios" titulo="Anuncios"><NoDisponible estado={estado} token={token} nombre="Anuncios" /></Shell>;
+  if (estado !== "activo") {
+    // Sin el módulo igual se muestra «Pausar todos» si algo de Nasus sigue encendido en Meta.
+    const encendidas = t.identidad.rol !== "equipo" ? (await listarCampanas(espacio.id).catch(() => [])).filter((c) => c.estado === "activa" || c.estado === "activando") : [];
+    return <Shell {...t} activo="anuncios" titulo="Anuncios">
+      {encendidas.length > 0 && <PausarTodo token={token} n={encendidas.length} />}
+      <NoDisponible estado={estado} token={token} nombre="Anuncios" />
+    </Shell>;
+  }
   const promo = anunciosConfigurado() || t.identidad.rol !== "equipo" ? await promocion(espacio.id).catch(() => null) : null;
   const topes = TOPES_ANUNCIOS[espacio.plan];
   const verPromo = !!promo && !!topes && (anunciosConfigurado() || promo.campanas.length > 0);

@@ -1,6 +1,6 @@
 # Nasus Assistant · Lanzar anuncios en Meta (plan)
 
-Estado: dic-2026. **Construido: fase 1, conectar la cuenta publicitaria** (migración 0068). Topes decididos: Pro Max hasta $500 MXN diarios y $5,000 por campaña. Pendiente decidir: si el encargado puede encender y si la gestión se cobra aparte. Hoy el módulo `anuncios` (Pro Max) solo **lee** gasto y resultados (`lib/asistente/anuncios*.ts`, migraciones 0052–0053). Este plan agrega **crear y lanzar** campañas en la cuenta publicitaria del propio negocio.
+Estado: dic-2026. **Construido: fase 1, conectar la cuenta publicitaria** (migración 0068) y **fase 2, promocionar desde el tablero** (migración 0069; por ahora solo el dueño prepara y enciende). Topes decididos: Pro Max hasta $500 MXN diarios y $5,000 por campaña. Pendiente decidir: si el encargado puede encender y si la gestión se cobra aparte. Hoy el módulo `anuncios` (Pro Max) solo **lee** gasto y resultados (`lib/asistente/anuncios*.ts`, migraciones 0052–0053). Este plan agrega **crear y lanzar** campañas en la cuenta publicitaria del propio negocio.
 
 ## Idea en una línea
 
@@ -87,7 +87,13 @@ El archivo del creativo sale del bucket `asistente-redes` (mismo flujo de subida
 ## Fases
 
 1. ✅ **Conectar la cuenta publicitaria** con el token del negocio (Vault) y mostrar sus cuentas, moneda y estado. Sin crear nada. Solo las cuentas que eligió (`granular_scopes`), hasta 5.
-2. **Promocionar desde el tablero:** tráfico y reconocimiento, creación en pausa, confirmación ANUNCIAR, pausar, reporte con el motor actual.
+2. ✅ **Promocionar desde el tablero** (`lib/asistente/anuncios-campanas.ts`, `Anuncios → Promocionar`, `POST /api/asistente/[token]/anuncios/campanas`): tráfico y reconocimiento con imagen, creación en pausa, confirmación ANUNCIAR (solo el dueño), pausar y «Pausar todos» (dueño o encargado, aunque el módulo se apague), estado y gasto leídos de Meta al abrir la pantalla. Detalles:
+   - presupuesto **total** (`lifetime_budget` = diario × días) con fecha de fin fija: el «máximo» que ve el dueño es el tope real;
+   - solo cuentas en MXN y activas; la página de Facebook sale de «Tus cuentas» → Redes (Instagram si está conectado);
+   - una creación o encendido a la vez por espacio (índice único), el tope de activas se vuelve a contar con la fila tomada;
+   - si algo falla al encender, la fila solo regresa a pausa si Meta confirma la pausa; si no, queda «activa» con el error (cuenta para el tope y la alcanza el botón de pausa);
+   - apagar el módulo pausa todo; el cron diario de anuncios pausa lo de espacios vencidos o sin módulo;
+   - la configuración de Login for Business también debe pedir `pages_show_list` y `pages_manage_ads` para usar la página en el anuncio (confirmar en App Review).
 3. **Por WhatsApp:** «anúnciala» sobre una foto o video, con la misma confirmación que publicar.
 4. **Anuncios a WhatsApp** (cuando la página tenga el número vinculado).
 5. Después: Google Ads (API con escritura y developer token con acceso estándar), formularios de leads y audiencias.

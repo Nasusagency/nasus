@@ -182,3 +182,22 @@ export default function Promocionar({ token, cuentas, campanas, topes, esDueno, 
     </li>)}</ul>}
   </section>;
 }
+
+/** Botón de pánico suelto (cuando el módulo ya no está encendido pero algo sigue activo en Meta). */
+export function PausarTodo({ token, n }: { token: string; n: number }) {
+  const router = useRouter();
+  const [estado, setEstado] = useState<"" | "ocupado" | "ok" | "error">("");
+  async function pausar() {
+    if (!window.confirm("¿Pausar todos tus anuncios ahora?")) return;
+    setEstado("ocupado");
+    const r = await fetch(`/api/asistente/${token}/anuncios/campanas`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "pausar_todo" }) }).catch(() => null);
+    setEstado(r?.ok ? "ok" : "error");
+    router.refresh();
+  }
+  return <div className="mb-4 rounded-xl border border-red-400/40 p-4 text-sm">
+    <p>Tienes {n} {n === 1 ? "anuncio encendido" : "anuncios encendidos"} en Meta desde Nasus.</p>
+    <button type="button" onClick={pausar} disabled={estado === "ocupado"} className="mt-2 rounded-lg border border-red-400/50 px-3 py-1.5 text-xs font-semibold text-red-300">⏸ Pausar todos</button>
+    {estado === "ok" && <p className="mt-2 text-xs text-emerald-300">Pausados.</p>}
+    {estado === "error" && <p className="mt-2 text-xs text-red-400">No se pudieron pausar todos. Intenta de nuevo o páusalos en Meta.</p>}
+  </div>;
+}

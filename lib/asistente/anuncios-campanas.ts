@@ -116,6 +116,9 @@ export async function buscarZonas(espacioId: string, q: string): Promise<ZonaEnc
 /** Imagen subida por el navegador → JPEG limpio (sin EXIF, ≤1440 px). null si no es una imagen válida. */
 export async function normalizarImagen(bytes: Buffer, mime: string): Promise<Buffer | null> {
   if (bytes.length === 0 || bytes.length > MAX_IMAGEN || !/^image\/(jpeg|png|webp)$/.test(mime)) return null;
+  // El tipo lo dice el navegador; se revisa el formato real antes de decodificar (nada de SVG, TIFF o GIF).
+  const meta = await sharp(bytes, { limitInputPixels: 25_000_000 }).metadata().catch(() => null);
+  if (!meta || !["jpeg", "png", "webp"].includes(meta.format ?? "")) return null;
   return sharp(bytes, { limitInputPixels: 25_000_000, sequentialRead: true }).rotate()
     .resize({ width: 1440, height: 1440, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer().catch(() => null);
 }
@@ -154,7 +157,7 @@ export async function crearEnPausa(e: EspacioAnuncios, miembroId: string | null,
     const codigo = err instanceof ErrorMeta ? err.message : "fallo";
     // Lo que alcanzó a crearse se borra (borrar la campaña borra conjunto y anuncio).
     if (campanaMeta || token) {
-      const { data } = await db().from("asistente_campanas").select("meta_campana_id").eq("id", id).maybeSingle();
+      const { data } = await db().from("asistente_campanas").select("meta_campana_id").eq("espacio_id", e.id).eq("id", id).maybeSingle();
       const cm = (data as { meta_campana_id: string | null } | null)?.meta_campana_id;
       if (cm) await graph(token, "POST", cm, { status: "DELETED" }).catch(() => null);
     }
@@ -170,12 +173,13 @@ async function crearPiezas(espacioId: string, id: string, token: string, cuentaI
   }));
   await actualizar(espacioId, id, { meta_campana_id: camp });
 
-  // Fechas provisionales: al encender se vuelven a fijar desde ese momento.
+  // Presupuesto total (lifetime_budget) y fecha de fin fija: Meta nunca pasa ese monto (con presupuesto diario puede
+  // gastar hasta 1.75× en un día). Fechas provisionales: al encender se vuelven a fijar desde ese momento.
   const inicio = new Date(Date.now() + 60 * 60_000), fin = new Date(inicio.getTime() + c.dias * 86_400_000);
   const segmentacion = segmentacionMeta(c);
   segmentacion.publisher_platforms = igId ? ["facebook", "instagram"] : ["facebook"];
   const conjunto = idDe(await graph(token, "POST", `${act}/adsets`, {
-    name: c.nombre, campaign_id: camp, status: "PAUSED", daily_budget: String(centavos(c.diario)), billing_event: "IMPRESSIONS",
+    name: c.nombre, campaign_id: camp, status: "PAUSED", lifetime_budget: String(centavos(c.total)), billing_event: "IMPRESSIONS",
     optimization_goal: obj.optimizacion, bid_strategy: "LOWEST_COST_WITHOUT_CAP", start_time: inicio.toISOString(), end_time: fin.toISOString(),
     targeting: segmentacion, ...(c.objetivo === "trafico" ? { destination_type: "WEBSITE" } : {}),
   }));
@@ -208,45 +212,68 @@ export async function encender(e: EspacioAnuncios, id: string, miembroId: string
   if (!topes) return { ok: false, error: "no_incluido" };
   const c = await campana(e.id, id);
   if (!c || !["en_pausa", "pausada"].includes(c.estado) || !c.meta_campana_id || !c.meta_conjunto_id || !c.meta_anuncio_id) return { ok: false, error: "fallo" };
-  const reanudar = c.estado === "pausada";
+  // Reanudar solo si ya se encendió antes con fechas propias; si no, es un primer encendido (fechas desde hoy).
+  const reanudar = c.estado === "pausada" && !!c.fin_at;
   if (!reanudar && Date.parse(c.created_at) < Date.now() - VIGENCIA_BORRADOR_DIAS * 86_400_000) return { ok: false, error: "vencido" };
-  if (reanudar && c.fin_at && Date.parse(c.fin_at) <= Date.now()) return { ok: false, error: "vencido" };
-  const { count } = await db().from("asistente_campanas").select("id", { count: "exact", head: true }).eq("espacio_id", e.id).in("estado", ["activa", "activando"]);
-  if ((count ?? 0) >= topes.activas) return { ok: false, error: "activas" };
+  if (reanudar && Date.parse(c.fin_at!) <= Date.now()) return { ok: false, error: "vencido" };
+  if (await activasDe(e.id) >= topes.activas) return { ok: false, error: "activas" };
   const cuenta = (await cuentasAnunciosMetaDe(e.id)).find((x) => x.cuenta_id === c.cuenta_id);
   if (!cuenta || cuenta.estado !== "conectada") return { ok: false, error: "sin_token" };
   if (cuenta.estado_meta !== 1) return { ok: false, error: "cuenta_inactiva" };
 
   const { data: tomada, error: et } = await db().from("asistente_campanas").update({ estado: "activando", updated_at: new Date().toISOString() })
     .eq("espacio_id", e.id).eq("id", id).eq("estado", c.estado).select("id");
-  if (et?.code === "23505") return { ok: false, error: "ocupado" };
   if (et || !(tomada ?? []).length) return { ok: false, error: "ocupado" };
+  // El conteo de arriba no es atómico: ya con la fila tomada (solo una «activando» por espacio) se vuelve a contar.
+  if (await activasDe(e.id, id) >= topes.activas) {
+    await actualizar(e.id, id, { estado: c.estado });
+    return { ok: false, error: "activas" };
+  }
 
   let token = "";
   try {
     token = await tokenCuenta(e.id, c.cuenta_id);
-    const inicio = new Date(), fin = reanudar && c.fin_at ? new Date(c.fin_at) : new Date(inicio.getTime() + c.dias * 86_400_000);
+    const inicio = new Date(), fin = reanudar ? new Date(c.fin_at!) : new Date(inicio.getTime() + c.dias * 86_400_000);
     if (!reanudar) await graph(token, "POST", c.meta_conjunto_id, { start_time: inicio.toISOString(), end_time: fin.toISOString() });
     await graph(token, "POST", c.meta_anuncio_id, { status: "ACTIVE" });
     await graph(token, "POST", c.meta_conjunto_id, { status: "ACTIVE" });
     await graph(token, "POST", c.meta_campana_id, { status: "ACTIVE" });
-    await actualizar(e.id, id, {
+    // Condicional: si alguien pausó mientras tanto, gana la pausa y se vuelve a pausar en Meta.
+    const { data: fin2 } = await db().from("asistente_campanas").update({
       estado: "activa", error: null, ...(reanudar ? {} : { inicio_at: inicio.toISOString(), fin_at: fin.toISOString() }),
-      confirmada_por: miembroId, confirmada_at: new Date().toISOString(),
-    });
+      confirmada_por: miembroId, confirmada_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }).eq("espacio_id", e.id).eq("id", id).eq("estado", "activando").select("id");
+    if (!(fin2 ?? []).length) {
+      await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" }).catch(() => null);
+      return { ok: false, error: "fallo" };
+    }
     return { ok: true };
   } catch (err) {
-    // Si encendió a medias, la campaña se vuelve a pausar (es la pieza que manda sobre todo lo demás).
-    if (token) await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" }).catch(() => null);
-    const codigo = err instanceof ErrorMeta ? err.message : "fallo";
-    await actualizar(e.id, id, { estado: c.estado, error: codigo.slice(0, 60) });
+    const codigo = (err instanceof ErrorMeta ? err.message : "fallo").slice(0, 60);
+    // Pudo haber quedado encendida a medias (p. ej. Meta aplicó el último paso y no respondió a tiempo). Solo se
+    // regresa a pausa si Meta confirma la pausa; si no, queda «activa» con el error: cuenta para el tope y el
+    // botón de pausa la alcanza.
+    const pausada = token ? await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" }).then(() => true, () => false) : false;
+    const sinTocar = !token; // sin token no se llamó a Meta
+    await actualizar(e.id, id, { estado: pausada || sinTocar ? c.estado : "activa", error: codigo });
     return { ok: false, error: codigo === "sin_token" ? "sin_token" : "fallo" };
   }
 }
 
-/** Pausa una campaña (o todas las activas con `id = null`). Devuelve cuántas quedaron pausadas en Meta. */
+/** Campañas que cuentan para el tope de activas (sin contar `excepto`). */
+async function activasDe(espacioId: string, excepto?: string): Promise<number> {
+  let q = db().from("asistente_campanas").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).in("estado", ["activa", "activando"]);
+  if (excepto) q = q.neq("id", excepto);
+  const { count } = await q;
+  return count ?? 0;
+}
+
+/**
+ * Pausa una campaña (o todas con `id = null`). Pausar es idempotente en Meta, así que se pausa cualquier fila con
+ * campaña en Meta que no esté terminada o descartada (incluye las que quedaron con error a medias).
+ */
 export async function pausar(espacioId: string, id: string | null): Promise<{ pausadas: number; fallidas: number }> {
-  let q = db().from("asistente_campanas").select(COLS).eq("espacio_id", espacioId).in("estado", ["activa", "activando"]);
+  let q = db().from("asistente_campanas").select(COLS).eq("espacio_id", espacioId).not("meta_campana_id", "is", null).in("estado", ["activa", "activando", "pausada", "en_pausa", "rechazada", "error"]);
   if (id) q = q.eq("id", id);
   const { data } = await q;
   let pausadas = 0, fallidas = 0;
@@ -255,7 +282,8 @@ export async function pausar(espacioId: string, id: string | null): Promise<{ pa
     try {
       const token = await tokenCuenta(espacioId, c.cuenta_id);
       await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" });
-      await actualizar(espacioId, c.id, { estado: "pausada", error: null });
+      // Un borrador que nunca se encendió sigue siendo borrador; lo demás queda pausado.
+      await actualizar(espacioId, c.id, { estado: c.estado === "en_pausa" ? "en_pausa" : c.estado === "error" ? "error" : "pausada", error: c.estado === "error" ? c.error : null });
       pausadas++;
     } catch (err) {
       await actualizar(espacioId, c.id, { error: (err instanceof ErrorMeta ? err.message : "fallo").slice(0, 60) });
@@ -290,11 +318,13 @@ export async function revisarCampanas(espacioId: string, lista: Campana[]): Prom
     if ((c.estado === "creando" || c.estado === "activando") && Date.parse(c.updated_at) < ahora - 10 * 60_000) {
       // Una corrida que murió a medias: se marca con error para que el dueño la descarte (nunca se reintenta sola).
       // Al encender a medias puede haber quedado algo activo en Meta: se pausa la campaña antes de liberarla.
+      let estado: EstadoCampana = c.estado === "creando" ? "error" : "activa";
       if (c.estado === "activando" && c.meta_campana_id) {
         const token = await tokenCuenta(espacioId, c.cuenta_id).catch(() => null);
-        if (token) await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" }).catch(() => null);
+        if (token && await graph(token, "POST", c.meta_campana_id, { status: "PAUSED" }).then(() => true, () => false)) estado = "pausada";
       }
-      await actualizar(espacioId, c.id, { estado: c.estado === "creando" ? "error" : "pausada", error: "interrumpida" });
+      // Sin pausa confirmada se queda «activa» (cuenta para el tope y el botón de pausa la alcanza).
+      await actualizar(espacioId, c.id, { estado, error: "interrumpida" });
       cambio = true;
     }
   }
@@ -320,4 +350,19 @@ export async function revisarCampanas(espacioId: string, lista: Campana[]): Prom
     }
   }));
   return cambio;
+}
+
+/**
+ * Respaldo: pausa en Meta las campañas de espacios que ya no pueden anunciar (vencidos, sin el módulo o sin plan
+ * con topes). Lo llama el cron diario de anuncios; nunca lanza.
+ */
+export async function pausarSinAcceso(puedeAnunciar: (espacioId: string) => Promise<boolean>): Promise<number> {
+  const { data } = await db().from("asistente_campanas").select("espacio_id").in("estado", ["activa", "activando"]).limit(500);
+  const espacios = [...new Set(((data ?? []) as { espacio_id: string }[]).map((x) => x.espacio_id))];
+  let n = 0;
+  for (const id of espacios) {
+    if (await puedeAnunciar(id).catch(() => true)) continue;
+    n += (await pausar(id, null).catch(() => ({ pausadas: 0 }))).pausadas;
+  }
+  return n;
 }

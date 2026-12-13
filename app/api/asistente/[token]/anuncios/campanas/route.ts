@@ -73,6 +73,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       try { datos = JSON.parse(String(form?.get("datos") ?? "")); } catch { return no("datos_invalidos"); }
       if (!cuenta) return no("sin_token");
       if (!(archivo instanceof File)) return no("imagen");
+      if (archivo.size > 4 * 1024 * 1024) return no("imagen", 413);
       if (await creadasHoy(espacio.id) >= CREADAS_DIA) return no("limite_dia", 429);
       const imagen = await normalizarImagen(Buffer.from(await archivo.arrayBuffer()), archivo.type);
       if (!imagen) return no("imagen");
