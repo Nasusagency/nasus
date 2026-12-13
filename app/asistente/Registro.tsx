@@ -116,7 +116,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
     }
   }
 
-  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: `Abriendo ${NOMBRE_METODO[pagoCon ?? "mercadopago"]}…`, listo: "¡Muy bien, activaste tu prueba!", tarjeta_ok: "¡Muy bien, activaste tu prueba!" }[fase.t];
+  const titulo = { plan: "Elige tu plan", form: "Tus datos", pago: `Abriendo ${NOMBRE_METODO[pagoCon ?? "mercadopago"]}…`, listo: "¡Muy bien, activaste tu prueba!", tarjeta_ok: "¡Gracias por suscribirte!" }[fase.t];
   const activada = fase.t === "tarjeta_ok" || (fase.t === "listo" && !fase.aviso);
 
   return (
@@ -201,6 +201,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
           <div className="space-y-3 px-5 pb-5 pt-3 text-sm">
             {fase.t === "listo" && fase.aviso ? <p className="text-zinc-600">{fase.aviso}</p> : (
               <>
+                {fase.t === "tarjeta_ok" && <p className="rounded-xl bg-[#00f2ff]/25 px-4 py-3 text-zinc-800">🎉 <b>¡Muchas gracias por suscribirte a Nasus Assistant!</b> Tu suscripción quedó registrada. Tus 5 días gratis ya empezaron; hasta entonces no se cobra nada y cancelas cuando quieras. En cuanto se confirme te lo avisamos por WhatsApp.</p>}
                 <p className="text-zinc-600">Escríbele a tu asistente por WhatsApp y te da todos los detalles para empezar.{fase.t === "listo" && fase.plan !== "basica" ? " Nuestro equipo te contacta durante la prueba para configurar tu plan contigo." : ""}</p>
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
