@@ -214,6 +214,12 @@ export const MANUAL: Apartado[] = [
         "Los mensajes los paga cada negocio a Meta con su tarjeta.",
         "Conectar o desconectar: el dueño o un encargado.",
       ] },
+      { tipo: "lista", items: [
+        "Asistente que contesta: en la bandeja toca «Ajustar», enciéndelo y escribe lo que debe saber (horario, dirección, entregas, formas de pago).",
+        "Contesta con tus productos, si hay o se acabó y, si lo permites, sus precios. No cierra ventas ni cobra: cuando el cliente quiere comprar, apartar o pagar, le dice que el equipo le responde y te avisa.",
+        "Cuando respondes tú, el asistente calla 12 horas con ese cliente. En cada conversación puedes pausarlo o devolvérselo.",
+        "Por ahora contesta solo mensajes de texto: fotos y audios te los deja a ti.",
+      ] },
     ],
   },
   {

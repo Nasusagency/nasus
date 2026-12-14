@@ -120,7 +120,7 @@ const BASE: PlanBase[] = [
       { titulo: "Con nosotros", items: ["Lo implementamos contigo durante tu prueba: tú te enfocas en tu negocio"] },
     ],
     proximamente: [
-      "Tu propio número de WhatsApp con bandeja y llamadas: tus clientes te escriben y te llaman desde el tablero",
+      "Tu propio número de WhatsApp: el asistente contesta a tus clientes con tus productos y precios, y tú tomas la conversación o les llamas desde el tablero",
       "Publica en Facebook, Instagram y Threads desde el tablero o mandando la foto por WhatsApp (20 al mes)",
     ],
     soporte: "Soporte 24/7",

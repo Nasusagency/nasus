@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { agruparConversaciones, esContacto, ventanaAbierta } from "@/lib/asistente/whatsapp-propio";
-import { cuentaDe, listarMensajes, whatsappPropioListo } from "@/lib/asistente/whatsapp-propio-store";
+import { cuentaDe, listarMensajes, pausaDe, whatsappPropioListo } from "@/lib/asistente/whatsapp-propio-store";
+import { AjustesIa, PausaIa } from "./Ia";
 import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import ConectarWhatsapp from "../ConectarWhatsapp";
 import Shell from "../_tablero/Shell";
@@ -45,10 +46,15 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
   const contacto = esContacto(c) ? c : null;
   const hilo = contacto ? (await listarMensajes(espacio.id, contacto)).reverse() : [];
   const actual = conversaciones.find((x) => x.contacto === contacto);
+  const pausa = contacto && cuenta.ia_activa ? await pausaDe(espacio.id, contacto).catch(() => null) : null;
+  const pausada = !!pausa?.activa;
 
   return <Shell {...t} activo="whatsapp" titulo="Tu WhatsApp"
     subtitulo={<>{cuenta.nombre_verificado ?? ""} {cuenta.numero_visible ?? ""}{cuenta.estado === "error" ? " · hay que reconectar" : ""}</>}
     acciones={gestiona ? <div className="flex flex-wrap items-center gap-3">{cuenta.estado === "activa" && <ActivarLlamadas token={token} activas={llamadas} />}<Desconectar token={token} /></div> : undefined}>
+    {cuenta.estado === "activa" && (gestiona
+      ? <div className="mb-4"><AjustesIa token={token} activa={cuenta.ia_activa} instrucciones={cuenta.ia_instrucciones} precios={cuenta.ia_precios} /></div>
+      : cuenta.ia_activa && <p className="mb-4 text-xs text-zinc-400">🤖 El asistente contesta a los clientes; cuando respondes tú, calla 12 horas con ese cliente.</p>)}
     <div className="grid gap-4 md:grid-cols-[260px_1fr]">
       <ul className="max-h-[70vh] overflow-y-auto rounded-lg border border-white/10">
         {conversaciones.length === 0 && <li className="p-4 text-sm text-zinc-400">Todavía no te escriben a este número.</li>}
@@ -63,10 +69,11 @@ export default async function Bandeja({ params, searchParams }: { params: Promis
         {!contacto ? <p className="m-auto text-sm text-zinc-500">Elige una conversación.</p> : <>
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <p className="text-sm text-zinc-400">{actual?.nombre ?? ""} <span className="font-mono">+{contacto}</span></p>
+            {cuenta.ia_activa && !t.soporte && <PausaIa token={token} contacto={contacto} pausada={pausada} motivo={pausa?.motivo ?? null} />}
             {llamadas && !t.soporte && <BotonLlamar token={token} contacto={contacto} nombre={actual?.nombre ?? `+${contacto}`} />}
           </div>
           <div className="flex-1 space-y-2 overflow-y-auto">{hilo.map((m, i) => <div key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.direccion === "saliente" ? "ml-auto bg-[#25D366]/15" : "bg-white/5"}`}>
-            {m.texto ?? TIPO[m.tipo] ?? ""}<span className="mt-1 block text-[10px] text-zinc-500">{hora(m.created_at)}</span>
+            {m.texto ?? TIPO[m.tipo] ?? ""}<span className="mt-1 block text-[10px] text-zinc-500">{m.enviado_por === "ia" ? "🤖 Asistente · " : ""}{hora(m.created_at)}</span>
           </div>)}</div>
           {!t.soporte && <div className="mt-3"><Responder token={token} contacto={contacto} abierta={cuenta.estado === "activa" && ventanaAbierta(hilo)} /></div>}
         </>}
