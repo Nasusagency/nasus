@@ -126,6 +126,7 @@ export const MANUAL: Apartado[] = [
         "Descuento a toda la venta, en pesos o en porcentaje: el ticket muestra subtotal, descuento y total.",
         "Lector de código de barras: uno USB o Bluetooth escribe el código en el buscador; en Android también puedes usar la cámara (📷). Si el código es nuevo, el dueño o el encargado lo liga a un producto una vez.",
         "Al terminar te da el ticket con su folio para copiarlo o mandarlo por WhatsApp.",
+        "Cobrar con Mercado Pago: conecta tu cuenta en «Tus cuentas» y elige «Enlace Mercado Pago». Te da un QR y un enlace; el dinero llega directo a tu cuenta y la venta se registra sola cuando pagan.",
         "📦 Apartar: guarda un pedido con anticipo y fecha. En «Pedidos» lo marcas listo, avisas al cliente y lo entregas; el inventario se descuenta al entregar.",
         "También por WhatsApp: «apártale a Doña Mary 3 pasteles para el sábado, dejó 200 de anticipo», «¿qué pedidos tengo?», «entregué el de Doña Mary».",
         "«Corte de hoy»: lo que entró por forma de pago, lo vendido y lo que quedó a deber. Puedes cancelar una venta del día.",

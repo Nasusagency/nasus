@@ -10,7 +10,8 @@ import { calcularSaldos, normalizar, type FormaPago, type Movimiento, type Pago,
 
 export type { FormaPago };
 export const FORMAS_PAGO: FormaPago[] = ["efectivo", "transferencia", "tarjeta"];
-export const NOMBRE_FORMA: Record<FormaPago | "sin_especificar", string> = { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta", sin_especificar: "Sin especificar" };
+export const FORMAS_CORTE = ["efectivo", "transferencia", "tarjeta", "mercadopago", "sin_especificar"] as const;
+export const NOMBRE_FORMA: Record<FormaPago | "sin_especificar", string> = { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta", mercadopago: "Mercado Pago", sin_especificar: "Sin especificar" };
 const esFormaPago = (v: unknown): v is FormaPago => v === "efectivo" || v === "transferencia" || v === "tarjeta";
 
 export const NOTA_CAJA = "Caja";
@@ -193,7 +194,7 @@ export interface Corte {
 export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date, pedidosInfo: { pedidos?: Set<string>; pagadoAntes?: Map<string, number> } = {}): Corte {
   const t0 = desde.getTime();
   const vivo = (x: { anulado_at: string | null; created_at: string }) => !x.anulado_at && new Date(x.created_at).getTime() >= t0;
-  const entro: Corte["entro"] = { efectivo: 0, transferencia: 0, tarjeta: 0, sin_especificar: 0 };
+  const entro: Corte["entro"] = { efectivo: 0, transferencia: 0, tarjeta: 0, mercadopago: 0, sin_especificar: 0 };
   const tickets = new Map<string, TicketCorte>();
   let vendido = 0, fiado = 0;
   const fuera = { ventas: 0, pagos: 0 };
@@ -227,7 +228,15 @@ export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date, pedi
   }
   const lista = [...tickets.values()].map((t) => ({ ...t, total: r2(t.total), cobrado: r2(t.cobrado), anticipoPrevio: r2(t.anticipoPrevio) })).sort((a, b) => b.hora.localeCompare(a.hora));
   for (const k of Object.keys(entro) as Array<keyof Corte["entro"]>) entro[k] = r2(entro[k]);
-  return { tickets: lista, vendido: r2(vendido), entro, entroTotal: r2(entro.efectivo + entro.transferencia + entro.tarjeta + entro.sin_especificar), fiado: r2(Math.max(0, fiado)), fuera: { ventas: r2(fuera.ventas), pagos: r2(fuera.pagos) } };
+  return { tickets: lista, vendido: r2(vendido), entro, entroTotal: r2(entro.efectivo + entro.transferencia + entro.tarjeta + entro.mercadopago + entro.sin_especificar), fiado: r2(Math.max(0, fiado)), fuera: { ventas: r2(fuera.ventas), pagos: r2(fuera.pagos) } };
+}
+
+/**
+ * ¿Este pago de Mercado Pago paga este cobro? Aprobado, en pesos, de la cuenta conectada del negocio,
+ * con nuestra referencia y por al menos el monto (centavo de tolerancia).
+ */
+export function pagoCubreCobro(pago: { status: string; monto: number; moneda: string; referencia: string | null; cobrador: string | null }, cobro: { id: string; monto: number }, mpUserId: string): boolean {
+  return pago.status === "approved" && pago.moneda === "MXN" && pago.referencia === cobro.id && pago.cobrador === mpUserId && pago.monto + 0.01 >= cobro.monto;
 }
 
 export const MENSAJES_CAJA: Record<string, string> = {
@@ -240,6 +249,10 @@ export const MENSAJES_CAJA: Record<string, string> = {
   descuento_invalido: "El descuento debe ser mayor a 0 y menor al total (en %, menor a 100).",
   codigo_invalido: "Ese código no se puede usar: solo letras, números, guion, punto o diagonal, hasta 40.",
   codigo_repetido: "Ese código ya está ligado a otro producto.", sin_permiso_codigo: "Solo el dueño o el encargado liga códigos a productos.",
+  mp_no_conectado: "Conecta tu cuenta de Mercado Pago en «Tus cuentas» para cobrar con enlace.", mp_solo_contado: "El enlace de Mercado Pago es para cobrar todo: quita fiado o abono.",
+  mp_sin_precio: "Para cobrar con enlace, todos los productos necesitan precio.", mp_demasiados: "Tienes muchos enlaces sin pagar. Cancela los que ya no sirven.",
+  mp_fallo: "Mercado Pago no respondió. Intenta de nuevo o cobra de otra forma.", mp_sin_permiso: "Mercado Pago rechazó el permiso. Vuelve a conectar tu cuenta en «Tus cuentas».",
+  cobro_no_encontrado: "Ese cobro ya no está.", sin_permiso_mp: "Solo el dueño conecta o desconecta Mercado Pago.",
   pago_sin_cliente: "Escribe quién paga.", pago_invalido: "Escribe cuánto pagó.",
   venta_no_encontrada: "Esa venta ya no está o no es de hoy.", es_anticipo: "Es el anticipo de un pedido: para quitarlo, cancela el pedido en «Pedidos».", sin_permiso: "Solo el dueño, el encargado o quien la cobró puede cancelar esta venta.",
 };

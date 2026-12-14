@@ -36,7 +36,8 @@ export interface Movimiento {
   /** Solo ventas de la caja: forma de pago y la venta a la que pertenece la línea. */
   forma_pago?: FormaPago | null; venta_id?: string | null; folio?: number | null;
 }
-export type FormaPago = "efectivo" | "transferencia" | "tarjeta";
+/** «mercadopago» solo lo pone el cobro con enlace (fase 3b); en la caja se eligen las otras tres. */
+export type FormaPago = "efectivo" | "transferencia" | "tarjeta" | "mercadopago";
 export interface Pago { id: string; contraparte: string; monto: number; anulado_at: string | null; created_at: string; registrado_por?: string | null; forma_pago?: FormaPago | null; venta_id?: string | null; folio?: number | null }
 export interface EspacioPrueba { estado: "prueba" | "activo" | "vencido"; prueba_vence_at: string; limite_movimientos: number; mp_estado?: "pending" | "authorized" | "paused" | "cancelled" | null }
 

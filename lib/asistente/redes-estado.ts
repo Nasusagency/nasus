@@ -3,7 +3,7 @@ import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypt
 import type { ProveedorId } from "./redes";
 
 /** Redes + la cuenta publicitaria de Meta (lanzar anuncios), que comparten el mismo regreso y cookie. */
-export type ProveedorOAuth = ProveedorId | "meta_ads";
+export type ProveedorOAuth = ProveedorId | "meta_ads" | "mercadopago";
 
 // ── Estado del OAuth ────────────────────────────────────────────────────────
 // `state` (va al proveedor) = nonce.firma: no lleva nada del negocio. La cookie httpOnly lleva el resto

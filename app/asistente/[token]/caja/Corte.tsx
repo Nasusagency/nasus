@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from "react";
 import type { Corte as CorteDatos } from "@/lib/asistente/caja";
-import { folioTexto, NOMBRE_FORMA } from "@/lib/asistente/caja";
+import { FORMAS_CORTE, folioTexto, NOMBRE_FORMA } from "@/lib/asistente/caja";
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const hora = (iso: string) => new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
 const ETIQUETA = { contado: "Pagó", fiado: "Fiado", abono: "Abono", pago: "Pago de deuda", anticipo: "Anticipo de pedido" } as const;
-const FORMAS = ["efectivo", "transferencia", "tarjeta", "sin_especificar"] as const;
+const FORMAS = FORMAS_CORTE;
+/** Mercado Pago y «sin especificar» solo salen si hubo algo. */
+const siempre = (f: string) => f === "efectivo" || f === "transferencia" || f === "tarjeta";
 
 function textoCorte(negocio: string, c: CorteDatos): string {
   const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "full", timeZone: "America/Mexico_City" }).format(new Date());
   return [`🧾 Corte de caja · ${negocio}`, fecha, "",
-    ...FORMAS.filter((f) => c.entro[f] > 0 || f !== "sin_especificar").map((f) => `${NOMBRE_FORMA[f]}: ${pesos(c.entro[f])}`),
+    ...FORMAS.filter((f) => c.entro[f] > 0 || siempre(f)).map((f) => `${NOMBRE_FORMA[f]}: ${pesos(c.entro[f])}`),
     `Total que entró: ${pesos(c.entroTotal)}`, "", `Vendido: ${pesos(c.vendido)} (${c.tickets.filter((t) => t.lineas > 0).length} ventas)`,
     `Quedó a deber: ${pesos(c.fiado)}`].join("\n");
 }
@@ -59,7 +61,7 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
         <p className="text-xs uppercase tracking-wide text-zinc-400">Entró hoy</p>
         <p className="font-mono text-3xl text-[#f6f3ec]">{pesos(corte.entroTotal)}</p>
         <ul className="mt-2 space-y-0.5 text-sm">
-          {FORMAS.filter((f) => f !== "sin_especificar" || corte.entro[f] > 0).map((f) => <li key={f} className="flex justify-between"><span className="text-zinc-400">{NOMBRE_FORMA[f]}</span><span className="font-mono">{pesos(corte.entro[f])}</span></li>)}
+          {FORMAS.filter((f) => siempre(f) || corte.entro[f] > 0).map((f) => <li key={f} className="flex justify-between"><span className="text-zinc-400">{NOMBRE_FORMA[f]}</span><span className="font-mono">{pesos(corte.entro[f])}</span></li>)}
         </ul>
       </div>
       <div className="rounded-2xl border border-white/10 p-4"><p className="text-xs uppercase tracking-wide text-zinc-400">Vendido</p><p className="font-mono text-2xl">{pesos(corte.vendido)}</p><p className="text-xs text-zinc-500">{ventas} {ventas === 1 ? "venta" : "ventas"}</p></div>

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ClienteCaja, FormaCobro, FormaPago, ProductoCaja } from "@/lib/asistente/caja";
 import { buscarPorCodigo, folioTexto, FORMAS_PAGO, limpiarCodigo, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
 import Escaner, { hayEscaner } from "./Escaner";
+import CobroMp, { type CobroPendiente } from "./CobroMp";
 import Corte from "./Corte";
 import Pedidos from "./Pedidos";
 
@@ -15,7 +16,7 @@ const precioNum = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); r
 const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : null);
 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
-export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean }) {
+export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean; mp: "conectada" | "con_error" | null }) {
   const [vista, setVista] = useState<"cobrar" | "pedidos" | "corte">("cobrar");
   const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
   return <div className="space-y-4">
@@ -28,7 +29,9 @@ export default function Caja(props: { token: string; negocio: string; productos:
   </div>;
 }
 
-function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, puedeLigar }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean }) {
+function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, puedeLigar, mp }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean; mp: "conectada" | "con_error" | null }) {
+  const [conEnlace, setConEnlace] = useState(false);
+  const [cobroMp, setCobroMp] = useState<(CobroPendiente & { lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>; cliente: string | null; descuento: number; tel: string | null }) | null>(null);
   const [productos, setProductos] = useState(inicial);
   const [escaneando, setEscaneando] = useState(false);
   const [sinCodigo, setSinCodigo] = useState<string | null>(null);
@@ -117,8 +120,31 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
     setLineas([]); setCliente(""); setApartar(false); setAnticipo(""); setPara(""); setNota("");
   }
 
+  async function cobrarConEnlace() {
+    if (descuentoMal) { setError("El descuento debe ser menor al total."); return; }
+    setEnviando(true); setError(null);
+    const lineasVenta = lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) }));
+    const cuerpo = { accion: "cobro_mp", lineas: lineasVenta, cliente: cliente.trim() || null, descuento: descuento > 0 ? { tipo: descTipo, valor: descV } : null };
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; id?: string; enlace?: string; qr?: string; monto?: number; descuento?: number } | null : null;
+    setEnviando(false);
+    if (!j?.ok || !j.id || !j.enlace || !j.qr) { setError(j?.message ?? "No se pudo crear el enlace. Revisa tu conexión."); return; }
+    setCobroMp({ id: j.id, enlace: j.enlace, qr: j.qr, monto: j.monto ?? total, descuento: j.descuento ?? 0, cliente: cuerpo.cliente, tel: waNumero(elegido?.telefono ?? null),
+      lineas: lineas.map((l) => ({ nombre: l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })) });
+    setLineas([]); setCliente(""); setConDescuento(false); setDescValor(""); setTicket(null);
+  }
+
+  const alPagar = useCallback((folio: number | null) => {
+    const c = cobroMp;
+    if (!c) return;
+    const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
+    setTicket({ texto: ticketTexto(negocio, c.lineas, { total: c.monto, forma: "contado", abono: null, cliente: c.cliente, formaPago: "mercadopago", folio, descuento: c.descuento }, fecha), tel: c.tel, titulo: "✓ Pagado con Mercado Pago" });
+    setCobroMp(null);
+  }, [cobroMp, negocio]);
+
   async function cobrar() {
     if (apartar) return apartarPedido();
+    if (conEnlace && forma === "contado") return cobrarConEnlace();
     setEnviando(true); setError(null);
     const cuerpo = {
       lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
@@ -232,7 +258,8 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
       {!apartar && forma === "abono" && <input value={abono} onChange={(e) => setAbono(e.target.value)} inputMode="decimal" placeholder="¿Cuánto dejó?" aria-label="Abono" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />}
       {(apartar ? (precioNum(anticipo) ?? 0) > 0 : forma !== "fiado" || deuda != null) && <div className="flex flex-wrap items-center gap-2" aria-label="Forma de pago">
         <span className="text-xs text-zinc-500">Con:</span>
-        {FORMAS_PAGO.map((f) => <button key={f} type="button" className={boton(formaPago === f)} onClick={() => setFormaPago(f)}>{NOMBRE_FORMA[f]}</button>)}
+        {FORMAS_PAGO.map((f) => <button key={f} type="button" className={boton(!conEnlace && formaPago === f)} onClick={() => { setFormaPago(f); setConEnlace(false); }}>{NOMBRE_FORMA[f]}</button>)}
+        {mp === "conectada" && !apartar && forma === "contado" && deuda == null && <button type="button" className={boton(conEnlace)} onClick={() => setConEnlace(true)}>Enlace Mercado Pago</button>}
       </div>}
 
       {!apartar && lineas.length > 0 && subtotal > 0 && (conDescuento ? <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -248,12 +275,14 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
       </div>}
       <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
       {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
-      {!apartar && forma === "contado" && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
+      {mp === "con_error" && !apartar && forma === "contado" && <p className="text-xs text-amber-300">Tu Mercado Pago necesita volver a conectarse en «Tus cuentas».</p>}
+      {!apartar && forma === "contado" && !conEnlace && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
         <input value={recibe} onChange={(e) => setRecibe(e.target.value)} inputMode="decimal" placeholder="¿Con cuánto paga?" aria-label="Con cuánto paga" className="w-36 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm" />
         {(precioNum(recibe) ?? 0) >= total && <span className="font-mono text-emerald-300">Cambio {pesos((precioNum(recibe) ?? 0) - total)}</span>}
       </div>}
-      <button type="button" disabled={soloLectura || enviando || !lineas.length} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
-        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : apartar ? "Apartar pedido" : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
+      {cobroMp && <CobroMp token={token} cobro={cobroMp} tel={cobroMp.tel} onPagado={alPagar} onCerrar={() => setCobroMp(null)} />}
+      <button type="button" disabled={soloLectura || enviando || !lineas.length || !!cobroMp} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
+        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : apartar ? "Apartar pedido" : forma === "contado" && conEnlace ? `Crear enlace de ${pesos(total)}` : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
 
       {ticket && <div className="space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">

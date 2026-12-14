@@ -20,6 +20,8 @@ import { cuentasRedesDe } from "@/lib/asistente/redes-store";
 import { PLANES } from "@/lib/asistente/planes";
 import Redes, { type RedVista } from "./Redes";
 import AnunciosMeta from "./AnunciosMeta";
+import MercadoPago from "./MercadoPago";
+import { cuentaMpDe, mpNegocioConfigurado } from "@/lib/asistente/mercadopago-negocio";
 import { anunciosConfigurado, cuentasAnunciosMetaDe } from "@/lib/asistente/anuncios-cuentas";
 import { ERRORES_ANUNCIOS, textoEstadoCuenta } from "@/lib/asistente/anuncios-crear";
 
@@ -33,7 +35,7 @@ function Fila({ nombre, descripcion, estado, accion }: { nombre: string; descrip
   </li>;
 }
 
-export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; redes?: string; n?: string; redes_error?: string; anuncios?: string; anuncios_error?: string }> }) {
+export default async function Conexiones({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; redes?: string; n?: string; redes_error?: string; anuncios?: string; anuncios_error?: string; mp?: string; mp_error?: string }> }) {
   const t = await abrirTablero(params, searchParams);
   const sp = await searchParams;
   if ("candado" in t) return t.candado;
@@ -55,6 +57,11 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
     eRedes === "activo" ? cuentasRedesDe(espacio.id).catch(() => []) : Promise.resolve([]),
     eAnuncios === "activo" ? cuentasAnunciosMetaDe(espacio.id).catch(() => []) : Promise.resolve([]),
   ]);
+  const eCaja = estadoModulo(espacio.plan, espacio.modulos, "caja");
+  const mpDisponible = mpNegocioConfigurado();
+  const cuentaMp = eCaja === "activo" ? await cuentaMpDe(espacio.id).catch(() => null) : null;
+  const ERRORES_MP: Record<string, string> = { cancelado: "No se conectó: cancelaste en Mercado Pago.", sin_permiso: "Solo el dueño puede conectar Mercado Pago.", no_incluido: "La caja está apagada o tu plan venció.", no_disponible: "Todavía no está disponible.", fallo: "Mercado Pago no respondió. Intenta de nuevo." };
+  const avisoMp = sp.mp_error && ERRORES_MP[sp.mp_error] ? { ok: false, txt: ERRORES_MP[sp.mp_error] } : sp.mp === "conectado" ? { ok: true, txt: "Listo: ya puedes cobrar con enlace desde la Caja." } : null;
   const redes: RedVista[] = REDES.map((r) => ({
     id: r.id, nombre: r.nombre, icono: r.icono, descripcion: r.descripcion, requisito: r.requisito, proveedor: r.proveedor,
     bloqueadaDesde: redIncluida(espacio.plan, r.id) ? null : PLANES.find((p) => p.id === r.desde)?.nombre ?? "Plan superior",
@@ -94,6 +101,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
             bandeja={`${base}/whatsapp`}
             dominio={id === "correo" ? dominio : null} puedeDominio={id === "correo" && eCorreos === "activo" && puedePedirNegocio} />;
         })}
+        {eCaja === "activo" && (mpDisponible || cuentaMp) && <MercadoPago token={token} disponible={mpDisponible} cuenta={cuentaMp ? { nombre: cuentaMp.nombre, conError: cuentaMp.estado !== "conectada" } : null} esDueno={identidad.rol === "dueno" && !t.soporte} aviso={avisoMp} />}
         {clave && <Privacidad aviso={`${sitio}/f/${clave}/privacidad`} correoListo={!!correoContacto} correos={eCorreos === "activo" ? `${base}/correos` : null} />}
         <Fila nombre="Formulario para tus redes" descripcion="Un enlace para tu bio de Instagram o Facebook: cada contacto cae en tu tablero."
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, "Ver")} />

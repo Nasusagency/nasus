@@ -7,6 +7,8 @@ import { limpiarCodigo, MENSAJES_CAJA, validarPagoCaja, validarVenta } from "@/l
 import { anularVentaCaja, corteHoy, ligarCodigo, registrarPagoCaja, registrarVentaCaja } from "@/lib/asistente/caja-store";
 import { MENSAJES_PEDIDO, validarPedido, type EstadoPedido } from "@/lib/asistente/pedidos";
 import { cambiarPedido, crearPedido, listarPedidos } from "@/lib/asistente/pedidos-store";
+import { cancelarCobroMp, crearCobroMp, estadoCobroMp } from "@/lib/asistente/cobros-mp-store";
+import { desconectarMp } from "@/lib/asistente/mercadopago-negocio";
 import { FORMAS_PAGO, type FormaPago } from "@/lib/asistente/caja";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +30,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   if ("error" in a) return a.error;
   const sinCache = { headers: { "cache-control": "private, no-store" } };
   try {
+    const cobroId = req.nextUrl.searchParams.get("cobro");
+    if (cobroId) {
+      if (!/^[0-9a-f-]{36}$/i.test(cobroId)) return NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
+      const e = await estadoCobroMp(a.espacio, cobroId);
+      return e ? NextResponse.json({ ok: true, ...e }, sinCache) : NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
+    }
     if (req.nextUrl.searchParams.get("vista") === "pedidos") return NextResponse.json({ ok: true, pedidos: await listarPedidos(a.espacio.id, { cerradosDias: 2 }) }, sinCache);
     return NextResponse.json({ ok: true, corte: await corteHoy(a.espacio) }, sinCache);
   } catch (err) {
@@ -50,11 +58,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (quien.via === "soporte") return NextResponse.json({ error: "soporte", message: "El soporte de Nasus no cobra por el negocio." }, { status: 403 });
 
   const cuerpo = await req.json().catch(() => null) as Record<string, unknown> | null;
-  const accion = ["pago", "anular", "pedido", "pedido_estado", "codigo"].includes(cuerpo?.accion as string) ? cuerpo!.accion as string : "venta";
+  const accion = ["pago", "anular", "pedido", "pedido_estado", "codigo", "cobro_mp", "cobro_mp_cancelar", "mp_desconectar"].includes(cuerpo?.accion as string) ? cuerpo!.accion as string : "venta";
   const mal = (codigo: string, status = 400) => NextResponse.json({ error: codigo, message: MENSAJES_CAJA[codigo] ?? MENSAJES_PEDIDO[codigo] ?? "Revisa los datos." }, { status });
   try {
     const numero = await numeroDeIdentidad(espacio.id, quien);
     if (!numero) return NextResponse.json({ error: "sin_miembro" }, { status: 403 });
+    if (accion === "mp_desconectar") {
+      if (quien.rol !== "dueno") return mal("sin_permiso_mp", 403);
+      await desconectarMp(espacio.id);
+      return NextResponse.json({ ok: true });
+    }
+    if (accion === "cobro_mp_cancelar") {
+      const id = typeof cuerpo?.id === "string" && /^[0-9a-f-]{36}$/i.test(cuerpo.id) ? cuerpo.id : null;
+      if (!id) return mal("cobro_no_encontrado");
+      const r = await cancelarCobroMp(espacio, id, numero, quien.rol);
+      return r.ok ? NextResponse.json({ ok: true }) : mal(r.codigo, r.codigo === "sin_permiso" ? 403 : 409);
+    }
+    if (accion === "cobro_mp") {
+      const v = validarVenta({ ...cuerpo, forma: "contado" });
+      if (!v.ok) return mal(v.codigo);
+      const r = await crearCobroMp(espacio, numero, v.venta);
+      return r.ok ? NextResponse.json({ ...r, descuento: v.venta.descuento ?? 0 }) : mal(r.codigo, 409);
+    }
     if (accion === "codigo") {
       // Ligar un código de barras a un producto cambia el catálogo: solo dueño o encargado.
       if (quien.rol === "equipo") return mal("sin_permiso_codigo", 403);

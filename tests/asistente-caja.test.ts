@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buscarPorCodigo, catalogoCaja, clientesCaja, corteDeCaja, folioTexto, inicioDiaMexico, limpiarCodigo, repartirDescuento, ticketTexto, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
+import { buscarPorCodigo, pagoCubreCobro, catalogoCaja, clientesCaja, corteDeCaja, folioTexto, inicioDiaMexico, limpiarCodigo, repartirDescuento, ticketTexto, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
 import type { Movimiento, Pago, Producto } from "@/lib/asistente/core";
 
 const prod = (id: string, nombre: string, precio: number | null = null): Producto => ({ id, nombre, unidad: "pza", stock_minimo: null, precio });
@@ -89,7 +89,7 @@ test("corte: por forma de pago, fiado menos abonos, pagos de deuda y lo de fuera
   ];
   const c = corteDeCaja(movs, pagos, desde);
   assert.equal(c.vendido, 430);
-  assert.deepEqual(c.entro, { efectivo: 75, transferencia: 50, tarjeta: 100, sin_especificar: 0 });
+  assert.deepEqual(c.entro, { efectivo: 75, transferencia: 50, tarjeta: 100, mercadopago: 0, sin_especificar: 0 });
   assert.equal(c.entroTotal, 225);
   assert.equal(c.fiado, 230);
   assert.deepEqual(c.fuera, { ventas: 40, pagos: 15 });
@@ -147,4 +147,23 @@ test("caja fase 3: el corte lleva el folio de cada venta", () => {
   const m = { id: "m1", producto_id: "p", tipo: "salida", cantidad: 1, contraparte: null, monto: 50, fiado: false, nota: "Caja", registrado_por: "521", anulado_at: null, created_at: "2026-12-14T18:00:00Z", forma_pago: "efectivo", venta_id: "v1", folio: 12 } as unknown as Movimiento;
   const c = corteDeCaja([m], [], hoy);
   assert.equal(c.tickets[0].folio, 12);
+});
+
+test("caja fase 3b: un pago de Mercado Pago solo cubre su cobro", () => {
+  const cobro = { id: "c1", monto: 150 };
+  const ok = { status: "approved", monto: 150, moneda: "MXN", referencia: "c1", cobrador: "123" };
+  assert.equal(pagoCubreCobro(ok, cobro, "123"), true);
+  assert.equal(pagoCubreCobro({ ...ok, status: "pending" }, cobro, "123"), false);
+  assert.equal(pagoCubreCobro({ ...ok, referencia: "c2" }, cobro, "123"), false);
+  assert.equal(pagoCubreCobro({ ...ok, cobrador: "999" }, cobro, "123"), false, "pago a otra cuenta");
+  assert.equal(pagoCubreCobro({ ...ok, monto: 149 }, cobro, "123"), false, "pagó de menos");
+  assert.equal(pagoCubreCobro({ ...ok, moneda: "USD" }, cobro, "123"), false);
+});
+
+test("caja fase 3b: el corte suma lo cobrado con Mercado Pago aparte", () => {
+  const hoy = new Date("2026-12-14T06:00:00Z");
+  const m = { id: "m9", producto_id: "p", tipo: "salida", cantidad: 1, contraparte: null, monto: 80, fiado: false, nota: "Caja", registrado_por: "521", anulado_at: null, created_at: "2026-12-14T18:00:00Z", forma_pago: "mercadopago", venta_id: "v9", folio: 3 } as unknown as Movimiento;
+  const c = corteDeCaja([m], [], hoy);
+  assert.equal(c.entro.mercadopago, 80);
+  assert.equal(c.entroTotal, 80);
 });

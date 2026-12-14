@@ -178,7 +178,7 @@ export async function productoPorNombre(espacioId: string, nombre: string, unida
 }
 
 /** Columnas de la caja: forma de pago y la venta a la que pertenece la línea (para el corte). */
-export interface ColumnasCaja { forma_pago?: "efectivo" | "transferencia" | "tarjeta" | null; venta_id?: string | null; folio?: number | null }
+export interface ColumnasCaja { forma_pago?: import("./core").FormaPago | null; venta_id?: string | null; folio?: number | null }
 
 export async function insertarMovimiento(espacioId: string, productoId: string, item: ItemMovimiento, numero: string, extra: Record<string, unknown> = {}, caja: ColumnasCaja = {}): Promise<void> {
   const res = await db().from("asistente_movimientos").insert({
