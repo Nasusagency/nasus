@@ -8,11 +8,13 @@ import {
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
 import type { Giro } from "./giro";
+
+export type ProveedorPago = "mercadopago" | "paypal" | "stripe";
 import type { Contacto, TipoContacto } from "./directorio";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; pago_proveedor?: "mercadopago" | "paypal" | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; pago_proveedor?: ProveedorPago | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "encargado" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -66,7 +68,7 @@ export async function marcarVencido(espacioId: string): Promise<void> {
 
 // ── Alta conversacional ─────────────────────────────────────────────────────
 
-export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; pago_proveedor?: "mercadopago" | "paypal" | null; mp_estado: EspacioPrueba["mp_estado"]; plan: Plan | null; giro: Giro | null; correo: string | null }
+export interface Alta { numero: string; paso: 1 | 2; nombre: string | null; sector: string | null; updated_at: string; acepto_privacidad_at: string | null; atribucion: Record<string, string> | null; pago_ref: string | null; mp_preapproval_id: string | null; pago_proveedor?: ProveedorPago | null; mp_estado: EspacioPrueba["mp_estado"]; plan: Plan | null; giro: Giro | null; correo: string | null }
 
 export async function getAlta(numero: string): Promise<Alta | null> {
   const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,pago_proveedor,mp_estado,plan,giro,correo").eq("numero", numero).maybeSingle();
@@ -246,14 +248,22 @@ export async function anularUltimo(espacioId: string, numero: string): Promise<s
   return null;
 }
 
-// ── Suscripción (Mercado Pago) ──────────────────────────────────────────────
+// ── Suscripción (Mercado Pago, PayPal o Stripe) ─────────────────────────────
 
-export async function guardarPagoAlta(numero: string, pagoRef: string, preapprovalId: string, proveedor: "mercadopago" | "paypal" = "mercadopago"): Promise<void> {
+/** Stripe cambia el id al pagar (sesión `cs_…` → suscripción `sub_…`): se actualiza por referencia. */
+export async function cambiarIdSuscripcion(pagoRef: string, id: string): Promise<void> {
+  for (const t of ["asistente_espacios", "asistente_altas"] as const) {
+    const res = await db().from(t).update({ mp_preapproval_id: id }).eq("pago_ref", pagoRef).eq("pago_proveedor", "stripe");
+    if (res.error) throw new Error("asistente_pago_escritura");
+  }
+}
+
+export async function guardarPagoAlta(numero: string, pagoRef: string, preapprovalId: string, proveedor: ProveedorPago = "mercadopago"): Promise<void> {
   const res = await db().from("asistente_altas").update({ pago_ref: pagoRef, mp_preapproval_id: preapprovalId, mp_estado: "pending", pago_proveedor: proveedor }).eq("numero", numero);
   if (res.error) throw new Error("asistente_alta_escritura");
 }
 
-export async function guardarPagoEspacio(espacioId: string, pagoRef: string, preapprovalId: string, proveedor: "mercadopago" | "paypal" = "mercadopago"): Promise<void> {
+export async function guardarPagoEspacio(espacioId: string, pagoRef: string, preapprovalId: string, proveedor: ProveedorPago = "mercadopago"): Promise<void> {
   const res = await db().from("asistente_espacios").update({ pago_ref: pagoRef, mp_preapproval_id: preapprovalId, mp_estado: "pending", pago_proveedor: proveedor }).eq("id", espacioId);
   if (res.error) throw new Error("asistente_espacio_escritura");
 }

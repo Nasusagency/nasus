@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-type Metodo = "mercadopago" | "paypal";
-const NOMBRE: Record<Metodo, string> = { mercadopago: "Tarjeta (Mercado Pago)", paypal: "PayPal" };
+type Metodo = "mercadopago" | "paypal" | "stripe";
+const NOMBRE: Record<Metodo, string> = { mercadopago: "Tarjeta (Mercado Pago)", paypal: "PayPal", stripe: "Tarjeta o Link (Stripe)" };
 
 /** Pagar la membresía desde el tablero: el dueño elige cómo y va al pago del proveedor. */
 export default function Membresia({ token, metodos, precio }: { token: string; metodos: Metodo[]; precio: string }) {

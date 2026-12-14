@@ -4,6 +4,7 @@ import * as store from "./store";
 import type { EspacioPrueba } from "./core";
 import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, precioBasicaHoy, type PlanId } from "./planes";
 import { cancelarSuscripcionPaypal, crearSuscripcionPaypal, paypalDisponible } from "./paypal";
+import { cancelarSuscripcionStripe, crearSuscripcionStripe, stripeConfigurado } from "./stripe";
 
 /**
  * Suscripción de Nasus Assistant en Mercado Pago (preapproval): 5 días de prueba con tarjeta y cobro
@@ -22,8 +23,8 @@ export const precioMensual = (): number | null => {
 export const precioCobro = (): number | null => { const n = precioMensual(); return n === null ? null : precioBasicaHoy(n); };
 export const tarjetaDisponible = (): boolean => precioMensual() !== null && !!process.env.MERCADOPAGO_ACCESS_TOKEN;
 
-export type Proveedor = "mercadopago" | "paypal";
-export const esProveedor = (v: unknown): v is Proveedor => v === "mercadopago" || v === "paypal";
+export type Proveedor = store.ProveedorPago;
+export const esProveedor = (v: unknown): v is Proveedor => v === "mercadopago" || v === "paypal" || v === "stripe";
 
 /** Lo que se cobra al mes (MXN, IVA incluido) en Mercado Pago por plan; null si ese plan no se puede cobrar ahí. */
 export function precioCobroPlan(plan: PlanId): number | null {
@@ -36,6 +37,7 @@ export function metodosPago(plan: PlanId): Proveedor[] {
   const out: Proveedor[] = [];
   if (process.env.MERCADOPAGO_ACCESS_TOKEN && precioCobroPlan(plan) !== null) out.push("mercadopago");
   if (paypalDisponible(plan, precioMensual() ?? PRECIO_BASICA_DEFAULT)) out.push("paypal");
+  if (stripeConfigurado() && precioCobroPlan(plan) !== null) out.push("stripe");
   return out;
 }
 
@@ -53,6 +55,14 @@ export async function crearSuscripcion(numero: string, correo: string, espacioId
     const r = await crearSuscripcionPaypal({ ref, plan, normalBasica: precioMensual() ?? PRECIO_BASICA_DEFAULT });
     if (espacioId) await store.guardarPagoEspacio(espacioId, ref, r.id, "paypal");
     else await store.guardarPagoAlta(numero, ref, r.id, "paypal");
+    return r.url;
+  }
+  if (proveedor === "stripe") {
+    const precioStripe = precioCobroPlan(plan);
+    if (!precioStripe) throw new Error("asistente_pago_sin_config");
+    const r = await crearSuscripcionStripe({ ref, plan, precioMxn: precioStripe, correo: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) ? correo : null });
+    if (espacioId) await store.guardarPagoEspacio(espacioId, ref, r.id, "stripe");
+    else await store.guardarPagoAlta(numero, ref, r.id, "stripe");
     return r.url;
   }
   const precio = precioCobroPlan(plan);
@@ -92,6 +102,7 @@ export async function consultarSuscripcion(id: string): Promise<{ estado: Estado
 
 export async function cancelarSuscripcion(id: string, proveedor: Proveedor | null | undefined = "mercadopago"): Promise<boolean> {
   if (proveedor === "paypal") return cancelarSuscripcionPaypal(id).catch(() => false);
+  if (proveedor === "stripe") return cancelarSuscripcionStripe(id).catch(() => false);
   const res = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(id)}`, { method: "PUT", headers: cab(), body: JSON.stringify({ status: "cancelled" }) });
   return res.ok;
 }

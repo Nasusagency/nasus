@@ -48,8 +48,8 @@ function formatearNumero(d: string, lada: string): string {
 const numeroValido = (d: string, lada: string) => (lada === "52" ? d.length === 10 : d.length >= 7 && d.length <= 12);
 
 /** Registro: 1) plan, 2) datos, 3) directo a Mercado Pago (Básica) o listo (Pro / Pro Max). El botón de avanzar siempre se ve. */
-export type Metodo = "mercadopago" | "paypal";
-const NOMBRE_METODO: Record<Metodo, string> = { mercadopago: "Mercado Pago", paypal: "PayPal" };
+export type Metodo = "mercadopago" | "paypal" | "stripe";
+const NOMBRE_METODO: Record<Metodo, string> = { mercadopago: "Mercado Pago", paypal: "PayPal", stripe: "Stripe" };
 export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro, planInicial = null }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null; planInicial?: PlanId | null }) {
   const WA = enlaceWhatsappAlta(giro);
   const [plan, setPlan] = useState<PlanId>(planInicial ?? "basica");
@@ -172,10 +172,10 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
                 <div><span className={etiqueta}>Cómo quieres pagar</span>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Método de pago">
                     {disponibles.map((m) => <button key={m} type="button" role="radio" aria-checked={pagoCon === m} onClick={() => setMetodo(m)}
-                      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${pagoCon === m ? "border-[#0d0d14] bg-white shadow-[2px_2px_0_#c4a882]" : "border-[#0d0d14]/20 bg-white/60"}`}>{m === "mercadopago" ? "Tarjeta (Mercado Pago)" : "PayPal"}</button>)}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${pagoCon === m ? "border-[#0d0d14] bg-white shadow-[2px_2px_0_#c4a882]" : "border-[#0d0d14]/20 bg-white/60"}`}>{m === "mercadopago" ? "Tarjeta (Mercado Pago)" : m === "stripe" ? "Tarjeta o Link (Stripe)" : "PayPal"}</button>)}
                   </div></div>
               )}
-              <label className="block"><span className={etiqueta}>Tu correo{pagoCon === "paypal" ? " (opcional)" : ""}</span>
+              <label className="block"><span className={etiqueta}>Tu correo{pagoCon !== "mercadopago" ? " (opcional)" : ""}</span>
                 <input value={correo} onChange={(e) => setCorreo(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.com" maxLength={120} className={campo} />
                 <span className="mt-1 block text-[11px] text-zinc-500">Te mandamos ahí lo que incluye tu plan y el botón para abrir WhatsApp.</span></label>
               <label className="block"><span className={etiqueta}>Tu negocio</span>
