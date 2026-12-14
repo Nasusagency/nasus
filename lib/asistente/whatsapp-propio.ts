@@ -9,7 +9,7 @@ import { extraerEventosLlamada, type EventoLlamada } from "@/lib/whatsapp/llamad
 export const GRAPH_VERSION_TP = "v23.0";
 export const VENTANA_MS = 24 * 3_600_000;
 
-export interface MensajeCliente { phoneNumberId: string; messageId: string; from: string; nombre: string | null; tipo: "texto" | "imagen" | "audio" | "documento" | "otro"; texto: string | null }
+export interface MensajeCliente { phoneNumberId: string; messageId: string; from: string; nombre: string | null; tipo: "texto" | "imagen" | "audio" | "documento" | "otro"; texto: string | null; mediaId?: string | null; mime?: string | null }
 
 /**
  * Parte el webhook: lo del número de Nasus (o sin metadata, como antes) sigue el flujo de siempre;
@@ -38,7 +38,10 @@ export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: strin
         if (!m?.id || !m.from || !/^\d{8,15}$/.test(m.from)) continue;
         const tipo = m.type === "text" ? "texto" : m.type === "image" ? "imagen" : m.type === "audio" ? "audio" : m.type === "document" ? "documento" : "otro";
         const texto = m.type === "text" ? m.text?.body ?? null : m.type === "image" ? m.image?.caption ?? null : null;
-        clientes.push({ phoneNumberId: pnid, messageId: m.id.slice(0, 128), from: m.from, nombre: nombres.get(m.from)?.slice(0, 80) || null, tipo, texto: texto ? texto.slice(0, 4096) : null });
+        // Fotos y audios: solo la referencia de Meta; el archivo se baja al momento con el token del negocio.
+        const media = m.type === "image" ? m.image : m.type === "audio" ? m.audio : undefined;
+        const mediaId = media?.id && /^[\w-]{1,64}$/.test(media.id) ? media.id : null;
+        clientes.push({ phoneNumberId: pnid, messageId: m.id.slice(0, 128), from: m.from, nombre: nombres.get(m.from)?.slice(0, 80) || null, tipo, texto: texto ? texto.slice(0, 4096) : null, mediaId, mime: mediaId ? (media?.mime_type ?? "").slice(0, 80) || null : null });
       }
     }
     return { ...e, changes: propios };
@@ -46,7 +49,7 @@ export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: strin
   return { nasus: { ...payload, entry }, clientes, llamadas };
 }
 
-export interface FilaMensaje { contacto: string; nombre: string | null; direccion: "entrante" | "saliente"; tipo: string; texto: string | null; created_at: string; enviado_por?: string | null }
+export interface FilaMensaje { id?: string; contacto: string; nombre: string | null; direccion: "entrante" | "saliente"; tipo: string; texto: string | null; created_at: string; enviado_por?: string | null; media_id?: string | null; transcripcion?: string | null }
 export interface Conversacion { contacto: string; nombre: string | null; ultimo: FilaMensaje; sinResponder: number; ventanaAbierta: boolean }
 
 /** ¿Se le puede escribir texto libre? Solo dentro de 24 h desde su último mensaje (regla de Meta). */

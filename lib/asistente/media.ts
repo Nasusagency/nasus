@@ -11,7 +11,7 @@ import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 
 const GRAPH = () => `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}`;
 const MAX_AUDIO = 8 * 1024 * 1024; // ~8 min de nota de voz en opus
-const MAX_IMAGEN = 5 * 1024 * 1024; // tope de Claude por imagen
+export const MAX_IMAGEN = 5 * 1024 * 1024; // tope de Claude por imagen
 export const TRANSCRIPCION_MODEL = () => process.env.ASISTENTE_TRANSCRIPCION_MODEL?.trim() || "gpt-4o-mini-transcribe";
 
 const EXT_AUDIO: Record<string, string> = { "audio/ogg": "ogg", "audio/opus": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/m4a": "m4a", "audio/x-m4a": "m4a", "audio/wav": "wav", "audio/webm": "webm" };
@@ -22,8 +22,9 @@ export const audioSoportado = (mime: string) => tipoBase(mime) in EXT_AUDIO;
 export const imagenSoportada = (mime: string) => TIPOS_IMAGEN.has(tipoBase(mime));
 
 /** Descarga un archivo de WhatsApp (dos pasos: la URL temporal y luego el archivo, ambos con el token). */
-export async function descargarMedia(mediaId: string, max: number): Promise<{ bytes: Buffer; mime: string } | null> {
-  const token = process.env.WHATSAPP_TOKEN;
+export async function descargarMedia(mediaId: string, max: number, tokenNegocio?: string): Promise<{ bytes: Buffer; mime: string } | null> {
+  // Por omisión, el token del 1602; los números de negocios conectados usan el suyo (Vault).
+  const token = tokenNegocio ?? process.env.WHATSAPP_TOKEN;
   if (!token || !/^[\w-]{1,64}$/.test(mediaId)) return null;
   const auth = { authorization: `Bearer ${token}` };
   try {
@@ -55,10 +56,10 @@ export async function descargarMedia(mediaId: string, max: number): Promise<{ by
 }
 
 /** Nota de voz → texto con OpenAI. null si no hay llave, el formato no se soporta o falla. */
-export async function transcribirAudio(mediaId: string, mime: string, cliente?: string): Promise<string | null> {
+export async function transcribirAudio(mediaId: string, mime: string, cliente?: string, opciones: { token?: string; prompt?: string; feature?: string } = {}): Promise<string | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
-  const archivo = await descargarMedia(mediaId, MAX_AUDIO);
+  const archivo = await descargarMedia(mediaId, MAX_AUDIO, opciones.token);
   if (!archivo) return null;
   const tipo = tipoBase(archivo.mime || mime);
   const ext = EXT_AUDIO[tipo];
@@ -68,14 +69,14 @@ export async function transcribirAudio(mediaId: string, mime: string, cliente?: 
   form.append("model", TRANSCRIPCION_MODEL());
   form.append("language", "es");
   form.append("response_format", "json");
-  form.append("prompt", "Negocio en México dictando inventario: entradas, salidas, kilos, cajas, piezas, quién debe y cuánto pagó.");
+  form.append("prompt", opciones.prompt ?? "Negocio en México dictando inventario: entradas, salidas, kilos, cajas, piezas, quién debe y cuánto pagó.");
   try {
     const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
       method: "POST", headers: { authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(25_000),
     });
     if (!res.ok) { console.error("[asistente/media] transcripcion", res.status); return null; }
     const data = (await res.json()) as { text?: string; usage?: { input_tokens?: number; output_tokens?: number } };
-    registrarConsumo({ provider: "openai", model: TRANSCRIPCION_MODEL(), feature: "asistente_audio", input: data.usage?.input_tokens, output: data.usage?.output_tokens, cliente });
+    registrarConsumo({ provider: "openai", model: TRANSCRIPCION_MODEL(), feature: opciones.feature ?? "asistente_audio", input: data.usage?.input_tokens, output: data.usage?.output_tokens, cliente });
     const texto = (data.text ?? "").replace(/\s+/g, " ").trim();
     return texto ? texto.slice(0, 1500) : null;
   } catch {
