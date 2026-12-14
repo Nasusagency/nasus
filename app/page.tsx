@@ -1211,14 +1211,20 @@ export default function LandingPage() {
                 <span className="font-pixel text-[9px] uppercase tracking-[.18em] text-[#25D366]">Tech Provider</span>
                 <span className="mt-1 text-[11px] leading-tight text-zinc-300">WhatsApp Business<br />Platform · Meta</span>
               </a>
-              {/* Sello propio de texto (sin el logo de PayPal, que no podemos descargar ni alterar): Nasus Assistant se paga con PayPal. */}
+              {/* Nasus Assistant se paga con PayPal y Mercado Pago: marca de PayPal sin alterar, sobre fondo blanco. */}
               <Link
                 href="/asistente/planes"
                 className="inline-flex h-20 flex-col justify-center rounded-lg border border-zinc-700 px-3 transition-colors hover:border-zinc-500"
                 aria-label="Aceptamos pagos con PayPal y Mercado Pago"
               >
                 <span className="font-pixel text-[9px] uppercase tracking-[.18em] text-[#c4a882]">Pagos</span>
-                <span className="mt-1 text-[11px] leading-tight text-zinc-300">PayPal y<br />Mercado Pago</span>
+                <span className="mt-1 flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/paypal-mark.png" alt="PayPal" width={83} height={96} className="h-6 w-auto" loading="lazy" />
+                  </span>
+                  <span className="text-[11px] leading-tight text-zinc-300">PayPal y<br />Mercado Pago</span>
+                </span>
               </Link>
               </div>
             </div>
