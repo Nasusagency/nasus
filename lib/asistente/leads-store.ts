@@ -1,7 +1,8 @@
 import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
-import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarPlantillaAsistente as sendWhatsAppTemplate, enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { EMAIL_RE, REMITENTE_DEFAULT, textoAHtml } from "@/lib/email/core";
 import { moduloActivo } from "./modulos";
 import { remitenteVerificado } from "./correo-dominio";

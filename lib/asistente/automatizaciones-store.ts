@@ -3,7 +3,8 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
-import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarPlantillaAsistente as sendWhatsAppTemplate, enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import * as store from "./store";
 import { MODELO_DISENO, PROPUESTA_VIGENCIA_MS } from "./administrador";
 import {

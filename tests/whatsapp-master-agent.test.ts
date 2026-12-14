@@ -127,7 +127,7 @@ describe("Master Agent por WhatsApp", () => {
     const source = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
     const blockStart = source.indexOf("if (isMasterAdmin) {");
     assert.notEqual(blockStart, -1, "no se encontró el branch de admin en el webhook");
-    const salesFlowStart = source.indexOf("const conversationMode = await getConversationMode(conversationId);");
+    const salesFlowStart = source.indexOf("const conversationMode = await getConversationMode(conversationId, from);");
     assert.notEqual(salesFlowStart, -1, "no se encontró el flujo de ventas (Groq/Claude) en el webhook");
     assert.ok(salesFlowStart > blockStart, "el flujo de ventas debe estar después del branch de admin, no antes");
     const adminBlock = source.slice(blockStart, salesFlowStart);

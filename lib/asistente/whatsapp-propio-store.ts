@@ -2,7 +2,8 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { GRAPH_VERSION_TP, ventanaAbierta, textoAvisoDueno, type FilaMensaje, type MensajeCliente } from "./whatsapp-propio";
 
 /**

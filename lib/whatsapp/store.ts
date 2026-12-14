@@ -106,17 +106,39 @@ export async function saveMessage(params: {
   }
 }
 
+/**
+ * Modo que hereda una conversación nueva del mismo número. Una conversación nueva empieza cuando pasan 24 h
+ * sin mensajes, pero si una persona tomó (o pausó) el hilo anterior y no lo cerró, el contacto sigue en sus
+ * manos: sin esto la IA contestaba el siguiente «hola». Cerrada (resolved) o en IA = vuelve a la IA.
+ */
+async function modoHeredado(supabase: NonNullable<ReturnType<typeof createServiceClient>>, numero: string, excepto: string): Promise<ConversationMode> {
+  const { data, error } = await supabase.from("whatsapp_conversations").select("mode,status")
+    .eq("numero", numero).neq("conversation_id", excepto).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  if (error || !data) return "ai";
+  return (data.mode === "human" || data.mode === "paused") && data.status !== "resolved" ? data.mode : "ai";
+}
+
 export async function ensureConversation(conversationId: string, numero: string): Promise<void> {
   const supabase = createServiceClient();
   if (!supabase) return;
+  const ahora = new Date().toISOString();
+  const { data: existe, error: errLectura } = await supabase.from("whatsapp_conversations").select("conversation_id").eq("conversation_id", conversationId).maybeSingle();
+  if (errLectura) { logError("ensureConversation", errLectura); return; }
+  if (existe) {
+    const { error } = await supabase.from("whatsapp_conversations").update({ updated_at: ahora }).eq("conversation_id", conversationId);
+    if (error) logError("ensureConversation", error);
+    return;
+  }
+  const mode = await modoHeredado(supabase, numero, conversationId);
   const { error } = await supabase.from("whatsapp_conversations").upsert(
-    { conversation_id: conversationId, numero, updated_at: new Date().toISOString() },
-    { onConflict: "conversation_id", ignoreDuplicates: false },
+    { conversation_id: conversationId, numero, mode, updated_at: ahora },
+    { onConflict: "conversation_id", ignoreDuplicates: true },
   );
   if (error) logError("ensureConversation", error);
 }
 
-export async function getConversationMode(conversationId: string): Promise<ConversationMode> {
+/** Modo del hilo. Si la conversación aún no existe (primer mensaje tras 24 h), el que hereda del número. */
+export async function getConversationMode(conversationId: string, numero?: string): Promise<ConversationMode> {
   const supabase = createServiceClient();
   if (!supabase) return "ai";
   const { data, error } = await supabase.from("whatsapp_conversations")
@@ -125,7 +147,8 @@ export async function getConversationMode(conversationId: string): Promise<Conve
     logError("getConversationMode", error);
     return "ai";
   }
-  return (data?.mode as ConversationMode | undefined) ?? "ai";
+  if (data) return (data.mode as ConversationMode | undefined) ?? "ai";
+  return numero ? modoHeredado(supabase, numero, conversationId).catch(() => "ai" as const) : "ai";
 }
 
 /** Últimos mensajes del hilo, del más antiguo al más reciente. */

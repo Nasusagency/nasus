@@ -12,7 +12,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
-import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarPlantillaAsistente as sendWhatsAppTemplate, enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { fechaMX, type EspacioPrueba, type Plan } from "./core";
 import { moduloActivo } from "./modulos";
 import { permitido } from "./presupuesto";

@@ -157,7 +157,7 @@ describe("integración con el webhook", () => {
   test("la conversación del asistente queda en el inbox y una persona puede tomarla", () => {
     const fuente = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
     // Solo responde si el hilo está en modo IA; si una persona lo tomó, se guarda, se avisa y calla.
-    assert.match(fuente, /if \(shouldAutoRespond\(await getConversationMode\(convId\)\)\) \{/);
+    assert.match(fuente, /if \(shouldAutoRespond\(await getConversationMode\(convId, from\)\)\) \{/);
     assert.match(fuente, /else if \(await esDelAsistente\(from\)\.catch\(\(\) => false\)\) \{\s*await guardarEntrante\(\);\s*await registrarAviso\(convId, "sin_respuesta"\);\s*return;/);
     // Cada respuesta del asistente se guarda como saliente de IA.
     assert.match(fuente, /direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente"/);

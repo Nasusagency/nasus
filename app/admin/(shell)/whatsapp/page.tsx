@@ -6,6 +6,7 @@ import { chipClassName } from "../_ui/Chip";
 import { Badge } from "../_ui/Badge";
 import { EmptyState } from "../_ui/EmptyState";
 import { fechaHoraMx } from "@/lib/format/fecha";
+import EnVivo from "./_vivo/EnVivo";
 
 const views = [
   ["", "Todas"], ["new", "Nuevas"], ["high_intent", "High intent"],
@@ -23,6 +24,7 @@ export default async function WhatsAppInboxPage({ searchParams }: { searchParams
   const sources = [...new Set(all.map(item => item.source).filter(Boolean))] as string[];
   const campaigns = [...new Set(all.map(item => item.campaign).filter(Boolean))] as string[];
   return <div className="p-4 lg:p-8 max-w-7xl mx-auto font-mono">
+    <EnVivo cada={10000} />
     <div className="mb-6 flex items-end justify-between gap-3"><div><p className="text-[10px] tracking-widest text-[#c4a882]">INBOX</p><h1 className="text-2xl font-bold mt-1">Conversaciones de WhatsApp</h1></div><Link href="/admin/whatsapp/plantillas" className={`${chipClassName(false, "brand")} shrink-0`}>Plantillas</Link></div>
     <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{views.map(([value, label]) => <Link key={value} href={{ pathname: "/admin/whatsapp", query: { ...(value ? { view: value } : {}), ...(source ? { source } : {}), ...(campaign ? { campaign } : {}) } }} aria-current={view === value ? "true" : undefined} className={`${chipClassName(view === value, "brand")} shrink-0 whitespace-nowrap`}>{label}</Link>)}</div>
     <form className="grid grid-cols-2 gap-2 mb-5 text-xs sm:flex sm:flex-wrap"><input type="hidden" name="view" value={view}/><select name="source" defaultValue={source} className="h-10 min-w-0 bg-zinc-900 border border-zinc-800 rounded-lg px-3"><option value="">Todas las fuentes</option>{sources.map(value => <option key={value}>{value}</option>)}</select><select name="campaign" defaultValue={campaign} className="h-10 min-w-0 bg-zinc-900 border border-zinc-800 rounded-lg px-3"><option value="">Todas las campañas</option>{campaigns.map(value => <option key={value}>{value}</option>)}</select><button className="col-span-2 h-10 bg-[#c4a882] text-black rounded-lg px-4 sm:col-span-1">Filtrar</button></form>

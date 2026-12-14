@@ -248,7 +248,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId, mediaMime, messageId, senderType: "contact" });
       await ensureConversation(convId, from);
     };
-    if (shouldAutoRespond(await getConversationMode(convId))) {
+    if (shouldAutoRespond(await getConversationMode(convId, from))) {
       const enviar = async (to: string, texto: string) => {
         await guardarEntrante();
         await sendWhatsAppText(to, texto);
@@ -359,7 +359,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     return;
   }
 
-  const conversationMode = await getConversationMode(conversationId);
+  const conversationMode = await getConversationMode(conversationId, from);
   // ¿Tiene una cotización enviada? Su mensaje cuenta como respuesta y se avisa al admin.
   await avisarRespuestaCotizacion(from, text || null);
   if (!shouldAutoRespond(conversationMode)) {

@@ -5,7 +5,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import {
   ARTICULOS_MES, ESQUEMA_ARTICULO, SYSTEM_ARTICULO, aSlug, limpiarRedaccion, mensajeArticulo, slugNegocio, textoBorradorListo,
   type EstadoArticulo,

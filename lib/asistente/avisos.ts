@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
-import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
+// Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
+import { enviarPlantillaAsistente as sendWhatsAppTemplate, enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { textoAvisoPrueba } from "./core";
 import { activarEspacio, marcarVencido } from "./store";
 import { enviarCorreoCrm } from "@/lib/email/send";
