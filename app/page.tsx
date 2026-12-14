@@ -1199,6 +1199,17 @@ export default function LandingPage() {
                   loading="lazy"
                 />
               </a>
+              {/* Meta no da insignia a los Tech Providers (la de «Business Partner» es solo para socios): sello propio, sin su logo. */}
+              <a
+                href="https://developers.facebook.com/docs/whatsapp/solution-providers/get-started-for-tech-providers"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 ml-3 inline-flex h-20 flex-col justify-center rounded-lg border border-zinc-700 px-3 align-top transition-colors hover:border-zinc-500"
+                aria-label="Proveedor de tecnología de la plataforma de WhatsApp Business de Meta"
+              >
+                <span className="font-pixel text-[9px] uppercase tracking-[.18em] text-[#25D366]">Tech Provider</span>
+                <span className="mt-1 text-[11px] leading-tight text-zinc-300">WhatsApp Business<br />Platform · Meta</span>
+              </a>
             </div>
             <div className="flex flex-col gap-3">
               <a
