@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ClienteCaja, FormaCobro, FormaPago, ProductoCaja } from "@/lib/asistente/caja";
-import { FORMAS_PAGO, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
+import { buscarPorCodigo, folioTexto, FORMAS_PAGO, limpiarCodigo, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
+import Escaner, { hayEscaner } from "./Escaner";
 import Corte from "./Corte";
 import Pedidos from "./Pedidos";
 
@@ -14,7 +15,7 @@ const precioNum = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); r
 const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : null);
 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
-export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean }) {
   const [vista, setVista] = useState<"cobrar" | "pedidos" | "corte">("cobrar");
   const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
   return <div className="space-y-4">
@@ -27,7 +28,14 @@ export default function Caja(props: { token: string; negocio: string; productos:
   </div>;
 }
 
-function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean }) {
+function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, puedeLigar }: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean }) {
+  const [productos, setProductos] = useState(inicial);
+  const [escaneando, setEscaneando] = useState(false);
+  const [sinCodigo, setSinCodigo] = useState<string | null>(null);
+  const [ligarA, setLigarA] = useState("");
+  const [conDescuento, setConDescuento] = useState(false);
+  const [descTipo, setDescTipo] = useState<"monto" | "porcentaje">("monto");
+  const [descValor, setDescValor] = useState("");
   const [formaPago, setFormaPago] = useState<FormaPago>("efectivo");
   const [recibe, setRecibe] = useState("");
   const [deuda, setDeuda] = useState<string | null>(null);
@@ -45,10 +53,14 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
   const [ticket, setTicket] = useState<{ texto: string; tel: string | null; titulo?: string } | null>(null);
 
   const q = norm(busca);
-  const visibles = useMemo(() => (q ? productos.filter((p) => norm(p.nombre).includes(q)) : productos).slice(0, 40), [productos, q]);
+  const visibles = useMemo(() => (q ? productos.filter((p) => norm(p.nombre).includes(q) || (p.sku != null && norm(p.sku) === q)) : productos).slice(0, 40), [productos, q]);
   const sugeridos = useMemo(() => { const c = norm(cliente); return c ? clientes.filter((x) => norm(x.nombre).includes(c) && norm(x.nombre) !== c).slice(0, 5) : []; }, [clientes, cliente]);
   const elegido = clientes.find((x) => norm(x.nombre) === norm(cliente)) ?? null;
-  const total = lineas.reduce((s, l) => s + (precioNum(l.precio) ?? 0) * l.cantidad, 0);
+  const subtotal = Math.round(lineas.reduce((s, l) => s + (precioNum(l.precio) ?? 0) * l.cantidad, 0) * 100) / 100;
+  const descV = conDescuento && !apartar ? precioNum(descValor) : null;
+  const descuento = descV ? Math.round((descTipo === "porcentaje" ? (subtotal * descV) / 100 : descV) * 100) / 100 : 0;
+  const descuentoMal = descuento > 0 && (descuento >= subtotal || (descTipo === "porcentaje" && descV! >= 100));
+  const total = descuentoMal ? subtotal : Math.round((subtotal - descuento) * 100) / 100;
   const sinPrecio = lineas.some((l) => precioNum(l.precio) == null);
 
   function agregar(p: { id: string | null; nombre: string; unidad: string; precio: number | null }) {
@@ -59,6 +71,31 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
       return [...ls, { clave: crypto.randomUUID(), productoId: p.id, nombre: p.nombre, unidad: p.unidad, cantidad: 1, precio: p.precio != null ? String(p.precio) : "" }];
     });
   }
+  /** Lector de código (USB/Bluetooth escribe y da Enter; la cámara llama igual). */
+  const escaneado = useCallback((texto: string) => {
+    setEscaneando(false);
+    const p = buscarPorCodigo(productos, texto);
+    if (p) { agregar(p); setBusca(""); setSinCodigo(null); return; }
+    const c = limpiarCodigo(texto);
+    if (c && /\d{4,}/.test(c)) { setSinCodigo(c); setBusca(""); return; }
+    const q2 = norm(texto);
+    const unico = productos.filter((x) => norm(x.nombre).includes(q2));
+    if (q2 && unico.length === 1) { agregar(unico[0]); setBusca(""); }
+  }, [productos]);
+
+  async function ligar() {
+    const p = productos.find((x) => x.id === ligarA);
+    if (!sinCodigo || !p) return;
+    setEnviando(true); setError(null);
+    const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "codigo", productoId: p.id, codigo: sinCodigo }) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string } | null : null;
+    setEnviando(false);
+    if (!j?.ok) { setError(j?.message ?? "No se pudo guardar el código."); return; }
+    const codigo = sinCodigo;
+    setProductos((ps) => ps.map((x) => (x.id === p.id ? { ...x, sku: codigo } : x)));
+    agregar(p); setSinCodigo(null); setLigarA("");
+  }
+
   const cambiar = (clave: string, cambio: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, ...cambio } : l)).filter((l) => l.cantidad > 0));
 
   async function apartarPedido() {
@@ -86,14 +123,16 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
     const cuerpo = {
       lineas: lineas.map((l) => ({ productoId: l.productoId, nombre: l.productoId ? null : l.nombre, unidad: l.unidad, cantidad: l.cantidad, precio: precioNum(l.precio) })),
       cliente: cliente.trim() || null, forma, abono: forma === "abono" ? precioNum(abono) : null, formaPago: forma === "fiado" ? null : formaPago,
+      descuento: descuento > 0 ? { tipo: descTipo, valor: descV } : null,
     };
+    if (descuentoMal) { setEnviando(false); setError("El descuento debe ser menor al total."); return; }
     const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
-    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; folio?: number | null; descuento?: number; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
     setEnviando(false);
     if (!j?.ok || !j.lineas) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
     const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
-    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora, formaPago: cuerpo.formaPago }, fecha), tel: waNumero(elegido?.telefono ?? null) });
-    setLineas([]); setCliente(""); setForma("contado"); setAbono(""); setRecibe("");
+    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora, formaPago: cuerpo.formaPago, folio: j.folio, descuento: j.descuento }, fecha), tel: waNumero(elegido?.telefono ?? null) });
+    setLineas([]); setCliente(""); setForma("contado"); setAbono(""); setRecibe(""); setConDescuento(false); setDescValor("");
   }
 
   /** Cobrar una deuda sin vender nada. */
@@ -102,11 +141,12 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
     if (!elegido || !monto) { setError("Escribe cuánto pagó."); return; }
     setEnviando(true); setError(null);
     const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "pago", cliente: elegido.nombre, monto, formaPago }) }).catch(() => null);
-    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; debeAhora?: number } | null : null;
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; debeAhora?: number; folio?: number | null } | null : null;
     setEnviando(false);
     if (!j?.ok) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
+    const folio = folioTexto(j.folio);
     const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
-    const texto = [`🧾 ${negocio}`, fecha, `Cliente: ${elegido.nombre}`, "", `Pago recibido: ${pesos(monto)} (${NOMBRE_FORMA[formaPago].toLowerCase()})`,
+    const texto = [`🧾 ${negocio}`, ...(folio ? [`Folio ${folio}`] : []), fecha, `Cliente: ${elegido.nombre}`, "", `Pago recibido: ${pesos(monto)} (${NOMBRE_FORMA[formaPago].toLowerCase()})`,
       (j.debeAhora ?? 0) > 0 ? `Saldo pendiente: ${pesos(j.debeAhora ?? 0)}` : "Cuenta saldada ✓", "", "¡Gracias!"].join("\n");
     setTicket({ texto, tel: waNumero(elegido.telefono) });
     setDeuda(null); setCliente("");
@@ -116,7 +156,23 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
 
   return <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
     <section className="min-w-0 space-y-3">
-      <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar producto…" aria-label="Buscar producto" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+      <div className="flex gap-2">
+        <input value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && busca.trim() && !soloLectura) { e.preventDefault(); escaneado(busca.trim()); } }}
+          placeholder="Buscar producto o escanear código…" aria-label="Buscar producto o código de barras" className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-sm" />
+        {!soloLectura && hayEscaner() && <button type="button" onClick={() => setEscaneando(true)} aria-label="Escanear con la cámara" className="shrink-0 rounded-lg border border-white/10 px-3 text-sm">📷</button>}
+      </div>
+      {escaneando && <Escaner onCodigo={escaneado} onCerrar={() => setEscaneando(false)} />}
+      {sinCodigo && <div className="space-y-2 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3 text-sm">
+        <p className="text-amber-200">El código <span className="font-mono">{sinCodigo}</span> no está ligado a ningún producto.</p>
+        {puedeLigar && productos.length > 0 ? <div className="flex flex-wrap items-center gap-2">
+          <select value={ligarA} onChange={(e) => setLigarA(e.target.value)} aria-label="Producto para este código" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d0d14] px-2 py-1.5 text-sm">
+            <option value="">¿De qué producto es?</option>
+            {[...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.sku ? ` (ya tiene ${p.sku})` : ""}</option>)}
+          </select>
+          <button type="button" disabled={!ligarA || enviando} onClick={ligar} className="rounded-lg bg-[#c4a882] px-3 py-1.5 text-sm font-semibold text-[#050508] disabled:opacity-50">Ligar y agregar</button>
+        </div> : <p className="text-xs text-zinc-400">{puedeLigar ? "Primero registra el producto." : "Pídele al dueño o al encargado que lo ligue desde la caja."}</p>}
+        <button type="button" onClick={() => setSinCodigo(null)} className="text-xs text-zinc-500">Cerrar</button>
+      </div>}
       {productos.length === 0 && !q && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Aún no tienes productos. Escribe uno en el buscador y agrégalo, o registra tus ventas por WhatsApp: la caja se arma sola con lo que vendes.</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
         {visibles.map((p) => <button key={p.id} type="button" disabled={soloLectura} onClick={() => agregar(p)}
@@ -179,6 +235,17 @@ function Cobrar({ token, negocio, productos, clientes, soloLectura }: { token: s
         {FORMAS_PAGO.map((f) => <button key={f} type="button" className={boton(formaPago === f)} onClick={() => setFormaPago(f)}>{NOMBRE_FORMA[f]}</button>)}
       </div>}
 
+      {!apartar && lineas.length > 0 && subtotal > 0 && (conDescuento ? <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-xs text-zinc-500">Descuento:</span>
+        <input value={descValor} onChange={(e) => setDescValor(e.target.value)} inputMode="decimal" placeholder={descTipo === "porcentaje" ? "10" : "20"} aria-label="Descuento" className="w-20 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-sm" />
+        <button type="button" className={boton(descTipo === "monto")} onClick={() => setDescTipo("monto")}>$</button>
+        <button type="button" className={boton(descTipo === "porcentaje")} onClick={() => setDescTipo("porcentaje")}>%</button>
+        <button type="button" onClick={() => { setConDescuento(false); setDescValor(""); }} className="text-xs text-zinc-500">Quitar</button>
+      </div> : <button type="button" onClick={() => setConDescuento(true)} className="text-xs text-[#c4a882]">+ Descuento</button>)}
+      {descuento > 0 && <div className="space-y-0.5 border-t border-white/10 pt-2 font-mono text-xs text-zinc-400">
+        <div className="flex justify-between"><span>Subtotal</span><span>{pesos(subtotal)}</span></div>
+        <div className={`flex justify-between ${descuentoMal ? "text-red-400" : "text-emerald-300"}`}><span>Descuento</span><span>−{pesos(descuento)}</span></div>
+      </div>}
       <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
       {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
       {!apartar && forma === "contado" && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">

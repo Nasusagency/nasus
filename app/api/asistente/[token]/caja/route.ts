@@ -3,8 +3,8 @@ import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
 import { numeroDeIdentidad } from "@/lib/asistente/chat-web";
 import { moduloActivo } from "@/lib/asistente/modulos";
-import { MENSAJES_CAJA, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
-import { anularVentaCaja, corteHoy, registrarPagoCaja, registrarVentaCaja } from "@/lib/asistente/caja-store";
+import { limpiarCodigo, MENSAJES_CAJA, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
+import { anularVentaCaja, corteHoy, ligarCodigo, registrarPagoCaja, registrarVentaCaja } from "@/lib/asistente/caja-store";
 import { MENSAJES_PEDIDO, validarPedido, type EstadoPedido } from "@/lib/asistente/pedidos";
 import { cambiarPedido, crearPedido, listarPedidos } from "@/lib/asistente/pedidos-store";
 import { FORMAS_PAGO, type FormaPago } from "@/lib/asistente/caja";
@@ -50,11 +50,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (quien.via === "soporte") return NextResponse.json({ error: "soporte", message: "El soporte de Nasus no cobra por el negocio." }, { status: 403 });
 
   const cuerpo = await req.json().catch(() => null) as Record<string, unknown> | null;
-  const accion = ["pago", "anular", "pedido", "pedido_estado"].includes(cuerpo?.accion as string) ? cuerpo!.accion as string : "venta";
+  const accion = ["pago", "anular", "pedido", "pedido_estado", "codigo"].includes(cuerpo?.accion as string) ? cuerpo!.accion as string : "venta";
   const mal = (codigo: string, status = 400) => NextResponse.json({ error: codigo, message: MENSAJES_CAJA[codigo] ?? MENSAJES_PEDIDO[codigo] ?? "Revisa los datos." }, { status });
   try {
     const numero = await numeroDeIdentidad(espacio.id, quien);
     if (!numero) return NextResponse.json({ error: "sin_miembro" }, { status: 403 });
+    if (accion === "codigo") {
+      // Ligar un código de barras a un producto cambia el catálogo: solo dueño o encargado.
+      if (quien.rol === "equipo") return mal("sin_permiso_codigo", 403);
+      const productoId = typeof cuerpo?.productoId === "string" && /^[0-9a-f-]{36}$/i.test(cuerpo.productoId) ? cuerpo.productoId : null;
+      const codigo = cuerpo?.codigo == null || cuerpo.codigo === "" ? null : limpiarCodigo(cuerpo.codigo);
+      if (!productoId) return mal("producto_no_encontrado");
+      if (cuerpo?.codigo && !codigo) return mal("codigo_invalido");
+      const r = await ligarCodigo(espacio, productoId, codigo);
+      return r.ok ? NextResponse.json({ ok: true }) : mal(r.codigo, 409);
+    }
     if (accion === "anular") {
       const ventaId = typeof cuerpo?.ventaId === "string" && /^[0-9a-f-]{36}$/i.test(cuerpo.ventaId) ? cuerpo.ventaId : null;
       if (!ventaId) return mal("venta_no_encontrada");
@@ -79,13 +89,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       const p = validarPagoCaja(cuerpo);
       if (!p.ok) return mal(p.codigo);
       const r = await registrarPagoCaja(espacio, numero, p.pago);
-      return r.ok ? NextResponse.json({ ok: true, debeAhora: r.debeAhora }) : mal(r.codigo, 409);
+      return r.ok ? NextResponse.json({ ok: true, debeAhora: r.debeAhora, folio: r.folio }) : mal(r.codigo, 409);
     }
     const v = validarVenta(cuerpo);
     if (!v.ok) return mal(v.codigo);
     const r = await registrarVentaCaja(espacio, numero, v.venta);
     if (!r.ok) return NextResponse.json({ error: r.codigo, message: MENSAJES_CAJA[r.codigo] ?? "No se pudo registrar." }, { status: 409 });
-    return NextResponse.json({ ok: true, lineas: r.lineas, debeAhora: r.debeAhora, total: v.venta.total, formaPago: v.venta.formaPago });
+    return NextResponse.json({ ok: true, lineas: r.lineas, debeAhora: r.debeAhora, total: v.venta.total, formaPago: v.venta.formaPago, folio: r.folio, descuento: v.venta.descuento ?? 0 });
   } catch (err) {
     console.error("[asistente/caja]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "fallo", message: "No se pudo registrar. Intenta de nuevo." }, { status: 500 });

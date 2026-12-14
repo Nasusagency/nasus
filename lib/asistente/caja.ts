@@ -17,7 +17,7 @@ export const NOTA_CAJA = "Caja";
 export const MAX_LINEAS = 30;
 const DIAS_POPULARES = 60;
 
-export interface ProductoCaja { id: string; nombre: string; unidad: string; precio: number | null; vendidos: number }
+export interface ProductoCaja { id: string; nombre: string; unidad: string; precio: number | null; vendidos: number; sku: string | null }
 export interface ClienteCaja { nombre: string; telefono: string | null; debe: number; ultima: string | null }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -34,9 +34,24 @@ export function catalogoCaja(productos: Producto[], movs: Movimiento[], ahora = 
     if (!ultimoPrecio.has(m.producto_id) && m.monto != null && m.monto > 0 && m.cantidad > 0) ultimoPrecio.set(m.producto_id, r2(m.monto / m.cantidad));
   }
   return productos
-    .map((p) => ({ id: p.id, nombre: p.nombre, unidad: p.unidad, precio: p.precio != null && p.precio > 0 ? p.precio : ultimoPrecio.get(p.id) ?? null, vendidos: vendidos.get(p.id) ?? 0 }))
+    .map((p) => ({ id: p.id, nombre: p.nombre, unidad: p.unidad, precio: p.precio != null && p.precio > 0 ? p.precio : ultimoPrecio.get(p.id) ?? null, vendidos: vendidos.get(p.id) ?? 0, sku: p.sku?.trim() || null }))
     .sort((a, b) => b.vendidos - a.vendidos || a.nombre.localeCompare(b.nombre, "es"));
 }
+
+/** Código de barras o SKU → producto (exacto, sin importar mayúsculas ni espacios). */
+export const limpiarCodigo = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  const c = v.replace(/\s+/g, "").slice(0, 40);
+  return /^[\w.\-/]{1,40}$/.test(c) ? c : null;
+};
+export function buscarPorCodigo<T extends { sku: string | null }>(productos: T[], codigo: string): T | null {
+  const c = limpiarCodigo(codigo)?.toLowerCase();
+  if (!c) return null;
+  return productos.find((p) => p.sku != null && p.sku.replace(/\s+/g, "").toLowerCase() === c) ?? null;
+}
+
+/** Folio para mostrar: #00042. */
+export const folioTexto = (n: number | null | undefined) => (n ? `#${String(n).padStart(5, "0")}` : null);
 
 /** Clientes conocidos: de las ventas y del directorio (con teléfono si lo tiene), el más reciente primero. */
 export function clientesCaja(movs: Movimiento[], pagos: Pago[], contactos: Array<{ nombre: string; telefono: string | null }> = []): ClienteCaja[] {
@@ -64,10 +79,31 @@ export function clientesCaja(movs: Movimiento[], pagos: Pago[], contactos: Array
 }
 
 export type FormaCobro = "contado" | "fiado" | "abono";
-export interface LineaVenta { productoId: string | null; nombre: string | null; unidad: string; cantidad: number; precio: number | null }
+/** `monto` = importe de la línea ya con el descuento repartido (si no viene, precio × cantidad). */
+export interface LineaVenta { productoId: string | null; nombre: string | null; unidad: string; cantidad: number; precio: number | null; monto?: number | null }
 /** `formaPago` = cómo entró el dinero (contado o abono). En fiado puro no entra dinero: null. */
 export interface Venta { lineas: LineaVenta[]; cliente: string | null; forma: FormaCobro; abono: number | null; formaPago: FormaPago | null }
-export interface VentaValida extends Venta { total: number }
+/** `total` ya trae el descuento; `subtotal` y `descuento` solo existen en ventas de la caja. */
+export interface VentaValida extends Venta { total: number; subtotal?: number; descuento?: number }
+
+/**
+ * Reparte un descuento (en pesos) entre las líneas con precio, en proporción a su importe.
+ * La última línea con precio absorbe el redondeo, así la suma de montos es exactamente subtotal − descuento.
+ */
+export function repartirDescuento(lineas: Array<{ precio: number | null; cantidad: number }>, descuento: number): Array<number | null> {
+  const importes = lineas.map((l) => (l.precio == null ? null : r2(l.precio * l.cantidad)));
+  const subtotal = r2(importes.reduce<number>((s, x) => s + (x ?? 0), 0));
+  if (!descuento || subtotal <= 0) return importes;
+  const ultima = importes.map((x, i) => (x != null && x > 0 ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+  let usado = 0;
+  return importes.map((x, i) => {
+    if (x == null || x <= 0) return x;
+    if (i === ultima) return r2(x - r2(descuento - usado));
+    const d = r2((descuento * x) / subtotal);
+    usado = r2(usado + d);
+    return r2(x - d);
+  });
+}
 
 const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null);
 const numero = (v: unknown, max: number) => {
@@ -91,7 +127,19 @@ export function validarVenta(raw: unknown): { ok: true; venta: VentaValida } | {
     if (x.precio != null && x.precio !== "" && precio == null) return { ok: false, codigo: "precio_invalido" };
     lineas.push({ productoId, nombre, unidad: texto(x.unidad, 20) ?? "pza", cantidad: Math.round(cantidad * 1000) / 1000, precio: precio == null ? null : r2(precio) });
   }
-  const total = r2(lineas.reduce((s, l) => s + (l.precio ?? 0) * l.cantidad, 0));
+  const subtotal = r2(lineas.reduce((s, l) => s + r2((l.precio ?? 0) * l.cantidad), 0));
+  // Descuento a toda la venta: en pesos o en porcentaje. Se reparte entre las líneas (el inventario no cambia).
+  let descuento = 0;
+  const d = (o.descuento && typeof o.descuento === "object" ? o.descuento : null) as Record<string, unknown> | null;
+  if (d && d.valor != null && d.valor !== "" && d.valor !== 0) {
+    const valor = numero(d.valor, 1e9);
+    if (!valor || subtotal <= 0) return { ok: false, codigo: "descuento_invalido" };
+    descuento = d.tipo === "porcentaje" ? (valor < 100 ? r2((subtotal * valor) / 100) : NaN) : r2(valor);
+    if (!(descuento > 0 && descuento < subtotal)) return { ok: false, codigo: "descuento_invalido" };
+    const montos = repartirDescuento(lineas, descuento);
+    lineas.forEach((l, i) => { l.monto = montos[i]; });
+  }
+  const total = r2(subtotal - descuento);
   const forma: FormaCobro = o.forma === "fiado" || o.forma === "abono" ? o.forma : "contado";
   const cliente = texto(o.cliente, 80);
   let abono: number | null = null;
@@ -105,7 +153,7 @@ export function validarVenta(raw: unknown): { ok: true; venta: VentaValida } | {
     }
   }
   const formaPago = forma === "fiado" ? null : esFormaPago(o.formaPago) ? o.formaPago : "efectivo";
-  return { ok: true, venta: { lineas, cliente, forma, abono, total, formaPago } };
+  return { ok: true, venta: { lineas, cliente, forma, abono, total, formaPago, subtotal, descuento } };
 }
 
 /** Cobro de una deuda desde la caja (sin productos): cliente, monto y forma de pago. */
@@ -124,7 +172,7 @@ export function inicioDiaMexico(ahora = Date.now()): Date {
   return new Date(`${f}T00:00:00-06:00`);
 }
 
-export interface TicketCorte { ventaId: string; hora: string; total: number; cobrado: number; anticipoPrevio: number; forma: FormaCobro | "pago" | "anticipo"; formaPago: FormaPago | null; cliente: string | null; lineas: number; registradoPor: string | null }
+export interface TicketCorte { ventaId: string; folio: number | null; hora: string; total: number; cobrado: number; anticipoPrevio: number; forma: FormaCobro | "pago" | "anticipo"; formaPago: FormaPago | null; cliente: string | null; lineas: number; registradoPor: string | null }
 export interface Corte {
   tickets: TicketCorte[];
   /** Lo que se vendió en caja (incluye lo fiado). */
@@ -154,12 +202,13 @@ export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date, pedi
     if (!vivo(m) || m.tipo !== "salida") continue;
     if (m.nota !== NOTA_CAJA) { fuera.ventas += m.monto ?? 0; continue; }
     const id = m.venta_id ?? m.id;
-    const t = tickets.get(id) ?? { ventaId: id, hora: m.created_at, total: 0, cobrado: 0, anticipoPrevio: 0, forma: m.fiado ? "fiado" : "contado", formaPago: m.forma_pago ?? null, cliente: m.contraparte, lineas: 0, registradoPor: m.registrado_por };
+    const t = tickets.get(id) ?? { ventaId: id, folio: m.folio ?? null, hora: m.created_at, total: 0, cobrado: 0, anticipoPrevio: 0, forma: m.fiado ? "fiado" : "contado", formaPago: m.forma_pago ?? null, cliente: m.contraparte, lineas: 0, registradoPor: m.registrado_por };
     const monto = m.monto ?? 0;
     t.total += monto; t.lineas += 1; vendido += monto;
     if (m.fiado) fiado += monto;
     else { t.cobrado += monto; entro[m.forma_pago ?? "sin_especificar"] += monto; }
     if (m.created_at < t.hora) t.hora = m.created_at;
+    if (!t.folio && m.folio) t.folio = m.folio;
     tickets.set(id, t);
   }
   for (const p of pagos) {
@@ -169,7 +218,7 @@ export function corteDeCaja(movs: Movimiento[], pagos: Pago[], desde: Date, pedi
     const venta = p.venta_id ? tickets.get(p.venta_id) : undefined;
     if (venta) { venta.cobrado += p.monto; venta.forma = "abono"; venta.formaPago = p.forma_pago; fiado -= p.monto; continue; }
     const id = p.venta_id ?? p.id;
-    tickets.set(id, { ventaId: id, hora: p.created_at, total: p.monto, cobrado: p.monto, anticipoPrevio: 0, forma: p.venta_id && pedidosInfo.pedidos?.has(p.venta_id) ? "anticipo" : "pago", formaPago: p.forma_pago, cliente: p.contraparte, lineas: 0, registradoPor: p.registrado_por ?? null });
+    tickets.set(id, { ventaId: id, folio: p.folio ?? null, hora: p.created_at, total: p.monto, cobrado: p.monto, anticipoPrevio: 0, forma: p.venta_id && pedidosInfo.pedidos?.has(p.venta_id) ? "anticipo" : "pago", formaPago: p.forma_pago, cliente: p.contraparte, lineas: 0, registradoPor: p.registrado_por ?? null });
   }
   // Pedido entregado hoy: lo que dejó de anticipo otro día ya no es deuda.
   for (const t of tickets.values()) {
@@ -188,6 +237,9 @@ export const MENSAJES_CAJA: Record<string, string> = {
   abono_invalido: "El abono debe ser mayor a 0 y menor al total.", producto_no_encontrado: "Uno de los productos ya no existe. Recarga la página.",
   tope_productos: "Tu plan ya llegó a su máximo de productos distintos.", bloqueado: "Tu prueba terminó o llegó a su límite de movimientos.",
   cupo: "No alcanzan los movimientos que te quedan en la prueba para esta venta.",
+  descuento_invalido: "El descuento debe ser mayor a 0 y menor al total (en %, menor a 100).",
+  codigo_invalido: "Ese código no se puede usar: solo letras, números, guion, punto o diagonal, hasta 40.",
+  codigo_repetido: "Ese código ya está ligado a otro producto.", sin_permiso_codigo: "Solo el dueño o el encargado liga códigos a productos.",
   pago_sin_cliente: "Escribe quién paga.", pago_invalido: "Escribe cuánto pagó.",
   venta_no_encontrada: "Esa venta ya no está o no es de hoy.", es_anticipo: "Es el anticipo de un pedido: para quitarlo, cancela el pedido en «Pedidos».", sin_permiso: "Solo el dueño, el encargado o quien la cobró puede cancelar esta venta.",
 };
@@ -196,11 +248,13 @@ const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency",
 const cant = (n: number) => Number.isInteger(n) ? String(n) : String(n).replace(/(\.\d*?)0+$/, "$1");
 
 /** Ticket en texto (para copiar o mandar por WhatsApp al cliente). Nombres ya resueltos. */
-export function ticketTexto(negocio: string, lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>, v: { total: number; forma: FormaCobro; abono: number | null; cliente: string | null; debeAhora?: number | null; formaPago?: FormaPago | null }, fecha: string): string {
+export function ticketTexto(negocio: string, lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>, v: { total: number; forma: FormaCobro; abono: number | null; cliente: string | null; debeAhora?: number | null; formaPago?: FormaPago | null; folio?: number | null; descuento?: number | null }, fecha: string): string {
   const filas = lineas.map((l) => `• ${cant(l.cantidad)} ${l.unidad} ${l.nombre}${l.precio != null ? ` — ${pesos(r2(l.precio * l.cantidad))}` : ""}`);
   const con = v.formaPago ? ` (${NOMBRE_FORMA[v.formaPago].toLowerCase()})` : "";
   const pie = v.forma === "contado" ? `Pagado${con}` : v.forma === "abono" ? `Abonó ${pesos(v.abono ?? 0)}${con} · queda ${pesos(r2(v.total - (v.abono ?? 0)))}` : "A cuenta";
-  return [`🧾 ${negocio}`, fecha, v.cliente ? `Cliente: ${v.cliente}` : null, "", ...filas, "", `Total: ${pesos(v.total)}`, pie,
+  const folio = folioTexto(v.folio);
+  const desc = v.descuento && v.descuento > 0 ? [`Subtotal: ${pesos(r2(v.total + v.descuento))}`, `Descuento: −${pesos(v.descuento)}`] : [];
+  return [`🧾 ${negocio}`, folio ? `Folio ${folio}` : null, fecha, v.cliente ? `Cliente: ${v.cliente}` : null, "", ...filas, "", ...desc, `Total: ${pesos(v.total)}`, pie,
     v.debeAhora != null && v.debeAhora > 0 ? `Saldo total pendiente: ${pesos(v.debeAhora)}` : null, "", "¡Gracias por tu compra!"]
     .filter((x) => x !== null).join("\n");
 }

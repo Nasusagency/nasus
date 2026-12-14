@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogoCaja, clientesCaja, corteDeCaja, inicioDiaMexico, ticketTexto, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
+import { buscarPorCodigo, catalogoCaja, clientesCaja, corteDeCaja, folioTexto, inicioDiaMexico, limpiarCodigo, repartirDescuento, ticketTexto, validarPagoCaja, validarVenta } from "@/lib/asistente/caja";
 import type { Movimiento, Pago, Producto } from "@/lib/asistente/core";
 
 const prod = (id: string, nombre: string, precio: number | null = null): Producto => ({ id, nombre, unidad: "pza", stock_minimo: null, precio });
@@ -104,4 +104,47 @@ test("corte: por forma de pago, fiado menos abonos, pagos de deuda y lo de fuera
 test("ticket dice con qué pagó", () => {
   const t = ticketTexto("Tienda", [{ nombre: "Pan", unidad: "pza", cantidad: 1, precio: 10 }], { total: 10, forma: "contado", abono: null, cliente: null, formaPago: "tarjeta" }, "hoy");
   assert.match(t, /Pagado \(tarjeta\)/);
+});
+
+test("caja fase 3: descuento repartido entre líneas cuadra al centavo", () => {
+  const montos = repartirDescuento([{ precio: 10, cantidad: 3 }, { precio: null, cantidad: 1 }, { precio: 7.5, cantidad: 2 }, { precio: 3.33, cantidad: 1 }], 10);
+  assert.equal(montos[1], null);
+  const suma = Math.round(montos.reduce<number>((s, x) => s + (x ?? 0), 0) * 100) / 100;
+  assert.equal(suma, Math.round((30 + 15 + 3.33 - 10) * 100) / 100);
+});
+
+test("caja fase 3: validarVenta aplica descuento en pesos y en porcentaje", () => {
+  const lineas = [{ nombre: "Pan", cantidad: 2, precio: 50 }, { nombre: "Leche", cantidad: 1, precio: 100 }];
+  const p = validarVenta({ lineas, descuento: { tipo: "porcentaje", valor: 10 } });
+  assert.ok(p.ok && p.venta.total === 180 && p.venta.subtotal === 200 && p.venta.descuento === 20);
+  if (p.ok) assert.deepEqual(p.venta.lineas.map((l) => l.monto), [90, 90]);
+  const m = validarVenta({ lineas, descuento: { tipo: "monto", valor: 15 } });
+  assert.ok(m.ok && m.venta.total === 185);
+  assert.deepEqual(validarVenta({ lineas, descuento: { tipo: "monto", valor: 200 } }), { ok: false, codigo: "descuento_invalido" });
+  assert.deepEqual(validarVenta({ lineas, descuento: { tipo: "porcentaje", valor: 100 } }), { ok: false, codigo: "descuento_invalido" });
+  const sin = validarVenta({ lineas, descuento: { tipo: "monto", valor: "" } });
+  assert.ok(sin.ok && sin.venta.total === 200 && sin.venta.lineas[0].monto === undefined);
+  // El abono se compara contra el total con descuento.
+  assert.deepEqual(validarVenta({ lineas, cliente: "Ana", forma: "abono", abono: 190, descuento: { tipo: "monto", valor: 20 } }), { ok: false, codigo: "abono_invalido" });
+});
+
+test("caja fase 3: código de barras y folio", () => {
+  const ps = [{ id: "a", sku: "750 1055 3000 12" }, { id: "b", sku: null }];
+  assert.equal(buscarPorCodigo(ps, "7501055300012")?.id, "a");
+  assert.equal(buscarPorCodigo(ps, "999"), null);
+  assert.equal(limpiarCodigo("ABC-12/3"), "ABC-12/3");
+  assert.equal(limpiarCodigo("<script>"), null);
+  assert.equal(folioTexto(42), "#00042");
+  assert.equal(folioTexto(null), null);
+  const t = ticketTexto("Tienda", [{ nombre: "Pan", unidad: "pza", cantidad: 2, precio: 50 }], { total: 90, forma: "contado", abono: null, cliente: null, formaPago: "efectivo", folio: 7, descuento: 10 }, "hoy");
+  assert.match(t, /Folio #00007/);
+  assert.match(t, /Subtotal: \$100\.00/);
+  assert.match(t, /Descuento: −\$10\.00/);
+});
+
+test("caja fase 3: el corte lleva el folio de cada venta", () => {
+  const hoy = new Date("2026-12-14T06:00:00Z");
+  const m = { id: "m1", producto_id: "p", tipo: "salida", cantidad: 1, contraparte: null, monto: 50, fiado: false, nota: "Caja", registrado_por: "521", anulado_at: null, created_at: "2026-12-14T18:00:00Z", forma_pago: "efectivo", venta_id: "v1", folio: 12 } as unknown as Movimiento;
+  const c = corteDeCaja([m], [], hoy);
+  assert.equal(c.tickets[0].folio, 12);
 });

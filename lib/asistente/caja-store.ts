@@ -5,7 +5,7 @@ import * as store from "./store";
 import type { Espacio } from "./store";
 import * as automatizaciones from "./automatizaciones-store";
 import { moduloActivo } from "./modulos";
-import { catalogoCaja, clientesCaja, corteDeCaja, inicioDiaMexico, NOTA_CAJA, type ClienteCaja, type Corte, type FormaPago, type ProductoCaja, type VentaValida } from "./caja";
+import { buscarPorCodigo, catalogoCaja, clientesCaja, corteDeCaja, inicioDiaMexico, NOTA_CAJA, type ClienteCaja, type Corte, type FormaPago, type ProductoCaja, type VentaValida } from "./caja";
 import type { Rol } from "./roles";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -18,12 +18,31 @@ export async function datosCaja(espacio: Espacio): Promise<{ productos: Producto
   return { productos: catalogoCaja(productos, movs), clientes: clientesCaja(movs, pagos, contactos) };
 }
 
+const importe = (l: { precio: number | null; cantidad: number; monto?: number | null }) =>
+  l.monto !== undefined ? l.monto : l.precio == null ? null : Math.round(l.precio * l.cantidad * 100) / 100;
+
+/**
+ * Liga un código de barras o SKU a un producto (dueño o encargado). Un código es de un solo producto
+ * del negocio; null lo quita.
+ */
+export async function ligarCodigo(espacio: Espacio, productoId: string, codigo: string | null): Promise<{ ok: true } | { ok: false; codigo: string }> {
+  const productos = await store.listarProductos(espacio.id);
+  if (!productos.some((p) => p.id === productoId)) return { ok: false, codigo: "producto_no_encontrado" };
+  if (codigo) {
+    const otro = buscarPorCodigo(productos.map((p) => ({ id: p.id, sku: p.sku ?? null })), codigo);
+    if (otro && otro.id !== productoId) return { ok: false, codigo: "codigo_repetido" };
+  }
+  const r = await base().from("asistente_productos").update({ sku: codigo }).eq("id", productoId).eq("espacio_id", espacio.id);
+  if (r.error) throw new Error("asistente_producto_datos_base");
+  return { ok: true };
+}
+
 const saldoDe = async (espacioId: string, cliente: string) => {
   const [movs, pagos] = await Promise.all([store.listarMovimientos(espacioId), store.listarPagos(espacioId)]);
   return calcularSaldos(movs, pagos).find((s) => normalizar(s.contraparte) === normalizar(cliente))?.saldo ?? 0;
 };
 
-export type ResultadoVenta = { ok: true; lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>; debeAhora: number | null } | { ok: false; codigo: string };
+export type ResultadoVenta = { ok: true; lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>; debeAhora: number | null; folio: number | null } | { ok: false; codigo: string };
 
 /**
  * Registra una venta de caja como movimientos de salida (y el abono como pago). Mismas reglas que WhatsApp:
@@ -44,55 +63,57 @@ export async function registrarVentaCaja(espacio: Espacio, numero: string, v: Ve
   const conocidos = new Set(productos.map((p) => normalizar(p.nombre)));
   const max = PRODUCTOS_POR_PLAN[espacio.plan] ?? PRODUCTOS_POR_PLAN.basica;
   // Resuelve todo antes de escribir: o entra la venta completa o nada.
-  const resueltas: Array<{ id: string | null; nombre: string; unidad: string; cantidad: number; precio: number | null }> = [];
+  const resueltas: Array<{ id: string | null; nombre: string; unidad: string; cantidad: number; precio: number | null; monto: number | null }> = [];
   for (const l of v.lineas) {
     if (l.productoId) {
       const p = porId.get(l.productoId);
       if (!p) return { ok: false, codigo: "producto_no_encontrado" };
-      resueltas.push({ id: p.id, nombre: p.nombre, unidad: p.unidad, cantidad: l.cantidad, precio: l.precio });
+      resueltas.push({ id: p.id, nombre: p.nombre, unidad: p.unidad, cantidad: l.cantidad, precio: l.precio, monto: importe(l) });
     } else {
       const k = normalizar(l.nombre ?? "");
       if (!conocidos.has(k)) {
         if (conocidos.size >= max) return { ok: false, codigo: "tope_productos" };
         conocidos.add(k);
       }
-      resueltas.push({ id: null, nombre: l.nombre ?? "", unidad: l.unidad, cantidad: l.cantidad, precio: l.precio });
+      resueltas.push({ id: null, nombre: l.nombre ?? "", unidad: l.unidad, cantidad: l.cantidad, precio: l.precio, monto: importe(l) });
     }
   }
 
   const fiado = v.forma !== "contado";
   const ventaId = opciones.ventaId ?? crypto.randomUUID();
+  const folio = await store.siguienteFolio(espacio.id).catch(() => null);
   for (const r of resueltas) {
     const id = r.id ?? (await store.productoPorNombre(espacio.id, r.nombre, r.unidad)).id;
-    const monto = r.precio == null ? null : Math.round(r.precio * r.cantidad * 100) / 100;
+    const monto = r.monto;
     await store.insertarMovimiento(espacio.id, id, {
       tipo: "salida", producto: r.nombre, cantidad: r.cantidad, unidad: r.unidad,
       contraparte: v.cliente, monto, fiado: fiado && monto != null && monto > 0, nota: NOTA_CAJA,
-    }, numero, {}, { venta_id: ventaId, forma_pago: v.forma === "contado" ? v.formaPago : null });
+    }, numero, {}, { venta_id: ventaId, forma_pago: v.forma === "contado" ? v.formaPago : null, folio });
   }
-  if (v.forma === "abono" && v.cliente && v.abono) await store.insertarPago(espacio.id, v.cliente, v.abono, numero, { venta_id: ventaId, forma_pago: v.formaPago });
+  if (v.forma === "abono" && v.cliente && v.abono) await store.insertarPago(espacio.id, v.cliente, v.abono, numero, { venta_id: ventaId, forma_pago: v.formaPago, folio });
 
   if (moduloActivo(espacio.plan, espacio.modulos, "automatizaciones")) {
     await automatizaciones.alRegistrar(espacio.id, [
-      ...resueltas.map((r) => ({ evento: "venta" as const, producto: r.nombre, cantidad: r.cantidad, unidad: r.unidad, contraparte: v.cliente, monto: r.precio == null ? null : r.precio * r.cantidad })),
+      ...resueltas.map((r) => ({ evento: "venta" as const, producto: r.nombre, cantidad: r.cantidad, unidad: r.unidad, contraparte: v.cliente, monto: r.monto })),
       ...(v.forma === "abono" && v.cliente && v.abono ? [{ evento: "pago" as const, contraparte: v.cliente, monto: v.abono }] : []),
     ]).catch(() => undefined);
   }
 
   let debeAhora: number | null = null;
   if (v.cliente && fiado) debeAhora = await saldoDe(espacio.id, v.cliente);
-  return { ok: true, lineas: resueltas.map(({ nombre, unidad, cantidad, precio }) => ({ nombre, unidad, cantidad, precio })), debeAhora };
+  return { ok: true, lineas: resueltas.map(({ nombre, unidad, cantidad, precio }) => ({ nombre, unidad, cantidad, precio })), debeAhora, folio };
 }
 
 /** Cobrar una deuda desde la caja. Un pago no gasta movimientos de la prueba, pero el espacio debe estar vigente. */
-export async function registrarPagoCaja(espacio: Espacio, numero: string, p: { cliente: string; monto: number; formaPago: FormaPago }): Promise<{ ok: true; debeAhora: number } | { ok: false; codigo: string }> {
+export async function registrarPagoCaja(espacio: Espacio, numero: string, p: { cliente: string; monto: number; formaPago: FormaPago }): Promise<{ ok: true; debeAhora: number; folio: number | null } | { ok: false; codigo: string }> {
   const estado = evaluarPrueba(espacio, await store.contarMovimientos(espacio.id));
   if (!estado.permitido && estado.motivo === "vencida") { await store.marcarVencido(espacio.id); return { ok: false, codigo: "bloqueado" }; }
-  await store.insertarPago(espacio.id, p.cliente, p.monto, numero, { venta_id: crypto.randomUUID(), forma_pago: p.formaPago });
+  const folio = await store.siguienteFolio(espacio.id).catch(() => null);
+  await store.insertarPago(espacio.id, p.cliente, p.monto, numero, { venta_id: crypto.randomUUID(), forma_pago: p.formaPago, folio });
   if (moduloActivo(espacio.plan, espacio.modulos, "automatizaciones")) {
     await automatizaciones.alRegistrar(espacio.id, [{ evento: "pago", contraparte: p.cliente, monto: p.monto }]).catch(() => undefined);
   }
-  return { ok: true, debeAhora: await saldoDe(espacio.id, p.cliente) };
+  return { ok: true, debeAhora: await saldoDe(espacio.id, p.cliente), folio };
 }
 
 /** Corte de hoy (hora de México). */

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Corte as CorteDatos } from "@/lib/asistente/caja";
-import { NOMBRE_FORMA } from "@/lib/asistente/caja";
+import { folioTexto, NOMBRE_FORMA } from "@/lib/asistente/caja";
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const hora = (iso: string) => new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
@@ -78,7 +78,7 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
     {corte.tickets.length === 0 ? <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Hoy todavía no se ha cobrado nada en la caja.</p> :
       <ul className="divide-y divide-white/5 rounded-2xl border border-white/10">
         {corte.tickets.map((t) => <li key={t.ventaId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-          <span className="font-mono text-xs text-zinc-500">{hora(t.hora)}</span>
+          <span className="font-mono text-xs text-zinc-500">{hora(t.hora)}{t.folio ? ` · ${folioTexto(t.folio)}` : ""}</span>
           <span className="min-w-0 flex-1 truncate">{t.cliente ?? "Mostrador"}{t.lineas > 0 && <span className="text-zinc-500"> · {t.lineas} {t.lineas === 1 ? "producto" : "productos"}</span>}</span>
           <span className="text-xs text-zinc-400">{ETIQUETA[t.forma]}{t.formaPago ? ` · ${NOMBRE_FORMA[t.formaPago].toLowerCase()}` : ""}</span>
           {t.anticipoPrevio > 0 && <span className="text-xs text-zinc-500">ya había dejado {pesos(t.anticipoPrevio)}</span>}
