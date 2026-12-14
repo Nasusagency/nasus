@@ -18,11 +18,16 @@ export const facturamaEsSandbox = (): boolean => process.env.FACTURAMA_ENV !== "
 
 export type ResultadoFacturama<T> = { ok: true; data: T } | { ok: false; codigo: string; status: number };
 
-async function llamar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<ResultadoFacturama<T>> {
-  const auth = cred();
+/** Cuenta de Facturama de un negocio del Assistant (caja, fase 3c). Sin ella se usa la de Nasus. */
+export interface CuentaFacturama { usuario: string; clave: string; produccion: boolean }
+const authDe = (c: CuentaFacturama) => `Basic ${Buffer.from(`${c.usuario}:${c.clave}`).toString("base64")}`;
+const baseDe = (c: CuentaFacturama) => (c.produccion ? "https://api.facturama.mx" : "https://apisandbox.facturama.mx");
+
+async function llamar<T>(metodo: string, ruta: string, cuerpo?: unknown, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<T>> {
+  const auth = cuenta ? authDe(cuenta) : cred();
   if (!auth) return { ok: false, codigo: "facturama_sin_llaves", status: 503 };
   try {
-    const r = await fetch(`${base()}${ruta}`, {
+    const r = await fetch(`${cuenta ? baseDe(cuenta) : base()}${ruta}`, {
       method: metodo, headers: { authorization: auth, "content-type": "application/json", accept: "application/json" },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo), signal: AbortSignal.timeout(25_000), cache: "no-store",
     });
@@ -41,8 +46,8 @@ async function llamar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promis
 export type CfdiTimbrado = { id: string; uuid: string; folio?: string; serie?: string; total?: number; fechaTimbrado?: string };
 
 /** Timbra un CFDI. El cuerpo sale de `aCuerpoFacturama`. */
-export async function timbrarCfdi(cuerpo: Record<string, unknown>): Promise<ResultadoFacturama<CfdiTimbrado>> {
-  const r = await llamar<{ Id?: string; Folio?: string; Serie?: string; Total?: number; Complement?: { TaxStamp?: { Uuid?: string; Date?: string } } }>("POST", "/3/cfdis", cuerpo);
+export async function timbrarCfdi(cuerpo: Record<string, unknown>, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<CfdiTimbrado>> {
+  const r = await llamar<{ Id?: string; Folio?: string; Serie?: string; Total?: number; Complement?: { TaxStamp?: { Uuid?: string; Date?: string } } }>("POST", "/3/cfdis", cuerpo, cuenta);
   if (!r.ok) return r;
   const uuid = r.data?.Complement?.TaxStamp?.Uuid;
   if (!r.data?.Id || !uuid) return { ok: false, codigo: "facturama_respuesta_incompleta", status: 502 };
@@ -50,19 +55,32 @@ export async function timbrarCfdi(cuerpo: Record<string, unknown>): Promise<Resu
 }
 
 /** XML o PDF del CFDI (base64). */
-export async function descargarCfdi(id: string, formato: "xml" | "pdf"): Promise<ResultadoFacturama<{ base64: string }>> {
+export async function descargarCfdi(id: string, formato: "xml" | "pdf", cuenta?: CuentaFacturama): Promise<ResultadoFacturama<{ base64: string }>> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
-  const r = await llamar<{ Content?: string }>("GET", `/cfdi/${formato}/issued/${id}`);
+  const r = await llamar<{ Content?: string }>("GET", `/cfdi/${formato}/issued/${id}`, undefined, cuenta);
   if (!r.ok) return r;
   return r.data?.Content ? { ok: true, data: { base64: r.data.Content } } : { ok: false, codigo: "facturama_respuesta_incompleta", status: 502 };
 }
 
 /** Motivos de cancelación del SAT: 01 con relación (exige UUID que sustituye), 02 sin relación, 03 no se llevó a cabo, 04 global. */
-export async function cancelarCfdi(id: string, motivo: "01" | "02" | "03" | "04", uuidSustituto?: string): Promise<ResultadoFacturama<{ estado: string | null }>> {
+export async function cancelarCfdi(id: string, motivo: "01" | "02" | "03" | "04", uuidSustituto?: string, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<{ estado: string | null }>> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
   if (motivo === "01" && !(uuidSustituto && /^[0-9a-fA-F-]{36}$/.test(uuidSustituto))) return { ok: false, codigo: "falta_uuid_sustituto", status: 400 };
   const q = new URLSearchParams({ type: "issued", motive: motivo });
   if (motivo === "01" && uuidSustituto) q.set("uuidReplacement", uuidSustituto);
-  const r = await llamar<{ Status?: string }>("DELETE", `/cfdi/${id}?${q}`);
+  const r = await llamar<{ Status?: string }>("DELETE", `/cfdi/${id}?${q}`, undefined, cuenta);
   return r.ok ? { ok: true, data: { estado: r.data?.Status ?? null } } : r;
+}
+
+/** Perfil fiscal de la cuenta (RFC, razón social, régimen, CP). Sirve también para comprobar las credenciales. */
+export async function perfilFacturama(cuenta: CuentaFacturama): Promise<ResultadoFacturama<unknown>> {
+  return llamar<unknown>("GET", "/TaxEntity", undefined, cuenta);
+}
+
+/** Facturama manda el CFDI (PDF y XML) al correo del cliente. El correo no se guarda en Nasus. */
+export async function enviarCfdiCorreo(id: string, correo: string, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<null>> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
+  const q = new URLSearchParams({ cfdiType: "issued", cfdiId: id, email: correo });
+  const r = await llamar<unknown>("POST", `/Cfdi?${q}`, undefined, cuenta);
+  return r.ok ? { ok: true, data: null } : r;
 }

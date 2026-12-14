@@ -16,7 +16,7 @@ const precioNum = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); r
 const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : null);
 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
-export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean; mp: "conectada" | "con_error" | null }) {
+export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean; mp: "conectada" | "con_error" | null; rol: "dueno" | "encargado" | "equipo" }) {
   const [vista, setVista] = useState<"cobrar" | "pedidos" | "corte">("cobrar");
   const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
   return <div className="space-y-4">
@@ -25,7 +25,7 @@ export default function Caja(props: { token: string; negocio: string; productos:
       <button type="button" role="tab" aria-selected={vista === "pedidos"} className={pestaña(vista === "pedidos")} onClick={() => setVista("pedidos")}>Pedidos</button>
       <button type="button" role="tab" aria-selected={vista === "corte"} className={pestaña(vista === "corte")} onClick={() => setVista("corte")}>Corte de hoy</button>
     </div>
-    {vista === "cobrar" ? <Cobrar {...props} /> : vista === "pedidos" ? <Pedidos token={props.token} negocio={props.negocio} clientes={props.clientes} soloLectura={props.soloLectura} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} />}
+    {vista === "cobrar" ? <Cobrar {...props} /> : vista === "pedidos" ? <Pedidos token={props.token} negocio={props.negocio} clientes={props.clientes} soloLectura={props.soloLectura} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} rol={props.rol} />}
   </div>;
 }
 

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Corte as CorteDatos } from "@/lib/asistente/caja";
 import { FORMAS_CORTE, folioTexto, NOMBRE_FORMA } from "@/lib/asistente/caja";
+import type { FacturaResumen } from "@/lib/asistente/facturas-store";
+import { DetalleFactura, FormFactura } from "./Factura";
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const hora = (iso: string) => new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(iso));
@@ -19,15 +21,18 @@ function textoCorte(negocio: string, c: CorteDatos): string {
     `Quedó a deber: ${pesos(c.fiado)}`].join("\n");
 }
 
-async function leerCorte(token: string): Promise<CorteDatos | null> {
+type Facturas = Record<string, FacturaResumen> | null;
+async function leerCorte(token: string): Promise<{ corte: CorteDatos; facturas: Facturas } | null> {
   const r = await fetch(`/api/asistente/${token}/caja`, { cache: "no-store" }).catch(() => null);
-  const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; corte?: CorteDatos } | null : null;
-  return j?.ok && j.corte ? j.corte : null;
+  const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; corte?: CorteDatos; facturas?: Facturas } | null : null;
+  return j?.ok && j.corte ? { corte: j.corte, facturas: j.facturas ?? null } : null;
 }
 
 /** Corte de caja de hoy: lo que entró por forma de pago, lo vendido, lo fiado y cada venta (con cancelar). */
-export default function Corte({ token, negocio, soloLectura }: { token: string; negocio: string; soloLectura: boolean }) {
+export default function Corte({ token, negocio, soloLectura, rol }: { token: string; negocio: string; soloLectura: boolean; rol: "dueno" | "encargado" | "equipo" }) {
   const [corte, setCorte] = useState<CorteDatos | null>(null);
+  const [facturas, setFacturas] = useState<Facturas>(null);
+  const [facturando, setFacturando] = useState<string | null>(null); // ventaId, o «folio» para una venta anterior
   const [error, setError] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<string | null>(null);
 
@@ -37,7 +42,7 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
     let vivo = true;
     leerCorte(token).then((c) => {
       if (!vivo) return;
-      if (c) { setCorte(c); setError(null); } else setError("No se pudo cargar el corte. Revisa tu conexión.");
+      if (c) { setCorte(c.corte); setFacturas(c.facturas); setError(null); } else setError("No se pudo cargar el corte. Revisa tu conexión.");
     });
     return () => { vivo = false; };
   }, [token, version]);
@@ -74,7 +79,9 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
       <button type="button" onClick={() => navigator.clipboard?.writeText(textoCorte(negocio, corte))} className="rounded border border-white/10 px-3 py-1.5">Copiar corte</button>
       <a href={`https://wa.me/?text=${encodeURIComponent(textoCorte(negocio, corte))}`} target="_blank" rel="noopener noreferrer" className="rounded border border-white/10 px-3 py-1.5">Mandar por WhatsApp</a>
       <button type="button" onClick={cargar} className="rounded border border-white/10 px-3 py-1.5">Actualizar</button>
+      {facturas && !soloLectura && <button type="button" onClick={() => setFacturando("folio")} className="rounded border border-white/10 px-3 py-1.5">🧾 Facturar venta anterior</button>}
     </div>
+    {facturando === "folio" && <FormFactura token={token} tarjeta alTerminar={cargar} alCerrar={() => setFacturando(null)} />}
     {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
 
     {corte.tickets.length === 0 ? <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Hoy todavía no se ha cobrado nada en la caja.</p> :
@@ -85,7 +92,11 @@ export default function Corte({ token, negocio, soloLectura }: { token: string; 
           <span className="text-xs text-zinc-400">{ETIQUETA[t.forma]}{t.formaPago ? ` · ${NOMBRE_FORMA[t.formaPago].toLowerCase()}` : ""}</span>
           {t.anticipoPrevio > 0 && <span className="text-xs text-zinc-500">ya había dejado {pesos(t.anticipoPrevio)}</span>}
           <span className="font-mono">{pesos(t.lineas === 0 ? t.cobrado : t.total)}</span>
+          {facturas && !soloLectura && t.forma === "contado" && t.lineas > 0 && !["timbrada", "timbrando", "cancelada"].includes(facturas[t.ventaId]?.estado ?? "") && facturando !== t.ventaId &&
+            <button type="button" onClick={() => setFacturando(t.ventaId)} className="text-xs text-[#c4a882] hover:underline">Facturar</button>}
           {!soloLectura && t.forma !== "anticipo" && <button type="button" disabled={cancelando === t.ventaId} onClick={() => cancelar(t.ventaId)} className="text-xs text-zinc-500 hover:text-red-400 disabled:opacity-50">Cancelar</button>}
+          {facturas?.[t.ventaId] && facturas[t.ventaId].estado !== "error" && <DetalleFactura token={token} factura={facturas[t.ventaId]} rol={rol} alCambiar={cargar} />}
+          {facturando === t.ventaId && <div className="w-full"><FormFactura token={token} ventaId={t.ventaId} tarjeta={t.formaPago === "tarjeta"} alTerminar={cargar} alCerrar={() => setFacturando(null)} /></div>}
         </li>)}
       </ul>}
   </div>;

@@ -8,6 +8,7 @@ import { moduloActivo } from "./modulos";
 import { buscarPorCodigo, catalogoCaja, clientesCaja, corteDeCaja, inicioDiaMexico, NOTA_CAJA, type ClienteCaja, type Corte, type FormaPago, type ProductoCaja, type VentaValida } from "./caja";
 import type { Rol } from "./roles";
 import { createServiceClient } from "@/lib/supabase/service";
+import { ventaFacturada } from "./facturas-store";
 
 /** Datos para abrir la caja: productos y clientes, todo calculado de lo que el negocio ya registró. */
 export async function datosCaja(espacio: Espacio): Promise<{ productos: ProductoCaja[]; clientes: ClienteCaja[] }> {
@@ -165,6 +166,8 @@ export async function anularVentaCaja(espacio: Espacio, ventaId: string, numero:
   const ped = await db.from("asistente_pedidos").select("id,estado").eq("espacio_id", espacio.id).eq("venta_id", ventaId).maybeSingle();
   if (ped.error) throw new Error("asistente_caja_lectura");
   if (ped.data && ped.data.estado !== "entregado") return { ok: false, codigo: "es_anticipo" };
+  // Con factura viva, primero se cancela la factura (si no, el SAT la seguiría viendo como venta).
+  if (await ventaFacturada(espacio.id, ventaId)) return { ok: false, codigo: "venta_facturada" };
   const ahora = new Date().toISOString();
   // Solo lo de hoy: el anticipo de otro día se queda (el pedido vuelve a «listo» con su anticipo).
   const [a, b] = await Promise.all([

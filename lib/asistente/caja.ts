@@ -240,6 +240,7 @@ export function pagoCubreCobro(pago: { status: string; monto: number; moneda: st
 }
 
 export const MENSAJES_CAJA: Record<string, string> = {
+  venta_facturada: "Esa venta tiene factura. Cancela primero la factura (botón «Factura»).",
   sin_productos: "Agrega al menos un producto.", demasiadas_lineas: `Hasta ${MAX_LINEAS} productos por venta.`,
   linea_invalida: "Revisa las cantidades.", precio_invalido: "Revisa los precios.",
   fiado_sin_cliente: "Para fiar, escribe a quién.", fiado_sin_precio: "Para fiar, pon el precio de lo que se lleva.",

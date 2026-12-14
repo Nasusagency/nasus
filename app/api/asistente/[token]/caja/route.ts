@@ -10,6 +10,7 @@ import { cambiarPedido, crearPedido, listarPedidos } from "@/lib/asistente/pedid
 import { cancelarCobroMp, crearCobroMp, estadoCobroMp } from "@/lib/asistente/cobros-mp-store";
 import { desconectarMp } from "@/lib/asistente/mercadopago-negocio";
 import { FORMAS_PAGO, type FormaPago } from "@/lib/asistente/caja";
+import { cuentaFacturamaDe, facturasDeVentas, facturasDisponibles } from "@/lib/asistente/facturas-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -37,7 +38,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       return e ? NextResponse.json({ ok: true, ...e }, sinCache) : NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
     }
     if (req.nextUrl.searchParams.get("vista") === "pedidos") return NextResponse.json({ ok: true, pedidos: await listarPedidos(a.espacio.id, { cerradosDias: 2 }) }, sinCache);
-    return NextResponse.json({ ok: true, corte: await corteHoy(a.espacio) }, sinCache);
+    const corte = await corteHoy(a.espacio);
+    // Facturas de las ventas del corte (solo si el negocio conectó Facturama).
+    const facturas = facturasDisponibles() && (await cuentaFacturamaDe(a.espacio.id).catch(() => null))
+      ? await facturasDeVentas(a.espacio.id, corte.tickets.map((t) => t.ventaId)).catch(() => ({}))
+      : null;
+    return NextResponse.json({ ok: true, corte, facturas }, sinCache);
   } catch (err) {
     console.error("[asistente/caja]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "fallo" }, { status: 500 });
