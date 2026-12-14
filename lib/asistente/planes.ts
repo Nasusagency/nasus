@@ -43,13 +43,18 @@ export const DETALLE_PLANES_PATH = "/asistente/planes";
 /** Prefijo de una línea del resumen que aún no está lista: el registro la pinta distinto (○ en vez de ✓). */
 export const PRONTO = "Llega pronto: ";
 
+export interface BloquePlan { titulo: string; items: string[] }
+
 export interface PlanInfo {
   id: PlanId;
   nombre: string;
+  /** Promesa del plan en una línea (lo que logras, no la lista de funciones). */
   para: string;
   /** Resumen de 3 líneas para la pantalla de elección. Solo lo que ya funciona. */
   resumen: string[];
-  /** Lo que incluye y YA funciona: página de detalle y correo de bienvenida. */
+  /** Lo que incluye y YA funciona, agrupado por lo que logras (página de detalle). */
+  bloques: BloquePlan[];
+  /** Lo mismo que `bloques`, en una lista: correo de bienvenida y guía. */
   incluye: string[];
   /** Lo que viene en el plan y todavía no está listo. Se muestra aparte, como «Llega pronto»; nunca en el correo. */
   proximamente: string[];
@@ -60,61 +65,89 @@ export interface PlanInfo {
 }
 
 /**
- * Regla: `incluye` y `resumen` solo dicen lo que hoy hace el sistema (módulos en `modulos.ts`).
- * Lo prometido va en `proximamente` hasta que exista. Personas: MIEMBROS_POR_PLAN en core.ts.
+ * Regla: `bloques` y `resumen` solo dicen lo que hoy hace el sistema EN PRODUCCIÓN (módulos en `modulos.ts`
+ * y su bandera encendida). Lo construido pero apagado (espera revisión de Meta o llaves) va en `proximamente`
+ * hasta que se encienda: tu WhatsApp (ASISTENTE_WA_PROPIO), redes (ASISTENTE_REDES), lanzar anuncios
+ * (ASISTENTE_ANUNCIOS_CREAR), cobro con Mercado Pago (ASISTENTE_MP_COBROS) y factura (ASISTENTE_FACTURAS).
+ * Personas: MIEMBROS_POR_PLAN en core.ts; productos: PRODUCTOS_POR_PLAN; publicaciones: PUBLICACIONES_MES.
  */
-export const PLANES: PlanInfo[] = [
+type PlanBase = Omit<PlanInfo, "incluye">;
+const BASE: PlanBase[] = [
   {
-    id: "basica", nombre: "Básica", para: "Tu negocio, hoy: sin complicarte",
-    resumen: ["Entradas, salidas y cobros por WhatsApp", "Inventario, quién te debe y recordatorios", "Tablero con Excel y PDF"],
-    incluye: [
-      "Registras entradas, salidas, ventas y cobros escribiendo como hablas",
-      "También por nota de voz o foto del ticket: lo entiende y lo registra",
-      "Inventario al momento, «¿qué me falta?» y «quién me debe»",
-      "Resumen del día y tablero con Excel y PDF",
-      "Recordatorios: «recuérdame cobrarle a Don Juan el viernes» y te avisa por WhatsApp",
-      "Campos a tu medida: pídeselo al asistente y lo agrega con tu confirmación (hasta 5 ajustes por semana)",
-      "Deshacer lo último con una palabra",
-      "Tú y una persona más, hasta 100 productos",
+    id: "basica", nombre: "Básica", para: "Lleva tu negocio desde WhatsApp",
+    resumen: ["Ventas, entradas y cobros por WhatsApp, audio o foto", "Caja con ticket y corte del día", "Inventario, quién te debe y recordatorios"],
+    bloques: [
+      { titulo: "Registra", items: [
+        "Ventas, entradas y cobros escribiendo como hablas, con nota de voz o foto del ticket",
+        "Sube tu Excel de productos, compras o ventas y lo acomoda solo",
+      ] },
+      { titulo: "Cobra", items: [
+        "Caja: cobras con tus productos, descuentos, lector de código de barras y ticket por WhatsApp",
+        "Apartados con anticipo y corte del día por efectivo, transferencia y tarjeta",
+      ] },
+      { titulo: "No se te pasa nada", items: [
+        "Inventario al momento, «¿qué me falta?» y «quién me debe»",
+        "Recordatorios: «recuérdame cobrarle a Don Juan el viernes» y te avisa por WhatsApp",
+        "Tablero con Excel y PDF; campos a tu medida con tu confirmación (hasta 5 ajustes por semana)",
+      ] },
+      { titulo: "Para ti", items: ["Tú y una persona más, hasta 100 productos"] },
     ],
-    proximamente: [],
+    proximamente: [
+      "Cobra con QR de Mercado Pago en tu propia cuenta: la venta se registra sola al pagar",
+      "Factura la venta desde la caja con tu cuenta de Facturama",
+    ],
     soporte: "Asistente 24/7 y ayuda por WhatsApp en horario laboral",
     personas: "2 personas",
     conEquipo: false,
   },
   {
-    id: "pro", nombre: "Pro", para: "Empresa mediana: tu operación en un solo lugar",
-    resumen: ["Todo lo de Básica", "Clientes y proveedores, costos y márgenes", "Te dice qué pedir y a quién"],
-    incluye: [
-      "Todo lo de Básica",
-      "Clientes y proveedores: la ficha de cada uno se arma sola con lo que te compra o te surte, cuánto te debe y su teléfono",
-      "Costo, precio y margen de cada producto, y cuánto te dejó lo que vendiste",
-      "Te dice qué pedir, cuánto y a qué proveedor, con mínimos que calcula según lo que vendes",
-      "Campos y tablas a tu medida sin tope semanal: el asistente los arma con tu confirmación",
-      "Hasta 6 personas con su propio acceso y 300 productos",
-      "Enciendes o apagas cada función: solo ves lo que usas",
-      "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
+    id: "pro", nombre: "Pro", para: "Tu negocio completo, en un solo lugar",
+    resumen: ["Todo lo de Básica, para tu equipo", "Márgenes, qué pedir y a qué proveedor", "Leads de tu página y correos a tus contactos"],
+    bloques: [
+      { titulo: "Controla", items: [
+        "Costo, precio y margen de cada producto, y cuánto te dejó lo que vendiste",
+        "Te dice qué pedir, cuánto y a qué proveedor, con mínimos que calcula según lo que vendes",
+        "Clientes y proveedores: la ficha de cada uno se arma sola con lo que compra o surte y cuánto debe",
+      ] },
+      { titulo: "Atiende", items: [
+        "Leads de tu página: formulario o botón para tu web y enlace para tus redes; te avisamos por WhatsApp de cada contacto",
+        "Responde por correo a tus contactos y manda novedades a quien aceptó recibirlas",
+      ] },
+      { titulo: "Tu equipo", items: [
+        "Hasta 6 personas, cada una con su acceso y rol (encargado o equipo) y 300 productos",
+        "Campos y tablas a tu medida sin tope semanal; enciendes o apagas cada función",
+      ] },
+      { titulo: "Con nosotros", items: ["Lo implementamos contigo durante tu prueba: tú te enfocas en tu negocio"] },
     ],
     proximamente: [
-      "Tu propio número de WhatsApp: el asistente atiende y califica a tus clientes, y tú tomas la conversación cuando hace falta",
+      "Tu propio número de WhatsApp con bandeja y llamadas: tus clientes te escriben y te llaman desde el tablero",
+      "Publica en Facebook, Instagram y Threads desde el tablero o mandando la foto por WhatsApp (20 al mes)",
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 6 personas",
     conEquipo: true,
   },
   {
-    id: "promax", nombre: "Pro Max", para: "Empresa mediana que quiere vender también",
-    resumen: ["Todo lo de Pro", "Hasta 20 personas y soporte 24/7", "Anuncios, artículos y automatizaciones"],
-    incluye: [
-      "Todo lo de Pro",
-      "Hasta 20 personas con su propio acceso y 1,000 productos: todo tu equipo registra desde su WhatsApp",
-      "Reporte de tus anuncios de Google y Meta: cuánto gastas, clics y costo por clic de cada campaña, en tu WhatsApp, tablero, Excel y PDF",
-      "Artículos para buscadores escritos con la información de tu negocio, publicados solo con tu aprobación",
-      "Automatizaciones: pídele por WhatsApp «cada lunes mándame qué pedir» o «avísame cuando alguien me pague» y lo arma con tu confirmación",
-      "Seguimiento de nuestro equipo: nosotros implementamos para que tú te enfoques en tu negocio",
+    id: "promax", nombre: "Pro Max", para: "Tu negocio consiguiendo clientes",
+    resumen: ["Todo lo de Pro, hasta 20 personas", "Reporte de tus anuncios de Google y Meta", "Artículos para Google y automatizaciones"],
+    bloques: [
+      { titulo: "Mide", items: [
+        "Reporte de tus anuncios de Google y Meta: gasto, clics y, si los hay, resultados y costo por resultado, en tu WhatsApp, tablero, Excel y PDF",
+      ] },
+      { titulo: "Aparece", items: [
+        "Artículos para buscadores escritos con la información de tu negocio, publicados solo con tu aprobación",
+      ] },
+      { titulo: "Se maneja solo", items: [
+        "Automatizaciones: «cada lunes mándame qué pedir» o «avísame cuando alguien me pague», con tu confirmación",
+      ] },
+      { titulo: "Tu equipo", items: [
+        "Hasta 20 personas con su propio acceso y 1,000 productos: todo tu equipo registra desde su WhatsApp",
+        "Lo implementamos contigo durante tu prueba: tú te enfocas en tu negocio",
+      ] },
     ],
     proximamente: [
-      "Lanza anuncios en Facebook e Instagram desde tu WhatsApp: mándale la foto con «anúnciala», revisa cuánto gastarías como máximo y responde ANUNCIAR (incluido en tu plan; el gasto en Meta lo pagas con tu tarjeta)",
+      "Lanza anuncios en Facebook e Instagram mandando la foto con «anúnciala»: ves el máximo a gastar y respondes ANUNCIAR (el gasto en Meta lo pagas con tu tarjeta)",
+      "60 publicaciones al mes y más redes: YouTube, TikTok, X, LinkedIn y Pinterest",
       "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta",
       "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio",
     ],
@@ -122,6 +155,31 @@ export const PLANES: PlanInfo[] = [
     personas: "Hasta 20 personas",
     conEquipo: true,
   },
+];
+
+export const PLANES: PlanInfo[] = BASE.map((p) => ({ ...p, incluye: [...(p.id === "basica" ? [] : [`Todo lo de ${p.id === "pro" ? "Básica" : "Pro"}`]), ...p.bloques.flatMap((b) => b.items)] }));
+
+/** Tabla comparativa de /asistente/planes. ✓ = funciona hoy; «pronto» = construido y por encender; null = no incluye. */
+export type Celda = "si" | "pronto" | null;
+export interface FilaComparativa { grupo: string; funcion: string; celdas: Record<PlanId, Celda> }
+const fila = (grupo: string, funcion: string, basica: Celda, pro: Celda, promax: Celda): FilaComparativa => ({ grupo, funcion, celdas: { basica, pro, promax } });
+export const COMPARATIVA: FilaComparativa[] = [
+  fila("Vende", "Registro por WhatsApp, audio y foto", "si", "si", "si"),
+  fila("Vende", "Caja: ticket, descuentos, código de barras y corte", "si", "si", "si"),
+  fila("Vende", "Apartados con anticipo", "si", "si", "si"),
+  fila("Vende", "Cobro con QR de Mercado Pago", "pronto", "pronto", "pronto"),
+  fila("Vende", "Factura desde la venta", "pronto", "pronto", "pronto"),
+  fila("Controla", "Inventario, faltantes, fiado y recordatorios", "si", "si", "si"),
+  fila("Controla", "Márgenes y qué pedir a qué proveedor", null, "si", "si"),
+  fila("Controla", "Clientes y proveedores", null, "si", "si"),
+  fila("Atiende", "Leads de tu página web", null, "si", "si"),
+  fila("Atiende", "Correos a tus contactos", null, "si", "si"),
+  fila("Atiende", "Tu propio WhatsApp con llamadas", null, "pronto", "pronto"),
+  fila("Atiende", "Publicaciones en redes", null, "pronto", "pronto"),
+  fila("Atrae", "Reporte de anuncios de Google y Meta", null, null, "si"),
+  fila("Atrae", "Artículos para buscadores", null, null, "si"),
+  fila("Atrae", "Automatizaciones", null, null, "si"),
+  fila("Atrae", "Lanzar anuncios desde WhatsApp", null, null, "pronto"),
 ];
 
 export const planPorId = (id: string | null | undefined): PlanInfo | undefined => PLANES.find((p) => p.id === id);
