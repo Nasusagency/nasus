@@ -1182,11 +1182,12 @@ export default function LandingPage() {
               <p className="text-zinc-600 text-xs mt-3 max-w-xs">
                 Software, IA y automatización conectados a tu operación.
               </p>
+              <div className="mt-4 flex flex-wrap items-start gap-3">
               <a
                 href="https://www.mercadopago.com.mx/partners/developers/es"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-block transition-opacity hover:opacity-90"
+                className="inline-block transition-opacity hover:opacity-90"
                 aria-label="Desarrollador certificado en Mercado Pago Checkout Pro"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1204,12 +1205,22 @@ export default function LandingPage() {
                 href="https://developers.facebook.com/docs/whatsapp/solution-providers/get-started-for-tech-providers"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 ml-3 inline-flex h-20 flex-col justify-center rounded-lg border border-zinc-700 px-3 align-top transition-colors hover:border-zinc-500"
+                className="inline-flex h-20 flex-col justify-center rounded-lg border border-zinc-700 px-3 transition-colors hover:border-zinc-500"
                 aria-label="Proveedor de tecnología de la plataforma de WhatsApp Business de Meta"
               >
                 <span className="font-pixel text-[9px] uppercase tracking-[.18em] text-[#25D366]">Tech Provider</span>
                 <span className="mt-1 text-[11px] leading-tight text-zinc-300">WhatsApp Business<br />Platform · Meta</span>
               </a>
+              {/* Sello propio de texto (sin el logo de PayPal, que no podemos descargar ni alterar): Nasus Assistant se paga con PayPal. */}
+              <Link
+                href="/asistente/planes"
+                className="inline-flex h-20 flex-col justify-center rounded-lg border border-zinc-700 px-3 transition-colors hover:border-zinc-500"
+                aria-label="Aceptamos pagos con PayPal y Mercado Pago"
+              >
+                <span className="font-pixel text-[9px] uppercase tracking-[.18em] text-[#c4a882]">Pagos</span>
+                <span className="mt-1 text-[11px] leading-tight text-zinc-300">PayPal y<br />Mercado Pago</span>
+              </Link>
+              </div>
             </div>
             <div className="flex flex-col gap-3">
               <a
