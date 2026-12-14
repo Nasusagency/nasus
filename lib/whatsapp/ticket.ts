@@ -120,7 +120,7 @@ export function formatearHistorial(historial: StoredMessage[]): string {
   return historial
     .map((m) => {
       const quien = m.direccion === "entrante" ? "Cliente" : "Nasus";
-      const cuerpo = m.contenido?.trim() || (m.media_id ? "(envió una imagen)" : "(sin contenido)");
+      const cuerpo = m.contenido?.trim() || (m.media_id ? (m.media_mime?.startsWith("audio/") ? "(envió un audio)" : "(envió una imagen)") : "(sin contenido)");
       return `${quien}: ${cuerpo}`;
     })
     .join("\n");

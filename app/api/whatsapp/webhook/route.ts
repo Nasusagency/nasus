@@ -245,7 +245,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     const guardarEntrante = async () => {
       if (entranteGuardado) return;
       entranteGuardado = true;
-      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId, mediaMime, messageId, senderType: "contact" });
+      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime, messageId, senderType: "contact" });
       await ensureConversation(convId, from);
     };
     if (shouldAutoRespond(await getConversationMode(convId, from))) {
@@ -318,8 +318,9 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     numero: from,
     direccion: "entrante",
     contenido: text || null,
-    mediaId,
-    mediaMime,
+    // El audio se guarda como referencia (media_id de Meta) para escucharlo en el inbox; no se copia el archivo.
+    mediaId: mediaId ?? audioId,
+    mediaMime: mediaId ? mediaMime : audioMime,
     messageId,
     senderType: isMasterAdmin ? "human" : "contact",
     adminActor: isMasterAdmin ? "master_admin" : undefined,

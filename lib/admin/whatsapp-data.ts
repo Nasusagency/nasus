@@ -48,7 +48,7 @@ export async function getWhatsAppConversation(conversationId: string) {
   const numero = state?.numero ?? firstMessage?.numero;
   if (!numero) return null;
   const [messages, states, leadResult, requirements] = await Promise.all([
-    supabase.from("whatsapp_mensajes").select("id,conversation_id,direccion,contenido,media_id,created_at,sender_type,admin_actor,delivery_status,message_id").eq("numero", numero).order("created_at", { ascending: true }).limit(5000),
+    supabase.from("whatsapp_mensajes").select("id,conversation_id,direccion,contenido,media_id,media_mime,created_at,sender_type,admin_actor,delivery_status,message_id").eq("numero", numero).order("created_at", { ascending: true }).limit(5000),
     supabase.from("whatsapp_conversations").select("conversation_id,numero,mode,status,last_read_at,created_at,updated_at").eq("numero", numero).order("updated_at", { ascending: false }).limit(100),
     supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,lifecycle,stage,high_intent_detected_at,requiere_humano,razon_handoff,resumen,created_at,ultima_interaccion,acquisition_event_id,acquisition_events(id,attribution_id,source,medium,campaign,content,landing_path,metadata,created_at)").eq("numero", numero).maybeSingle(),
     supabase.from("whatsapp_requerimientos").select("id,tipo,resumen,prioridad,estado,created_at").eq("numero_contacto", numero).order("created_at", { ascending: false }).limit(100),

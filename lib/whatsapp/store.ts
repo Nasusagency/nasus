@@ -162,7 +162,7 @@ export async function getHistorial(
   try {
     const { data, error } = await supabase
       .from(TABLA_MENSAJES)
-      .select("direccion, contenido, media_id, created_at")
+      .select("direccion, contenido, media_id, media_mime, created_at")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .limit(limite);

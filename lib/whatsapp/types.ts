@@ -103,6 +103,7 @@ export interface StoredMessage {
   direccion: Direccion;
   contenido: string | null;
   media_id: string | null;
+  media_mime?: string | null;
   created_at: string;
 }
 
