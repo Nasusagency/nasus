@@ -71,17 +71,20 @@ export default function LaberintoPage() {
       <li>De 9,995 peticiones registradas, 936 fueron de IA (9 %). Las de personas con navegador fueron 16 % y las de buscadores 21 %; el resto, otros bots y herramientas.</li>
       <li>Los rastreadores de IA siguen la estructura de enlaces: ClaudeBot pidió 66 rutas distintas, el rastreador de Meta 65 y GPTBot 49. OAI-SearchBot casi solo pidió robots.txt y el sitemap.</li>
       <li>La IA casi no pide rutas que no existen. Ninguna pidió las rutas sensor (/pricing, /servicios, /about, /docs, /blog); el único 404 de IA fue /meta.json, dos veces, de ChatGPT.</li>
-      <li>Hubo tres sesiones de agentes de usuario, todas de ChatGPT. Las del 23 y el 30 de noviembre fueron pruebas del propio equipo y no cuentan como tráfico de terceros. La del 8 de diciembre (30 peticiones) recorrió casi toda la sección de Nasus Assistant (planes y precios, prueba gratis, páginas por tipo de negocio) y terminó en contacto; aún no se confirma si fue de un tercero.</li>
-      <li>Tres sesiones no son una tendencia. Lo que sí muestran los datos: casi todo el tráfico de IA son rastreadores, y ya se puede separar y leer, paso por paso, la visita que una IA hace por encargo de una persona.</li>
+      <li>Hubo tres sesiones de agentes de usuario, todas de ChatGPT. Las del 23 y el 30 de noviembre fueron pruebas del propio equipo y no cuentan como tráfico de terceros. La del 8 de diciembre (30 peticiones) es la primera de un tercero: recorrió casi toda la sección de Nasus Assistant (planes y precios, prueba gratis, páginas por tipo de negocio) y terminó en contacto.</li>
+      <li>Una sola sesión de un tercero todavía no es una tendencia. Lo que sí muestran los datos: casi todo el tráfico de IA son rastreadores, y ya se puede separar y leer, paso por paso, la visita que una IA hace por encargo de una persona.</li>
     </ul>
 
-    <h2 className={H2}>Implicación comercial</h2>
-    <p className={P}>Esta sección es la tesis de los autores, no un resultado comprobado. Si la hipótesis se sostiene, la ruta que sigue un agente de usuario funciona como una intención de compra: precios, planes, el caso de un negocio parecido, contacto. A diferencia de un formulario, nadie tiene que llenarla.</p>
+    <h2 className={H2}>Estrategia comercial: leer la demanda que pide el agente</h2>
+    <p className={P}>Un agente de IA casi nunca llena un formulario ni deja un comentario. Lo que sí deja es su ruta. El laberinto convierte esa ruta en lo mismo que pasa en el mostrador de una tienda: si muchos clientes preguntan por un producto que se acabó, se surte porque hay demanda. Aquí pasa igual, pero en la página web y con agentes.</p>
+    <p className={P}>Ejemplo con tres puertas: aguacate, mandarina y ajo.</p>
     <ul className={UL}>
-      <li><strong className="text-zinc-200">La ruta se puede diseñar.</strong> Un sitio puede ofrecerle al agente caminos con nombres claros (por tipo de negocio, por pregunta, por precio) que terminen en contacto, igual que hoy se diseña el embudo para personas.</li>
-      <li><strong className="text-zinc-200">Oportunidad frente a costo.</strong> Montarlo es barato: páginas estáticas con información que ya es pública y un registro de peticiones. La oportunidad es saber qué se preguntó antes de que la persona escriba. El costo de no hacerlo es que el agente responda con información de otro sitio.</li>
-      <li><strong className="text-zinc-200">Lo que falta probar.</strong> Que haya suficientes agentes de usuario de terceros y que su ruta se parezca a una intención real. Hasta entonces, esto es una apuesta razonable, no una conclusión.</li>
+      <li><strong className="text-zinc-200">Lo que se pide y no existe.</strong> Una persona le dice a su IA: «búscame quién venda mandarina». El sitio nunca ha tenido mandarina, pero el registro muestra al agente pidiéndola una y otra vez. Esa ruta inexistente es demanda que todavía no se atiende.</li>
+      <li><strong className="text-zinc-200">Qué tan lejos llega.</strong> Si el sitio tiene una ruta para cada variedad de aguacate y el agente baja hasta la de aguacate Hass, no solo quería aguacate: quería Hass. La profundidad de la ruta dice qué tan específica era la necesidad.</li>
+      <li><strong className="text-zinc-200">Lo que nadie pide.</strong> Una puerta que ningún agente abre (el ajo, en el ejemplo) también es un dato: ahí no hay demanda de momento.</li>
     </ul>
+    <p className={P}>El primer caso ya está en los datos: la sesión del 8 de diciembre no entró a una página general, bajó por la sección de Nasus Assistant hasta las páginas por tipo de negocio (tiendas, citas y consultorios, distribuidoras), revisó planes y prueba gratis, y terminó en contacto. Ese camino dice qué estaba buscando sin que nadie lo escribiera en un formulario.</p>
+    <p className={P}>Para usarlo en otro negocio, el sitio se diseña con puertas que tengan nombres claros (por producto, variedad, tipo de cliente o pregunta) y se registran también las rutas que no existen. Es barato de montar: páginas estáticas con información que ya es pública y un registro de peticiones.</p>
 
     <h2 className={H2}>Qué se analiza</h2>
     <ul className={UL}>
@@ -111,11 +114,11 @@ export default function LaberintoPage() {
     <ul className={UL}>
       <li><time dateTime="2026-11-23">2026-11-23</time> · Versión 0.1: planteamiento, metodología y registro activo. Sin resultados.</li>
       <li><time dateTime="2026-12-08">2026-12-08</time> · Versión 0.2: el estudio se llama Laberinto de Nasus; primeros resultados de 16 días, separación entre rastreadores y agentes de usuario, 11 páginas por pregunta y buscador.</li>
-      <li><time dateTime="2026-12-15">2026-12-15</time> · Versión 0.3: resultados de 22 días; la visita del 30 de noviembre se marca como prueba propia; sesión del 8 de diciembre; nueva sección «Implicación comercial»; corrección del correo de contacto.</li>
+      <li><time dateTime="2026-12-15">2026-12-15</time> · Versión 0.3: resultados de 22 días; la visita del 30 de noviembre se marca como prueba propia; primera sesión de un agente de usuario de un tercero (8 de diciembre); nueva sección «Estrategia comercial».</li>
     </ul>
 
     <h2 className={H2}>Contacto</h2>
-    <p className={P}>Para comentarios o colaboración: <a className="text-[#c4a882] underline-offset-4 hover:underline" href="mailto:contacto@nasus.online">contacto@nasus.online</a>.</p>
+    <p className={P}>Para comentarios o colaboración: <a className="text-[#c4a882] underline-offset-4 hover:underline" href="mailto:contacto@nasus.mx">contacto@nasus.mx</a>.</p>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
   </GuiaFrame>;
 }
