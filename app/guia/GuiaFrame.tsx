@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- <a> normal a propósito: cada visita es una petición completa (sin prefetch), así el registro ve lo mismo para personas y agentes. */
 import Logo from "@/app/_components/Logo";
 import { GUIA_BASE } from "@/lib/guia/routes";
+import TemaGuia from "./TemaGuia";
+import { CLAVE_TEMA } from "@/lib/guia/tema";
 
 /**
  * Marco común de la guía. Enlaces con <a> normal (no next/link) a propósito:
@@ -17,15 +19,20 @@ const SITIO_LD = {
   potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: "https://nasus.mx/buscar?q={search_term_string}" }, "query-input": "required name=search_term_string" },
 };
 
+// Aplica el tema guardado antes de pintar, para que no parpadee en negro.
+const TEMA_INICIAL = `try{if(localStorage.getItem(${JSON.stringify(CLAVE_TEMA)})==="dia")document.currentScript.parentElement.classList.add("theme-light","guia-blanco")}catch(e){}`;
+
 export default function GuiaFrame({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-[#050508] text-white">
+  return <div data-guia-marco className="min-h-screen bg-[#050508] text-white" suppressHydrationWarning>
+    <script dangerouslySetInnerHTML={{ __html: TEMA_INICIAL }} />
     <header className="border-b border-zinc-900 px-5 py-5 sm:px-8">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-        <a href="/" aria-label="Nasus, inicio"><Logo height={30} tone="dark" /></a>
-        <nav aria-label="Guía" className="flex gap-5 text-sm text-zinc-400">
+        <a href="/" aria-label="Nasus, inicio"><span className="guia-solo-noche"><Logo height={30} tone="dark" /></span><span className="guia-solo-dia"><Logo height={30} tone="light" /></span></a>
+        <nav aria-label="Guía" className="flex items-center gap-5 text-sm text-zinc-400">
           <a href={GUIA_BASE} className="transition-colors hover:text-white">Guía</a>
           <a href="/buscar" className="transition-colors hover:text-white">Buscar</a>
           <a href="/contacto" className="transition-colors hover:text-white">Contacto</a>
+          <TemaGuia />
         </nav>
       </div>
     </header>
