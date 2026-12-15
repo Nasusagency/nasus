@@ -754,3 +754,17 @@ body {
 @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
   .nt-ayuda-panel { animation-name: nt-panel; }
 }
+
+/* ── Guía e investigación: versión Día (fondo blanco) ─────────────────── */
+/* Se monta sobre .theme-light (ver arriba) pero con blanco puro en vez de
+   papel. Lo activa el botón Día/Noche de app/guia/TemaGuia.tsx. */
+.theme-light.guia-blanco {
+  --paper: #ffffff;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-900: #ececee;
+  --color-zinc-950: #f4f4f5;
+}
+.guia-solo-dia { display: none; }
+.guia-blanco .guia-solo-dia { display: inline; }
+.guia-blanco .guia-solo-noche { display: none; }
