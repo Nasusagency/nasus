@@ -77,7 +77,7 @@ export default function LaberintoPage() {
 
     <h2 className={H2}>Estrategia comercial: leer la demanda que pide el agente</h2>
     <p className={P}>Un agente de IA casi nunca llena un formulario ni deja un comentario. Lo que sí deja es su ruta. El laberinto convierte esa ruta en lo mismo que pasa en el mostrador de una tienda: si muchos clientes preguntan por un producto que se acabó, se surte porque hay demanda. Aquí pasa igual, pero en la página web y con agentes.</p>
-    <p className={P}>Ejemplo con tres puertas: aguacate, mandarina y ajo.</p>
+    <p className={P}>Un ejemplo inventado para explicarlo: una frutería con tres puertas en su sitio (aguacate, mandarina y ajo). Las frutas solo ilustran la idea; en otro negocio serían sus productos, servicios o preguntas.</p>
     <ul className={UL}>
       <li><strong className="text-zinc-200">Lo que se pide y no existe.</strong> Una persona le dice a su IA: «búscame quién venda mandarina». El sitio nunca ha tenido mandarina, pero el registro muestra al agente pidiéndola una y otra vez. Esa ruta inexistente es demanda que todavía no se atiende.</li>
       <li><strong className="text-zinc-200">Qué tan lejos llega.</strong> Si el sitio tiene una ruta para cada variedad de aguacate y el agente baja hasta la de aguacate Hass, no solo quería aguacate: quería Hass. La profundidad de la ruta dice qué tan específica era la necesidad.</li>
