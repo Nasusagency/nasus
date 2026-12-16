@@ -113,7 +113,7 @@ export default function LaberintoPage() {
     <h2 className={H2}>Historial de cambios</h2>
     <ul className={UL}>
       <li><time dateTime="2026-11-23">2026-11-23</time> · Versión 0.1: planteamiento, metodología y registro activo. Sin resultados.</li>
-      <li><time dateTime="2026-12-08">2026-12-08</time> · Versión 0.2: el estudio se llama Laberinto de Nasus; primeros resultados de 16 días, separación entre rastreadores y agentes de usuario, 11 páginas por pregunta y buscador.</li>
+      <li><time dateTime="2026-12-08">2026-12-08</time> · Versión 0.2: el estudio se llama Laberinto de Nasus; primeros resultados de 16 días, separación entre rastreadores y agentes de usuario, 11 páginas por pregunta y buscador. <a className="text-[#c4a882] underline-offset-4 hover:underline" href="/investigacion/laberinto-de-nasus/v0-2">Leer la versión 0.2</a>.</li>
       <li><time dateTime="2026-12-15">2026-12-15</time> · Versión 0.3: resultados de 22 días; la visita del 30 de noviembre se marca como prueba propia; primera sesión de un agente de usuario de un tercero (8 de diciembre); nueva sección «Estrategia comercial».</li>
     </ul>
 
