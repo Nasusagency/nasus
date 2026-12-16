@@ -5,9 +5,9 @@ import { PLANES, mxn, type PlanId } from "./planes";
  * PayPal lo recibe; quien prueba gratis por WhatsApp no. Se manda una sola vez, cuando el proveedor confirma
  * la suscripción (webhook), y solo si el dueño habló con su asistente hace menos de 23 h.
  */
-export function textoGracias(i: { plan: PlanId; proveedor: "mercadopago" | "paypal" | null; precio: number | null; pruebaVenceAt: string | null; ahora?: number }): string {
+export function textoGracias(i: { plan: PlanId; proveedor: "mercadopago" | "paypal" | "stripe" | null; precio: number | null; pruebaVenceAt: string | null; ahora?: number }): string {
   const nombre = PLANES.find((p) => p.id === i.plan)?.nombre ?? "";
-  const via = i.proveedor === "paypal" ? "PayPal" : i.proveedor === "mercadopago" ? "Mercado Pago" : "tu método de pago";
+  const via = i.proveedor === "paypal" ? "PayPal" : i.proveedor === "stripe" ? "Stripe" : i.proveedor === "mercadopago" ? "Mercado Pago" : "tu método de pago";
   const ahora = i.ahora ?? Date.now();
   const vence = i.pruebaVenceAt ? Date.parse(i.pruebaVenceAt) : NaN;
   const enPrueba = Number.isFinite(vence) && vence > ahora;

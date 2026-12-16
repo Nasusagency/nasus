@@ -56,7 +56,8 @@ test("precios por plan y validación de proveedor", () => {
   });
   assert.equal(esProveedor("paypal"), true);
   assert.equal(esProveedor("mercadopago"), true);
-  assert.equal(esProveedor("stripe"), false);
+  assert.equal(esProveedor("stripe"), true);
+  assert.equal(esProveedor("otro"), false);
 });
 
 test("el webhook de PayPal falla cerrado sin webhook id, sin cabeceras o con cert_url ajeno", async () => {

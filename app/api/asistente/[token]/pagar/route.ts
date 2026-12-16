@@ -19,7 +19,7 @@ function permitir(clave: string): boolean {
 
 /**
  * Enlace de pago de la membresía desde el tablero (Ajustes → Membresía): solo el DUEÑO con su sesión o su contraseña
- * (nunca el soporte de Nasus), mismo origen. Crea la suscripción de su plan en Mercado Pago o PayPal (con lo que
+ * (nunca el soporte de Nasus), mismo origen. Crea la suscripción de su plan en Mercado Pago, PayPal o Stripe (con lo que
  * quede de la prueba como periodo gratis) y devuelve el enlace. El correo viaja solo a Mercado Pago, sin guardarse.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
