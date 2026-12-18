@@ -7,6 +7,7 @@ import Escaner, { hayEscaner } from "./Escaner";
 import CobroMp, { type CobroPendiente } from "./CobroMp";
 import Corte from "./Corte";
 import Pedidos from "./Pedidos";
+import Copiar from "./Copiar";
 
 type Linea = { clave: string; productoId: string | null; nombre: string; unidad: string; cantidad: number; precio: string };
 
@@ -18,12 +19,14 @@ const waNumero = (tel: string | null) => (tel && /^52\d{10}$/.test(tel) ? tel : 
 /** Caja (punto de venta) del tablero: productos más vendidos, carrito, cliente y forma de cobro. */
 export default function Caja(props: { token: string; negocio: string; productos: ProductoCaja[]; clientes: ClienteCaja[]; soloLectura: boolean; puedeLigar: boolean; mp: "conectada" | "con_error" | null; rol: "dueno" | "encargado" | "equipo" }) {
   const [vista, setVista] = useState<"cobrar" | "pedidos" | "corte">("cobrar");
-  const pestaña = (activa: boolean) => `rounded-full px-4 py-1.5 text-sm ${activa ? "bg-[#c4a882] text-[#050508]" : "border border-white/10 text-zinc-400"}`;
+  const vistas = [["cobrar", "Cobrar"], ["pedidos", "Pedidos"], ["corte", "Corte de hoy"]] as const;
+  const i = vistas.findIndex(([v]) => v === vista);
   return <div className="space-y-4">
-    <div className="flex gap-2" role="tablist">
-      <button type="button" role="tab" aria-selected={vista === "cobrar"} className={pestaña(vista === "cobrar")} onClick={() => setVista("cobrar")}>Cobrar</button>
-      <button type="button" role="tab" aria-selected={vista === "pedidos"} className={pestaña(vista === "pedidos")} onClick={() => setVista("pedidos")}>Pedidos</button>
-      <button type="button" role="tab" aria-selected={vista === "corte"} className={pestaña(vista === "corte")} onClick={() => setVista("corte")}>Corte de hoy</button>
+    {/* Pastilla que se desliza a la pestaña elegida (columnas iguales: se mueve de 100 % en 100 %). */}
+    <div className="relative grid w-full max-w-md grid-cols-3 rounded-full border border-white/10 p-1" role="tablist">
+      <span aria-hidden="true" className="mi-pastilla absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-[#c4a882]" style={{ transform: `translateX(${i * 100}%)` }} />
+      {vistas.map(([v, nombre]) => <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
+        className={`mi-press relative z-10 rounded-full px-2 py-1.5 text-sm transition-colors ${vista === v ? "font-semibold text-[#050508]" : "text-zinc-400 hover:text-[#f6f3ec]"}`}>{nombre}</button>)}
     </div>
     {vista === "cobrar" ? <Cobrar {...props} /> : vista === "pedidos" ? <Pedidos token={props.token} negocio={props.negocio} clientes={props.clientes} soloLectura={props.soloLectura} /> : <Corte token={props.token} negocio={props.negocio} soloLectura={props.soloLectura} rol={props.rol} />}
   </div>;
@@ -63,6 +66,8 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
   const descV = conDescuento && !apartar ? precioNum(descValor) : null;
   const descuento = descV ? Math.round((descTipo === "porcentaje" ? (subtotal * descV) / 100 : descV) * 100) / 100 : 0;
   const descuentoMal = descuento > 0 && (descuento >= subtotal || (descTipo === "porcentaje" && descV! >= 100));
+  /** Cuántos productos lleva la venta; la cuenta rebota también al cambiar cantidades. */
+  const piezas = lineas.reduce((n, l) => n + l.cantidad, 0);
   const total = descuentoMal ? subtotal : Math.round((subtotal - descuento) * 100) / 100;
   const sinPrecio = lineas.some((l) => precioNum(l.precio) == null);
 
@@ -178,7 +183,7 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
     setDeuda(null); setCliente("");
   }
 
-  const boton = (activo: boolean) => `rounded-full border px-3 py-1.5 text-xs ${activo ? "border-[#c4a882] bg-[#c4a882]/10 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`;
+  const boton = (activo: boolean) => `mi-press rounded-full border px-3 py-1.5 text-xs transition-colors ${activo ? "border-[#c4a882] bg-[#c4a882]/10 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`;
 
   return <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
     <section className="min-w-0 space-y-3">
@@ -202,7 +207,7 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
       {productos.length === 0 && !q && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-zinc-400">Aún no tienes productos. Escribe uno en el buscador y agrégalo, o registra tus ventas por WhatsApp: la caja se arma sola con lo que vendes.</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
         {visibles.map((p) => <button key={p.id} type="button" disabled={soloLectura} onClick={() => agregar(p)}
-          className="rounded-xl border border-white/10 bg-white/[.02] p-3 text-left transition hover:border-[#c4a882]/60 disabled:opacity-60">
+          className="mi-press rounded-xl border border-white/10 bg-white/[.02] p-3 text-left transition-[border-color,transform] hover:border-[#c4a882]/60 disabled:opacity-60">
           <span className="block truncate text-sm text-[#f6f3ec]">{p.nombre}</span>
           <span className="mt-1 block font-mono text-xs text-zinc-400">{p.precio != null ? pesos(p.precio) : "sin precio"} · {p.unidad}</span>
         </button>)}
@@ -212,15 +217,16 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
     </section>
 
     <aside className="space-y-3 rounded-2xl border border-white/10 bg-white/[.02] p-4 lg:sticky lg:top-4 lg:self-start">
-      <h2 className="font-[family-name:var(--font-display)] text-lg text-[#f6f3ec]">Venta</h2>
+      <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg text-[#f6f3ec]">Venta
+        {lineas.length > 0 && <span key={piezas} className="mi-pop rounded-full bg-[#c4a882] px-2 py-0.5 font-mono text-xs text-[#050508]" aria-label={`${lineas.length} productos en la venta`}>{lineas.length}</span>}</h2>
       {lineas.length === 0 ? <p className="text-sm text-zinc-500">Toca un producto para agregarlo.</p> : <ul className="space-y-2">
-        {lineas.map((l) => <li key={l.clave} className="rounded-lg border border-white/5 p-2 text-sm">
+        {lineas.map((l) => <li key={l.clave} className="mi-entra rounded-lg border border-white/5 p-2 text-sm">
           <div className="flex items-center justify-between gap-2"><span className="truncate">{l.nombre}</span>
             <button type="button" onClick={() => cambiar(l.clave, { cantidad: 0 })} aria-label={`Quitar ${l.nombre}`} className="text-xs text-zinc-500">✕</button></div>
           <div className="mt-1 flex items-center gap-2">
-            <button type="button" onClick={() => cambiar(l.clave, { cantidad: Math.max(0, l.cantidad - 1) })} aria-label="Menos" className="h-7 w-7 rounded border border-white/10">−</button>
+            <button type="button" onClick={() => cambiar(l.clave, { cantidad: Math.max(0, l.cantidad - 1) })} aria-label="Menos" className="mi-press h-7 w-7 rounded border border-white/10">−</button>
             <input value={l.cantidad} inputMode="decimal" onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 0) cambiar(l.clave, { cantidad: n }); }} aria-label="Cantidad" className="w-14 rounded border border-white/10 bg-transparent px-1 py-1 text-center font-mono text-xs" />
-            <button type="button" onClick={() => cambiar(l.clave, { cantidad: l.cantidad + 1 })} aria-label="Más" className="h-7 w-7 rounded border border-white/10">+</button>
+            <button type="button" onClick={() => cambiar(l.clave, { cantidad: l.cantidad + 1 })} aria-label="Más" className="mi-press h-7 w-7 rounded border border-white/10">+</button>
             <span className="text-xs text-zinc-500">× $</span>
             <input value={l.precio} inputMode="decimal" placeholder="precio" onChange={(e) => cambiar(l.clave, { precio: e.target.value })} aria-label="Precio por unidad" className="w-20 rounded border border-white/10 bg-transparent px-1 py-1 text-right font-mono text-xs" />
           </div>
@@ -273,7 +279,7 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
         <div className="flex justify-between"><span>Subtotal</span><span>{pesos(subtotal)}</span></div>
         <div className={`flex justify-between ${descuentoMal ? "text-red-400" : "text-emerald-300"}`}><span>Descuento</span><span>−{pesos(descuento)}</span></div>
       </div>}
-      <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span className="font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
+      <div className="flex items-baseline justify-between border-t border-white/10 pt-3"><span className="text-sm text-zinc-400">Total</span><span key={total} className="mi-pop origin-right font-mono text-2xl text-[#f6f3ec]">{pesos(total)}</span></div>
       {sinPrecio && lineas.length > 0 && <p className="text-xs text-zinc-500">Lo que va sin precio se registra sin monto.</p>}
       {mp === "con_error" && !apartar && forma === "contado" && <p className="text-xs text-amber-300">Tu Mercado Pago necesita volver a conectarse en «Tus cuentas».</p>}
       {!apartar && forma === "contado" && !conEnlace && formaPago === "efectivo" && total > 0 && <div className="flex items-center justify-between gap-2 text-sm">
@@ -281,15 +287,18 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
         {(precioNum(recibe) ?? 0) >= total && <span className="font-mono text-emerald-300">Cambio {pesos((precioNum(recibe) ?? 0) - total)}</span>}
       </div>}
       {cobroMp && <CobroMp token={token} cobro={cobroMp} tel={cobroMp.tel} onPagado={alPagar} onCerrar={() => setCobroMp(null)} />}
-      <button type="button" disabled={soloLectura || enviando || !lineas.length || !!cobroMp} onClick={cobrar} className="w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
-        {soloLectura ? "Vista de soporte" : enviando ? "Registrando…" : apartar ? "Apartar pedido" : forma === "contado" && conEnlace ? `Crear enlace de ${pesos(total)}` : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
+      <div className="relative">
+      <button type="button" disabled={soloLectura || enviando || !lineas.length || !!cobroMp} onClick={cobrar} className="mi-press w-full rounded-xl bg-[#c4a882] py-3 font-semibold text-[#050508] disabled:opacity-50">
+        {soloLectura ? "Vista de soporte" : enviando ? <><span className="mi-anillo mr-2" aria-hidden="true" />Registrando…</> : apartar ? "Apartar pedido" : forma === "contado" && conEnlace ? `Crear enlace de ${pesos(total)}` : forma === "contado" ? `Cobrar ${pesos(total)}` : "Registrar venta"}</button>
+      {ticket && <span key={ticket.texto} className="mi-ok rounded-xl" aria-hidden="true"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" /></svg>Listo</span>}
+      </div>
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
 
-      {ticket && <div className="space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">
+      {ticket && <div key={ticket.texto} className="mi-entra space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">
         <p className="text-sm text-emerald-300">{ticket.titulo ?? "✓ Venta registrada"}</p>
         <pre className="whitespace-pre-wrap font-mono text-xs text-zinc-300">{ticket.texto}</pre>
         <div className="flex flex-wrap gap-2 text-xs">
-          <button type="button" onClick={() => navigator.clipboard?.writeText(ticket.texto)} className="rounded border border-white/10 px-2 py-1">Copiar ticket</button>
+          <Copiar texto={ticket.texto} />
           <a href={`https://wa.me/${ticket.tel ?? ""}?text=${encodeURIComponent(ticket.texto)}`} target="_blank" rel="noopener noreferrer" className="rounded border border-white/10 px-2 py-1">Mandar por WhatsApp</a>
         </div>
       </div>}

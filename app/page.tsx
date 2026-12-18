@@ -790,11 +790,11 @@ export default function LandingPage() {
               style={{ ["--reveal-delay" as string]: "0.26s" }}
               className="mt-8 flex flex-wrap gap-3 max-md:flex-col"
             >
-              <Link href="/asistente" data-cta-location="hero_asistente" className="rounded-lg bg-[#00f2ff] px-7 py-4 text-center font-mono text-[14px] font-bold text-[#050508] transition-colors hover:bg-white">
-                Probar gratis →
+              <Link href="/asistente" data-cta-location="hero_asistente" className="mi-cta mi-press rounded-lg bg-[#00f2ff] px-7 py-4 text-center font-mono text-[14px] font-bold text-[#050508] transition-colors hover:bg-white">
+                Probar gratis <span aria-hidden="true" className="mi-flecha">→</span>
               </Link>
-              <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="rounded-lg border border-[#c4a882]/60 px-7 py-4 text-center font-mono text-[14px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882]">
-                Ver planes
+              <Link href={DETALLE_PLANES_PATH} data-cta-location="hero_asistente" className="mi-cta mi-press rounded-lg border border-[#c4a882]/60 px-7 py-4 text-center font-mono text-[14px] font-bold text-[#c4a882] transition-colors hover:border-[#c4a882] [--mi-brillo:transparent]">
+                Ver planes <span aria-hidden="true" className="mi-flecha">→</span>
               </Link>
             </div>
 

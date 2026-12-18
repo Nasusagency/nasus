@@ -20,7 +20,7 @@ export default function Privacidad({ aviso, correoListo, correos }: { aviso: str
     </div>
     <ul className="mt-3 space-y-2 text-xs leading-relaxed text-zinc-300">
       <li>✓ <b>Tu aviso de privacidad ya está publicado.</b> Pon este enlace en el pie de tu página, donde dice «Aviso de privacidad». Si ya tienes uno, agrégale que recibes y respondes mensajes con Nasus Assistant.
-        <span className="mt-1 flex flex-wrap items-center gap-3"><button type="button" onClick={copiar} className="rounded-lg bg-[#c4a882] px-3 py-1.5 text-xs font-semibold text-[#050508]">{copiado ? "¡Copiado!" : "Copiar enlace"}</button><a href={aviso} target="_blank" rel="noopener" className="underline">Verlo</a></span>
+        <span className="mt-1 flex flex-wrap items-center gap-3"><button type="button" onClick={copiar} className={`mi-press rounded-lg px-3 py-1.5 text-xs font-semibold text-[#050508] transition-colors ${copiado ? "bg-emerald-400" : "bg-[#c4a882]"}`}>{copiado ? <span className="mi-pop">✓ Copiado</span> : "Copiar enlace"}</button><a href={aviso} target="_blank" rel="noopener" className="underline">Verlo</a></span>
       </li>
       <li>✓ <b>La casilla de permiso</b> viene en tu formulario y en el botón «Contáctanos», siempre sin marcar.</li>
       <li>{correoListo ? "✓" : "⚠️"} <b>Un correo para que te pidan sus datos o su baja.</b> {correoListo ? "Ya aparece en tu aviso." : correos ? <>Ponlo en <Link href={correos} className="underline">Correos</Link> y aparece solo en tu aviso.</> : "Escríbenos por WhatsApp y lo agregamos."}</li>

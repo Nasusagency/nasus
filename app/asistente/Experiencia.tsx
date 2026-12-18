@@ -117,12 +117,12 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
           <p className="mt-4 hidden max-w-md text-sm leading-relaxed text-zinc-700 lg:block lg:text-base">
             Escríbele como a un empleado o mándale un audio. Lo anota, te dice cuánto queda y quién te debe. Sin app nueva. 5 días gratis; cancelas cuando quieras.
           </p>
-          <button type="button" onClick={() => abrirWhatsapp("asistente_hero")} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#00f2ff] lg:mt-6 lg:w-auto lg:text-base">
-            <span aria-hidden="true">💬</span> Probar gratis en WhatsApp <span aria-hidden="true">→</span>
+          <button type="button" onClick={() => abrirWhatsapp("asistente_hero")} className="mi-cta mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d14] px-6 py-3.5 [--mi-brillo:rgba(0,242,255,0.35)] text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#00f2ff] lg:mt-6 lg:w-auto lg:text-base">
+            <span aria-hidden="true">💬</span> Probar gratis en WhatsApp <span aria-hidden="true" className="mi-flecha">→</span>
           </button>
           <p className="mt-2 text-center text-[11px] text-zinc-600 lg:text-left">Se abre WhatsApp con el mensaje listo. Sin tarjeta, cancelas cuando quieras.</p>
-          <button type="button" onClick={() => abrirRegistro("asistente_hero")} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#0d0d14] px-6 py-3 text-sm font-bold text-[#0d0d14] transition hover:bg-[#0d0d14]/5">
-            Elegir plan y pagar <span aria-hidden="true">→</span>
+          <button type="button" onClick={() => abrirRegistro("asistente_hero")} className="mi-cta mi-press mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#0d0d14] px-6 py-3 [--mi-brillo:transparent] text-sm font-bold text-[#0d0d14] transition hover:bg-[#0d0d14]/5">
+            Elegir plan y pagar <span aria-hidden="true" className="mi-flecha">→</span>
           </button>
         </section>
         <section className="asi-up min-h-0 [animation-delay:.15s] max-lg:h-full lg:h-[min(640px,100%)]">
