@@ -37,6 +37,7 @@ export const GUIA_NODES: GuiaNode[] = [
   node("nasus-assistant/planes-y-precios", "Planes y precios de Nasus Assistant", "Básica, Pro y Pro Max: qué incluye cada plan y cuánto cuesta al mes."),
   node("nasus-assistant/prueba-gratis", "Prueba gratis de 5 días", "Cómo se empieza, qué incluye la prueba y cómo se cancela."),
   node("nasus-assistant/datos-y-privacidad", "Datos y privacidad en Nasus Assistant", "Qué se guarda de cada negocio y quién puede verlo."),
+  node("nasus-assistant/cuanto-cuesta-un-asistente-de-whatsapp-para-inventario", "¿Cuánto cuesta un asistente de WhatsApp para el inventario de una tienda?", "Mensualidad con IVA, instalación, mensajes, IA y costo a 12 meses de Nasus Assistant."),
   node("nasus-assistant/para-tiendas-y-abarrotes", "Inventario por WhatsApp para tiendas y abarrotes", "Llevar lo que entra, lo que se vende y quién debe, sin sistema de punto de venta."),
   node("nasus-assistant/para-distribuidoras-y-mayoristas", "Control de pedidos y cobros para distribuidoras", "Pedidos, entregas a crédito y saldos por cliente desde WhatsApp."),
   node("nasus-assistant/para-citas-y-consultorios", "Agenda y recordatorios por WhatsApp para negocios con citas", "Citas, pendientes y avisos a la hora indicada."),

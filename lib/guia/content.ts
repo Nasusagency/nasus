@@ -90,6 +90,24 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
     related: ["preguntas-frecuentes/seguridad-y-datos"],
   },
 
+  "nasus-assistant/cuanto-cuesta-un-asistente-de-whatsapp-para-inventario": {
+    blocks: [
+      `Nasus Assistant es un asistente de WhatsApp que lleva el inventario, las ventas, los fiados y los cobros de un negocio. Se paga una mensualidad en pesos mexicanos, IVA incluido: Básica ${mxn(PRECIO_BASICA_DEFAULT)} (con precios de promoción por temporada), Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)}. Funciona igual en Guadalajara que en cualquier ciudad de México: todo se hace por WhatsApp.`,
+      "Lo que suele cobrarse aparte y en Nasus Assistant ya viene en la mensualidad:",
+      [
+        "Instalación o configuración: no tiene costo. Básica se activa sola desde WhatsApp; Pro y Pro Max los configura el equipo de Nasus durante la prueba y se empiezan a cobrar cuando quedan listos.",
+        "IVA: incluido en el precio publicado.",
+        "Mensajes de WhatsApp: incluidos. El negocio escribe al WhatsApp de Nasus y no paga mensajes a Meta. Solo si en Pro conecta su propio número de WhatsApp Business, Meta cobra esos mensajes a la cuenta del negocio.",
+        "Inteligencia artificial: incluida. Entiende texto, notas de voz y fotos de notas o remisiones sin cargo por uso, dentro del tope diario de cada plan.",
+        "Usuarios: Básica, 2 personas; Pro, hasta 6; Pro Max, hasta 20, cada una desde su propio WhatsApp.",
+      ],
+      "De dónde sale el inventario: no hace falta un punto de venta ni un ERP. El inventario se dicta por WhatsApp, se sube desde un Excel o se manda el archivo al asistente. Lo registrado se ve en un tablero que se descarga en Excel o PDF, y la sección Caja sirve como punto de venta sencillo.",
+      `Costo a 12 meses, a precio normal: Básica ${mxn(PRECIO_BASICA_DEFAULT * 12)}, Pro ${mxn(PRECIO_PRO * 12)} y Pro Max ${mxn(PRECIO_PROMAX * 12)}, IVA incluido y sin otros cargos. Quien entra con un precio de promoción lo conserva mientras siga activo.`,
+      "Se empieza con 5 días de prueba gratis, sin tarjeta, y se cancela cuando se quiera escribiendo CANCELAR MEMBRESÍA. No hay permanencia.",
+      "Lo que no hace: no maneja varios almacenes, lotes ni caducidades como un ERP. Para eso Nasus hace software a la medida, que se cotiza aparte.",
+    ],
+    related: ["nasus-assistant/para-tiendas-y-abarrotes", "nasus-assistant/planes-y-precios", "nasus-assistant/prueba-gratis", "preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp"],
+  },
   "nasus-assistant/para-tiendas-y-abarrotes": {
     blocks: [
       "En una tienda o abarrotes, Nasus Assistant lleva el inventario y los fiados desde el WhatsApp del dueño, sin instalar un sistema de punto de venta.",
@@ -102,7 +120,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
       "También entiende notas de voz y fotos de remisiones. El tablero se descarga en Excel o PDF.",
       `Se prueba gratis 5 días; el plan Básica cuesta ${mxn(PRECIO_BASICA_DEFAULT)} al mes, con precios de promoción por temporada.`,
     ],
-    related: ["nasus-assistant/que-puede-hacer", "nasus-assistant/planes-y-precios", "nasus-assistant/prueba-gratis"],
+    related: ["nasus-assistant/cuanto-cuesta-un-asistente-de-whatsapp-para-inventario", "nasus-assistant/que-puede-hacer", "nasus-assistant/planes-y-precios", "nasus-assistant/prueba-gratis"],
   },
   "nasus-assistant/para-distribuidoras-y-mayoristas": {
     blocks: [
@@ -457,9 +475,9 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
     blocks: [
       "Un agente de IA para WhatsApp hecho a la medida no tiene precio fijo: se cotiza después del diagnóstico, según qué sistemas conecta, cuántos mensajes atiende y qué debe hacer con cada conversación.",
       `La opción con precio publicado es Nasus Assistant, el asistente de negocio por WhatsApp: Básica ${mxn(PRECIO_BASICA_DEFAULT)}, Pro ${mxn(PRECIO_PRO)} y Pro Max ${mxn(PRECIO_PROMAX)} al mes, IVA incluido, con prueba gratis de 5 días.`,
-      "Aparte, Meta cobra por algunos mensajes de la WhatsApp Business Platform según su propia tarifa.",
+      "En un agente a la medida, Meta cobra aparte algunos mensajes de la WhatsApp Business Platform según su propia tarifa. En Nasus Assistant los mensajes, la IA y la instalación ya vienen en la mensualidad.",
     ],
-    related: ["precios/que-afecta-el-costo", "precios/como-se-cotiza", "nasus-assistant/planes-y-precios", "atencion-y-ventas/whatsapp-prospectos"],
+    related: ["nasus-assistant/cuanto-cuesta-un-asistente-de-whatsapp-para-inventario", "precios/que-afecta-el-costo", "precios/como-se-cotiza", "nasus-assistant/planes-y-precios", "atencion-y-ventas/whatsapp-prospectos"],
   },
   "preguntas-frecuentes/cuanto-tarda-un-proyecto": {
     blocks: [

@@ -19,6 +19,7 @@ test("limpiarConsulta tacha correos, teléfonos y enlaces y recorta a 200", () =
 test("buscarGuia encuentra la página que responde la pregunta", () => {
   assert.equal(buscarGuia("¿Cuánto cuesta un agente de WhatsApp?")[0]?.slug, "preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp");
   assert.equal(buscarGuia("inventario para mi tienda de abarrotes")[0]?.slug, "nasus-assistant/para-tiendas-y-abarrotes");
+  assert.equal(buscarGuia("¿Cuánto cuesta un asistente de WhatsApp para el inventario de mi tienda?")[0]?.slug, "nasus-assistant/cuanto-cuesta-un-asistente-de-whatsapp-para-inventario");
   assert.equal(buscarGuia("IA para universidades")[0]?.slug, "preguntas-frecuentes/ia-para-escuelas-y-universidades");
   assert.deepEqual(buscarGuia("de la que"), []);
   assert.ok(buscarGuia("x".repeat(200)).length === 0);
