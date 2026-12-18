@@ -62,7 +62,7 @@ export function NotasPrueba({ prueba }: { prueba: Prueba }) {
     start(async () => { setGuardado(await enviar({ id: prueba.id, accion: "anotar", resultado: prueba.resultado ?? "", notas: texto })); router.refresh(); });
   }}>
     <label className="text-[11px] text-zinc-500">Qué respondió (precio, contacto o datos que dio; así se ve si salió del índice y de qué versión)
-      <textarea value={texto} onChange={(e) => { setTexto(e.target.value); setGuardado(false); }} maxLength={1000} rows={2} className={`${campo} mt-1 text-xs`} />
+      <textarea value={texto} onChange={(e) => { setTexto(e.target.value); setGuardado(false); }} maxLength={8000} rows={4} className={`${campo} mt-1 text-xs`} />
     </label>
     <button disabled={pendiente} className="mt-1 rounded-lg border border-zinc-300 px-3 py-1 text-xs text-zinc-700 disabled:opacity-50">{pendiente ? "Guardando…" : guardado ? "Guardado" : "Guardar respuesta"}</button>
   </form>;

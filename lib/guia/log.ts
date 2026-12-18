@@ -11,7 +11,7 @@
  */
 import { classifyVisitor } from "./classify";
 
-export type OrigenVisita = "guia" | "archivo" | "404" | "busqueda";
+export type OrigenVisita = "guia" | "archivo" | "404" | "busqueda" | "indice";
 
 export type VisitInput = {
   path: string;
@@ -28,6 +28,17 @@ export type VisitInput = {
 
 /** Rutas a archivos que los agentes leen para entender el sitio. */
 export const AGENT_FILES = new Set(["/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml"]);
+
+/**
+ * Páginas públicas fuera de la guía cuya lectura por un robot identificado se registra
+ * (origen 'indice'): dicen qué versión del sitio tiene el índice de cada asistente.
+ * Lista cerrada a propósito: nunca tableros (/asistente/<token>), formularios ni nada privado.
+ */
+const PUBLICAS_INDICE = new Set(["/asistente", "/asistente/planes", "/asistente/manual", "/privacidad", "/investigacion", "/articulos"]);
+export function esPublicaIndice(path: string): boolean {
+  if (PUBLICAS_INDICE.has(path)) return true;
+  return /^\/(investigacion|articulos)\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(path);
+}
 
 /** Rutas de escáneres de vulnerabilidades: ruido, no intención. */
 const SCANNER = /\.(php\d?|aspx?|jsp|cgi|env|ini|sql|bak|old|swp|ya?ml|xml\.gz|git|DS_Store)(\/|$)|(^|\/)(wp-|wordpress|xmlrpc|phpmyadmin|cgi-bin|\.git|\.env|\.aws|\.ssh|vendor\/|boaform|actuator)/i;

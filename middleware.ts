@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { guiaSlugFromPath } from "@/lib/guia/routes";
-import { AGENT_FILES, articuloSlugFromPath, clientIp, logArticuloVisit, logVisit } from "@/lib/guia/log";
+import { AGENT_FILES, articuloSlugFromPath, clientIp, esPublicaIndice, logArticuloVisit, logVisit } from "@/lib/guia/log";
 import { classifyVisitor } from "@/lib/guia/classify";
 
 const PROTECTED = ["/fotos", "/validador", "/facturas"];
@@ -61,6 +61,25 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
         userAgent: ua,
         ip: clientIp(request.headers),
         ref: request.nextUrl.searchParams.get("ref"),
+        referer: request.headers.get("referer"),
+      }));
+    }
+  }
+
+  // ── Índice de los asistentes: lecturas de robots identificados (buscadores y de IA) a las
+  //    páginas públicas fuera de la guía. Nunca personas. Ver esPublicaIndice. ──
+  if (request.method === "GET" && esPublicaIndice(path)) {
+    const ua = request.headers.get("user-agent");
+    const { tipo } = classifyVisitor(ua);
+    if (tipo === "agente_ia" || tipo === "buscador") {
+      event.waitUntil(logVisit({
+        path,
+        status: 200,
+        origen: "indice",
+        method: request.method,
+        userAgent: ua,
+        ip: clientIp(request.headers),
+        ref: null,
         referer: request.headers.get("referer"),
       }));
     }

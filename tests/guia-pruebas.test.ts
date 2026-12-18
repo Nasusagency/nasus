@@ -48,3 +48,9 @@ test("un robot de otra empresa no se liga a la prueba", () => {
   assert.equal(puedeSerDe("AhrefsBot", "claude"), false);
   assert.equal(puedeSerDe("ClaudeBot", "otro"), true);
 });
+
+test("índice: solo páginas públicas fuera de la guía, nunca tableros ni formularios", async () => {
+  const { esPublicaIndice } = await import("../lib/guia/log");
+  for (const r of ["/asistente", "/asistente/planes", "/asistente/manual", "/privacidad", "/articulos/hola-mundo", "/investigacion/laberinto-de-nasus/v0-2"]) assert.equal(esPublicaIndice(r), true, r);
+  for (const r of ["/asistente/" + "a".repeat(64), "/f/abc", "/admin", "/api/contact", "/n/vista/1", "/asistente/registro"]) assert.equal(esPublicaIndice(r), false, r);
+});

@@ -32,7 +32,7 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
 
   const desde = new Date(Date.now() - 86400000).toISOString();
   const { data, error } = await leerTodo<Visita>((a, b) => supabase.from("laberinto_visitas")
-    .select("ts,ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).order("id").range(a, b));
+    .select("ts,ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).neq("origen", "indice").order("id").range(a, b));
   if (error) return { ok: false };
   // Lo que pasó durante una prueba controlada no es orgánico: se cuenta aparte.
   const pruebas = await pruebasDesde(desde);

@@ -36,7 +36,7 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
   const { data, error } = await leerTodo<GuiaVisita>((desde, hasta) => {
     let query = supabase.from("laberinto_visitas")
       .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash,consulta")
-      .gte("ts", from).order("ts", { ascending: false }).order("id", { ascending: false });
+      .gte("ts", from).neq("origen", "indice").order("ts", { ascending: false }).order("id", { ascending: false });
     if (tipo === "agente_usuario") query = query.in("agente", [...AGENTES_USUARIO]);
     else if (tipo === "rastreador_ia") query = query.eq("tipo_visitante", "agente_ia").not("agente", "in", `(${AGENTES_USUARIO.join(",")})`);
     else if (tipo) query = query.eq("tipo_visitante", tipo);

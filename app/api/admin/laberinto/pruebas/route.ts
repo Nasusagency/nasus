@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (b.accion === "anotar") {
     const resultado = validarResultado(b.resultado);
     if (resultado === undefined) return NextResponse.json({ error: "resultado" }, { status: 400 });
-    const notas = typeof b.notas === "string" ? b.notas.trim().slice(0, 1000) || null : undefined;
+    const notas = typeof b.notas === "string" ? b.notas.trim().slice(0, 8000) || null : undefined;
     return NextResponse.json({ ok: await anotarPrueba(id, notas === undefined ? { resultado } : { resultado, notas }) });
   }
   return NextResponse.json({ error: "accion" }, { status: 400 });
