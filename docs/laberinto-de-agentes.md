@@ -259,6 +259,15 @@ Observación fija: la IA solo visita el sitio si tiene la búsqueda web activada
 
 Ruido a descontar: en la prueba 1 apareció también un `Googlebot` leyendo `/robots.txt` y una visita de "navegador" (el dueño); no son de la IA. Las 6 primeras filas de la tabla (ids 1–6) son pruebas de Claude Code y errores del primer despliegue (`/` anotada como 404); se dejaron sin borrar.
 
+**Desde el 18-dic-2026 las pruebas se registran en el panel** (`/admin/laberinto` → «Pruebas controladas», tabla `laberinto_pruebas`), en el mismo nasus.mx indexado (sin subdominio: un sitio nuevo no lo encontrarían los agentes que buscan, y copias de páginas dañarían el SEO). Protocolo:
+
+1. Chat nuevo (sin historial ni memoria) y búsqueda web activada cuando el asistente la tenga.
+2. «Iniciar prueba» con asistente, intención y el guion **exacto** que se va a pegar. El mismo guion por intención en todos los asistentes.
+3. Pegar el guion, esperar la respuesta completa, «Terminar» y anotar el resultado: visitó, respondió sin visitar, no encontró a Nasus o error. «Respondió sin visitar» es un dato válido.
+4. Una prueba a la vez; repetir cada guion al menos 3 veces por asistente, en días u horas distintos.
+
+Lo que llega entre el inicio y 2 min después del fin (salvo navegadores comunes) queda ligado a la prueba y sale de la cuenta orgánica del panel y de la bitácora. Gemini no siempre se identifica: por eso la ventana cuenta también visitantes desconocidos o automatizados. No se guarda IP, ni en pruebas.
+
 **Pruebas por hacer:** "IA virgen" con la misma pregunta en varias IA (Claude, Gemini, Perplexity, Copilot) para comparar; pregunta de precios sin dar la dirección de la guía, para ver qué rutas inventa.
 
 ## 15. Hallazgos

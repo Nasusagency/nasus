@@ -2,6 +2,8 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { AGENTES_USUARIO, rolIA } from "@/lib/guia/classify";
+import { separarPruebas, ventana, type Prueba } from "@/lib/guia/pruebas";
+import { listarPruebas, pruebasDesde } from "@/lib/guia/pruebas-store";
 
 export type GuiaVisita = {
   ts: string; ruta: string; estado: number; origen: string; consulta?: string | null; tipo_visitante: string;
@@ -41,11 +43,13 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
     return query.range(desde, hasta);
   }, 100_000);
   if (error) return { error: true as const };
-  const rows = (data ?? []) as GuiaVisita[];
+  // Las visitas dentro de una prueba controlada no son orgánicas: se cuentan aparte.
+  const { organicas: rows, dePrueba } = separarPruebas((data ?? []) as GuiaVisita[], await pruebasDesde(from));
   const guia = rows.filter((r) => r.origen === "guia");
   return {
     error: false as const,
     total: rows.length,
+    excluidasPorPrueba: dePrueba.length,
     visitantes: new Set(rows.map((r) => r.ip_hash).filter(Boolean)).size,
     porTipo: countBy(rows, (r) => r.tipo_visitante),
     roles: {
@@ -74,4 +78,22 @@ export async function getBitacora(limit = 60): Promise<BitacoraRow[] | null> {
     .select("id,fecha,tipo,resumen,detalle,creado_en").order("id", { ascending: false }).limit(limit);
   if (error) return null;
   return (data ?? []) as BitacoraRow[];
+}
+
+export type VisitaDePrueba = { ts: string; ruta: string; estado: number; tipo_visitante: string; agente: string | null; referencia: string | null; consulta: string | null };
+
+/** Pruebas controladas recientes con las visitas (no navegadores) que cayeron en su ventana. */
+export async function getPruebas(): Promise<{ prueba: Prueba; visitas: VisitaDePrueba[] }[] | null> {
+  const pruebas = await listarPruebas(30);
+  if (!pruebas) return null;
+  if (!pruebas.length) return [];
+  const supabase = createServiceClient();
+  if (!supabase) return null;
+  const ahora = Date.now();
+  const desde = new Date(Math.min(...pruebas.map((p) => ventana(p, ahora)[0]))).toISOString();
+  const { data } = await leerTodo<VisitaDePrueba>((a, b) => supabase.from("laberinto_visitas")
+    .select("ts,ruta,estado,tipo_visitante,agente,referencia,consulta").gte("ts", desde).neq("tipo_visitante", "navegador")
+    .order("ts").order("id").range(a, b), 20_000);
+  const { dePrueba } = separarPruebas((data ?? []) as VisitaDePrueba[], pruebas, ahora);
+  return pruebas.map((prueba) => ({ prueba, visitas: dePrueba.filter((v) => v.prueba === prueba.id) }));
 }

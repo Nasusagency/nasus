@@ -2,6 +2,8 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { rolIA } from "./classify";
+import { separarPruebas } from "./pruebas";
+import { pruebasDesde } from "./pruebas-store";
 
 /**
  * Entrada diaria de la bitácora del Laberinto de Nasus (laberinto_bitacora),
@@ -11,7 +13,7 @@ import { rolIA } from "./classify";
  *
  * Solo conteos, nombres de agente y rutas: nunca ip_hash ni user agents.
  */
-type Visita = { ruta: string; estado: number; origen: string; consulta: string | null; tipo_visitante: string; agente: string | null; referencia: string | null; ip_hash: string | null };
+type Visita = { ts: string; ruta: string; estado: number; origen: string; consulta: string | null; tipo_visitante: string; agente: string | null; referencia: string | null; ip_hash: string | null };
 
 function top(values: (string | null)[], n = 8): [string, number][] {
   const m = new Map<string, number>();
@@ -30,9 +32,12 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
 
   const desde = new Date(Date.now() - 86400000).toISOString();
   const { data, error } = await leerTodo<Visita>((a, b) => supabase.from("laberinto_visitas")
-    .select("ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).order("id").range(a, b));
+    .select("ts,ruta,estado,origen,consulta,tipo_visitante,agente,referencia,ip_hash").gte("ts", desde).order("id").range(a, b));
   if (error) return { ok: false };
-  const rows = (data ?? []) as Visita[];
+  // Lo que pasó durante una prueba controlada no es orgánico: se cuenta aparte.
+  const pruebas = await pruebasDesde(desde);
+  const { organicas: rows, dePrueba } = separarPruebas((data ?? []) as Visita[], pruebas);
+  const pruebasEnRango = new Set(dePrueba.map((r) => r.prueba)).size;
 
   const porTipo = top(rows.map((r) => r.tipo_visitante), 10);
   const agentes = top(rows.map((r) => r.agente), 10);
@@ -52,6 +57,7 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
   const resumen = rows.length
     ? [
         `Últimas 24 h: ${rows.length} solicitudes de ${visitantes} visitantes distintos; ${ia} de IA.`,
+        dePrueba.length ? `Pruebas controladas: ${dePrueba.length} solicitudes en ${pruebasEnRango} prueba(s), fuera de estas cuentas.` : "",
         `Agentes de usuario (entran por encargo de una persona): ${agentesUsuario.length}${agentesUsuario.length ? ` (${fmt(top(agentesUsuario.map((r) => r.agente), 5))})` : ""}. Rastreadores de IA (indexan, sin intención): ${rastreadoresIa.length}${rastreadoresIa.length ? ` (${fmt(top(rastreadoresIa.map((r) => r.agente), 5))})` : ""}.`,
         noExistenIa.length ? `404 pedidos por IA: ${fmt(noExistenIa)}.` : "404 pedidos por IA: ninguno.",
         busquedas.length ? `Búsquedas (/buscar): ${fmt(busquedas)}.` : "",
@@ -69,7 +75,7 @@ export async function escribirBitacoraDiaria(): Promise<{ ok: boolean; skipped?:
     tipo: rows.length ? "datos" : "nota",
     resumen,
     detalle: {
-      fuente: "cron", desde, total: rows.length, visitantes, agentes_ia: ia,
+      fuente: "cron", desde, total: rows.length, excluidas_por_prueba: dePrueba.length, visitantes, agentes_ia: ia,
       agentes_usuario: agentesUsuario.length, rastreadores_ia: rastreadoresIa.length, no_existen_ia: Object.fromEntries(noExistenIa),
       por_tipo: Object.fromEntries(porTipo), agentes: Object.fromEntries(agentes),
       ramas: Object.fromEntries(ramas), busquedas: Object.fromEntries(busquedas), busquedas_ia: Object.fromEntries(busquedasIa), no_existen: Object.fromEntries(noExisten),
