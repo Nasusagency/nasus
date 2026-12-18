@@ -32,6 +32,45 @@ export type Prueba = {
   guion: string; resultado: Resultado | null; notas: string | null;
 };
 
+/** Empresa detrás de cada agente o robot identificado. */
+const EMPRESA_DE_AGENTE: Record<string, string> = {
+  "ChatGPT-User": "openai", "OAI-SearchBot": "openai", "GPTBot": "openai",
+  "Claude-User": "anthropic", "Claude-SearchBot": "anthropic", "ClaudeBot": "anthropic", "anthropic-ai": "anthropic",
+  "Perplexity-User": "perplexity", "PerplexityBot": "perplexity",
+  "Gemini": "google", "Google-CloudVertexBot": "google", "GoogleOther": "google", "Googlebot": "google",
+  "Bingbot": "microsoft",
+  "meta-externalagent": "meta", "meta-externalfetcher": "meta", "facebookexternalhit": "meta",
+  "Applebot": "apple", "Amazonbot": "amazon", "Bytespider": "bytedance", "CCBot": "commoncrawl",
+  "DuckAssistBot": "duckduckgo", "DuckDuckBot": "duckduckgo", "MistralAI-User": "mistral", "cohere-ai": "cohere",
+  "YandexBot": "yandex", "Baiduspider": "baidu", "PetalBot": "huawei",
+  "AhrefsBot": "seo", "SemrushBot": "seo", "MJ12bot": "seo", "DotBot": "seo",
+};
+
+/** Empresa de cada asistente que se prueba («otro» no filtra). */
+export const EMPRESA_DE_ASISTENTE: Record<Asistente, string | null> = {
+  chatgpt: "openai", claude: "anthropic", gemini: "google", perplexity: "perplexity", copilot: "microsoft", otro: null,
+};
+
+/**
+ * Robots con los que cada empresa arma el índice del que su asistente responde «de memoria».
+ * Su última lectura antes de la prueba dice qué versión del sitio pudo usar.
+ */
+export const INDEXADORES: Record<Asistente, string[]> = {
+  chatgpt: ["OAI-SearchBot", "GPTBot"], claude: ["Claude-SearchBot", "ClaudeBot"], gemini: ["Googlebot", "Google-CloudVertexBot", "GoogleOther"],
+  perplexity: ["PerplexityBot"], copilot: ["Bingbot"], otro: [],
+};
+
+/**
+ * ¿Puede esta visita ser del asistente probado? Un robot que se identifica como de otra
+ * empresa no (p. ej. OAI-SearchBot durante una prueba de Gemini). Los no identificados sí:
+ * Gemini no siempre dice quién es.
+ */
+export function puedeSerDe(agente: string | null, asistente: Asistente | undefined): boolean {
+  const esperada = asistente ? EMPRESA_DE_ASISTENTE[asistente] : null;
+  const empresa = agente ? EMPRESA_DE_AGENTE[agente] : undefined;
+  return !esperada || !empresa || empresa === esperada;
+}
+
 /** Tipos de visitante que una ventana de prueba saca de la cuenta orgánica. */
 export function tipoExcluible(tipo: string): boolean {
   return tipo !== "navegador";
@@ -44,18 +83,21 @@ export function ventana(p: Pick<Prueba, "inicio" | "fin">, ahora = Date.now()): 
 }
 
 /** Id de la prueba a la que pertenece una visita, o null si es orgánica. */
-export function pruebaDeVisita(v: { ts: string; tipo_visitante: string }, pruebas: Pick<Prueba, "id" | "inicio" | "fin">[], ahora = Date.now()): number | null {
+type PruebaVentana = Pick<Prueba, "id" | "inicio" | "fin"> & { asistente?: Asistente };
+type VisitaVentana = { ts: string; tipo_visitante: string; agente?: string | null };
+
+export function pruebaDeVisita(v: VisitaVentana, pruebas: PruebaVentana[], ahora = Date.now()): number | null {
   if (!tipoExcluible(v.tipo_visitante)) return null;
   const t = Date.parse(v.ts);
   for (const p of pruebas) {
     const [a, b] = ventana(p, ahora);
-    if (t >= a && t <= b) return p.id;
+    if (t >= a && t <= b && puedeSerDe(v.agente ?? null, p.asistente)) return p.id;
   }
   return null;
 }
 
 /** Separa visitas en orgánicas y de prueba. */
-export function separarPruebas<T extends { ts: string; tipo_visitante: string }>(rows: T[], pruebas: Pick<Prueba, "id" | "inicio" | "fin">[], ahora = Date.now()) {
+export function separarPruebas<T extends VisitaVentana>(rows: T[], pruebas: PruebaVentana[], ahora = Date.now()) {
   const organicas: T[] = [];
   const dePrueba: (T & { prueba: number })[] = [];
   for (const r of rows) {

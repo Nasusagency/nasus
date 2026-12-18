@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getBitacora, getGuiaDashboard, getPruebas } from "@/lib/admin/guia-data";
 import { ASISTENTES, INTENCIONES, RESULTADOS } from "@/lib/guia/pruebas";
-import { ControlPrueba, NuevaPrueba } from "./Pruebas";
+import { ControlPrueba, NotasPrueba, NuevaPrueba } from "./Pruebas";
 import { chipClassName } from "../_ui/Chip";
 import { EmptyState } from "../_ui/EmptyState";
 import { fechaHoraMx } from "@/lib/format/fecha";
@@ -50,7 +50,7 @@ function Pruebas({ rows }: { rows: Awaited<ReturnType<typeof getPruebas>> }) {
       <p className="mb-4 mt-1 text-xs leading-5 text-zinc-500">Inicia la prueba, abre un chat nuevo en el asistente, pega el guion y, al terminar la respuesta, pulsa «Terminar» y anota el resultado. Lo que llegue al sitio (salvo navegadores comunes) entre el inicio y 2 min después del fin queda ligado a la prueba y sale de la cuenta orgánica. Una prueba sin terminar se cierra sola a los 30 min.</p>
       <NuevaPrueba abierta={rows.some((r) => !r.prueba.fin)} />
     </section>
-    {!rows.length ? <EmptyState title="Todavía no hay pruebas" description="La primera aparece aquí en cuanto la inicies." /> : rows.map(({ prueba: p, visitas }) => <section key={p.id} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+    {!rows.length ? <EmptyState title="Todavía no hay pruebas" description="La primera aparece aquí en cuanto la inicies." /> : rows.map(({ prueba: p, visitas, indice }) => <section key={p.id} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-zinc-500">#{p.id} · {fecha(p.inicio)}{p.fin ? ` → ${fecha(p.fin)}` : " · en curso"}</p>
@@ -65,6 +65,13 @@ function Pruebas({ rows }: { rows: Awaited<ReturnType<typeof getPruebas>> }) {
         <span className="break-all font-mono text-zinc-800">{v.ruta}{v.consulta ? <span className="text-[#76582f]"> «{v.consulta}»</span> : null}{v.referencia ? <span className="text-zinc-400"> ← {v.referencia}</span> : null}</span>
         <span className={`text-right ${v.estado === 404 ? "text-red-600" : "text-zinc-400"}`}>{v.estado}</span>
       </li>)}</ul> : <p className="mt-3 text-xs text-zinc-400">{p.fin ? "Ninguna visita de agente en la ventana: si respondió, lo hizo sin entrar al sitio." : "Esperando visitas…"}</p>}
+      {p.asistente !== "otro" && <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-[11px] text-zinc-600">
+        <p className="font-semibold text-zinc-700">Índice de {etiqueta(ASISTENTES, p.asistente)} antes de la prueba</p>
+        {indice.length ? <ul className="mt-1 space-y-0.5">{indice.map((l, i) => <li key={i}><span className="text-zinc-400">{fecha(l.ts)}</span> · {l.agente} · <span className="font-mono">{l.ruta}</span></li>)}</ul>
+          : <p className="mt-1">Su robot no ha leído ninguna página registrada. Si respondió sin visitar, lo sacó de otra fuente o de una lectura anterior al registro.</p>}
+      </div>}
+      {p.notas && <p className="mt-3 whitespace-pre-wrap break-words text-xs text-zinc-700">Respuesta: {p.notas}</p>}
+      <NotasPrueba prueba={p} />
     </section>)}
   </div>;
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { AGENTES_USUARIO, rolIA } from "@/lib/guia/classify";
-import { separarPruebas, ventana, type Prueba } from "@/lib/guia/pruebas";
+import { INDEXADORES, separarPruebas, ventana, type Prueba } from "@/lib/guia/pruebas";
 import { listarPruebas, pruebasDesde } from "@/lib/guia/pruebas-store";
 
 export type GuiaVisita = {
@@ -82,8 +82,14 @@ export async function getBitacora(limit = 60): Promise<BitacoraRow[] | null> {
 
 export type VisitaDePrueba = { ts: string; ruta: string; estado: number; tipo_visitante: string; agente: string | null; referencia: string | null; consulta: string | null };
 
-/** Pruebas controladas recientes con las visitas (no navegadores) que cayeron en su ventana. */
-export async function getPruebas(): Promise<{ prueba: Prueba; visitas: VisitaDePrueba[] }[] | null> {
+export type LecturaIndice = { ts: string; ruta: string; agente: string | null };
+
+/**
+ * Pruebas controladas recientes con las visitas (no navegadores) que cayeron en su ventana y
+ * las últimas lecturas del robot que arma el índice de ese asistente antes de empezar: si
+ * respondió sin visitar, eso es lo más nuevo que pudo saber del sitio.
+ */
+export async function getPruebas(): Promise<{ prueba: Prueba; visitas: VisitaDePrueba[]; indice: LecturaIndice[] }[] | null> {
   const pruebas = await listarPruebas(30);
   if (!pruebas) return null;
   if (!pruebas.length) return [];
@@ -95,5 +101,12 @@ export async function getPruebas(): Promise<{ prueba: Prueba; visitas: VisitaDeP
     .select("ts,ruta,estado,tipo_visitante,agente,referencia,consulta").gte("ts", desde).neq("tipo_visitante", "navegador")
     .order("ts").order("id").range(a, b), 20_000);
   const { dePrueba } = separarPruebas((data ?? []) as VisitaDePrueba[], pruebas, ahora);
-  return pruebas.map((prueba) => ({ prueba, visitas: dePrueba.filter((v) => v.prueba === prueba.id) }));
+  const indices = await Promise.all(pruebas.map(async (p) => {
+    const robots = INDEXADORES[p.asistente] ?? [];
+    if (!robots.length) return [];
+    const { data: lecturas } = await supabase.from("laberinto_visitas").select("ts,ruta,agente")
+      .in("agente", robots).eq("estado", 200).lt("ts", p.inicio).order("ts", { ascending: false }).limit(5);
+    return (lecturas ?? []) as LecturaIndice[];
+  }));
+  return pruebas.map((prueba, i) => ({ prueba, visitas: dePrueba.filter((v) => v.prueba === prueba.id), indice: indices[i] }));
 }

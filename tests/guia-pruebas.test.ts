@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MARGEN_MS, pruebaDeVisita, separarPruebas, validarNueva, validarResultado, ventana } from "../lib/guia/pruebas";
+import { MARGEN_MS, puedeSerDe, pruebaDeVisita, separarPruebas, validarNueva, validarResultado, ventana } from "../lib/guia/pruebas";
 
 const ini = "2026-12-18T18:00:00.000Z";
 const p = { id: 1, inicio: ini, fin: "2026-12-18T18:05:00.000Z" };
@@ -37,4 +37,14 @@ test("validación", () => {
   assert.equal(validarResultado("visito"), "visito");
   assert.equal(validarResultado(""), null);
   assert.equal(validarResultado("otro"), undefined);
+});
+
+test("un robot de otra empresa no se liga a la prueba", () => {
+  const gemini = { ...p, asistente: "gemini" as const };
+  assert.equal(pruebaDeVisita({ ts: en(1), tipo_visitante: "agente_ia", agente: "OAI-SearchBot" }, [gemini]), null);
+  assert.equal(pruebaDeVisita({ ts: en(1), tipo_visitante: "buscador", agente: "Googlebot" }, [gemini]), 1);
+  assert.equal(pruebaDeVisita({ ts: en(1), tipo_visitante: "desconocido", agente: null }, [gemini]), 1);
+  assert.equal(puedeSerDe("ChatGPT-User", "chatgpt"), true);
+  assert.equal(puedeSerDe("AhrefsBot", "claude"), false);
+  assert.equal(puedeSerDe("ClaudeBot", "otro"), true);
 });

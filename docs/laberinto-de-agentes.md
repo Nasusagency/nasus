@@ -256,6 +256,8 @@ Observación fija: la IA solo visita el sitio si tiene la búsqueda web activada
 | 2 | 2026-11-23 ~06:08 | Muse (Meta) | Misma instrucción que la prueba 1 *(sin copia literal)* | `meta-webindexer` → `/llms.txt`, `/guia`, `/guia/atencion-y-ventas`. Sin 404. Se clasificó como `otro_bot`; pendiente reclasificar como agente de IA. |
 | 3 | 2026-11-23 | DeepSeek "virgen" (sin pistas de la guía) | *(descartada por el dueño: sin instrucción registrada)* | Sin visitas atribuibles. Prueba descartada; no usar como dato. |
 | 4 | 2026-11-30 10:02 → 2026-12-01 10:02 (ventana de la bitácora del 1 dic; hora exacta sin anotar) | ChatGPT (cuenta Business limpia, del dueño) | Investigar nasus.mx y dar una descripción para armar títulos de anuncios de ChatGPT *(texto aproximado, sin copia literal)* | `ChatGPT-User` ×12; un 404 de IA: `/meta.json`. **Prueba propia del propietario: no cuenta como tráfico orgánico ni como intención de un tercero.** |
+| 5 | 2026-12-18 14:49:35 → 14:50:42 | Gemini (prueba controlada #1, panel) | «Revisa Nasus.mx cuanto cuesta un agente de whatsapp» | **Respondió sin visitar.** En la ventana solo llegó `OAI-SearchBot` → `/robots.txt` (de OpenAI, ya había pasado a las 14:46: coincidencia). Índice de Google antes de la prueba: `/preguntas-frecuentes/cuanto-cuesta-un-agente-de-whatsapp` y `/nasus-assistant/planes-y-precios` leídas por Googlebot el 8-dic. |
+| 6 | 2026-12-18 14:51:10 → 14:51:53 | ChatGPT (prueba controlada #2, panel) | «Revisa nasus.mx para contactar sobre sus productos» | `ChatGPT-User` → `/` a los +20 s, nada más (ni `/contacto` ni `llms.txt`). Visitó. |
 
 Ruido a descontar: en la prueba 1 apareció también un `Googlebot` leyendo `/robots.txt` y una visita de "navegador" (el dueño); no son de la IA. Las 6 primeras filas de la tabla (ids 1–6) son pruebas de Claude Code y errores del primer despliegue (`/` anotada como 404); se dejaron sin borrar.
 
@@ -264,9 +266,10 @@ Ruido a descontar: en la prueba 1 apareció también un `Googlebot` leyendo `/ro
 1. Chat nuevo (sin historial ni memoria) y búsqueda web activada cuando el asistente la tenga.
 2. «Iniciar prueba» con asistente, intención y el guion **exacto** que se va a pegar. El mismo guion por intención en todos los asistentes.
 3. Pegar el guion, esperar la respuesta completa, «Terminar» y anotar el resultado: visitó, respondió sin visitar, no encontró a Nasus o error. «Respondió sin visitar» es un dato válido.
-4. Una prueba a la vez; repetir cada guion al menos 3 veces por asistente, en días u horas distintos.
+4. Pegar en «Qué respondió» lo que dio el asistente (precio, contacto, datos). Si respondió sin visitar, el panel muestra la última lectura del robot de su índice (Googlebot para Gemini, Bingbot para Copilot, OAI-SearchBot para ChatGPT…) antes de la prueba: comparar la respuesta con lo que decía el sitio en esa fecha dice si salió del índice y de qué versión.
+5. Una prueba a la vez; repetir cada guion al menos 3 veces por asistente, en días u horas distintos.
 
-Lo que llega entre el inicio y 2 min después del fin (salvo navegadores comunes) queda ligado a la prueba y sale de la cuenta orgánica del panel y de la bitácora. Gemini no siempre se identifica: por eso la ventana cuenta también visitantes desconocidos o automatizados. No se guarda IP, ni en pruebas.
+Lo que llega entre el inicio y 2 min después del fin (salvo navegadores comunes y robots que se identifican como de otra empresa: un OAI-SearchBot no cuenta en una prueba de Gemini) queda ligado a la prueba y sale de la cuenta orgánica del panel y de la bitácora. Gemini no siempre se identifica: por eso la ventana cuenta también visitantes desconocidos o automatizados. No se guarda IP, ni en pruebas.
 
 **Pruebas por hacer:** "IA virgen" con la misma pregunta en varias IA (Claude, Gemini, Perplexity, Copilot) para comparar; pregunta de precios sin dar la dirección de la guía, para ver qué rutas inventa.
 
