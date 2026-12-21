@@ -7,7 +7,7 @@ import { REMITENTE_DEFAULT } from "@/lib/email/core";
 let enviados = 0; // tope por instancia, por si alguien lo abusa
 const TOPE = 25;
 
-const texto = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
+const texto = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
 const lista = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.slice(0, n).map((x) => texto(x, max)).filter(Boolean) : []);
 
 export async function POST(req: NextRequest) {
@@ -22,6 +22,12 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ ok: false }, { status: 400 });
+  if (body.tipo === "pintura") {
+    const lectura = texto(body.lectura, 1500);
+    if (!lectura) return NextResponse.json({ ok: false }, { status: 400 });
+    enviados++;
+    return enviar(apiKey, destino, "✦ Alejandra te dijo qué ve en la pintura", `Antes de leer los significados, Alejandra escribió:\n\n${lectura}`);
+  }
   const tratamientos = lista(body.tratamientos, 2, 80);
   const fechas = lista(body.fechas, 3, 40);
   const horario = texto(body.horario, 20);
@@ -39,16 +45,15 @@ export async function POST(req: NextRequest) {
     nota ? `Nota: ${nota}` : "",
   ].filter((l, i) => i < 2 || l);
 
+  return enviar(apiKey, destino, cambio ? "✦ Alejandra cambió su elección del spa" : "✦ Alejandra eligió su regalo del spa", lineas.join("\n"));
+}
+
+async function enviar(apiKey: string, destino: string, asunto: string, cuerpo: string) {
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM || REMITENTE_DEFAULT,
-        to: [destino],
-        subject: cambio ? "✦ Alejandra cambió su elección del spa" : "✦ Alejandra eligió su regalo del spa",
-        text: lineas.join("\n"),
-      }),
+      body: JSON.stringify({ from: process.env.EMAIL_FROM || REMITENTE_DEFAULT, to: [destino], subject: asunto, text: cuerpo }),
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {

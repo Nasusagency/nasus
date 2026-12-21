@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "./regalo.module.css";
+import Pintura from "./Pintura";
 
 /* ───────────────────────── Lo que se personaliza ───────────────────────── */
 
@@ -483,8 +484,8 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
       <div className={s.citaSello} aria-hidden>
         ✦
       </div>
-      <h2 className={s.titulo}>¡Es una cita!</h2>
-      <p className={s.sub}>Ya quedó guardado. Yo me encargo de apartar el lugar.</p>
+      <h2 className={s.titulo}>¡Es tuyo!</h2>
+      <p className={s.sub}>Ya quedó. Yo me encargo de apartarte el lugar; tú solo llega a consentirte.</p>
       <div className={s.boleto}>
         <span className={s.boletoSpa}>{SPA}</span>
         {lista.map((n) => (
@@ -606,9 +607,15 @@ export default function Regalo() {
           <Carta />
 
           {cita ? (
-            <section id="cita" className={`${s.seccion} ${s.entra}`}>
-              <Cita e={cita} onCambiar={cambiar} />
-            </section>
+            <>
+              <section id="cita" className={`${s.seccion} ${s.entra}`}>
+                <Cita e={cita} onCambiar={cambiar} />
+              </section>
+              <section className={`${s.seccion} ${s.entra}`}>
+                <p className={s.kicker}>IV · Nosotros</p>
+                <Pintura de={DE} />
+              </section>
+            </>
           ) : (
             <>
               <section id="elige" ref={refT} className={`${s.seccion} ${visT ? s.entra : ""}`}>
