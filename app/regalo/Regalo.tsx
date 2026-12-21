@@ -18,21 +18,62 @@ const CARTA: string[] = [
   "Todavía la estoy escribiendo, así que tendrás que esperar a que empiece el año para leerla.",
 ];
 
-type Tratamiento = { id: string; nombre: string; detalle: string; duracion?: string; glifo: string };
+type Tipo = "masaje" | "facial" | "mini";
+type Tratamiento = { id: string; nombre: string; detalle: string; duracion: string; glifo: string; tipo: Tipo };
+/** Menú real de Concordia Spa: masajes de 60 min, faciales de 60 min y extras de 30 min. Sin precios a la vista. */
 const TRATAMIENTOS: Tratamiento[] = [
-  { id: "masaje", nombre: "Masaje relajante", detalle: "Aceites tibios, música suave y una hora entera solo para ti.", duracion: "60 min", glifo: "❋" },
-  { id: "facial", nombre: "Facial", detalle: "Limpieza profunda, mascarilla y tu piel feliz.", duracion: "60 min", glifo: "✿" },
-  { id: "piedras", nombre: "Piedras calientes", detalle: "Calor que se queda en la espalda y te deja flotando.", duracion: "75 min", glifo: "◐" },
-  { id: "sorpresa", nombre: "Sorpréndeme", detalle: "Que lo elija yo y lo descubras ese día.", glifo: "✦" },
+  { id: "descontracturante", tipo: "masaje", nombre: "Descontracturante", detalle: "Cuerpo completo, para soltar todos los nudos.", duracion: "60 min", glifo: "❋" },
+  { id: "pies-piernas", tipo: "masaje", nombre: "Pies y piernas cansadas", detalle: "Para las piernas que cargan con todo el día.", duracion: "60 min", glifo: "❦" },
+  { id: "reflexologia", tipo: "masaje", nombre: "Reflexología podal", detalle: "Los pies como mapa de todo el cuerpo.", duracion: "60 min", glifo: "✺" },
+  { id: "quiromasaje", tipo: "masaje", nombre: "Quiromasaje deportivo", detalle: "Más intenso, para músculos que lo piden.", duracion: "60 min", glifo: "✧" },
+  { id: "drenaje", tipo: "masaje", nombre: "Drenaje linfático", detalle: "Suave y ligero, cuerpo completo.", duracion: "90 min", glifo: "◌" },
+  { id: "limpieza", tipo: "facial", nombre: "Limpieza profunda", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "hidratacion", tipo: "facial", nombre: "Hidratación", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "vitamina", tipo: "facial", nombre: "Inducción de vitamina", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "oxigenante", tipo: "facial", nombre: "Oxigenante", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "fotorejuvenecimiento", tipo: "facial", nombre: "Fotorejuvenecimiento", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "ojeras", tipo: "facial", nombre: "Ojeras y bolsas", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "lifting", tipo: "facial", nombre: "Lifting", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "manchas", tipo: "facial", nombre: "Aclaramiento y manchas", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "acne", tipo: "facial", nombre: "Acné", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "cicatrices", tipo: "facial", nombre: "Secuela de acné y cicatrices", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "microdermo", tipo: "facial", nombre: "Microdermoabrasión", detalle: "", duracion: "60 min", glifo: "✿" },
+  { id: "espalda", tipo: "mini", nombre: "Masaje de espalda", detalle: "Descontracturante, solo espalda.", duracion: "30 min", glifo: "❋" },
+  { id: "pies", tipo: "mini", nombre: "Reflexología podal", detalle: "Media hora de pies consentidos.", duracion: "30 min", glifo: "✺" },
 ];
+const MODOS = [
+  { id: "masaje", nombre: "Un masaje" },
+  { id: "facial", nombre: "Un facial" },
+  { id: "combo", nombre: "Combina" },
+] as const;
+type Modo = (typeof MODOS)[number]["id"];
+const porId = (id: string) => TRATAMIENTOS.find((t) => t.id === id);
+function eleccionLista(modo: Modo, sel: string[]) {
+  if (modo !== "combo") return sel.length === 1;
+  return sel.length === 2 && sel.some((id) => porId(id)?.tipo === "facial");
+}
+function alternar(modo: Modo, sel: string[], id: string): string[] {
+  if (modo !== "combo") return [id];
+  if (sel.includes(id)) return sel.filter((x) => x !== id);
+  const tipo = porId(id)?.tipo;
+  let nueva = tipo === "mini" ? sel.filter((x) => porId(x)?.tipo !== "mini") : sel;
+  if (nueva.length >= 2) nueva = nueva.slice(1);
+  return [...nueva, id];
+}
+function nombres(ids: string[]) {
+  return ids.map((id) => {
+    const t = porId(id);
+    return t ? `${t.tipo === "facial" ? "Facial · " : ""}${t.nombre} (${t.duracion})` : id;
+  });
+}
 
 const HORARIOS = ["Mañana", "Mediodía", "Tarde"] as const;
 const MAX_FECHAS = 3;
-const GUARDADO = "regalo-spa-v1";
+const GUARDADO = "regalo-spa-v2";
 
 /* ──────────────────────────────── Utilidades ──────────────────────────────── */
 
-type Eleccion = { tratamiento: string; fechas: string[]; horario: string; nota: string; at: number };
+type Eleccion = { modo: Modo; tratamientos: string[]; fechas: string[]; horario: string; nota: string; at: number };
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -248,7 +289,7 @@ function Carta() {
   );
 }
 
-function TarjetaTratamiento({ t, elegido, onElegir }: { t: Tratamiento; elegido: boolean; onElegir: () => void }) {
+function TarjetaTratamiento({ t, elegido, onElegir, chica }: { t: Tratamiento; elegido: boolean; onElegir: () => void; chica?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const mover = (e: React.PointerEvent) => {
     const el = ref.current;
@@ -273,15 +314,15 @@ function TarjetaTratamiento({ t, elegido, onElegir }: { t: Tratamiento; elegido:
       onClick={onElegir}
       onPointerMove={mover}
       onPointerLeave={salir}
-      className={`${s.trat} ${elegido ? s.tratOn : ""}`}
+      className={`${s.trat} ${chica ? s.tratChica : ""} ${elegido ? s.tratOn : ""}`}
     >
       <span className={s.tratBrillo} aria-hidden />
       <span className={s.tratGlifo} aria-hidden>
         {t.glifo}
       </span>
       <span className={s.tratNombre}>{t.nombre}</span>
-      <span className={s.tratDetalle}>{t.detalle}</span>
-      {t.duracion && <span className={s.tratDur}>{t.duracion}</span>}
+      {t.detalle && <span className={s.tratDetalle}>{t.detalle}</span>}
+      <span className={s.tratDur}>{t.duracion}</span>
       <span className={s.tratCheck} aria-hidden>
         <svg viewBox="0 0 24 24">
           <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
@@ -425,10 +466,10 @@ function Confeti() {
 }
 
 function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
-  const t = TRATAMIENTOS.find((x) => x.id === e.tratamiento);
+  const lista = nombres(e.tratamientos);
   const texto = [
     `Elegí mi regalo de ${SPA} ✦`,
-    `Tratamiento: ${t?.nombre ?? e.tratamiento}`,
+    `Tratamiento: ${lista.join(" + ")}`,
     `Días: ${e.fechas.map(bonita).join(" · ")}`,
     `Horario: ${e.horario}`,
     e.nota ? `Nota: ${e.nota}` : "",
@@ -445,7 +486,11 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
       <p className={s.sub}>Ya quedó guardado. Yo me encargo de apartar el lugar.</p>
       <div className={s.boleto}>
         <span className={s.boletoSpa}>{SPA}</span>
-        <span className={s.boletoTrat}>{t?.nombre}</span>
+        {lista.map((n) => (
+          <span key={n} className={s.boletoTrat}>
+            {n}
+          </span>
+        ))}
         <ul>
           {e.fechas.map((f, i) => (
             <li key={f}>
@@ -476,7 +521,8 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
 
 export default function Regalo() {
   const [abierto, setAbierto] = useState(false);
-  const [tratamiento, setTratamiento] = useState<string>("");
+  const [modo, setModo] = useState<Modo>("masaje");
+  const [sel, setSel] = useState<string[]>([]);
   const [fechas, setFechas] = useState<string[]>([]);
   const [horario, setHorario] = useState<string>(HORARIOS[0]);
   const [nota, setNota] = useState("");
@@ -496,15 +542,16 @@ export default function Regalo() {
   }, []);
 
   const sellar = useCallback(() => {
-    const e: Eleccion = { tratamiento, fechas: [...fechas].sort(), horario, nota: nota.trim().slice(0, 300), at: Date.now() };
+    const e: Eleccion = { modo, tratamientos: sel, fechas: [...fechas].sort(), horario, nota: nota.trim().slice(0, 300), at: Date.now() };
     guardar(e);
     setCita(e);
     requestAnimationFrame(() => document.getElementById("cita")?.scrollIntoView({ behavior: "smooth", block: "center" }));
-  }, [tratamiento, fechas, horario, nota]);
+  }, [modo, sel, fechas, horario, nota]);
 
   const cambiar = () => {
     if (cita) {
-      setTratamiento(cita.tratamiento);
+      setModo(cita.modo);
+      setSel(cita.tratamientos);
       setFechas(cita.fechas);
       setHorario(cita.horario);
       setNota(cita.nota);
@@ -550,10 +597,55 @@ export default function Regalo() {
               <section id="elige" ref={refT} className={`${s.seccion} ${visT ? s.entra : ""}`}>
                 <p className={s.kicker}>II · Tu tratamiento</p>
                 <h2 className={s.titulo}>¿Qué se te antoja?</h2>
-                <div className={s.tratGrid}>
-                  {TRATAMIENTOS.map((t) => (
-                    <TarjetaTratamiento key={t.id} t={t} elegido={tratamiento === t.id} onElegir={() => setTratamiento(t.id)} />
+                <p className={s.sub}>Todo es un regalo: elige lo que más se te antoje.</p>
+                <div className={`${s.horarios} ${s.modos}`} role="radiogroup" aria-label="Qué te regalo">
+                  <span className={s.horarioPastilla} style={{ transform: `translateX(${MODOS.findIndex((m) => m.id === modo) * 100}%)` }} />
+                  {MODOS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={modo === m.id}
+                      onClick={() => {
+                        setModo(m.id);
+                        setSel([]);
+                      }}
+                      className={modo === m.id ? s.horarioOn : ""}
+                    >
+                      {m.nombre}
+                    </button>
                   ))}
+                </div>
+                <div key={modo} className={s.modoPanel}>
+                  {modo === "masaje" && (
+                    <div className={s.tratGrid}>
+                      {TRATAMIENTOS.filter((t) => t.tipo === "masaje").map((t) => (
+                        <TarjetaTratamiento key={t.id} t={t} elegido={sel.includes(t.id)} onElegir={() => setSel(alternar(modo, sel, t.id))} />
+                      ))}
+                    </div>
+                  )}
+                  {modo !== "masaje" && (
+                    <>
+                      <p className={s.modoAyuda}>
+                        {modo === "facial" ? "Faciales de 60 minutos" : "Elige dos: un facial y otro facial o 30 minutos de masaje"}
+                      </p>
+                      <div className={`${s.tratGrid} ${s.tratGridChica}`}>
+                        {TRATAMIENTOS.filter((t) => t.tipo === "facial").map((t) => (
+                          <TarjetaTratamiento key={t.id} chica t={t} elegido={sel.includes(t.id)} onElegir={() => setSel(alternar(modo, sel, t.id))} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {modo === "combo" && (
+                    <>
+                      <p className={s.modoAyuda}>O súmale 30 minutos de masaje</p>
+                      <div className={s.tratGrid}>
+                        {TRATAMIENTOS.filter((t) => t.tipo === "mini").map((t) => (
+                          <TarjetaTratamiento key={t.id} t={t} elegido={sel.includes(t.id)} onElegir={() => setSel(alternar(modo, sel, t.id))} />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </section>
 
@@ -573,7 +665,7 @@ export default function Regalo() {
                   <span>¿Algo que deba saber? (opcional)</span>
                   <textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={300} rows={3} placeholder="Ej. prefiero aromaterapia de lavanda…" />
                 </label>
-                <Sellar listo={!!tratamiento && fechas.length > 0} onSellar={sellar} />
+                <Sellar listo={eleccionLista(modo, sel) && fechas.length > 0} onSellar={sellar} />
               </section>
             </>
           )}

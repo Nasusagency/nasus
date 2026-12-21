@@ -369,7 +369,7 @@
 }
 .trat:hover .tratBrillo { opacity: 1; }
 .tratGlifo { font-size: 1.5rem; color: var(--ambar); }
-.tratNombre { font-family: var(--rg-serif), serif; font-size: 1.35rem; line-height: 1.1; font-weight: 500; }
+.tratNombre { font-family: var(--rg-serif), serif; font-size: 1.35rem; line-height: 1.1; font-weight: 500; hyphens: auto; overflow-wrap: anywhere; max-width: 100%; }
 .tratDetalle { font-size: 0.78rem; line-height: 1.5; color: var(--tenue); }
 .tratDur { margin-top: auto; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--oro); }
 .tratCheck {
@@ -392,6 +392,16 @@
 }
 .tratOn .tratCheck { transform: scale(1); }
 .tratOn .tratCheck svg { stroke-dashoffset: 0; }
+
+.modos { margin-top: 1.4rem; }
+.modoPanel { margin-top: 0.4rem; }
+.modoAyuda { margin-top: 1.6rem; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
+.tratGridChica { gap: 0.55rem; margin-top: 1rem; }
+.tratChica { min-height: 5.2rem; padding: 0.8rem 0.85rem; gap: 0.3rem; border-radius: 14px; }
+.tratChica .tratGlifo { display: none; }
+.tratChica .tratNombre { font-size: 1.12rem; padding-right: 1.6rem; }
+.tratChica .tratDur { font-size: 0.58rem; }
+.tratChica .tratCheck { top: 0.6rem; right: 0.6rem; width: 1.3rem; height: 1.3rem; }
 
 /* ── Calendario ── */
 .cal {
@@ -559,7 +569,7 @@
     radial-gradient(circle 12px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
 }
 .boletoSpa { font-size: 0.65rem; letter-spacing: 0.32em; text-transform: uppercase; color: #8a6a48; }
-.boletoTrat { font-family: var(--rg-serif), serif; font-size: 1.8rem; font-weight: 500; }
+.boletoTrat { font-family: var(--rg-serif), serif; font-size: 1.45rem; font-weight: 500; line-height: 1.2; text-align: center; }
 .boleto ul { list-style: none; padding: 0; margin: 0.3rem 0; display: flex; flex-direction: column; gap: 0.3rem; }
 .boleto li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; }
 .boleto li span {
@@ -641,6 +651,7 @@
   .tratOn .tratGlifo { animation: giro 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
   .calMes { animation: subir 0.4s ease; }
+  .modoPanel { animation: subir 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .calCelda { transition: background 0.2s, color 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .calOn { transform: scale(1.06); }
   .calOrden { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
