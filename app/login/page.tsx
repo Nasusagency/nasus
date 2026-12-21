@@ -5,6 +5,7 @@ import Logo from "@/app/_components/Logo";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
+import { rutaInterna } from "@/lib/utils/ruta-interna";
 
 type Mode = "signin" | "signup";
 
@@ -27,7 +28,7 @@ export default function LoginPage() {
       if (error) {
         setMessage({ type: "error", text: error.message });
       } else {
-        const next = new URLSearchParams(window.location.search).get("next") ?? "/validador";
+        const next = rutaInterna(new URLSearchParams(window.location.search).get("next"));
         router.push(next);
         router.refresh();
       }

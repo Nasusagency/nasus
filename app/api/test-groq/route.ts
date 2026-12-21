@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } catch (err) {
-    console.error("[test-groq] error:", err);
+    console.error("[test-groq] error:", err instanceof Error ? err.name : "error");
     return NextResponse.json(
       {
         error: err instanceof Error ? err.message : String(err),

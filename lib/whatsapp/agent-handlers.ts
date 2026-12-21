@@ -77,7 +77,7 @@ async function checkIdempotencyKey(
     }
 
     if (error) {
-      console.warn("[idempotency] error al verificar key:", error);
+      console.warn("[idempotency] error al verificar key:", error.code ?? "error");
       return { isDuplicate: false }; // Error = permitir (fail open)
     }
 
@@ -87,7 +87,7 @@ async function checkIdempotencyKey(
 
     return { isDuplicate: false };
   } catch (err) {
-    console.warn("[idempotency] excepción al verificar key:", err);
+    console.warn("[idempotency] excepción al verificar key:", err instanceof Error ? err.name : "error");
     return { isDuplicate: false }; // Error = permitir (fail open)
   }
 }
@@ -109,10 +109,10 @@ async function storeIdempotencyResult(
 
     // Ignorar si tabla no existe o unique constraint
     if (error && !(error.code === "PGRST116" || error.code === "23505")) {
-      console.warn("[idempotency] error al guardar result:", error);
+      console.warn("[idempotency] error al guardar result:", error.code ?? "error");
     }
   } catch (err) {
-    console.warn("[idempotency] excepción al guardar result:", err);
+    console.warn("[idempotency] excepción al guardar result:", err instanceof Error ? err.name : "error");
   }
 }
 
@@ -241,7 +241,7 @@ async function handleConsultarContextoContacto(
 
     return result;
   } catch (err) {
-    console.error("[agent-handlers] error en consultar_contexto_contacto:", err);
+    console.error("[agent-handlers] error en consultar_contexto_contacto:", err instanceof Error ? err.name : "error");
     return {
       encontrado: false,
       es_cliente: false,
@@ -260,6 +260,12 @@ async function handleConsultarServicios(
 ): Promise<ConsultarServiciosResult> {
   // Servicios aprobados de Nasus Agency (sin precios ni inventos)
   const servicios = [
+    {
+      nombre: "Nasus Assistant",
+      descripcion:
+        "Producto principal: asistente por WhatsApp para inventario, pedidos, ventas, cobros, citas y recordatorios, con tablero, Excel y PDF. Prueba gratis de 5 días sin tarjeta. Planes y precios vigentes: nasus.mx/asistente/planes",
+      categoria: "producto",
+    },
     {
       nombre: "Páginas Web",
       descripcion: "Diseño y desarrollo de sitios web profesionales",
@@ -307,15 +313,25 @@ async function handleConsultarServicios(
 async function handleConsultarPortafolio(
   input: ConsultarPortafolioInput
 ): Promise<ConsultarPortafolioResult> {
-  // Portafolio v1: Únicamente proyectos confirmados y en producción/avanzado
+  // Solo casos publicados en nasus.mx/casos. Nunca clientes en propuesta ni nombres sin publicar.
   const proyectos = [
     {
-      nombre: "Sistema de Validación de Documentos (Universidad Autónoma de Guadalajara)",
-      descripcion:
-        "Plataforma de validación de documentos oficiales para procesos de admisión",
-      cliente: "UAG",
-      resultado:
-        "API v1.0 en fase de integración. Validación de certificados, actas, fotografías.",
+      nombre: "CEEMI",
+      descripcion: "Sitio para clínica estética con catálogo, precios y contacto por WhatsApp",
+      cliente: "CEEMI",
+      resultado: "Publicado. Detalle en nasus.mx/casos/ceemi",
+    },
+    {
+      nombre: "Vazto Industrial",
+      descripcion: "Sitio B2B para un fabricante de piezas metálicas con cotización por WhatsApp",
+      cliente: "Vazto Industrial",
+      resultado: "Publicado. Detalle en nasus.mx/casos",
+    },
+    {
+      nombre: "Nasus WhatsApp Assistant",
+      descripcion: "El agente que atiende el WhatsApp comercial de Nasus: es esta misma conversación",
+      cliente: "Nasus",
+      resultado: "En uso todos los días",
     },
   ];
 
@@ -599,7 +615,7 @@ async function handleRegistrarRequerimiento(
 
     return successResult;
   } catch (err) {
-    console.error("[agent-handlers] error en registrar_requerimiento:", err);
+    console.error("[agent-handlers] error en registrar_requerimiento:", err instanceof Error ? err.name : "error");
     return {
       exito: false,
       requerimiento_id: "",
@@ -708,7 +724,7 @@ async function handleNotificarHumano(
 
     return successResult;
   } catch (err) {
-    console.error("[agent-handlers] error en notificar_humano:", err);
+    console.error("[agent-handlers] error en notificar_humano:", err instanceof Error ? err.name : "error");
     return {
       exito: false,
       mensaje: "Error al enviar notificación",

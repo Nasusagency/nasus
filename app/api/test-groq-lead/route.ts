@@ -22,7 +22,7 @@ async function deleteTestLead(numero: string) {
     await supabase.from("whatsapp_leads").delete().eq("numero", numero);
     console.log(`[TEST] Deleted test lead ${numero}`);
   } catch (err) {
-    console.error("[TEST] Error deleting:", err);
+    console.error("[TEST] Error deleting:", err instanceof Error ? err.name : "error");
   }
 }
 
@@ -138,7 +138,7 @@ export async function POST(req: Request) {
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    console.error("[TEST] Exception:", err);
+    console.error("[TEST] Exception:", err instanceof Error ? err.name : "error");
     return NextResponse.json(
       {
         exito: false,

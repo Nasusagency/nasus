@@ -1,3 +1,4 @@
+import { isInternalReasoning } from "@/lib/whatsapp/razonamiento";
 import { after, NextRequest, NextResponse } from "next/server";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
@@ -566,31 +567,6 @@ async function enviarTicketDeSolicitud(params: {
  * Atiende a todos los contactos: conversa, califica, guarda el lead y registra
  * solicitudes. El modelo lo elige `callLLM` (Claude Haiku por defecto).
  */
-/**
- * Detecta si el texto es razonamiento interno que NO debe enviarse al usuario.
- */
-function isInternalReasoning(text: string): boolean {
-  const reasoning = text.toLowerCase();
-  const internalMarkers = [
-    "voy a responder",
-    "voy a analizar",
-    "voy a revisar",
-    "veo que hay",
-    "he visto",
-    "el usuario",
-    "el cliente",
-    "el prospecto",
-    "debo",
-    "necesito",
-    "voy a",
-    "parece que",
-    "notar que",
-    "repetición en el historial",
-  ];
-
-  return internalMarkers.some((marker) => reasoning.includes(marker));
-}
-
 export interface GroqAgentDependencies {
   callLLM: (params: LLMCreateParams, budget?: GroqCallBudget) => Promise<LLMResponse>;
   executeToolCall: (
@@ -609,6 +585,7 @@ export async function callGroqAgent(
   dependencies: GroqAgentDependencies = { callLLM, executeToolCall },
 ): Promise<string> {
   const MAX_TOOL_ROUNDS = 3;
+  const MAX_TOOL_RESULT_CHARS = 4000; // cabe el catálogo completo y un enlace de pago
 
   try {
     console.log(`[GROQ_AGENT] iniciando | numero=${numero.slice(0, 2)}***${numero.slice(-3)}`);
@@ -623,7 +600,7 @@ export async function callGroqAgent(
         buscar_lead: true,
       } as unknown as Record<string, unknown>);
     } catch (err) {
-      console.warn(`[GROQ_AGENT] preflight error:`, err);
+      console.warn(`[GROQ_AGENT] preflight error`, err instanceof Error ? err.name : "error");
     }
 
     const esCliente = contextResult?.es_cliente || false;
@@ -650,7 +627,9 @@ export async function callGroqAgent(
           high_intent: contextResult.lead.high_intent,
           nombre_empresa: contextResult.lead.nombre_empresa,
           problema_descrito: contextResult.lead.problema_descrito,
+          resumen: contextResult.lead.resumen,
         } : null,
+        llamadas_y_reuniones: contextResult.llamadas_y_reuniones,
         propuestas_activas: contextResult.propuestas_activas ?? [],
         requerimientos_abiertos: contextResult.requerimientos_abiertos ?? [],
         conversation_mode: contextResult.conversation_mode ?? "ai",
@@ -664,7 +643,8 @@ export async function callGroqAgent(
 
       messages.push({
         role: "user",
-        content: `[CONTEXTO PREVIO DEL CONTACTO]:\n${JSON.stringify(contextoObj).slice(0, 1200)}\n\nAhora, ${text}`,
+        // `base` lleva el historial del hilo: sin él, el agente olvidaba lo hablado desde el segundo mensaje.
+        content: `[CONTEXTO PREVIO DEL CONTACTO]:\n${JSON.stringify(contextoObj).slice(0, 3000)}\n\n${base}`,
       });
     } else {
       messages.push({
@@ -739,7 +719,8 @@ export async function callGroqAgent(
       for (const block of response.content) {
         if (block.type === "text") {
           respuestaFinal += block.text + " ";
-          console.log(`[GROQ_AGENT] round=${ronda} text: ${block.text.slice(0, 40)}...`);
+          // Solo el largo: el contenido de los mensajes nunca va a consola.
+          console.log(`[GROQ_AGENT] round=${ronda} text_length=${block.text.length}`);
         }
 
         if (block.type === "tool_use") {
@@ -823,13 +804,14 @@ export async function callGroqAgent(
                 );
               }
             }
-            const exito = (result as any)?.exito === true;
+            // Las consultas no traen `exito`: cuentan como buenas salvo que lo nieguen.
+            const exito = (result as { exito?: boolean })?.exito !== false;
             toolResults[toolCall.name] = exito;
 
-            const resultStr = JSON.stringify(result).slice(0, 80);
+            const resultStr = JSON.stringify(result).slice(0, MAX_TOOL_RESULT_CHARS);
             console.log(`[GROQ_AGENT] round=${ronda} tool=${toolCall.name} exito=${exito}`);
             toolResultsContent.push(
-              `[${toolCall.id}] ${toolCall.name}: ${exito ? "✓" : "✗"} ${resultStr}...`
+              `[${toolCall.id}] ${toolCall.name}: ${exito ? "✓" : "✗"} ${resultStr}`
             );
           } catch (toolErr) {
             toolResults[toolCall.name] = false;
@@ -869,7 +851,7 @@ export async function callGroqAgent(
         };
         await persistirLead(fallbackInput, "fallback");
       } catch (err) {
-        console.error(`[GROQ_AGENT] fallback_persist error:`, err);
+        console.error(`[GROQ_AGENT] fallback_persist error`, err instanceof Error ? err.name : "error");
       }
     }
 

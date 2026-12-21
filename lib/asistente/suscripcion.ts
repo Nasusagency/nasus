@@ -4,7 +4,7 @@ import * as store from "./store";
 import type { EspacioPrueba } from "./core";
 import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, precioBasicaHoy, type PlanId } from "./planes";
 import { cancelarSuscripcionPaypal, crearSuscripcionPaypal, paypalDisponible } from "./paypal";
-import { cancelarSuscripcionStripe, crearSuscripcionStripe, stripeConfigurado } from "./stripe";
+import { cancelarSuscripcionStripe, crearSuscripcionStripe, stripeDisponible } from "./stripe";
 
 /**
  * Suscripción de Nasus Assistant en Mercado Pago (preapproval): 5 días de prueba con tarjeta y cobro
@@ -37,7 +37,7 @@ export function metodosPago(plan: PlanId): Proveedor[] {
   const out: Proveedor[] = [];
   if (process.env.MERCADOPAGO_ACCESS_TOKEN && precioCobroPlan(plan) !== null) out.push("mercadopago");
   if (paypalDisponible(plan, precioMensual() ?? PRECIO_BASICA_DEFAULT)) out.push("paypal");
-  if (stripeConfigurado() && precioCobroPlan(plan) !== null) out.push("stripe");
+  if (stripeDisponible() && precioCobroPlan(plan) !== null) out.push("stripe");
   return out;
 }
 

@@ -15,6 +15,10 @@ const llave = () => process.env.STRIPE_SECRET_KEY?.trim() || "";
 
 export const stripeConfigurado = (): boolean => /^(sk|rk)_(live|test)_/.test(llave());
 
+/** ¿Se puede OFRECER? Sin el secreto del webhook un pago no activaría el plan, y en producción una llave de prueba no cobra. */
+export const stripeDisponible = (): boolean =>
+  stripeConfigurado() && !!process.env.STRIPE_WEBHOOK_SECRET?.trim() && (process.env.VERCEL_ENV !== "production" || /_live_/.test(llave()));
+
 const cab = (extra: Record<string, string> = {}) => ({ authorization: `Bearer ${llave()}`, "content-type": "application/x-www-form-urlencoded", "stripe-version": "2024-06-20", ...extra });
 
 /** Crea la sesión de Checkout y devuelve su enlace. Quien paga escribe sus datos en Stripe. */

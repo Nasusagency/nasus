@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { UAG_DOCUMENTO_TIPOS, type UagRequest } from "@/lib/uag/types";
 import { validateUagDocument } from "@/lib/uag/engine";
+import { safeEqual } from "@/lib/admin/login-security";
+import { descargarPublico, urlPublica } from "@/lib/utils/descarga-segura";
 
 export const maxDuration = 30;
 
@@ -36,29 +38,9 @@ function parseBase64Input(imagen: string): { base64: string; mimeType: string } 
   return { base64: imagen, mimeType: "image/jpeg" };
 }
 
-function isUrlSafe(urlStr: string): boolean {
-  try {
-    const url = new URL(urlStr);
-    if (url.protocol !== "https:") return false;
-    const h = url.hostname;
-    if (h === "localhost" || h === "127.0.0.1") return false;
-    if (/^10\./.test(h)) return false;
-    if (/^192\.168\./.test(h)) return false;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function fetchImageAsBase64(url: string): Promise<{ base64: string; mimeType: string }> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(`fetch_failed:${res.status}`);
-  const contentType = res.headers.get("content-type") ?? "image/jpeg";
-  const mimeType = contentType.split(";")[0].trim();
-  const buffer = await res.arrayBuffer();
-  const base64 = Buffer.from(buffer).toString("base64");
-  return { base64, mimeType };
+  const { bytes, mimeType } = await descargarPublico(url, 15 * 1024 * 1024);
+  return { base64: Buffer.from(bytes).toString("base64"), mimeType: mimeType || "image/jpeg" };
 }
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -66,7 +48,8 @@ async function fetchImageAsBase64(url: string): Promise<{ base64: string; mimeTy
 export async function POST(req: NextRequest) {
   // Authentication
   const apiKey = req.headers.get("x-api-key");
-  if (!apiKey || apiKey !== process.env.UAG_API_KEY) {
+  const esperada = process.env.UAG_API_KEY;
+  if (!apiKey || !esperada || !safeEqual(apiKey, esperada)) {
     return NextResponse.json({}, { status: 401 });
   }
 
@@ -114,7 +97,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (imagen_url) {
-      if (!isUrlSafe(imagen_url)) {
+      if (typeof imagen_url !== "string" || !urlPublica(imagen_url)) {
         return NextResponse.json(
           { error: "URL no permitida. Solo se aceptan URLs HTTPS públicas." },
           { status: 400 }

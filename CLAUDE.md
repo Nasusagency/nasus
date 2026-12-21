@@ -80,7 +80,7 @@
 
 | Capa | Tecnología |
 |------|-----------|
-| Frontend | Next.js 16.2.4 (App Router) + Tailwind CSS v4 + TypeScript |
+| Frontend | Next.js 16.5 (App Router) + Tailwind CSS v4 + TypeScript |
 | Auth usuarios | Supabase Auth (SSR, cookies) |
 | Auth admin | JWT propio con Web Crypto API (httpOnly cookie) |
 | Base de datos | Supabase (PostgreSQL) |
@@ -140,7 +140,7 @@ Meta WhatsApp webhook
 
 1. **`consultar_contexto_contacto`** — Obtener cliente/lead existente, historial, notas
 2. **`consultar_servicios`** — Servicios que Nasus ofrece
-3. **`consultar_portafolio`** — Casos públicos (CEEMI, Theia, WhatsApp Assistant)
+3. **`consultar_portafolio`** — Solo casos publicados en `/casos` (CEEMI, Vazto, WhatsApp Assistant); nunca clientes en propuesta (UAG)
 4. **`guardar_actualizar_lead`** — Crear/actualizar lead con nueva info, cambiar stage (MANDATORIO en cada mensaje)
 5. **`registrar_requerimiento`** — Formalizar solicitud/ticket de cliente
 6. **`notificar_humano`** — Enviar correo a equipo cuando `high_intent`
@@ -207,6 +207,10 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 - **Nasus Assistant · Básica (demo, rama aparte, apagada por defecto):** `ASISTENTE_ACTIVO=true` hace que el webhook pase primero cada mensaje a `lib/asistente/agente.ts`: solo atiende a números de un espacio o a quien escribe la palabra de alta (`ASISTENTE_PALABRA_ALTA`, default «demo inventario»); si no, el flujo de Nasus sigue igual. Alta conversacional (negocio → a qué se dedica y qué registrar) crea un espacio con prueba de 5 días y 50 movimientos. Haiku 5.5 solo elige la herramienta (registrar movimientos, consultar stock o deudas, registrar pago, resumen, agregar miembro, deshacer); las respuestas las arma el código. `ASISTENTE_ENLACE_PAGO` (opcional) es el enlace que se muestra al terminar la prueba; el cobro es manual en las primeras pruebas.
 - El cotizador recibe las últimas 10 como `<llamadas_y_reuniones>` y `consultar_contexto_contacto` las 3 últimas (resumen o notas recortadas a 600) para que el bot no repregunte lo ya hablado.
 - «Recordármelo» (`siguiente_at`): el mismo pg_cron de avisos (0035) despierta `/api/internal/whatsapp/avisos` cuando vence un seguimiento y `procesarSeguimientos` avisa al admin por WhatsApp una sola vez (vencidos hace más de 24 h se ignoran). «✓ Hecho» lo quita.
+
+**Memoria y herramientas del agente (dic-2026):** cada llamada lleva el historial del hilo además del contexto del lead, y el resultado de las herramientas completo (hasta 4,000 caracteres). `lib/whatsapp/razonamiento.ts` descarta solo respuestas que empiezan como razonamiento interno. El agente conoce Nasus Assistant y manda a `/asistente/planes` para precios (nunca dice la cifra).
+
+**CEEMI en esta base (migración 0088):** `categorias`, `servicios`, `imagenes` y el bucket `ceemi-images` son del sitio de CEEMI. Solo los editan las cuentas que existían al aplicar la 0088; una cuenta nueva del validador no puede. Pendiente: moverlas a su propio proyecto.
 
 **Prompt caching:**
 - En Haiku 5.5 el mínimo cacheable baja a ~512 tokens. El prompt clásico (~160 tokens) sigue sin cachear; el del agente (herramientas + system) puede rebasarlo. Confirmarlo con `cache_read` en `ai_usage_log` / `/admin/consumo` antes de asumir ahorro
@@ -440,7 +444,7 @@ ASISTENTE_ANUNCIOS_CREAR / META_ANUNCIOS_CONFIG_ID — Opcionales: encienden «L
 TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_NUMERO / TWILIO_MI_TELEFONO — Opcionales: llamadas telefónicas desde la ficha del lead (fase 1, puente). AUTH_TOKEN es SENSIBLE. En Twilio no hay que configurar URLs: cada llamada manda su propio callback
 ASISTENTE_FACTURAS — Opcional: `true` enciende «Facturar desde la caja» (cada negocio conecta su propia cuenta de Facturama; no usa FACTURAMA_USER/PASSWORD de Nasus)
 ASISTENTE_MP_COBROS / MERCADOPAGO_CLIENT_ID / MERCADOPAGO_CLIENT_SECRET — Opcionales: cobrar con la cuenta de Mercado Pago de cada negocio en la Caja (OAuth de la app de Nasus en Mercado Pago; CLIENT_SECRET es SENSIBLE). URL de regreso a registrar: https://nasus.mx/api/asistente/redes/callback/mercadopago
-STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET — Opcionales: pagar la membresía de Nasus Assistant con Stripe (tarjeta o Link). SECRET_KEY es SENSIBLE; sin ella Stripe no aparece. Webhook: https://nasus.mx/api/payments/stripe/webhook
+STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET — Opcionales: pagar la membresía de Nasus Assistant con Stripe (tarjeta o Link). SECRET_KEY es SENSIBLE; sin ella, sin WEBHOOK_SECRET o con llave de prueba en producción, Stripe no aparece (`stripeDisponible`). Webhook: https://nasus.mx/api/payments/stripe/webhook
 ADMIN_IA_MODEL — Opcional: modelo de Nasus IA en /admin/ia (default claude-haiku-5-5)
 META_ADS_CAMPAIGN_MAP / META_GRAPH_VERSION — Opcionales: JSON id→nombre canónico de campaña; versión de la Graph API (default v23.0)
 ```
