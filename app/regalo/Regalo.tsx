@@ -5,7 +5,7 @@ import s from "./regalo.module.css";
 
 /* ───────────────────────── Lo que se personaliza ───────────────────────── */
 
-const PARA = "mi amor"; // cómo le dices
+const PARA = "Alejandra"; // cómo le dices
 const DE = "Tu novio"; // cómo firmas
 const SPA = "Concordia Spa";
 /** WhatsApp al que llega su elección (solo dígitos, con 52). Vacío = sin botón. */
