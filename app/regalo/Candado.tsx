@@ -11,11 +11,20 @@ import s from "./regalo.module.css";
  */
 const HUELLAS = {
   /** Día del mes del aniversario (ej. "14"). */
-  dia: [] as string[],
+  dia: ["20c65794785c09eca5bc994185881d373dc5f9d071ce13ab6a997f396c39423b"],
   /** Cada palabra del nombre completo: tienen que estar todas (en cualquier orden). */
-  nombre: [] as string[],
+  nombre: [
+    "b960b6f4999af2e2fc3c06ffb0339540c73e44dd5c9eb68c3d9d6bc194416410",
+    "8d913d3d86a3c22f36b07cb99ea06bda54256aadb6fbc32f4410d1aea1a48d17",
+    "517402efc50c0f741262601c7d95164fb18a9349d2a9243c94bcec8b45ad0b92",
+    "9839d0e13a425fd422fb6bc1d61940d5f09629cf3b4e100337ea0aba28d16165",
+  ],
   /** Cualquiera de estos nombres del equipo cuenta (ej. "chivas", "guadalajara"). */
-  equipo: [] as string[],
+  equipo: [
+    "0630af64135971ab9b9c40ef36cce9158f6a523f87f2989907b6202b252a646d",
+    "728818db8c075c4c3992788856443d6178c93d18329c3066f70122d42b9025f7",
+    "b20ebd761f739e6e44f726b892983dd91320246dd26b59b413f5b6154d7bedc9",
+  ],
 };
 
 const SAL = "regalo-v1|";
