@@ -24,13 +24,13 @@ Anthropic presentó el 21 de diciembre de 2026 Claude Opus 5.6 junto con Sonnet 
 
 | | Opus 5.6 | Opus 5.5 |
 | --- | --- | --- |
-| Lanzamiento | 21 de diciembre de 2026 | 22 de septiembre de 2026 |
-| Precio de entrada (millón de tokens) | 4 dólares | 4 dólares |
-| Precio de salida (millón de tokens) | 20 dólares | 20 dólares |
-| Contexto | 1 millón de tokens | 1 millón de tokens |
-| Salida máxima | 128 mil tokens | 128 mil tokens |
-| Conocimiento confiable hasta | Octubre de 2026 | Junio de 2026 |
-| Retención de datos de 30 días | Obligatoria, salvo organizaciones elegibles | No es requisito |
+| Lanzamiento | 21 dic 2026 | 22 sep 2026 |
+| Entrada, por millón de tokens | 4 USD | 4 USD |
+| Salida, por millón de tokens | 20 USD | 20 USD |
+| Contexto (tokens) | 1 millón | 1 millón |
+| Salida máxima (tokens) | 128 mil | 128 mil |
+| Conocimiento confiable hasta | Oct 2026 | Jun 2026 |
+| Retención de datos de 30 días | Sí, con excepciones | No |
 
 El precio por token no cambia, pero el costo de una tarea sí puede hacerlo: depende de cuánto lee, piensa y escribe el modelo para terminarla.
 
