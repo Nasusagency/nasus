@@ -4,6 +4,7 @@ import { mesDe } from "@/lib/facturacion/reglas";
 import { facturamaConfigurado, facturamaEsSandbox } from "@/lib/facturacion/facturama";
 import { Automatico } from "./Automatico";
 import { Cobros } from "./Cobros";
+import { Guia } from "./Guia";
 import { FacturacionClient } from "./FacturacionClient";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function FacturacionPage() {
     {cobros
       ? <div className="mb-6 space-y-6">
         <Automatico ajustes={cobros.ajustes} faltan={cobros.faltan} pendientes={cobros.pendientes} mesActual={mesDe(new Date())} />
+        <Guia abierta={!cobros.ajustes.auto} />
         <Cobros cobros={cobros.cobros} clientes={(datos?.clientes ?? []).map((c) => ({ id: c.id, nombre: c.razon_social, rfc: c.rfc }))} llaves={llaves} sandbox={sandbox} />
       </div>
       : datos && <p className="mb-6 text-sm text-amber-700">La facturación automática necesita la migración <code>0091_facturacion_automatica.sql</code>.</p>}
