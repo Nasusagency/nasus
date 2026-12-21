@@ -216,6 +216,8 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 
 **Memoria y herramientas del agente (dic-2026):** cada llamada lleva el historial del hilo además del contexto del lead, y el resultado de las herramientas completo (hasta 4,000 caracteres). `lib/whatsapp/razonamiento.ts` descarta solo respuestas que empiezan como razonamiento interno. El agente conoce Nasus Assistant y manda a `/asistente/planes` para precios (nunca dice la cifra).
 
+**Cuentas del validador (`/login`, 21-dic-2026):** registro cerrado. La página solo inicia sesión y en Supabase debe seguir apagado «Allow new users to sign up» (Authentication → Sign In / Providers): sin eso, la llave pública permitiría crear cuentas por API. Una cuenta nueva se crea desde el panel de Supabase.
+
 **CEEMI en esta base (migración 0088):** `categorias`, `servicios`, `imagenes` y el bucket `ceemi-images` son del sitio de CEEMI. Solo los editan las cuentas que existían al aplicar la 0088; una cuenta nueva del validador no puede. Pendiente: moverlas a su propio proyecto.
 
 **Prompt caching:**

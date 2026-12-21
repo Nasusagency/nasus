@@ -7,14 +7,11 @@ import { createClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { rutaInterna } from "@/lib/utils/ruta-interna";
 
-type Mode = "signin" | "signup";
-
 export default function LoginPage() {
-  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -23,34 +20,15 @@ export default function LoginPage() {
     setLoading(true);
     setMessage(null);
 
-    if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMessage({ type: "error", text: error.message });
-      } else {
-        const next = rutaInterna(new URLSearchParams(window.location.search).get("next"));
-        router.push(next);
-        router.refresh();
-      }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setMessage(error.code === "invalid_credentials" || /invalid login/i.test(error.message) ? "Correo o contraseña incorrectos." : "No se pudo iniciar sesión. Intenta de nuevo.");
     } else {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${location.origin}/auth/callback` },
-      });
-      if (error) {
-        setMessage({ type: "error", text: error.message });
-      } else {
-        setMessage({ type: "success", text: "Revisa tu correo para confirmar tu cuenta." });
-      }
+      router.push(rutaInterna(new URLSearchParams(window.location.search).get("next")));
+      router.refresh();
     }
 
     setLoading(false);
-  }
-
-  function toggleMode() {
-    setMode((m) => (m === "signin" ? "signup" : "signin"));
-    setMessage(null);
   }
 
   return (
@@ -61,10 +39,10 @@ export default function LoginPage() {
             <Logo height={38} tone="dark" />
           </Link>
           <h1 className="text-2xl font-semibold text-white tracking-tight mt-4">
-            {mode === "signin" ? "Iniciar sesión" : "Crear cuenta"}
+            Iniciar sesión
           </h1>
           <p className="text-sm text-zinc-500 mt-1">
-            {mode === "signin" ? "Accede a tu cuenta para continuar." : "Crea una cuenta nueva."}
+            Accede a tu cuenta para continuar.
           </p>
         </div>
 
@@ -91,7 +69,7 @@ export default function LoginPage() {
               type="password"
               required
               minLength={6}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="h-10 px-3 rounded-lg border border-zinc-800 bg-zinc-900 text-sm text-white outline-none focus:ring-2 focus:ring-[#c4a882]/50 focus:border-[#c4a882]/50 transition-shadow placeholder:text-zinc-700"
@@ -99,13 +77,7 @@ export default function LoginPage() {
           </div>
 
           {message && (
-            <p
-              className={`text-sm font-mono ${
-                message.type === "error" ? "text-red-400" : "text-emerald-400"
-              }`}
-            >
-              {message.text}
-            </p>
+            <p role="alert" className="text-sm font-mono text-red-400">{message}</p>
           )}
 
           <button
@@ -113,22 +85,15 @@ export default function LoginPage() {
             disabled={loading}
             className="h-11 rounded-xl bg-[#c4a882] text-[#050508] text-sm font-mono font-bold transition-colors hover:bg-[#d4b892] disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading
-              ? "Cargando…"
-              : mode === "signin"
-              ? "Iniciar sesión"
-              : "Crear cuenta"}
+            {loading ? "Cargando…" : "Iniciar sesión"}
           </button>
         </form>
 
         <p className="text-sm text-center text-zinc-600 font-mono">
-          {mode === "signin" ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
-          <button
-            onClick={toggleMode}
-            className="text-[#c4a882] hover:text-[#d4b892] transition-colors"
-          >
-            {mode === "signin" ? "Regístrate" : "Inicia sesión"}
-          </button>
+          ¿Necesitas acceso?{" "}
+          <Link href="/#contacto" className="text-[#c4a882] hover:text-[#d4b892] transition-colors">
+            Escríbenos
+          </Link>
         </p>
       </div>
     </div>

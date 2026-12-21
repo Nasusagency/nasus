@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { callGroqAgent } from "@/app/api/whatsapp/webhook/route";
 import { isInternalReasoning } from "@/lib/whatsapp/razonamiento";
 import { executeToolCall } from "@/lib/whatsapp/agent-handlers";
@@ -60,4 +61,10 @@ test("Stripe no se ofrece sin webhook ni con llave de prueba en producción", ()
     process.env.STRIPE_SECRET_KEY = "sk_live_x";
     assert.equal(stripeDisponible(), true);
   } finally { process.env = antes; }
+});
+
+test("/login solo inicia sesión: no se crean cuentas desde el sitio", () => {
+  const p = readFileSync("app/login/page.tsx", "utf8");
+  assert.doesNotMatch(p, /signUp|Regístrate|Crear cuenta/);
+  assert.match(p, /signInWithPassword/);
 });
