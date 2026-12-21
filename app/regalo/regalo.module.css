@@ -728,7 +728,65 @@
 .hojaCaja .botonSuave { margin-top: 0.6rem; color: #6b4f35; border-color: rgba(90, 61, 40, 0.35); width: 100%; }
 
 /* ───────────── Movimiento ───────────── */
+
+/* ── Candado: «¿de verdad eres tú?» ── */
+.control {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  overflow-y: auto;
+  background: radial-gradient(80% 60% at 50% 40%, #3b2318 0%, var(--cafe) 75%);
+}
+.candadoCaja {
+  width: 100%;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+.candadoForm { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
+.candadoForm .boton, .candadoCaja > .boton { width: 100%; max-width: 20rem; }
+.candadoForm .boton:disabled { opacity: 0.6; }
+.candadoIcono { font-size: 3rem; line-height: 1; }
+.candadoTitulo { font-family: var(--rg-serif), Georgia, serif; font-weight: 500; font-size: clamp(1.7rem, 7vw, 2.3rem); line-height: 1.15; color: var(--crema); }
+.candadoTexto { color: var(--tenue); font-size: 0.95rem; line-height: 1.55; }
+.candadoTexto strong { color: var(--ambar); font-weight: 500; }
+.candadoInput {
+  width: 100%;
+  max-width: 20rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--crema);
+  background: rgba(245, 234, 217, 0.06);
+  border: 1px solid rgba(201, 160, 106, 0.3);
+  outline: none;
+}
+.candadoInput:focus { border-color: var(--ambar); }
+.candadoInputMal { border-color: var(--rosa); }
+.candadoNumero { font-variant-numeric: lining-nums; font-family: var(--rg-serif), serif; font-size: 2rem; padding: 0.5rem; max-width: 10rem; }
+.candadoError { min-height: 1.3em; font-size: 0.88rem; color: var(--rosa); }
+.candadoPasos { display: flex; gap: 0.45rem; margin-bottom: 0.6rem; }
+.candadoPasos i { width: 1.6rem; height: 4px; border-radius: 4px; background: rgba(245, 234, 217, 0.15); transition: background 0.4s; }
+.candadoPasos .pasoHecho { background: var(--oro); }
+.candadoPasos .pasoAhora { background: var(--ambar); box-shadow: 0 0 10px rgba(232, 183, 122, 0.6); }
+.cuenta { font-variant-numeric: lining-nums; font-family: var(--rg-serif), Georgia, serif; font-size: clamp(2.6rem, 13vw, 3.6rem); color: var(--ambar); letter-spacing: 0.02em; }
+.reloj { width: 100%; max-width: 20rem; height: 6px; border-radius: 6px; overflow: hidden; background: rgba(245, 234, 217, 0.1); }
+.reloj i { display: block; height: 100%; background: var(--ambar); transform-origin: left; transition: transform 0.1s linear, background 0.3s; }
+.reloj .relojPrisa { background: var(--rosa); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .candadoCaja { animation: subir 0.6s ease both; }
+  .candadoInputMal { animation: tiembla 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+  .candadoRisa { animation: latido 0.9s ease-in-out 3; }
+  .candadoAbre { animation: giro 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .velas i { animation: flama 5s ease-in-out infinite alternate; }
   .velas i:nth-child(2) { animation-duration: 6.5s; animation-delay: -2s; }
   .velas i:nth-child(3) { animation-duration: 7.5s; animation-delay: -4s; }

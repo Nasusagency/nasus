@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "./regalo.module.css";
 import Pintura from "./Pintura";
+import Candado, { yaDesbloqueado } from "./Candado";
 
 /* ───────────────────────── Lo que se personaliza ───────────────────────── */
 
@@ -523,6 +524,8 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
 
 export default function Regalo() {
   const [abierto, setAbierto] = useState(false);
+  /** null = todavía no se sabe (evita parpadeo); false = falta pasar el control de seguridad. */
+  const [llave, setLlave] = useState<boolean | null>(null);
   const [modo, setModo] = useState<Modo>("masaje");
   const [sel, setSel] = useState<string[]>([]);
   const [fechas, setFechas] = useState<string[]>([]);
@@ -536,6 +539,7 @@ export default function Regalo() {
 
   useEffect(() => {
     const t = setTimeout(() => {
+      setLlave(yaDesbloqueado());
       const previa = leer();
       if (previa) {
         setCita(previa);
@@ -587,9 +591,10 @@ export default function Regalo() {
         <i />
       </div>
       <Petalos />
-      {!abierto && <Sobre onAbrir={() => setAbierto(true)} />}
+      {llave === false && <Candado para={PARA} onListo={() => setLlave(true)} />}
+      {llave && !abierto && <Sobre onAbrir={() => setAbierto(true)} />}
 
-      {abierto && (
+      {llave && abierto && (
         <div className={s.contenido}>
           <header className={s.hero}>
             <p className={s.kicker}>Feliz Navidad, {PARA}</p>
