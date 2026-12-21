@@ -100,12 +100,8 @@
       "/nasus-assistant/que-puede-hacer",
       "/atencion-y-ventas/whatsapp-prospectos"
     ],
-<<<<<<< HEAD
-    "hecho": true
-=======
-    "hecho": false,
+    "hecho": true,
     "tema": "whatsapp"
->>>>>>> main
   },
   {
     "palabra_clave": "agenda de citas por WhatsApp con recordatorios",
