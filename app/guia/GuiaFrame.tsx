@@ -22,13 +22,15 @@ const SITIO_LD = {
 // Aplica el tema guardado antes de pintar, para que no parpadee en negro.
 const TEMA_INICIAL = `try{if(localStorage.getItem(${JSON.stringify(CLAVE_TEMA)})==="dia")document.currentScript.parentElement.classList.add("theme-light","guia-blanco")}catch(e){}`;
 
-export default function GuiaFrame({ children }: { children: React.ReactNode }) {
+/** `ancho`: contenedor amplio para el blog; la guía y la investigación siguen angostas. */
+export default function GuiaFrame({ children, ancho = false }: { children: React.ReactNode; ancho?: boolean }) {
+  const caja = ancho ? "max-w-6xl" : "max-w-3xl";
   return <div data-guia-marco className="min-h-screen bg-[#050508] text-white" suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: TEMA_INICIAL }} />
     <header className="border-b border-zinc-900 px-5 py-5 sm:px-8">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+      <div className={`mx-auto flex ${caja} items-center justify-between gap-4`}>
         <a href="/" aria-label="Nasus, inicio"><span className="guia-solo-noche"><Logo height={30} tone="dark" /></span><span className="guia-solo-dia"><Logo height={30} tone="light" /></span></a>
-        <nav aria-label="Guía" className="flex items-center gap-4 text-sm text-zinc-400 sm:gap-5">
+        <nav aria-label="Guía" className="flex items-center gap-3 text-sm text-zinc-400 sm:gap-5">
           <a href={GUIA_BASE} className="transition-colors hover:text-white">Guía</a>
           <a href="/articulos" className="transition-colors hover:text-white">Blog</a>
           <a href="/buscar" className="transition-colors hover:text-white">Buscar</a>
@@ -37,11 +39,11 @@ export default function GuiaFrame({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
     </header>
-    <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">{children}</main>
+    <main className={`mx-auto ${caja} py-10 sm:py-14 ${ancho ? "px-5 sm:px-8 xl:px-0" : "px-5 sm:px-8"}`}>{children}</main>
     {/* Le dice a buscadores y agentes que el sitio tiene búsqueda y cómo usarla. */}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITIO_LD) }} />
     <footer className="border-t border-zinc-900 px-5 py-8 sm:px-8">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 text-xs text-zinc-600 sm:flex-row sm:justify-between">
+      <div className={`mx-auto flex ${caja} flex-col gap-3 text-xs text-zinc-600 sm:flex-row sm:justify-between`}>
         <span>© NASUS® Agency · nasus.mx</span>
         <nav aria-label="Información legal" className="flex gap-4"><a href="/" className="hover:text-zinc-400">Sitio principal</a><a href="/contacto" className="hover:text-zinc-400">Contacto</a><a href="/privacidad" className="hover:text-zinc-400">Privacidad</a><a href="/llms.txt" className="hover:text-zinc-400">llms.txt</a></nav>
       </div>

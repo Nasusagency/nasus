@@ -12,6 +12,7 @@
     "qa:reset-contact": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/qa-reset-contact.ts",
     "articulo:generar": "tsx scripts/generar-articulo.ts",
     "articulo:revisar": "tsx scripts/revisar-articulos.ts",
+    "articulo:portada": "tsx scripts/portada-articulo.ts",
     "paypal:planes": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/paypal-crear-planes.ts"
   },
   "dependencies": {

@@ -31,6 +31,9 @@ export type Articulo = {
   palabraClave: string;
   /** Quién lo redactó (claude | muse | ...). Vacío si el archivo no lo indica. */
   modelo: string;
+  /** Portada propia: /portadas/<slug>.jpg. Vacío = se dibuja una según el tema. */
+  imagen: string;
+  imagenAlt: string;
   cuerpo: string;
 };
 
@@ -99,6 +102,11 @@ export function revisarArticulo(slug: string, raw: string): Revision {
   if (fuentes.length !== crudas.length) errores.push("fuente sin título o sin enlace https");
   if (tipo === "noticia" && fuentes.length === 0) errores.push("una noticia necesita al menos una fuente");
 
+  // Solo la portada de este artículo, del propio sitio: nunca una imagen de otro lado.
+  const imagenAlt = texto(data.imagen_alt);
+  const imagenOk = data.imagen !== undefined && data.imagen === `/portadas/${slug}.jpg` && imagenAlt !== "";
+  if (data.imagen !== undefined && !imagenOk) errores.push("imagen inválida (debe ser /portadas/<slug>.jpg y llevar imagen_alt)");
+
   const cuerpo = content.trim();
   if (!cuerpo) errores.push("sin texto");
   if (/<\/?[a-z][^>]*>/i.test(cuerpo)) errores.push("trae HTML");
@@ -112,8 +120,23 @@ export function revisarArticulo(slug: string, raw: string): Revision {
     articulo: impublicable ? null : {
       slug, tipo, tema: temaOk, titulo, descripcion, fecha, actualizado, fuentes,
       palabraClave: texto(data.palabra_clave), modelo: texto(data.modelo), cuerpo,
+      imagen: imagenOk ? `/portadas/${slug}.jpg` : "", imagenAlt: imagenOk ? imagenAlt : "",
     },
   };
+}
+
+/** Ancla de un subtítulo: "¿Qué cambia?" → "que-cambia". */
+export function ancla(t: string): string {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "seccion";
+}
+
+/** Subtítulos (##) del texto, para el índice lateral. */
+export function indice(cuerpo: string): { id: string; texto: string }[] {
+  const sinCodigo = cuerpo.replace(/^```[\s\S]*?^```/gm, "");
+  return [...sinCodigo.matchAll(/^## +(.+?) *#*$/gm)].map((m) => {
+    const t = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim();
+    return { id: ancla(t), texto: t };
+  });
 }
 
 /** Minutos de lectura (200 palabras por minuto, mínimo 1). */
@@ -124,6 +147,12 @@ export function minutosLectura(cuerpo: string): number {
 /** "2026-12-21" → "21 de diciembre de 2026" (sin depender de la zona horaria del servidor). */
 export function fechaLarga(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** "2026-12-21" → "21 dic 2026", para tarjetas. */
+export function fechaCorta(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1]} ${y}`;
 }
 
 export function ordenar(a: Articulo, b: Articulo): number {

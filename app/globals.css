@@ -805,3 +805,72 @@ body {
   .mi-anillo { animation: mi-gira 1s linear infinite; }
   .mi-pastilla { transition: transform 0.32s cubic-bezier(.34, 1.3, .64, 1); }
 }
+
+/* ── Blog (/articulos) ──────────────────────────────────────────────────── */
+/* Solo CSS. Lo que se mueve vive dentro de no-preference. El paso animado entre
+   páginas (View Transitions) lo activa <EstilosBlog/>, solo en el blog. */
+.blog-portada { isolation: isolate; }
+.blog-portada__dibujo { transform-box: view-box; transform-origin: center; }
+.blog-enlace, .blog-texto a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px; text-decoration: none;
+}
+.blog-titulo { background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 2px no-repeat; padding-bottom: 2px; }
+.group:hover .blog-titulo, .group:focus-within .blog-titulo { background-size: 100% 2px; }
+.blog-chips { scrollbar-width: none; }
+.blog-chips::-webkit-scrollbar { display: none; }
+
+.blog-texto { color: var(--color-zinc-300); font-size: 1rem; line-height: 1.85; }
+.blog-texto > * + * { margin-top: 1.35em; }
+.blog-texto > p:first-child { font-size: 1.125em; line-height: 1.75; color: var(--color-zinc-100); }
+.blog-texto a { color: var(--gold); }
+.theme-light .blog-texto a { color: var(--gold-ink); }
+.blog-texto h2 { margin-top: 2.2em; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; font-weight: 700; color: var(--color-zinc-100); text-wrap: balance; scroll-margin-top: 2rem; }
+.blog-texto h3 { margin-top: 1.9em; font-family: var(--font-display); font-size: 1.2rem; line-height: 1.3; font-weight: 700; color: var(--color-zinc-100); }
+.blog-texto h2 + *, .blog-texto h3 + * { margin-top: 0.8em; }
+.blog-texto strong { color: var(--color-zinc-100); }
+.blog-texto ul, .blog-texto ol { padding-left: 1.6rem; }
+.blog-texto li + li { margin-top: 0.6em; }
+.blog-texto ul { list-style: none; }
+.blog-texto ul > li { position: relative; }
+.blog-texto ul > li::before { content: ""; position: absolute; left: -1.4rem; top: 0.68em; width: 0.5rem; height: 0.5rem; background: var(--gold); }
+.blog-texto ol { list-style: decimal; }
+.blog-texto ol > li::marker { font-family: var(--font-display); font-weight: 700; color: var(--gold); }
+.theme-light .blog-texto ol > li::marker { color: var(--gold-ink); }
+.blog-texto blockquote { padding: 1.1rem 1.3rem; border-radius: 1rem; background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--color-zinc-100); }
+.blog-texto table { font-size: 0.875rem; line-height: 1.5; }
+.blog-texto th { padding: 0.9rem 1rem; font-family: var(--font-display); font-size: 1rem; color: var(--color-zinc-100); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.blog-texto td { min-width: 6rem; padding: 0.85rem 1rem; border-top: 1px solid var(--color-zinc-800); vertical-align: top; font-variant-numeric: tabular-nums; }
+.blog-texto td:first-child { color: var(--color-zinc-400); }
+@media (hover: hover) { .blog-texto tbody tr:hover td { background: color-mix(in srgb, var(--gold) 7%, transparent); } }
+
+.blog-indice a { display: block; padding: 0.45rem 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-zinc-500); }
+.blog-indice a:hover, .blog-indice a:focus-visible { color: var(--color-zinc-100); }
+.blog-progreso { display: none; }
+
+@keyframes blog-sube { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes blog-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes blog-latido { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: no-preference) {
+  .blog-sube > * { animation: blog-sube 0.6s var(--ease-out-expo) both; }
+  .blog-sube > :nth-child(2) { animation-delay: 0.05s; }
+  .blog-sube > :nth-child(3) { animation-delay: 0.1s; }
+  .blog-sube > :nth-child(n + 4) { animation-delay: 0.15s; }
+  .blog-titulo { transition: background-size 0.45s var(--ease-out-expo); }
+  .blog-enlace, .blog-texto a { transition: background-size 0.35s var(--ease-out-expo); }
+  .blog-enlace:hover, .blog-texto a:hover { background-size: 0 1px; }
+  .blog-indice a { transition: color 0.2s, transform 0.3s var(--ease-out-expo); }
+  .blog-indice a:hover { transform: translateX(4px); }
+  .blog-portada__dibujo, .blog-pieza { transition: transform 0.6s var(--ease-out-expo); }
+  .group:hover .blog-portada__dibujo { transform: scale(1.06); }
+  .group:hover .blog-pieza { transform: translateY(6px); }
+  .group:hover .blog-pieza--sube { transform: translateY(-6px); }
+  .group:hover .blog-latido { animation: blog-latido 0.9s steps(2, jump-none) infinite; }
+  @supports (animation-timeline: scroll()) {
+    .blog-progreso {
+      display: block; position: fixed; inset: 0 0 auto; height: 3px; z-index: 40; background: var(--gold);
+      transform-origin: 0 50%; animation: blog-progreso linear both; animation-timeline: scroll(root);
+    }
+    .blog-entra { animation: blog-sube linear both; animation-timeline: view(); animation-range: entry 0px entry 140px; }
+  }
+}

@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fechaLarga, minutosLectura, relacionados, revisarArticulo, rss, seccion, seccionesActivas, TEMAS, urlSegura, type Articulo } from "@/lib/articulos/core";
+import { ANCHO, DIBUJOS, portada, versus } from "@/lib/articulos/portada";
+import { fechaLarga, indice, minutosLectura, relacionados, revisarArticulo, rss, seccion, seccionesActivas, TEMAS, urlSegura, type Articulo } from "@/lib/articulos/core";
 import { GUIA_NODES } from "@/lib/guia/routes";
 import { articuloSlugFromPath } from "@/lib/guia/log";
 
 const md = (extra = "", cuerpo = "Texto.", base = 'titulo: "T"\ndescripcion: "D"\nfecha: 2026-12-21\ntema: whatsapp\nestado: publicado') => `---\n${base}\n${extra}\n---\n\n${cuerpo}\n`;
 const FUENTE = 'fuentes:\n  - titulo: "F"\n    url: https://example.com/a';
-const art = (slug: string, x: Partial<Articulo> = {}): Articulo => ({ slug, tipo: "articulo", tema: "whatsapp", titulo: slug, descripcion: "d", fecha: "2026-12-01", actualizado: "", fuentes: [], palabraClave: "", modelo: "", cuerpo: "x", ...x });
+const art = (slug: string, x: Partial<Articulo> = {}): Articulo => ({ slug, tipo: "articulo", tema: "whatsapp", titulo: slug, descripcion: "d", fecha: "2026-12-01", actualizado: "", fuentes: [], palabraClave: "", modelo: "", imagen: "", imagenAlt: "", cuerpo: "x", ...x });
 
 test("artículo normal: se publica y toma los valores", () => {
   const r = revisarArticulo("a-b", md());
@@ -92,4 +93,31 @@ test("todo lo que hay en content/articulos cumple y sus enlaces internos existen
   }
   const cola = JSON.parse(fs.readFileSync(path.join(dir, "cola.json"), "utf8")) as { palabra_clave: string; tema?: string; hecho: boolean }[];
   for (const e of cola.filter((e) => !e.hecho)) assert.ok(e.tema && Object.hasOwn(TEMAS, e.tema), `cola: ${e.palabra_clave} sin tema`);
+});
+
+test("portada propia: solo /portadas/<slug>.jpg y con texto alternativo", () => {
+  const ok = revisarArticulo("a-b", md('imagen: /portadas/a-b.jpg\nimagen_alt: "Una caja"'));
+  assert.deepEqual(ok.errores, []);
+  assert.equal(ok.articulo?.imagen, "/portadas/a-b.jpg");
+  for (const malo of ["imagen: /portadas/a-b.jpg", 'imagen: https://x.com/a.jpg\nimagen_alt: "A"', 'imagen: /portadas/otro.jpg\nimagen_alt: "A"', 'imagen: 3\nimagen_alt: "A"']) {
+    const r = revisarArticulo("a-b", md(malo));
+    assert.equal(r.errores.length, 1);
+    assert.equal(r.articulo?.imagen, "");
+  }
+});
+
+test("índice: subtítulos con ancla, sin formato ni bloques de código", () => {
+  assert.deepEqual(indice("## ¿Qué **cambia**?\ntexto\n### no\n```\n## tampoco\n```\n## Ver [guía](/guia)"), [{ id: "que-cambia", texto: "¿Qué cambia?" }, { id: "ver-guia", texto: "Ver guía" }]);
+});
+
+test("portadas dibujadas: filas parejas, estables y dentro del cuadro", () => {
+  for (const [n, d] of Object.entries(DIBUJOS)) assert.equal(new Set(d.filas.map((f) => f.length)).size, 1, n);
+  for (const tema of [...Object.keys(TEMAS), null] as Articulo["tema"][]) {
+    const p = portada(art("x-y", { tema }));
+    assert.deepEqual(p, portada(art("x-y", { tema })));
+    for (const c of [...p.dibujo, ...p.piezas.flat()]) assert.ok(c.x >= 0 && c.y >= 0 && c.x < ANCHO, JSON.stringify(c));
+  }
+  assert.deepEqual(versus("Claude Opus 5.6 vs Opus 5.5: qué cambia"), { nombre: "Opus", nuevo: "5.6", anterior: "5.5" });
+  assert.deepEqual(versus("GPT-6 vs GPT-5.6"), { nombre: "GPT", nuevo: "6", anterior: "5.6" });
+  assert.equal(versus("Agenda de citas por WhatsApp"), null);
 });

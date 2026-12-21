@@ -24,6 +24,6 @@ export default function TemaGuia() {
     type="button"
     onClick={cambiar}
     aria-label="Cambiar entre fondo negro y fondo blanco"
-    className="rounded-md border border-zinc-800 px-2 py-1 font-mono text-xs text-zinc-400 transition-colors hover:text-white"
+    className="shrink-0 whitespace-nowrap rounded-md border border-zinc-800 px-2 py-1 font-mono text-xs text-zinc-400 transition-colors hover:text-white"
   ><span className="guia-solo-noche">☀ Día</span><span className="guia-solo-dia">☾ Noche</span></button>;
 }
