@@ -128,7 +128,7 @@ export const MENSAJES: Record<string, string> = {
   monto_invalido: "Monto no válido.", impuestos_mixtos: "Esa factura mezcla tasas: haz la nota de crédito en Facturama.", no_es_ppd: "Solo las facturas PPD llevan complemento de pago.",
   pago_mayor_al_saldo: "El pago es mayor que lo que falta por pagar.", fecha_invalida: "Fecha no válida.", mes_invalido: "Mes no válido.", mes_abierto: "Ese mes todavía no termina.",
   nada_que_facturar: "No hay cobros sin factura en ese mes.", correo_no_enviado: "Facturama no pudo mandar el correo.", sin_correo: "Ese cliente no tiene correo.",
-  no_se_timbro: "Se cortó la conexión y Facturama confirma que no se timbró. Se vuelve a intentar solo.",
+  no_se_timbro: "Se cortó la conexión y Facturama confirma que no se timbró. Si era de un cobro, se reintenta solo; si la hiciste a mano, repítela.",
   facturama_400: "Facturama o el SAT rechazaron los datos: revisa RFC, nombre, régimen y código postal contra la constancia.",
   facturama_401: "Facturama no aceptó las llaves: revisa FACTURAMA_USER y FACTURAMA_PASSWORD en Vercel.", facturama_402: "Tu cuenta de Facturama no tiene timbres disponibles.",
   concepto_requerido: "Falta el concepto.", retencion_invalida: "Elige qué hacer con la retención.", falta_configurar: "Faltan pasos por configurar antes de encenderlo.",
