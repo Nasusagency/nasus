@@ -34,7 +34,7 @@ export const AGENT_FILES = new Set(["/llms.txt", "/llms-full.txt", "/robots.txt"
  * (origen 'indice'): dicen qué versión del sitio tiene el índice de cada asistente.
  * Lista cerrada a propósito: nunca tableros (/asistente/<token>), formularios ni nada privado.
  */
-const PUBLICAS_INDICE = new Set(["/asistente", "/asistente/planes", "/asistente/manual", "/privacidad", "/investigacion", "/articulos"]);
+const PUBLICAS_INDICE = new Set(["/asistente", "/asistente/planes", "/asistente/manual", "/en", "/privacidad", "/investigacion", "/articulos"]);
 export function esPublicaIndice(path: string): boolean {
   if (PUBLICAS_INDICE.has(path)) return true;
   return /^\/(investigacion|articulos)\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(path);

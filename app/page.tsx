@@ -1268,6 +1268,7 @@ export default function LandingPage() {
                 <Link href="/articulos" prefetch={false} className="transition-colors hover:text-zinc-400">Blog</Link>
                 <a href="/guia" className="transition-colors hover:text-zinc-400">Guía</a>
                 <a href="/investigacion/laberinto-de-nasus" className="transition-colors hover:text-zinc-400">Investigación</a>
+                <a href="/en" lang="en" hrefLang="en" className="transition-colors hover:text-zinc-400">English</a>
                 <a href="/privacidad" className="transition-colors hover:text-zinc-400">Privacidad</a>
                 <a href="/terminos" className="transition-colors hover:text-zinc-400">Términos</a>
               </nav>

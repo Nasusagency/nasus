@@ -11,6 +11,11 @@ export const WHATSAPP_PHRASES: Record<string, string> = {
   footer: "Hola Nasus, quiero más información sobre lo que hacen.",
   demo: "Hola, quiero conocer el asistente de Nasus.",
   link: "Hola Nasus, quiero platicar sobre un proyecto.",
+  // Página en inglés (/en). Sin «trial», «free» ni «demo»: no deben abrir una prueba en español.
+  en_general: "Hi Nasus, I'd like to use Nasus Assistant in English.",
+  en_basica: "Hi Nasus, I'm interested in the Basic plan of Nasus Assistant in English.",
+  en_pro: "Hi Nasus, I'm interested in the Pro plan of Nasus Assistant in English.",
+  en_promax: "Hi Nasus, I'm interested in the Pro Max plan of Nasus Assistant in English.",
 };
 
 export function phraseForCta(destinationType: "comercial" | "demo", ctaLocation?: string): string {

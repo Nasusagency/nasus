@@ -9,7 +9,7 @@ import { MIEMBROS_POR_PLAN } from "@/lib/asistente/core";
 export const metadata: Metadata = {
   title: "Planes de Nasus Assistant",
   description: "Básica, Pro y Pro Max: qué incluye cada plan, soporte, personas y reglas de la prueba de 5 días.",
-  alternates: { canonical: "/asistente/planes" },
+  alternates: { canonical: "/asistente/planes", languages: { es: "/asistente/planes", en: "/en" } },
 };
 
 const display = "font-[family-name:var(--font-display)]";
@@ -28,7 +28,10 @@ export default function PlanesAsistente() {
   return (
     <main className="min-h-dvh bg-[#f6f3ec] px-5 py-8 text-[#0d0d14] sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <Link href="/asistente" className="text-xs uppercase tracking-[.2em] text-[#94702f]">← Nasus Assistant</Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/asistente" className="text-xs uppercase tracking-[.2em] text-[#94702f]">← Nasus Assistant</Link>
+          <Link href="/en" lang="en" hrefLang="en" className="text-xs font-semibold underline underline-offset-4">English</Link>
+        </div>
         <h1 className={`${display} mt-3 text-3xl font-bold sm:text-4xl`}>Elige cómo quieres crecer</h1>
         <p className="mt-2 max-w-xl text-sm text-zinc-700">Empiezas con 5 días de prueba, sea cual sea el plan. Cancelas cuando quieras.</p>
         <BarraLanzamiento className="mt-5" />
