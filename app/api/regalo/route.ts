@@ -13,12 +13,19 @@ const lista = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.slic
 export async function POST(req: NextRequest) {
   const origen = req.headers.get("origin");
   if (!origen || new URL(origen).host !== req.headers.get("host")) {
+    console.warn(`[regalo] origen_distinto ${origen ? "con_origen" : "sin_origen"}`);
     return NextResponse.json({ ok: false }, { status: 403 });
   }
   const apiKey = process.env.RESEND_API_KEY;
   const destino = process.env.ADMIN_EMAIL;
-  if (!apiKey || !destino) return NextResponse.json({ ok: false }, { status: 503 });
-  if (enviados >= TOPE) return NextResponse.json({ ok: false }, { status: 429 });
+  if (!apiKey || !destino) {
+    console.warn(`[regalo] sin_config ${apiKey ? "" : "resend"} ${destino ? "" : "destino"}`);
+    return NextResponse.json({ ok: false }, { status: 503 });
+  }
+  if (enviados >= TOPE) {
+    console.warn("[regalo] tope");
+    return NextResponse.json({ ok: false }, { status: 429 });
+  }
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ ok: false }, { status: 400 });
@@ -57,9 +64,11 @@ async function enviar(apiKey: string, destino: string, asunto: string, cuerpo: s
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
-      console.error(`[regalo] resend_${res.status}`);
+      const det = (await res.json().catch(() => null)) as { name?: string } | null;
+      console.error(`[regalo] resend_${res.status} ${det?.name ?? ""}`);
       return NextResponse.json({ ok: false }, { status: 502 });
     }
+    console.info("[regalo] enviado");
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(`[regalo] envio_fallo ${err instanceof Error ? err.name : "error"}`);

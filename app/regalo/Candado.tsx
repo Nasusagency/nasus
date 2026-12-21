@@ -102,8 +102,8 @@ function nuevaCuenta(op: Op): Cuenta {
     const b = azar(18, a - 9);
     return { a, b, op, r: a - b };
   }
-  const a = azar(6, 9);
-  const b = azar(12, 19);
+  const a = azar(2, 9);
+  const b = azar(2, 9);
   return { a, b, op, r: a * b };
 }
 const OPS: Op[] = ["+", "−", "×"];
