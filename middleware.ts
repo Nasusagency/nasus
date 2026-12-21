@@ -10,6 +10,11 @@ const ADMIN_COOKIE = "nasus_admin";
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const path = request.nextUrl.pathname;
 
+  // Rama del regalo: regalo.nasus.mx abre directo la página del regalo.
+  if (request.headers.get("host")?.startsWith("regalo.") && path === "/") {
+    return NextResponse.rewrite(new URL("/regalo", request.url));
+  }
+
   // ── Guía pública y archivos para agentes: se registra la visita y se sirve
   //    sin pasar por Supabase Auth (no la necesitan). Ver lib/guia/log.ts. ──
   const guiaSlug = guiaSlugFromPath(path);
