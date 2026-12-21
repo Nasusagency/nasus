@@ -2,6 +2,7 @@
 titulo: "Cómo saber qué campaña trajo a cada cliente en tu empresa"
 descripcion: "Cómo saber qué campaña trajo a cada cliente cuando la venta se cierra por WhatsApp: qué se registra, qué se compara y cuándo no vale la pena."
 fecha: 2026-11-28
+tema: automatizacion
 palabra_clave: "cómo saber qué campaña trajo a cada cliente"
 modelo: claude
 estado: publicado

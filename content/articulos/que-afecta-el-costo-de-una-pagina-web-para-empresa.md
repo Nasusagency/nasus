@@ -2,6 +2,7 @@
 titulo: "Qué afecta el costo de una página web para empresa"
 descripcion: "Factores que cambian el costo de una página web para empresa: alcance, integraciones, contenido y mantenimiento, y cuándo conviene algo más sencillo."
 fecha: 2026-12-02
+tema: paginas-web
 palabra_clave: "qué afecta el costo de una página web para empresa"
 modelo: claude
 estado: publicado

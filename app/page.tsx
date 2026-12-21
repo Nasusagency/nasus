@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, DETALLE_PLANES_PATH, promocionVigente, precioBasicaHoy, descuentoLanzamiento, mxn } from "@/lib/asistente/planes";
 import DemoIsland from "./_components/DemoIsland";
 import BandaPromo from "./_components/BandaPromo";
+import BlogReciente from "./_components/BlogReciente";
 
 const GOLD = "text-[#c4a882]";
 const CYAN = "text-[#00f2ff]";
@@ -847,6 +848,8 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <BlogReciente />
+
       {/* ── Mundo Nasus: acceso visible, no solo en el pie ──────────────── */}
       <section className="pb-16 md:pb-24">
         <div className="mx-auto max-w-6xl px-6">
@@ -1262,6 +1265,7 @@ export default function LandingPage() {
             <div className="flex flex-col items-start gap-4 md:items-end">
               <SocialIcons />
               <nav aria-label="Información legal" className="flex gap-4 font-mono text-xs text-zinc-600">
+                <Link href="/articulos" prefetch={false} className="transition-colors hover:text-zinc-400">Blog</Link>
                 <a href="/guia" className="transition-colors hover:text-zinc-400">Guía</a>
                 <a href="/investigacion/laberinto-de-nasus" className="transition-colors hover:text-zinc-400">Investigación</a>
                 <a href="/privacidad" className="transition-colors hover:text-zinc-400">Privacidad</a>

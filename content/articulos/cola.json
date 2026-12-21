@@ -100,7 +100,8 @@
       "/nasus-assistant/que-puede-hacer",
       "/atencion-y-ventas/whatsapp-prospectos"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "whatsapp"
   },
   {
     "palabra_clave": "agenda de citas por WhatsApp con recordatorios",
@@ -109,7 +110,8 @@
       "/nasus-assistant/que-puede-hacer",
       "/nasus-assistant/prueba-gratis"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "whatsapp"
   },
   {
     "palabra_clave": "qué datos guarda un asistente de negocio por WhatsApp",
@@ -118,7 +120,8 @@
       "/nasus-assistant/datos-y-privacidad",
       "/preguntas-frecuentes/seguridad-y-datos"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "whatsapp"
   },
   {
     "palabra_clave": "cuándo pasar un prospecto de WhatsApp a una persona",
@@ -127,7 +130,8 @@
       "/atencion-y-ventas/paso-a-humano",
       "/atencion-y-ventas/calificacion-de-leads"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "whatsapp"
   },
   {
     "palabra_clave": "cómo calificar prospectos antes de cotizar",
@@ -136,7 +140,8 @@
       "/atencion-y-ventas/calificacion-de-leads",
       "/como-trabajamos/diagnostico"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "automatizacion"
   },
   {
     "palabra_clave": "qué preparar antes de pedir una cotización de software",
@@ -145,7 +150,8 @@
       "/software-a-la-medida/por-donde-empezar",
       "/precios/como-se-cotiza"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "automatizacion"
   },
   {
     "palabra_clave": "automatizar reportes de ventas y marketing",
@@ -154,7 +160,8 @@
       "/automatizacion/reportes-y-analitica",
       "/automatizacion/integraciones"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "automatizacion"
   },
   {
     "palabra_clave": "validar fotografías para pasaporte y visa con IA",
@@ -163,7 +170,8 @@
       "/documentos/fotografias",
       "/validador"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "documentos"
   },
   {
     "palabra_clave": "cómo funciona una página web que capta clientes",
@@ -172,7 +180,8 @@
       "/software-a-la-medida/paginas-web",
       "/casos/ceemi"
     ],
-    "hecho": false
+    "hecho": false,
+    "tema": "paginas-web"
   },
   {
     "palabra_clave": "Nasus WhatsApp Assistant",

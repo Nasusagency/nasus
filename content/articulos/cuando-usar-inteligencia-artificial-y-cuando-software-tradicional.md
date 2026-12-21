@@ -2,6 +2,7 @@
 titulo: "Cuándo usar inteligencia artificial y cuándo software tradicional"
 descripcion: "Criterio práctico para decidir cuándo usar inteligencia artificial y cuándo software tradicional resuelve mejor el problema, con ejemplos hipotéticos."
 fecha: 2026-12-03
+tema: inteligencia-artificial
 palabra_clave: "cuándo usar inteligencia artificial y cuándo software tradicional"
 modelo: claude
 estado: publicado

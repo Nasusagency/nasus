@@ -11,6 +11,7 @@
     "google-ads:smoke": "node --conditions=react-server --import tsx scripts/google-ads-smoke.ts",
     "qa:reset-contact": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/qa-reset-contact.ts",
     "articulo:generar": "tsx scripts/generar-articulo.ts",
+    "articulo:revisar": "tsx scripts/revisar-articulos.ts",
     "paypal:planes": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/paypal-crear-planes.ts"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
     "read-excel-file": "^9.3.25",
+    "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "sharp": "^0.34.5",
     "xlsx": "^0.18.5"

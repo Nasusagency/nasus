@@ -28,10 +28,11 @@ export default function GuiaFrame({ children }: { children: React.ReactNode }) {
     <header className="border-b border-zinc-900 px-5 py-5 sm:px-8">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
         <a href="/" aria-label="Nasus, inicio"><span className="guia-solo-noche"><Logo height={30} tone="dark" /></span><span className="guia-solo-dia"><Logo height={30} tone="light" /></span></a>
-        <nav aria-label="Guía" className="flex items-center gap-5 text-sm text-zinc-400">
+        <nav aria-label="Guía" className="flex items-center gap-4 text-sm text-zinc-400 sm:gap-5">
           <a href={GUIA_BASE} className="transition-colors hover:text-white">Guía</a>
+          <a href="/articulos" className="transition-colors hover:text-white">Blog</a>
           <a href="/buscar" className="transition-colors hover:text-white">Buscar</a>
-          <a href="/contacto" className="transition-colors hover:text-white">Contacto</a>
+          <a href="/contacto" className="transition-colors hover:text-white max-sm:hidden">Contacto</a>
           <TemaGuia />
         </nav>
       </div>
@@ -42,7 +43,7 @@ export default function GuiaFrame({ children }: { children: React.ReactNode }) {
     <footer className="border-t border-zinc-900 px-5 py-8 sm:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-3 text-xs text-zinc-600 sm:flex-row sm:justify-between">
         <span>© NASUS® Agency · nasus.mx</span>
-        <nav aria-label="Información legal" className="flex gap-4"><a href="/" className="hover:text-zinc-400">Sitio principal</a><a href="/privacidad" className="hover:text-zinc-400">Privacidad</a><a href="/llms.txt" className="hover:text-zinc-400">llms.txt</a></nav>
+        <nav aria-label="Información legal" className="flex gap-4"><a href="/" className="hover:text-zinc-400">Sitio principal</a><a href="/contacto" className="hover:text-zinc-400">Contacto</a><a href="/privacidad" className="hover:text-zinc-400">Privacidad</a><a href="/llms.txt" className="hover:text-zinc-400">llms.txt</a></nav>
       </div>
     </footer>
   </div>;

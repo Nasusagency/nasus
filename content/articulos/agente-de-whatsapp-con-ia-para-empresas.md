@@ -2,6 +2,7 @@
 titulo: "Agente de WhatsApp con IA para empresas: cuándo conviene"
 descripcion: "Qué es un agente de WhatsApp con IA para empresas, en qué se distingue de un chatbot de menú y en qué casos no vale la pena implementarlo."
 fecha: 2026-11-24
+tema: whatsapp
 palabra_clave: "agente de WhatsApp con IA para empresas"
 modelo: claude
 estado: publicado

@@ -2,6 +2,7 @@
 titulo: "CRM con inteligencia artificial para pymes: qué cambia"
 descripcion: "Qué cambia cuando un CRM con inteligencia artificial para pymes se actualiza solo con cada conversación, y en qué casos todavía no vale la pena usarlo."
 fecha: 2026-11-26
+tema: automatizacion
 palabra_clave: "CRM con inteligencia artificial para pymes"
 modelo: claude
 estado: publicado

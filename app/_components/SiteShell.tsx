@@ -128,6 +128,9 @@ export default function SiteShell({
           </Link>
 
           <div className="flex items-center justify-self-end gap-5">
+            <Link href="/articulos" prefetch={false} className="hidden font-mono text-xs text-zinc-400 transition-colors hover:text-[#c4a882] lg:inline">
+              Blog
+            </Link>
             <a
               href={mundoUrl}
               target="_blank"
@@ -217,6 +220,10 @@ export default function SiteShell({
                   </a>
                 );
               })}
+              <Link href="/articulos" prefetch={false} className="group/item border-b border-zinc-900 py-2.5 transition-colors">
+                <span className="font-display text-xl font-bold text-white transition-colors group-hover/item:text-[#c4a882]">Blog</span>
+                <span className="mt-1 block font-mono text-[11px] text-zinc-600">Artículos y noticias de IA para empresas</span>
+              </Link>
             </nav>
 
             {asistente && (

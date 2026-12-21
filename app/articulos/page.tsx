@@ -1,29 +1,31 @@
 import type { Metadata } from "next";
-import GuiaFrame from "@/app/guia/GuiaFrame";
+import { ListaBlog } from "./_ui/Lista";
+import { SITIO } from "@/lib/articulos/core";
 import { listarArticulos } from "@/lib/articulos/store";
 
+const TITULO = "Blog de Nasus: artículos y noticias de IA para empresas";
+const DESCRIPCION = "Artículos y noticias sobre inteligencia artificial, WhatsApp, automatización y software a la medida, explicados para quien dirige una empresa.";
+
 export const metadata: Metadata = {
-  title: "Artículos",
-  description: "Artículos de Nasus sobre IA, automatización, WhatsApp y software a la medida para empresas.",
-  alternates: { canonical: "/articulos" },
+  title: "Blog: artículos y noticias",
+  description: DESCRIPCION,
+  alternates: { canonical: "/articulos", types: { "application/rss+xml": "/articulos/feed.xml" } },
+  openGraph: { title: TITULO, description: DESCRIPCION, type: "website", url: "/articulos", locale: "es_MX", siteName: "NASUS® Agency", images: ["/og-image.png"] },
 };
 
 export default function ArticulosPage() {
-  const articulos = listarArticulos();
-  return <GuiaFrame>
-    <p className="font-mono text-[11px] tracking-[.2em] text-[#c4a882] uppercase">Artículos</p>
-    <h1 className="mt-3 font-display text-3xl font-bold sm:text-4xl">Artículos de Nasus</h1>
-    <p className="mt-3 text-zinc-400">IA, automatización y software a la medida, explicado para quien dirige una empresa.</p>
-    {articulos.length === 0
-      ? <p className="mt-10 text-zinc-500">Pronto publicaremos los primeros artículos.</p>
-      : <ul className="mt-10 space-y-8">
-        {articulos.map((a) => <li key={a.slug}>
-          <a href={`/articulos/${a.slug}`} className="group block">
-            <span className="text-lg text-zinc-100 underline-offset-4 group-hover:text-[#c4a882] group-hover:underline">{a.titulo}</span>
-            <span className="mt-1 block text-sm text-zinc-500">{a.descripcion}</span>
-            <time dateTime={a.fecha} className="mt-2 block font-mono text-xs text-zinc-600">{a.fecha}</time>
-          </a>
-        </li>)}
-      </ul>}
-  </GuiaFrame>;
+  const todos = listarArticulos();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "Blog de Nasus",
+    url: `${SITIO}/articulos`,
+    inLanguage: "es-MX",
+    publisher: { "@type": "Organization", name: "Nasus Agency", url: SITIO },
+    blogPost: todos.slice(0, 20).map((a) => ({ "@type": a.tipo === "noticia" ? "NewsArticle" : "BlogPosting", headline: a.titulo, url: `${SITIO}/articulos/${a.slug}`, datePublished: a.fecha })),
+  };
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+    <ListaBlog titulo="Artículos y noticias" intro="IA, automatización y software, explicados para quien dirige una empresa." articulos={todos} todos={todos} activa="todo" />
+  </>;
 }

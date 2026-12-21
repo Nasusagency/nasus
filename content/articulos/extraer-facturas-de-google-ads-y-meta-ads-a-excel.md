@@ -2,6 +2,7 @@
 titulo: "Extraer facturas de Google Ads y Meta Ads a Excel sin capturar"
 descripcion: "Cómo extraer facturas de Google Ads y Meta Ads a Excel para conciliar el gasto en publicidad, y cuándo no vale la pena automatizarlo."
 fecha: 2026-11-30
+tema: documentos
 palabra_clave: "extraer facturas de Google Ads y Meta Ads a Excel"
 modelo: claude
 estado: publicado

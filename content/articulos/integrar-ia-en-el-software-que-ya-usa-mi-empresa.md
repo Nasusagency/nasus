@@ -2,6 +2,7 @@
 titulo: "Integrar IA en el software que ya usa mi empresa"
 descripcion: "Cómo integrar IA en el software que ya usa tu empresa sin reemplazar sistemas, qué casos funcionan, qué riesgos hay y cuándo conviene no hacerlo."
 fecha: 2026-12-04
+tema: inteligencia-artificial
 palabra_clave: "integrar IA en el software que ya usa mi empresa"
 modelo: claude
 estado: publicado
