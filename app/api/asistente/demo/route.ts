@@ -1,3 +1,4 @@
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { NextResponse, type NextRequest } from "next/server";
 import { responderDemo } from "@/lib/asistente/demo";
 import { DEMO_MAX_MENSAJES, esGiro, sanearEstado } from "@/lib/asistente/demo-core";
@@ -11,26 +12,13 @@ export const maxDuration = 30;
 const POR_IP_HORA = 24;
 const GLOBAL_DIA = Number(process.env.ASISTENTE_DEMO_TOPE_DIARIO) > 0 ? Number(process.env.ASISTENTE_DEMO_TOPE_DIARIO) : 600;
 const MAX_CHARS = 300;
-const ips = new Map<string, { n: number; hasta: number }>();
-let dia = { fecha: "", n: 0 };
 
-function permitir(ip: string): boolean {
-  const ahora = Date.now();
-  const hoy = new Date(ahora).toISOString().slice(0, 10);
-  if (dia.fecha !== hoy) dia = { fecha: hoy, n: 0 };
-  if (dia.n >= GLOBAL_DIA) return false;
-  const e = ips.get(ip);
-  if (!e || ahora >= e.hasta) ips.set(ip, { n: 1, hasta: ahora + 3_600_000 });
-  else if (e.n >= POR_IP_HORA) return false;
-  else e.n++;
-  dia.n++;
-  if (ips.size > 5000) for (const [k, v] of ips) if (ahora >= v.hasta) ips.delete(k);
-  return true;
-}
+/** Primero el tope de la persona y luego el del día: quien ya se pasó no gasta el cupo de los demás. */
+const permitir = async (ip: string): Promise<boolean> =>
+  (await permitirUso("asistente-demo", ip, POR_IP_HORA, 3_600_000)) && (await permitirUso("asistente-demo-dia", "global", GLOBAL_DIA, 86_400_000));
 
 export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "demo_apagada" }, { status: 503 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "desconocida";
 
   let cuerpo: { mensaje?: unknown; estado?: unknown; giro?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
@@ -38,7 +26,7 @@ export async function POST(req: NextRequest) {
   if (!mensaje) return NextResponse.json({ error: "mensaje_vacio" }, { status: 400 });
   const estado = sanearEstado(cuerpo.estado);
   if (estado.n >= DEMO_MAX_MENSAJES * 3) return NextResponse.json({ error: "limite_demo" }, { status: 429 });
-  if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
+  if (!(await permitir(ipDe(req.headers)))) return NextResponse.json({ error: "limite" }, { status: 429 });
 
   try {
     const r = await responderDemo(mensaje, estado, esGiro(cuerpo.giro) ? cuerpo.giro : "inventario");

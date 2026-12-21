@@ -1,9 +1,21 @@
+import { modoLlaveStripe, secretoWebhookValido, type ModoLlave } from "@/lib/asistente/stripe-core";
+import { stripeDisponible } from "@/lib/asistente/stripe";
+
 /**
  * Configuración: qué integraciones tienen sus llaves en Vercel. Nunca muestra valores, solo si existen.
  * (Las tarifas por hora y el template legal del flujo viejo de propuestas se quitaron en dic-2026: el
  * cotizador actual usa TERMINOS_DEFAULT y precios por cotización. Sus tablas se conservan como historial.)
  */
 const hay = (...vars: string[]) => vars.every((v) => Boolean(process.env[v]));
+
+const NOTA_STRIPE: Record<ModoLlave, string> = {
+  real: "Clave real (cobra de verdad)",
+  prueba: "Es la clave de prueba: en producción no se ofrece. Pega la que empieza con sk_live_",
+  no_valida: "No es una clave secreta: debe empezar con sk_live_",
+  falta: "Falta STRIPE_SECRET_KEY",
+};
+const modoStripe = modoLlaveStripe(process.env.STRIPE_SECRET_KEY);
+const webhookStripe = secretoWebhookValido(process.env.STRIPE_WEBHOOK_SECRET);
 
 const GRUPOS: Array<{ titulo: string; items: Array<[string, boolean, string?]> }> = [
   { titulo: "Base", items: [
@@ -29,6 +41,10 @@ const GRUPOS: Array<{ titulo: string; items: Array<[string, boolean, string?]> }
   ] },
   { titulo: "Cobros y Nasus Assistant", items: [
     ["Mercado Pago", hay("MERCADOPAGO_ACCESS_TOKEN")],
+    ["PayPal", hay("PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID")],
+    ["Stripe · clave", modoStripe === "real", NOTA_STRIPE[modoStripe]],
+    ["Stripe · webhook", webhookStripe, webhookStripe ? undefined : hay("STRIPE_WEBHOOK_SECRET") ? "El valor debe empezar con whsec_" : "Falta STRIPE_WEBHOOK_SECRET"],
+    ["Stripe en la página de pago", stripeDisponible(), stripeDisponible() ? "La gente ya lo ve al elegir plan" : "Todavía no aparece como opción"],
     ["Nasus Assistant activo", process.env.ASISTENTE_ACTIVO === "true"],
     ["Tu WhatsApp para clientes (Tech Provider)", process.env.ASISTENTE_WA_PROPIO === "true", "Espera la aprobación de Meta"],
   ] },
@@ -49,6 +65,6 @@ export default function SettingsPage() {
         </div>
       </section>)}
     </div>
-    <p className="mt-6 text-xs text-zinc-500">Las llaves viven en Vercel; aquí solo se ve si existen, nunca su valor.</p>
+    <p className="mt-6 text-xs text-zinc-500">Las llaves viven en Vercel; aquí solo se ve si existen y si la de Stripe es real o de prueba, nunca su valor.</p>
   </div>;
 }

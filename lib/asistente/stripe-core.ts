@@ -61,3 +61,16 @@ export function cuerpoCheckout(i: { ref: string; nombre: string; precioMxn: numb
 }
 
 export const esIdStripe = (v: unknown, prefijo: "cs" | "sub"): v is string => typeof v === "string" && new RegExp(`^${prefijo}_[A-Za-z0-9_]{6,250}$`).test(v);
+
+export type ModoLlave = "real" | "prueba" | "no_valida" | "falta";
+
+/** Qué clase de clave hay guardada, sin revelar nada de ella (`/admin/configuracion`). `pk_…` o `whsec_…` no sirven como secreta. */
+export function modoLlaveStripe(llave: string | undefined): ModoLlave {
+  const l = llave?.trim() ?? "";
+  if (!l) return "falta";
+  const m = /^(?:sk|rk)_(live|test)_/.exec(l);
+  return m ? (m[1] === "live" ? "real" : "prueba") : "no_valida";
+}
+
+/** El secreto del webhook empieza con `whsec_`; Stripe no indica en él si es de prueba o real. */
+export const secretoWebhookValido = (secreto: string | undefined): boolean => /^whsec_\S+$/.test(secreto?.trim() ?? "");

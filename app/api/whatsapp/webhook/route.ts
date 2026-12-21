@@ -415,7 +415,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // quedó guardado arriba y, si una persona tomó la conversación, ni siquiera se
   // llega aquí: así el equipo nunca pierde mensajes de un prospecto. Al alcanzar el
   // límite se deja de responder en silencio para no alimentar un bucle.
-  if (!checkRateLimit(from, cliente !== null)) {
+  if (!(await checkRateLimit(from, cliente !== null))) {
     console.warn("[whatsapp/webhook] límite por número alcanzado");
     if (primero) await avisarVentas("");
     return;

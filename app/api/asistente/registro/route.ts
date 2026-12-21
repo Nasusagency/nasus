@@ -1,3 +1,4 @@
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { NextResponse, after, type NextRequest } from "next/server";
 import { enviarEventoTikTok, sanearDatosTikTok } from "@/lib/tiktok/events-api";
 import { canonicoNumero } from "@/lib/asistente/core";
@@ -20,20 +21,9 @@ export const maxDuration = 15;
  * Apagado junto con la demo (ASISTENTE_DEMO_WEB). No guarda el número en consola.
  */
 const POR_IP_HORA = 6;
-const ips = new Map<string, { n: number; hasta: number }>();
-function permitir(ip: string): boolean {
-  const ahora = Date.now();
-  const e = ips.get(ip);
-  if (!e || ahora >= e.hasta) ips.set(ip, { n: 1, hasta: ahora + 3_600_000 });
-  else if (e.n >= POR_IP_HORA) return false;
-  else e.n++;
-  if (ips.size > 5000) for (const [k, v] of ips) if (ahora >= v.hasta) ips.delete(k);
-  return true;
-}
 
 export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "apagado" }, { status: 503 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "desconocida";
   let cuerpo: { numero?: unknown; acepto?: unknown; correo?: unknown; atribucion?: unknown; negocio?: unknown; sitio?: unknown; marketing?: unknown; plan?: unknown; giro?: unknown; tt?: unknown; proveedor?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   if (cuerpo.acepto !== true) return NextResponse.json({ error: "falta_aceptar" }, { status: 400 });
@@ -53,7 +43,7 @@ export async function POST(req: NextRequest) {
   const correoOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo);
   if (conTarjeta && proveedor === "mercadopago" && !correoOk) return NextResponse.json({ error: "correo_invalido" }, { status: 400 });
   const giro = esGiroAlta(cuerpo.giro) ? cuerpo.giro : null;
-  if (!permitir(ip)) return NextResponse.json({ error: "limite" }, { status: 429 });
+  if (!(await permitirUso("asistente-registro", ipDe(req.headers), POR_IP_HORA, 3_600_000))) return NextResponse.json({ error: "limite" }, { status: 429 });
   try {
     const miembro = await store.getMiembro(numero);
     if (miembro) {

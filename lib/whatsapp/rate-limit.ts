@@ -1,9 +1,8 @@
+import { permitirUso } from "@/lib/seguridad/limites";
+
 /**
- * Rate limiting y deduplicación en memoria.
- *
- * Al igual que el resto de rutas del proyecto, el estado vive en el proceso:
- * en Vercel cada instancia lleva su propio contador. Es suficiente como freno
- * de abuso, no como cuota exacta.
+ * Límite por número (en la base, `lib/seguridad/limites.ts`) y deduplicación de reintentos de Meta (en memoria:
+ * el webhook responde 200 de inmediato, así que casi no hay reintentos y descartar uno de más perdería un mensaje).
  */
 
 // ─── Rate limit por número ────────────────────────────────────────────────────
@@ -22,30 +21,14 @@ const RATE_LIMIT_DEMO = 30;
 const RATE_LIMIT_CLIENTE = 100;
 const RATE_LIMIT_WINDOW_MS = 60 * 60_000;
 
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-
 /**
  * @param esClienteActivo El número existe en `whatsapp_clientes` con
  *   `activo = true`. El webhook ya hizo esa consulta para elegir el system
  *   prompt, así que se pasa como parámetro en vez de repetirla aquí.
  */
-export function checkRateLimit(phone: string, esClienteActivo = false): boolean {
-  const limite = esClienteActivo ? RATE_LIMIT_CLIENTE : RATE_LIMIT_DEMO;
-  const now = Date.now();
-  const entry = rateLimitMap.get(phone);
-
-  if (!entry || now >= entry.resetAt) {
-    rateLimitMap.set(phone, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-
-  // El límite se evalúa con la cuota vigente en cada mensaje: si el número se
-  // da de alta como cliente a media ventana, el contador acumulado se conserva
-  // pero se compara contra la cuota nueva.
-  if (entry.count >= limite) return false;
-
-  entry.count++;
-  return true;
+export function checkRateLimit(phone: string, esClienteActivo = false): Promise<boolean> {
+  // Mismo contador para los dos: si el número se da de alta a media ventana, se compara contra la cuota nueva.
+  return permitirUso("whatsapp", phone, esClienteActivo ? RATE_LIMIT_CLIENTE : RATE_LIMIT_DEMO, RATE_LIMIT_WINDOW_MS);
 }
 
 // ─── Deduplicación de reintentos de Meta ──────────────────────────────────────

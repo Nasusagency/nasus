@@ -1,3 +1,4 @@
+import { permitirUso } from "@/lib/seguridad/limites";
 import { NextRequest, NextResponse } from "next/server";
 import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
@@ -6,16 +7,7 @@ import { cancelarSuscripcion, crearSuscripcion, esProveedor, metodosPago } from 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const intentos = new Map<string, { n: number; hasta: number }>();
-function permitir(clave: string): boolean {
-  const ahora = Date.now();
-  const e = intentos.get(clave);
-  if (!e || ahora >= e.hasta) intentos.set(clave, { n: 1, hasta: ahora + 3_600_000 });
-  else if (e.n >= 10) return false;
-  else e.n++;
-  if (intentos.size > 2000) for (const [k, v] of intentos) if (ahora >= v.hasta) intentos.delete(k);
-  return true;
-}
+const POR_ESPACIO_HORA = 10;
 
 /**
  * Enlace de pago de la membresía desde el tablero (Ajustes → Membresía): solo el DUEÑO con su sesión o su contraseña
@@ -41,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (!body || !esProveedor(body.proveedor) || !metodos.includes(body.proveedor)) return NextResponse.json({ error: "metodo_no_disponible" }, { status: 400 });
   const correo = typeof body.correo === "string" ? body.correo.trim().slice(0, 120) : "";
   if (body.proveedor === "mercadopago" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return NextResponse.json({ error: "correo_invalido" }, { status: 400 });
-  if (!permitir(espacio.id)) return NextResponse.json({ error: "limite" }, { status: 429 });
+  if (!(await permitirUso("asistente-pagar", espacio.id, POR_ESPACIO_HORA, 3_600_000))) return NextResponse.json({ error: "limite" }, { status: 429 });
   try {
     // Si había un enlace de pago sin aprobar, se cancela antes de crear otro (no quedan suscripciones huérfanas).
     if (espacio.mp_preapproval_id && espacio.mp_estado === "pending") await cancelarSuscripcion(espacio.mp_preapproval_id, espacio.pago_proveedor).catch(() => false);

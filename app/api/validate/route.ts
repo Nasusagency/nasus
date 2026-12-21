@@ -1,3 +1,4 @@
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { NextRequest, NextResponse } from "next/server";
 // Solo las clases de error (Anthropic.RateLimitError, .AuthenticationError).
 // El cliente lo instancia DocumentEngine, que es quien llama al modelo.
@@ -20,21 +21,8 @@ const ALLOWED_DOC_TYPES = new Set<DocumentType>(
 );
 
 // Rate limiting: 10 requests / 60 s per IP (best-effort in serverless)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 60_000;
-
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(key);
-  if (!entry || now >= entry.resetAt) {
-    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count++;
-  return true;
-}
 
 export async function POST(req: NextRequest) {
   // Llama a la IA y a Didit: solo con sesión (las páginas /validador ya la exigen en el middleware).
@@ -42,11 +30,7 @@ export async function POST(req: NextRequest) {
   const { data: { user: sesion } } = await auth.auth.getUser();
   if (!sesion) return NextResponse.json({ error: "Inicia sesión para validar documentos." }, { status: 401 });
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-  if (!checkRateLimit(ip)) {
+  if (!(await permitirUso("validar-documento", ipDe(req.headers), RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
     return NextResponse.json(
       { error: "Demasiadas solicitudes. Espera un momento e intenta de nuevo." },
       { status: 429 }

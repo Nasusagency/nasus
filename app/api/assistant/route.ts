@@ -1,3 +1,4 @@
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { NextRequest, NextResponse } from "next/server";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { textToSpeech } from "@/lib/voz/elevenlabs";
@@ -15,33 +16,15 @@ export const maxDuration = 30;
 const MAX_MESSAGE_CHARS = 1000;
 
 // ─── Rate limiting (5 conversaciones por IP por hora) ─────────────────────────
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 60 * 60_000;
-
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(key);
-  if (!entry || now >= entry.resetAt) {
-    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count++;
-  return true;
-}
 
 function errorResponse(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
 export async function POST(req: NextRequest) {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-
-  if (!checkRateLimit(ip)) {
+  if (!(await permitirUso("voz-texto", ipDe(req.headers), RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
     return errorResponse(
       "Has alcanzado el límite de conversaciones por hora. Escríbenos por WhatsApp.",
       429,

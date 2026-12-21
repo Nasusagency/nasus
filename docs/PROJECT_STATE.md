@@ -136,7 +136,6 @@ Lista completa y actualizada en [`CLAUDE.md` §9](../CLAUDE.md). Resumen por fun
 | `RESEND_API_KEY`, `NOTIFY_FROM` | Notificaciones por email de escalación a asesor humano |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL_ID` | TTS del asistente de voz |
 | `DIDIT_API_KEY` | Verificación de CURP/INE contra base oficial (módulo Validador, requiere autorización escrita del cliente antes de activarse en producción) |
-| `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_BACKSTAGE_REFRESH_TOKEN`, `ZOHO_BACKSTAGE_PORTAL_ID` | Experimento de tracking UTM en Zoho Backstage (POC, no productivo) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET` | Login y firma de sesión del panel admin |
 | `GOOGLE_ADS_*`, `CRON_SECRET` | Sync de métricas de campañas (ver `docs/acquisition-ads-sync.md`) |
 

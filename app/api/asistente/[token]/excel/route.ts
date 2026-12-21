@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import { escribirXlsx, filasDeObjetos, MIME_XLSX, type Celda, type HojaXlsx } from "@/lib/excel/escribir";
 import { calcularSaldos, calcularStock, normalizar } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
@@ -19,7 +19,7 @@ const HOJAS: Record<string, string[]> = {
   clientes: ["Clientes y proveedores"],
 };
 const DESCARGA = (archivo: string) => ({
-  "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "content-type": MIME_XLSX,
   "content-disposition": `attachment; filename="${archivo}"`,
   "cache-control": "no-store",
   "x-robots-tag": "noindex",
@@ -29,12 +29,9 @@ const DESCARGA = (archivo: string) => ({
 /** Plantilla vacía (con dos filas de ejemplo) para importar: mismas columnas que reconoce el importador. */
 function plantilla(tipo: keyof typeof PLANTILLAS): Response {
   const p = PLANTILLAS[tipo];
-  const wb = XLSX.utils.book_new();
-  const hoja = XLSX.utils.json_to_sheet(p.ejemplo, { header: p.columnas.map((c) => c.titulo) });
-  hoja["!cols"] = p.columnas.map((c) => ({ wch: Math.max(12, c.titulo.length + 4) }));
-  XLSX.utils.book_append_sheet(wb, hoja, p.nombre.slice(0, 31).replace(/[:\\/?*[\]]/g, " "));
-  const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
-  return new Response(new Uint8Array(buffer), { headers: DESCARGA(`plantilla-${tipo}.xlsx`) });
+  const titulos = p.columnas.map((c) => c.titulo);
+  const archivo = escribirXlsx([{ nombre: p.nombre, filas: filasDeObjetos(p.ejemplo, titulos), anchos: titulos.map((t) => Math.max(12, t.length + 4)) }]);
+  return new Response(archivo, { headers: DESCARGA(`plantilla-${tipo}.xlsx`) });
 }
 
 /** Columnas de campos propios para una fila (texto neutralizado contra fórmulas). */
@@ -76,41 +73,42 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const colsProd = camposActivos(esquema.campos, "productos");
   const colsMov = camposActivos(esquema.campos, "movimientos");
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calcularStock(productos, movs).map((f) => ({
+  const hojas: HojaXlsx[] = [];
+  const agregar = (nombre: string, objetos: Array<Record<string, Celda>>) => hojas.push({ nombre, filas: filasDeObjetos(objetos) });
+  agregar("Inventario", calcularStock(productos, movs).map((f) => ({
     Producto: seguro(f.producto.nombre), Unidad: seguro(f.producto.unidad), Hay: f.stock, "Mínimo": f.producto.stock_minimo ?? "", Estado: f.bajo ? "Bajo" : "OK",
     ...extras(colsProd, f.producto.extra),
-  }))), "Inventario");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(movs.map((m) => ({
+  })));
+  agregar("Movimientos", movs.map((m) => ({
     Fecha: fechaMX(m.created_at), Tipo: m.tipo === "entrada" ? "Entrada" : "Salida", Producto: seguro(nombre.get(m.producto_id)?.nombre),
     Cantidad: m.cantidad, Unidad: seguro(nombre.get(m.producto_id)?.unidad), Con: seguro(m.contraparte), Monto: m.monto ?? "",
     "A deber": m.fiado ? "Sí" : "", Nota: seguro(m.nota), Anulado: m.anulado_at ? "Sí" : "",
     ...extras(colsMov, m.extra),
-  }))), "Movimientos");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(calcularSaldos(movs, pagos).map((s) => ({ Cliente: seguro(s.contraparte), Debe: s.saldo }))), "Por cobrar");
+  })));
+  agregar("Por cobrar", calcularSaldos(movs, pagos).map((s) => ({ Cliente: seguro(s.contraparte), Debe: s.saldo })));
 
   // Una hoja por tabla propia (Excel limita el nombre a 31 caracteres y no admite : \ / ? * [ ]).
   const usadas = new Set(["Inventario", "Movimientos", "Por cobrar"]);
   const fichas = contactos ? calcularFichas(contactos, movs, pagos, productos) : [];
   if (avanzado) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasAvanzadas(productos, movs, fichas).map((f) => ({
+    agregar("Reorden y márgenes", filasAvanzadas(productos, movs, fichas).map((f) => ({
       Producto: seguro(f.producto), SKU: seguro(f.sku), Unidad: seguro(f.unidad), Costo: f.costo ?? "", Precio: f.precio ?? "", Margen: f.margen ?? "",
       "Vendido 30 días": f.vendido, "Ganancia 30 días": f.utilidad ?? "", "Vende al día": f.consumoDia, "Mínimo": f.minimo ?? "",
       "Mínimo sugerido": f.minimoSugerido ? "Sí" : "", "Alcanza (días)": f.alcanza ?? "", Pedir: f.pedir || "", Proveedor: seguro(f.proveedor),
-    }))), "Reorden y márgenes");
+    })));
     usadas.add("Reorden y márgenes");
   }
   if (conDirectorio && contactos) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasDirectorio(fichas).map((f) => ({
+    agregar("Clientes y proveedores", filasDirectorio(fichas).map((f) => ({
       Nombre: seguro(f.nombre), Tipo: f.tipo, "Teléfono": f.telefono, Productos: seguro(f.productos), Vendido: f.vendido, Comprado: f.comprado,
       Debe: f.debe, "Última vez": f.ultima ? fechaMX(f.ultima) : "", Nota: seguro(f.nota),
-    }))), "Clientes y proveedores");
+    })));
     usadas.add("Clientes y proveedores");
   }
   if (metricas) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(metricas.map((m) => ({
+    agregar("Anuncios", metricas.map((m) => ({
       Fecha: m.fecha, Plataforma: m.plataforma === "meta" ? "Meta" : "Google", "Campaña": seguro(m.campana), Impresiones: m.impresiones, Clics: m.clics, Gasto: m.gasto, Resultados: m.conversiones ?? 0, Chats: m.conversaciones ?? 0, "Valor de ventas": m.valor ?? 0, Moneda: m.moneda,
-    }))), "Anuncios");
+    })));
     usadas.add("Anuncios");
   }
   for (const t of tablas) {
@@ -118,18 +116,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     let hoja = t.nombre.replace(/[:\\/?*[\]]/g, " ").slice(0, 31).trim() || t.clave.slice(0, 31);
     while (usadas.has(hoja)) hoja = `${hoja.slice(0, 28)} ${usadas.size}`;
     usadas.add(hoja);
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(t.registros.map((r) => ({ Fecha: fechaMX(r.created_at), ...extras(cols, r.datos) }))), hoja);
+    agregar(hoja, t.registros.map((r) => ({ Fecha: fechaMX(r.created_at), ...extras(cols, r.datos) })));
   }
 
-  if (soloHojas) {
-    const quedan = wb.SheetNames.filter((n) => soloHojas.includes(n));
-    if (quedan.length) {
-      for (const n of wb.SheetNames) if (!quedan.includes(n)) delete wb.Sheets[n];
-      wb.SheetNames = quedan;
-    }
-  }
-  const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+  const quedan = soloHojas ? hojas.filter((h) => soloHojas.includes(h.nombre)) : hojas;
   const seccion = soloHojas ? `${url.searchParams.get("hoja")}-` : "inventario-";
   const archivo = `${seccion}${normalizar(espacio.nombre).replace(/\s+/g, "-").slice(0, 40) || "nasus"}.xlsx`;
-  return new Response(new Uint8Array(buffer), { headers: DESCARGA(archivo) });
+  return new Response(escribirXlsx(quedan.length ? quedan : hojas), { headers: DESCARGA(archivo) });
 }

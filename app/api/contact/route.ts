@@ -1,3 +1,4 @@
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { after, NextResponse } from "next/server";
 import { canonicalPhone, createWebLead } from "@/lib/crm/web-leads";
 import { notifyWebLead } from "@/lib/whatsapp/notify";
@@ -5,25 +6,14 @@ import { enviarBienvenida } from "@/lib/email/send";
 
 export const maxDuration = 30;
 
-// Freno de abuso en memoria (por instancia), igual que el resto de rutas públicas.
+// Freno de abuso por IP.
 const WINDOW_MS = 60 * 60_000;
 const LIMIT = 5;
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-function allowed(ip: string): boolean {
-  const now = Date.now();
-  const e = hits.get(ip);
-  if (!e || now >= e.resetAt) { hits.set(ip, { count: 1, resetAt: now + WINDOW_MS }); return true; }
-  if (e.count >= LIMIT) return false;
-  e.count++;
-  return true;
-}
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!allowed(ip)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  if (!(await permitirUso("contacto", ipDe(request.headers), LIMIT, WINDOW_MS))) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }

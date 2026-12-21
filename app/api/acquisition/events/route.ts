@@ -14,7 +14,7 @@ function origenPropio(request: Request): boolean {
   try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
 }
 
-// Tope por IP (por instancia, best effort): una página normal manda unos cuantos eventos por visita.
+// Tope por IP en memoria a propósito: no llama a la IA ni cobra, y una consulta extra por cada visita costaría más de lo que cuida.
 const POR_IP_MIN = 60;
 const ips = new Map<string, { n: number; hasta: number }>();
 function permitir(ip: string): boolean {

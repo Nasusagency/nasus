@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as XLSX from "xlsx";
+import { escribirXlsx, filasDeObjetos } from "@/lib/excel/escribir";
 import {
   PLANTILLAS, TIPOS_IMPORT, detectarTipo, esDeshacerImportacion, fechaCelda, filaEncabezados, formatoArchivo, leerCsv,
   mapearColumnas, numeroCelda, prepararFilas, siNoCelda, textoCelda, textoResumen, tipoContactoCelda,
@@ -105,9 +105,7 @@ test("cada plantilla se reconoce a sí misma (sus títulos mapean todas las colu
 });
 
 test("lee un .xlsx real desde bytes y lo analiza", async () => {
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(PLANTILLAS.productos.ejemplo), "Productos");
-  const bytes = new Uint8Array(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer);
+  const bytes = escribirXlsx([{ nombre: "Productos", filas: filasDeObjetos(PLANTILLAS.productos.ejemplo) }]);
   const hojas = await leerArchivo(bytes, "xlsx");
   const a = analizar(hojas, TIPOS_IMPORT);
   assert.equal(a.tipo, "productos");
