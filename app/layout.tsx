@@ -1,15 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Chakra_Petch, Silkscreen, Space_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import Script from "next/script";
-import { META_PIXEL_ID, metaPixelSnippet } from "@/lib/meta/pixel";
-import { TIKTOK_PIXEL_ID, tiktokPixelSnippet } from "@/lib/tiktok/pixel";
 
 /** Verificación del dominio en el Business Manager de Meta (opcional, por variable de entorno). */
 const META_DOMAIN_VERIFICATION = process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION?.trim().match(/^[a-z0-9]{10,64}$/i)?.[0];
-import VoiceAssistant from "./_components/VoiceAssistant";
-import AcquisitionTracker from "./_components/AcquisitionTracker";
-import { Suspense } from "react";
 import "./globals.css";
 
 // Chakra Petch para titulares (letras de bloque con esquinas cortadas, a juego
@@ -116,38 +109,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#050508] text-white">
         {children}
-        <Suspense fallback={null}><AcquisitionTracker /></Suspense>
-        {/* Única acción flotante permanente: el asistente IA. */}
-        <VoiceAssistant />
-        <Analytics />
       </body>
-      <Script
-        src="https://www.googletagmanager.com/gtag/js?id=AW-18354242244"
-        strategy="afterInteractive"
-      />
-      <Script id="google-ads-tag" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'AW-18354242244');`}
-      </Script>
-      {META_PIXEL_ID && (
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {metaPixelSnippet(META_PIXEL_ID)}
-        </Script>
-      )}
-      {TIKTOK_PIXEL_ID && (
-        <Script id="tiktok-pixel" strategy="afterInteractive">
-          {tiktokPixelSnippet(TIKTOK_PIXEL_ID)}
-        </Script>
-      )}
-      <Script id="microsoft-clarity" strategy="afterInteractive">
-        {`(function(c,l,a,r,i,t,y){
-c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "y72szzmdhx");`}
-      </Script>
     </html>
   );
 }
