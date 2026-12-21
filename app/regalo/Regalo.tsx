@@ -26,6 +26,7 @@ const TRATAMIENTOS: Tratamiento[] = [
   { id: "pies-piernas", tipo: "masaje", nombre: "Pies y piernas cansadas", detalle: "Para las piernas que cargan con todo el día.", duracion: "60 min", glifo: "❦" },
   { id: "reflexologia", tipo: "masaje", nombre: "Reflexología podal", detalle: "Los pies como mapa de todo el cuerpo.", duracion: "60 min", glifo: "✺" },
   { id: "quiromasaje", tipo: "masaje", nombre: "Quiromasaje deportivo", detalle: "Más intenso, para músculos que lo piden.", duracion: "60 min", glifo: "✧" },
+  { id: "prenatal", tipo: "masaje", nombre: "Prenatal", detalle: "Para futuras mamás, de lado y con almohadas.", duracion: "60 min", glifo: "◍" },
   { id: "drenaje", tipo: "masaje", nombre: "Drenaje linfático", detalle: "Suave y ligero, cuerpo completo.", duracion: "90 min", glifo: "◌" },
   { id: "limpieza", tipo: "facial", nombre: "Limpieza profunda", detalle: "", duracion: "60 min", glifo: "✿" },
   { id: "hidratacion", tipo: "facial", nombre: "Hidratación", detalle: "", duracion: "60 min", glifo: "✿" },
@@ -528,6 +529,7 @@ export default function Regalo() {
   const [nota, setNota] = useState("");
   const [cita, setCita] = useState<Eleccion | null>(null);
   const yaEligio = useRef(false);
+  const [tieso, setTieso] = useState(false);
   const [refT, visT] = useVisible<HTMLElement>();
   const [refF, visF] = useVisible<HTMLElement>();
 
@@ -635,7 +637,12 @@ export default function Regalo() {
                   {modo === "masaje" && (
                     <div className={s.tratGrid}>
                       {TRATAMIENTOS.filter((t) => t.tipo === "masaje").map((t) => (
-                        <TarjetaTratamiento key={t.id} t={t} elegido={sel.includes(t.id)} onElegir={() => setSel(alternar(modo, sel, t.id))} />
+                        <TarjetaTratamiento
+                          key={t.id}
+                          t={t}
+                          elegido={sel.includes(t.id)}
+                          onElegir={() => (t.id === "prenatal" ? setTieso(true) : setSel(alternar(modo, sel, t.id)))}
+                        />
                       ))}
                     </div>
                   )}
@@ -686,6 +693,19 @@ export default function Regalo() {
           )}
 
           <footer className={s.pie}>hecho con mucho cariño ✦</footer>
+          {tieso && (
+            <div className={s.tieso} role="dialog" aria-modal="true" aria-label="¿Prenatal?" onClick={() => setTieso(false)}>
+              <div className={s.tiesoCaja} onClick={(e) => e.stopPropagation()}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/regalo/tieso.jpg" alt="Gatito tieso" className={s.tiesoImg} />
+                <p className={s.tiesoTxt}>¿¿Prenatal??</p>
+                <p className={s.sub}>Ese no, amor.</p>
+                <button type="button" className={s.boton} onClick={() => setTieso(false)}>
+                  Ok, elijo otro
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </main>

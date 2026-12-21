@@ -613,6 +613,35 @@
 
 .pie { padding-top: 3rem; text-align: center; font-family: var(--rg-serif), serif; font-style: italic; color: rgba(201, 160, 106, 0.7); }
 
+.tieso {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(10, 5, 3, 0.82);
+  backdrop-filter: blur(6px);
+}
+.tiesoCaja {
+  width: min(100%, 22rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.tiesoImg {
+  width: auto;
+  max-width: 100%;
+  max-height: 58svh;
+  object-fit: contain;
+  border-radius: 18px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.9);
+}
+.tiesoTxt { font-family: var(--rg-serif), serif; font-size: 2rem; color: var(--ambar); margin-top: 0.4rem; }
+.tiesoCaja .boton { margin-top: 0.6rem; width: 100%; }
+
 /* ───────────── Movimiento ───────────── */
 @media (prefers-reduced-motion: no-preference) {
   .velas i { animation: flama 5s ease-in-out infinite alternate; }
@@ -651,6 +680,8 @@
   .tratOn .tratGlifo { animation: giro 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
   .calMes { animation: subir 0.4s ease; }
+  .tieso { animation: subir 0.25s ease; }
+  .tiesoImg { animation: tiembla 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.15s both; }
   .modoPanel { animation: subir 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .calCelda { transition: background 0.2s, color 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .calOn { transform: scale(1.06); }
@@ -691,6 +722,13 @@
 @keyframes salir { to { opacity: 0; visibility: hidden; transform: scale(1.04); } }
 @keyframes rebota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
 @keyframes cae { from { transform: translateY(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tiembla {
+  0% { transform: scale(0.6) rotate(-6deg); opacity: 0; }
+  40% { transform: scale(1.04) rotate(3deg); opacity: 1; }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(2deg); }
+  100% { transform: none; }
+}
 @keyframes parpadeo { 50% { opacity: 0; } }
 @keyframes giro { from { transform: rotate(-120deg) scale(0.6); } to { transform: none; } }
 @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
