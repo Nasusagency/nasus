@@ -47,9 +47,9 @@ Son resultados que publicó el propio fabricante. Sirven para orientarse, no par
 | Programación (FrontierCode 2.0 Main) | 52.1 % | 42.2 % |
 | Trabajo en terminal (Terminal-Bench 4.1) | 67.9 % | 68.8 % |
 
-La última fila importa: el modelo nuevo no gana en todo. Y un 50 % en procesos de negocio quiere decir que falló la mitad de esa prueba, así que una automatización todavía necesita reglas, validaciones y una persona que atienda las excepciones.
+La última fila importa: el modelo nuevo no gana en todo. Y un 50 % en procesos de negocio está lejos de un resultado perfecto: una automatización todavía necesita reglas, validaciones y una persona que atienda las excepciones.
 
-Anthropic también reporta que, al auditar 540 páginas de documentos de una empresa, Sonnet 5.6 encontró el 94 % de los errores puestos a propósito. Es un dato interesante para quien revisa contratos o expedientes, aunque conviene repetir el ejercicio con documentos propios. En las fuentes que consultamos no encontramos una comparación específica en español.
+Anthropic también cita la prueba de un evaluador externo, cuyo nombre no da: al auditar 540 páginas de documentos de una empresa, Sonnet 5.6 encontró el 94 % de los errores puestos a propósito, contra 65 % de Sonnet 5.5. Es un dato interesante para quien revisa contratos o expedientes, aunque conviene repetir el ejercicio con documentos propios. En las fuentes que consultamos no encontramos una comparación específica en español.
 
 ## Qué puede fallar al migrar
 
