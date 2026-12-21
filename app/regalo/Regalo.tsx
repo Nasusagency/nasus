@@ -527,6 +527,7 @@ export default function Regalo() {
   const [horario, setHorario] = useState<string>(HORARIOS[0]);
   const [nota, setNota] = useState("");
   const [cita, setCita] = useState<Eleccion | null>(null);
+  const yaEligio = useRef(false);
   const [refT, visT] = useVisible<HTMLElement>();
   const [refF, visF] = useVisible<HTMLElement>();
 
@@ -545,6 +546,19 @@ export default function Regalo() {
     const e: Eleccion = { modo, tratamientos: sel, fechas: [...fechas].sort(), horario, nota: nota.trim().slice(0, 300), at: Date.now() };
     guardar(e);
     setCita(e);
+    // Te avisa por correo lo que eligió (no se guarda en ningún servidor).
+    fetch("/api/regalo", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        tratamientos: nombres(e.tratamientos),
+        fechas: e.fechas.map(bonita),
+        horario: e.horario,
+        nota: e.nota,
+        cambio: yaEligio.current,
+      }),
+      keepalive: true,
+    }).catch(() => {});
     requestAnimationFrame(() => document.getElementById("cita")?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }, [modo, sel, fechas, horario, nota]);
 
@@ -556,6 +570,7 @@ export default function Regalo() {
       setHorario(cita.horario);
       setNota(cita.nota);
     }
+    yaEligio.current = true;
     guardar(null);
     setCita(null);
     requestAnimationFrame(() => document.getElementById("elige")?.scrollIntoView({ behavior: "smooth" }));

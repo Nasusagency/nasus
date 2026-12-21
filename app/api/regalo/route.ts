@@ -1,0 +1,63 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { REMITENTE_DEFAULT } from "@/lib/email/core";
+
+// Regalo de Navidad (solo rama regalo-navidad): cuando ella sella su elección,
+// llega un correo a ADMIN_EMAIL. No se guarda nada en la base de datos.
+
+let enviados = 0; // tope por instancia, por si alguien lo abusa
+const TOPE = 25;
+
+const texto = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
+const lista = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.slice(0, n).map((x) => texto(x, max)).filter(Boolean) : []);
+
+export async function POST(req: NextRequest) {
+  const origen = req.headers.get("origin");
+  if (!origen || new URL(origen).host !== req.headers.get("host")) {
+    return NextResponse.json({ ok: false }, { status: 403 });
+  }
+  const apiKey = process.env.RESEND_API_KEY;
+  const destino = process.env.ADMIN_EMAIL;
+  if (!apiKey || !destino) return NextResponse.json({ ok: false }, { status: 503 });
+  if (enviados >= TOPE) return NextResponse.json({ ok: false }, { status: 429 });
+
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return NextResponse.json({ ok: false }, { status: 400 });
+  const tratamientos = lista(body.tratamientos, 2, 80);
+  const fechas = lista(body.fechas, 3, 40);
+  const horario = texto(body.horario, 20);
+  const nota = texto(body.nota, 300);
+  const cambio = body.cambio === true;
+  if (!tratamientos.length || !fechas.length) return NextResponse.json({ ok: false }, { status: 400 });
+
+  enviados++;
+  const lineas = [
+    cambio ? "Alejandra cambió su elección:" : "Alejandra ya eligió su regalo:",
+    "",
+    `Tratamiento: ${tratamientos.join(" + ")}`,
+    `Días (en orden de preferencia): ${fechas.join(" · ")}`,
+    `Horario: ${horario || "—"}`,
+    nota ? `Nota: ${nota}` : "",
+  ].filter((l, i) => i < 2 || l);
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || REMITENTE_DEFAULT,
+        to: [destino],
+        subject: cambio ? "✦ Alejandra cambió su elección del spa" : "✦ Alejandra eligió su regalo del spa",
+        text: lineas.join("\n"),
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      console.error(`[regalo] resend_${res.status}`);
+      return NextResponse.json({ ok: false }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error(`[regalo] envio_fallo ${err instanceof Error ? err.name : "error"}`);
+    return NextResponse.json({ ok: false }, { status: 502 });
+  }
+}
