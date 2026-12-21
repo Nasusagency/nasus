@@ -2,6 +2,7 @@
 titulo: "Cómo llevar pedidos y cobros por WhatsApp sin perder el hilo"
 descripcion: "Cómo ordenar los pedidos y cobros que hoy viven en tus chats de WhatsApp, qué puede hacer un asistente y cuándo conviene un sistema más formal."
 fecha: 2026-12-21
+tema: whatsapp
 palabra_clave: "cómo llevar pedidos y cobros por WhatsApp"
 modelo: claude
 estado: publicado

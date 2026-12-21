@@ -2,6 +2,7 @@
 titulo: "Qué es Nasus WhatsApp Assistant: cómo funciona, qué hace y qué no"
 descripcion: "Nasus WhatsApp Assistant es el agente de IA de Nasus Agency que atiende WhatsApp: distingue prospectos de clientes, califica, registra requerimientos y pasa la conversación a una persona. Guía completa."
 fecha: 2026-12-09
+tema: whatsapp
 palabra_clave: "Nasus WhatsApp Assistant"
 modelo: claude
 estado: publicado

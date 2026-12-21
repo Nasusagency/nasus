@@ -24,7 +24,7 @@ const DIR = path.join(ROOT, "content", "articulos");
 const COLA = path.join(DIR, "cola.json");
 const MODEL = process.env.ARTICULOS_MODEL || "claude-sonnet-4-6";
 
-type Entrada = { palabra_clave: string; enfoque?: string; enlazar?: string[]; hecho: boolean };
+type Entrada = { palabra_clave: string; tema?: string; enfoque?: string; enlazar?: string[]; hecho: boolean };
 
 function slugify(s: string): string {
   return s
@@ -128,6 +128,7 @@ ${hechos}`;
 titulo: ${yamlStr(titulo)}
 descripcion: ${yamlStr(descripcion)}
 fecha: ${hoyMexico()}
+tema: ${entrada.tema ?? "inteligencia-artificial"}
 palabra_clave: ${yamlStr(entrada.palabra_clave)}
 estado: publicado
 ---

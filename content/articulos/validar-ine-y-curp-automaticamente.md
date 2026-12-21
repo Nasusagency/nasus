@@ -2,6 +2,7 @@
 titulo: "Validar INE y CURP automáticamente: qué se puede y qué no"
 descripcion: "Cómo validar INE y CURP automáticamente con IA: qué se puede revisar, qué límites tiene y cuándo conviene que una persona siga revisando."
 fecha: 2026-12-01
+tema: documentos
 palabra_clave: "validar INE y CURP automáticamente"
 modelo: claude
 estado: publicado

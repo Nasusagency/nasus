@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { GUIA_NODES, guiaHref } from "@/lib/guia/routes";
 import { PUBLICADA } from "@/lib/guia/investigacion";
+import { seccionesActivas } from "@/lib/articulos/core";
 import { listarArticulos } from "@/lib/articulos/store";
 import { articulosParaSitemap } from "@/lib/asistente/articulos-store";
 
@@ -25,7 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ] : []),
     ...(listarArticulos().length ? [
       { url: `${BASE}/articulos`, lastModified: listarArticulos()[0].fecha, changeFrequency: "weekly" as const, priority: 0.6 },
-      ...listarArticulos().map((a) => ({ url: `${BASE}/articulos/${a.slug}`, lastModified: a.fecha, changeFrequency: "monthly" as const, priority: 0.5 })),
+      ...listarArticulos().map((a) => ({ url: `${BASE}/articulos/${a.slug}`, lastModified: a.actualizado || a.fecha, changeFrequency: "monthly" as const, priority: 0.5 })),
+      ...seccionesActivas(listarArticulos()).map((s) => ({ url: `${BASE}/articulos/tema/${s.id}`, changeFrequency: "weekly" as const, priority: 0.4 })),
     ] : []),
     ...clientes.map((a) => ({ url: `${BASE}/n/${a.negocio}/${a.slug}`, lastModified: a.fecha || UPDATED, changeFrequency: "monthly" as const, priority: 0.4 })),
     ...GUIA_NODES.map((n) => ({

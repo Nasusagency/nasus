@@ -2,6 +2,7 @@
 titulo: "Asistente de voz con IA para sitio web: qué aporta y qué no"
 descripcion: "Qué aporta un asistente de voz con IA para sitio web de una empresa, en qué casos ayuda a captar prospectos y cuándo conviene mejor otra herramienta."
 fecha: 2026-12-05
+tema: inteligencia-artificial
 palabra_clave: "asistente de voz con IA para sitio web"
 modelo: claude
 estado: publicado

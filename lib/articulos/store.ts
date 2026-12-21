@@ -1,7 +1,9 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import matter from "gray-matter";
+import { ordenar, revisarArticulo, type Articulo } from "./core";
+
+export type { Articulo } from "./core";
 
 /**
  * Artículos de /articulos: archivos .md en content/articulos/ con frontmatter.
@@ -16,39 +18,9 @@ import matter from "gray-matter";
  */
 export const ARTICULOS_DIR = path.join(process.cwd(), "content", "articulos");
 
-export type Articulo = {
-  slug: string;
-  titulo: string;
-  descripcion: string;
-  /** ISO yyyy-mm-dd */
-  fecha: string;
-  palabraClave: string;
-  /** Quién lo redactó (claude | muse | ...). Vacío si el archivo no lo indica. */
-  modelo: string;
-  cuerpo: string;
-};
-
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-function parse(file: string): Articulo | null {
-  const slug = file.replace(/\.md$/, "");
-  if (!SLUG_RE.test(slug)) return null;
-  const raw = fs.readFileSync(path.join(ARTICULOS_DIR, file), "utf8");
-  const { data, content } = matter(raw);
-  if (data.estado !== "publicado") return null;
-  const titulo = typeof data.titulo === "string" ? data.titulo.trim() : "";
-  const descripcion = typeof data.descripcion === "string" ? data.descripcion.trim() : "";
-  const fecha = data.fecha instanceof Date ? data.fecha.toISOString().slice(0, 10) : String(data.fecha ?? "");
-  if (!titulo || !descripcion || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
-  return {
-    slug,
-    titulo,
-    descripcion,
-    fecha,
-    palabraClave: typeof data.palabra_clave === "string" ? data.palabra_clave : "",
-    modelo: typeof data.modelo === "string" ? data.modelo : "",
-    cuerpo: content.trim(),
-  };
+function leer(file: string): Articulo | null {
+  const r = revisarArticulo(file.replace(/\.md$/, ""), fs.readFileSync(path.join(ARTICULOS_DIR, file), "utf8"));
+  return r.publicado ? r.articulo : null;
 }
 
 /** Artículos publicados, del más reciente al más antiguo. */
@@ -57,9 +29,9 @@ export function listarArticulos(): Articulo[] {
   return fs
     .readdirSync(ARTICULOS_DIR)
     .filter((f) => f.endsWith(".md"))
-    .map(parse)
+    .map(leer)
     .filter((a): a is Articulo => a !== null)
-    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    .sort(ordenar);
 }
 
 export function obtenerArticulo(slug: string): Articulo | undefined {

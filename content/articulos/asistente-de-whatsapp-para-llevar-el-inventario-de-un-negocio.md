@@ -2,6 +2,7 @@
 titulo: "Asistente de WhatsApp para llevar el inventario de tu negocio"
 descripcion: "Cómo llevar el inventario mandando mensajes, notas de voz o fotos a un asistente de WhatsApp, qué resuelve, qué no y cuándo basta una hoja de Excel."
 fecha: 2026-12-10
+tema: whatsapp
 palabra_clave: "asistente de WhatsApp para llevar el inventario de un negocio"
 modelo: claude
 estado: publicado

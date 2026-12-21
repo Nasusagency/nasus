@@ -2,6 +2,7 @@
 titulo: "Cómo automatizar la atención al cliente por WhatsApp"
 descripcion: "Guía práctica de cómo automatizar la atención al cliente por WhatsApp: qué conviene automatizar primero, cuándo pasar a una persona y qué evitar."
 fecha: 2026-11-25
+tema: whatsapp
 palabra_clave: "cómo automatizar la atención al cliente por WhatsApp"
 modelo: claude
 estado: publicado
