@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.anthropic.com)",
+      "WebFetch(domain:anthropic.com)",
+      "WebFetch(domain:claude.com)",
+      "WebFetch(domain:www.claude.com)",
+      "WebFetch(domain:platform.claude.com)",
+      "WebFetch(domain:support.claude.com)",
+      "WebFetch(domain:openai.com)",
+      "WebFetch(domain:www.openai.com)",
+      "WebFetch(domain:developers.openai.com)",
+      "WebFetch(domain:platform.openai.com)",
+      "WebFetch(domain:help.openai.com)",
+      "WebFetch(domain:blog.google)",
+      "WebFetch(domain:ai.google.dev)",
+      "WebFetch(domain:deepmind.google)",
+      "WebFetch(domain:developers.googleblog.com)",
+      "WebFetch(domain:about.fb.com)",
+      "WebFetch(domain:ai.meta.com)",
+      "WebFetch(domain:www.meta.com)",
+      "WebFetch(domain:developers.facebook.com)",
+      "WebFetch(domain:business.whatsapp.com)",
+      "WebFetch(domain:blog.whatsapp.com)"
+    ]
+  }
+}

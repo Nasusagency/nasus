@@ -33,8 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# claude code (configuración local, no va al repo)
-.claude/settings.json
+# claude code: settings.json sí va al repo (solo permisos de lectura de sitios oficiales); el local no
 .claude/settings.local.json
 
 # vercel
