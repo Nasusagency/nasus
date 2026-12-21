@@ -7,14 +7,7 @@ import { runConfiguredMasterAgent } from "./master-agent";
  * Consola del administrador por WhatsApp. Registrar o cambiar algo del CRM lo hace el Master Agent (con sus
  * confirmaciones); lo demás (pendientes, leads, anuncios, gasto) lo contesta Nasus IA, la misma de /admin/ia.
  */
-export const SALUDO_CONSOLA = `Hola 👋 Aquí te reconozco como administrador, no como prospecto.
-Pregúntame, por ejemplo:
-• ¿Quién escribió hoy?
-• ¿Qué tengo pendiente?
-• ¿Cómo van los anuncios esta semana?
-• Registra a Ana, 33 1234 5678, quiere un sitio web
-
-Si tienes una prueba o plan de Nasus Assistant vigente, tus mensajes van a tu asistente; para hablar conmigo empieza con «admin».`;
+export const SALUDO_CONSOLA = "Hola 👋 ¿Qué necesitas? Pregúntame por pendientes, leads o anuncios, o dime «registra a Ana, 33 1234 5678».";
 
 const LIMITE_MS = 22_000; // el webhook tiene 30 s
 
