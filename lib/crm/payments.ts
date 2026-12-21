@@ -35,6 +35,8 @@ export async function confirmPaymentFromProvider(input: { providerPaymentId: str
   if (!client) return { ok: false as const, error: "database_unavailable" };
   const info = await provider.fetchPaymentStatus(input.providerPaymentId);
   if (!info.externalReference) return { ok: false as const, error: "payment_reference_missing" };
+  // Cobro mensual de una membresía (referencia `asi_…`): no es un pago del CRM; lo anota la facturación.
+  if (info.externalReference.startsWith("asi_")) return { ok: true as const, ignored: true as const, status: info.status };
   if (info.status !== "paid") return { ok: true as const, ignored: true as const, status: info.status };
   const { data: existing } = await client.from("crm_payments").select("id,amount,currency,contact_id").eq("external_reference", info.externalReference).maybeSingle();
   if (!existing) return { ok: false as const, error: "payment_not_found" };
@@ -62,4 +64,11 @@ export async function getPaymentByPublicToken(token: string, client: SupabaseCli
   if (!client || !/^[0-9a-f]{64}$/.test(token)) return null;
   const { data } = await client.from("crm_payments").select("amount,currency,status,payment_url,description,due_at").eq("public_token", token).maybeSingle();
   return data;
+}
+
+/** Contacto dueño de un pago YA PAGADO, para que deje sus datos de factura con su enlace. Nunca sale del servidor. */
+export async function contactoDePagoPagado(token: string, client: SupabaseClient | null = createServiceClient()): Promise<string | null> {
+  if (!client || !/^[0-9a-f]{64}$/.test(token)) return null;
+  const { data } = await client.from("crm_payments").select("contact_id").eq("public_token", token).eq("status", "paid").maybeSingle();
+  return (data?.contact_id as string | undefined) ?? null;
 }

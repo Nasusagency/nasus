@@ -1,13 +1,13 @@
 import { calcularTotales, type ConceptoEntrada, type TotalesCfdi } from "./calculo";
-import { esCodigoPostal, FORMAS_PAGO, METODOS_PAGO, normalizarRfc, regimenCompatible, tipoDeRfc, USOS_CFDI } from "./validar";
+import { esCodigoPostal, FORMAS_PAGO, METODOS_PAGO, normalizarRfc, regimenCompatible, RFC_GENERICO_EXTRANJERO, tipoDeRfc, usoCompatible, USOS_CFDI } from "./validar";
 
 /**
  * Modelo propio de una factura (CFDI 4.0 de ingreso) y su traducción al cuerpo de la API de Facturama.
  * Todo puro: se valida aquí y se prueba sin red. Los nombres del cuerpo siguen la API Web de Facturama
- * (verificar contra su sandbox al integrar; ver docs/facturacion-facturama-contabilidad.md).
+ * (comparados con su colección oficial de Postman y sus SDK; falta timbrar uno de prueba en su sandbox).
  */
 export type Emisor = { rfc: string; razonSocial: string; regimenFiscal: string; codigoPostal: string };
-export type Receptor = { rfc: string; razonSocial: string; regimenFiscal: string; codigoPostal: string; usoCfdi: string };
+export type Receptor = { rfc: string; razonSocial: string; regimenFiscal: string; codigoPostal: string; usoCfdi: string; /** País (ISO de 3 letras) si es extranjero. */ residenciaFiscal?: string };
 export type Concepto = ConceptoEntrada & {
   claveProdServ: string; // c_ClaveProdServ (8 dígitos)
   claveUnidad: string; // c_ClaveUnidad (E48 servicio, H87 pieza…)
@@ -16,6 +16,12 @@ export type Concepto = ConceptoEntrada & {
   noIdentificacion?: string;
 };
 export type FacturaEntrada = {
+  /** I = ingreso (por omisión), E = nota de crédito. */
+  tipo?: "I" | "E";
+  /** Comprobantes relacionados (01 nota de crédito, 04 sustitución…). */
+  relacion?: { tipo: string; uuids: string[] };
+  /** Referencia propia para encontrar el comprobante en Facturama. */
+  orden?: string;
   emisor: Emisor; receptor: Receptor; conceptos: Concepto[];
   serie?: string; formaPago: string; metodoPago: "PUE" | "PPD"; moneda?: string; fecha?: Date; condicionesPago?: string;
   /** Solo para «PUBLICO EN GENERAL» (factura global). Si falta, se usa mensual con el mes y año de la fecha (hora de México). */
@@ -48,6 +54,13 @@ export function validarFactura(f: FacturaEntrada): ErrorFactura[] {
   if (!esCodigoPostal(f.receptor.codigoPostal)) bad("receptor.codigoPostal", "cp_invalido");
   if (!f.receptor.razonSocial.trim()) bad("receptor.razonSocial", "requerido");
   if (!(USOS_CFDI as readonly string[]).includes(f.receptor.usoCfdi)) bad("receptor.usoCfdi", "uso_invalido");
+  else if (tipoDeRfc(rR) && !usoCompatible(f.receptor.usoCfdi, f.receptor.regimenFiscal, rR)) bad("receptor.usoCfdi", "uso_no_compatible");
+  if (rR === RFC_GENERICO_EXTRANJERO) {
+    if (f.receptor.regimenFiscal !== "616") bad("receptor.regimenFiscal", "extranjero_requiere_616");
+    if (f.receptor.usoCfdi !== "S01") bad("receptor.usoCfdi", "extranjero_requiere_s01");
+    if (f.receptor.codigoPostal !== f.emisor.codigoPostal) bad("receptor.codigoPostal", "extranjero_cp_del_emisor");
+    if (f.receptor.residenciaFiscal && !/^[A-Z]{3}$/.test(f.receptor.residenciaFiscal)) bad("receptor.residenciaFiscal", "pais_invalido");
+  }
   if (esPublicoEnGeneral(f.receptor)) {
     if (f.receptor.regimenFiscal !== "616") bad("receptor.regimenFiscal", "publico_requiere_616");
     if (f.receptor.usoCfdi !== "S01") bad("receptor.usoCfdi", "publico_requiere_s01");
@@ -91,11 +104,12 @@ export function aCuerpoFacturama(f: FacturaEntrada): { cuerpo: Record<string, un
     return base;
   });
   const cuerpo: Record<string, unknown> = {
-    CfdiType: "I", Currency: f.moneda ?? "MXN", ExpeditionPlace: f.emisor.codigoPostal,
+    CfdiType: f.tipo ?? "I", Exportation: "01", OrderNumber: f.orden, Currency: f.moneda ?? "MXN", ExpeditionPlace: f.emisor.codigoPostal,
     PaymentForm: f.formaPago, PaymentMethod: f.metodoPago, Serie: f.serie, PaymentConditions: f.condicionesPago,
     Date: f.fecha ? f.fecha.toISOString().slice(0, 19) : undefined,
     Issuer: { Rfc: normalizarRfc(f.emisor.rfc), Name: f.emisor.razonSocial.trim(), FiscalRegime: f.emisor.regimenFiscal },
-    Receiver: { Rfc: normalizarRfc(f.receptor.rfc), Name: f.receptor.razonSocial.trim(), CfdiUse: f.receptor.usoCfdi, FiscalRegime: f.receptor.regimenFiscal, TaxZipCode: f.receptor.codigoPostal },
+    Receiver: { Rfc: normalizarRfc(f.receptor.rfc), Name: f.receptor.razonSocial.trim(), CfdiUse: f.receptor.usoCfdi, FiscalRegime: f.receptor.regimenFiscal, TaxZipCode: f.receptor.codigoPostal, TaxResidence: f.receptor.residenciaFiscal },
+    Relations: f.relacion ? { Type: f.relacion.tipo, Cfdis: f.relacion.uuids.map((u) => ({ Uuid: u })) } : undefined,
     Items: items,
   };
   if (esPublicoEnGeneral(f.receptor)) {

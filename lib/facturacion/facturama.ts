@@ -5,8 +5,8 @@ import "server-only";
  * (SENSIBLES, solo Vercel); `FACTURAMA_ENV=produccion` para timbrar de verdad: por omisión usa el SANDBOX, así
  * un olvido nunca timbra algo real. Sin credenciales, nada se llama. Errores: solo códigos, jamás el cuerpo de
  * la respuesta ni los datos fiscales (RFC, razón social) en consola.
- * Las rutas siguen la documentación de la API Web de Facturama de memoria: verificarlas contra su sandbox
- * antes de usarlas en serio (ver docs/facturacion-facturama-contabilidad.md).
+ * Rutas y campos comparados con la colección oficial de Postman y los SDK de Facturama (dic-2026). Falta timbrar uno
+ * de prueba en su sandbox (ver docs/facturacion-facturama-contabilidad.md).
  */
 const base = () => (process.env.FACTURAMA_ENV === "produccion" ? "https://api.facturama.mx" : "https://apisandbox.facturama.mx");
 const cred = () => {
@@ -54,6 +54,28 @@ export async function timbrarCfdi(cuerpo: Record<string, unknown>, cuenta?: Cuen
   return { ok: true, data: { id: r.data.Id, uuid, folio: r.data.Folio, serie: r.data.Serie, total: r.data.Total, fechaTimbrado: r.data.Complement?.TaxStamp?.Date } };
 }
 
+/** Comprobantes con ese número de orden (para saber si uno que se cortó sí se timbró). `null` = no se pudo consultar. */
+export async function buscarPorOrden(orden: string): Promise<unknown | null> {
+  const q = new URLSearchParams({ type: "issued", folioStart: "-1", folioEnd: "-1", rfc: "", dateStart: "", dateEnd: "", status: "all", OrderNumber: orden, page: "0" });
+  const r = await llamar<unknown>("GET", `/cfdi?${q}`);
+  return r.ok ? r.data : null;
+}
+
+/** Estado actual de un CFDI en Facturama (para seguir una cancelación en proceso). */
+export async function estadoCfdi(id: string, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<{ estado: string | null }>> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
+  const r = await llamar<{ Status?: string }>("GET", `/cfdi/${id}?type=issued`, undefined, cuenta);
+  return r.ok ? { ok: true, data: { estado: r.data?.Status ?? null } } : r;
+}
+
+/** Acuse de cancelación en PDF (base64). */
+export async function acuseCancelacion(id: string): Promise<ResultadoFacturama<{ base64: string }>> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
+  const r = await llamar<{ Content?: string }>("GET", `/acuse/pdf/issued/${id}`);
+  if (!r.ok) return r;
+  return r.data?.Content ? { ok: true, data: { base64: r.data.Content } } : { ok: false, codigo: "facturama_respuesta_incompleta", status: 502 };
+}
+
 /** XML o PDF del CFDI (base64). */
 export async function descargarCfdi(id: string, formato: "xml" | "pdf", cuenta?: CuentaFacturama): Promise<ResultadoFacturama<{ base64: string }>> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
@@ -81,6 +103,7 @@ export async function perfilFacturama(cuenta: CuentaFacturama): Promise<Resultad
 export async function enviarCfdiCorreo(id: string, correo: string, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<null>> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };
   const q = new URLSearchParams({ cfdiType: "issued", cfdiId: id, email: correo });
-  const r = await llamar<unknown>("POST", `/Cfdi?${q}`, undefined, cuenta);
-  return r.ok ? { ok: true, data: null } : r;
+  const r = await llamar<{ success?: boolean } | null>("POST", `/Cfdi?${q}`, undefined, cuenta);
+  if (!r.ok) return r;
+  return r.data?.success === false ? { ok: false, codigo: "correo_no_enviado", status: 502 } : { ok: true, data: null };
 }

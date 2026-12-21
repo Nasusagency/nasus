@@ -45,9 +45,10 @@ export function formaSat(f: FormaPago, tarjeta: Tarjeta = "debito"): string {
 
 /** El receptor que escribe la persona en la caja (mismas reglas que la facturación de Nasus). */
 export function validarReceptor(raw: unknown): { ok: true; receptor: ReceptorFactura } | { ok: false; codigo: string } {
-  const r = limpiarCliente((raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>);
+  const b = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  if (typeof b.rfc === "string" && tipoDeRfc(b.rfc) === "generico") return { ok: false, codigo: "rfc_generico" };
+  const r = limpiarCliente(b);
   if (!r.ok) return { ok: false, codigo: r.codigo };
-  if (tipoDeRfc(r.v.rfc) === "generico") return { ok: false, codigo: "rfc_generico" };
   return { ok: true, receptor: r.v };
 }
 
@@ -150,6 +151,10 @@ export const MENSAJES_FACTURA: Record<string, string> = {
   sin_permiso_cancelar: "Solo el dueño o un encargado cancela facturas.", no_cancelable: "Solo se cancela una factura timbrada.",
   motivo_invalido: "Elige el motivo de la cancelación.", factura_no_encontrada: "No encontré esa factura.",
   venta_facturada: "Esa venta tiene factura. Cancela primero la factura.", no_liberable: "Esa factura no está atorada.",
+  cancelacion_rechazada: "La cancelación no procedió: la factura sigue vigente ante el SAT.",
+  timbrada_sin_guardar: "La factura SÍ se timbró, pero no se pudo guardar aquí. No la repitas: búscala en tu panel de Facturama.",
+  uso_no_compatible: "Ese uso del CFDI no lo permite el régimen del cliente. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
+  "factura_invalida:uso_no_compatible": "Ese uso del CFDI no lo permite el régimen del cliente. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
   facturacion_apagada: "La facturación todavía no está disponible.", cantidad_invalida: "Revisa las cantidades.", sin_conceptos: "La venta no tiene productos.",
 };
 export const mensajeFactura = (c: string): string =>

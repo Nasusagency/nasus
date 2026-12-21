@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { REGIMENES, USOS_CFDI } from "@/lib/facturacion/validar";
+import { REGIMENES, USOS_CFDI, usoCompatible, usoSugerido } from "@/lib/facturacion/validar";
 import type { FacturaResumen } from "@/lib/asistente/facturas-store";
 
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
@@ -19,7 +19,7 @@ async function post(token: string, cuerpo: Record<string, unknown>) {
  * `ventaId` (desde el corte) o `folio` (una venta anterior del mes).
  */
 export function FormFactura({ token, ventaId, folio, tarjeta, alTerminar, alCerrar }: { token: string; ventaId?: string; folio?: number; tarjeta: boolean; alTerminar: () => void; alCerrar: () => void }) {
-  const [f, setF] = useState({ rfc: "", razon_social: "", regimen_fiscal: "616", codigo_postal: "", uso_cfdi: "G03", correo: "", tarjeta: "debito", folio: folio ? String(folio) : "" });
+  const [f, setF] = useState({ rfc: "", razon_social: "", regimen_fiscal: "616", codigo_postal: "", uso_cfdi: "S01", correo: "", tarjeta: "debito", folio: folio ? String(folio) : "" });
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<NonNullable<Awaited<ReturnType<typeof post>>>["factura"] | null>(null);
@@ -58,12 +58,12 @@ export function FormFactura({ token, ventaId, folio, tarjeta, alTerminar, alCerr
     </div>
     <label className="block text-xs text-zinc-400">Nombre o razón social<input required maxLength={250} value={f.razon_social} onChange={(e) => setF((x) => ({ ...x, razon_social: e.target.value.toUpperCase() }))} className={`${campo} uppercase`} autoComplete="off" /></label>
     <div className="grid gap-2 sm:grid-cols-2">
-      <label className="block text-xs text-zinc-400">Régimen fiscal<select value={f.regimen_fiscal} onChange={cambia("regimen_fiscal")} className={campo}>
+      <label className="block text-xs text-zinc-400">Régimen fiscal<select value={f.regimen_fiscal} onChange={(e) => setF((x) => ({ ...x, regimen_fiscal: e.target.value, uso_cfdi: usoSugerido(e.target.value) }))} className={campo}>
         {Object.entries(REGIMENES).map(([c, r]) => <option key={c} value={c}>{c} · {r.nombre}</option>)}
       </select></label>
       <label className="block text-xs text-zinc-400">Uso del CFDI<select value={f.uso_cfdi} onChange={cambia("uso_cfdi")} className={campo}>
-        {Object.entries(USOS_COMUNES).map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
-        {USOS_CFDI.filter((c) => !USOS_COMUNES[c]).map((c) => <option key={c} value={c}>{c}</option>)}
+        {Object.entries(USOS_COMUNES).filter(([c]) => usoCompatible(c, f.regimen_fiscal, f.rfc)).map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
+        {USOS_CFDI.filter((c) => !USOS_COMUNES[c] && c !== "CP01" && usoCompatible(c, f.regimen_fiscal, f.rfc)).map((c) => <option key={c} value={c}>{c}</option>)}
       </select></label>
     </div>
     {tarjeta && <label className="block text-xs text-zinc-400">¿Tarjeta de crédito o de débito?<select value={f.tarjeta} onChange={cambia("tarjeta")} className={campo}><option value="debito">Débito</option><option value="credito">Crédito</option></select></label>}
@@ -81,8 +81,8 @@ export function DetalleFactura({ token, factura, rol, alCambiar }: { token: stri
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function accion(cuerpo: Record<string, unknown>, pregunta: string) {
-    if (!window.confirm(pregunta)) return;
+  async function accion(cuerpo: Record<string, unknown>, pregunta?: string) {
+    if (pregunta && !window.confirm(pregunta)) return;
     setOcupado(true); setError(null);
     const j = await post(token, { ...cuerpo, id: factura.id });
     setOcupado(false);
@@ -102,6 +102,8 @@ export function DetalleFactura({ token, factura, rol, alCambiar }: { token: stri
         </>}
       </div>
     </>}
+    {factura.estado === "cancelando" && <p className="text-amber-300">Cancelación en proceso: el cliente debe aceptarla en el portal del SAT. Mientras, la factura sigue vigente. <a href={url("pdf")} className="underline">PDF</a>
+      <button type="button" disabled={ocupado} onClick={() => accion({ accion: "estado" })} className="ml-2 underline">{ocupado ? "Revisando…" : "Revisar"}</button></p>}
     {factura.estado === "cancelada" && <p className="text-zinc-400">Factura a {factura.rfc} cancelada. <a href={url("pdf")} className="underline">PDF</a></p>}
     {factura.estado === "timbrando" && <p className="text-amber-300">Timbrando… Si tarda más de unos minutos, revisa en tu panel de Facturama si ya salió.
       {rol === "dueno" && <button type="button" disabled={ocupado} onClick={() => accion({ accion: "liberar" }, "¿Ya revisaste en Facturama que esta factura NO se timbró? Así podrás intentarlo de nuevo.")} className="ml-2 underline">No salió, reintentar</button>}</p>}

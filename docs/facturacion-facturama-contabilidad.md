@@ -1,6 +1,6 @@
 # Facturación y contabilidad automática (Facturama + «contpaq» propio)
 
-Estado: **fase 1 en construcción** (rama `claude/facturacion-base`). Primero para Nasus; el diseño ya es multi-cliente (toda fila cuelga de `fact_cuentas`; un negocio del Assistant sería otra cuenta con `espacio_id`). Versión «ultra» / plan Business del Assistant al final.
+Estado: **fases 1 a 3 construidas**; falta la cuenta de Facturama y el visto bueno del contador. Primero para Nasus; el diseño ya es multi-cliente (toda fila cuelga de `fact_cuentas`; un negocio del Assistant sería otra cuenta con `espacio_id`). Versión «ultra» / plan Business del Assistant al final.
 
 > Lo que dice este documento sobre las APIs de Facturama y del SAT está escrito de memoria y **hay que verificarlo contra el sandbox y con un contador antes de timbrar o declarar de verdad**. Nada de esto toca producción hasta decidirlo.
 
@@ -21,9 +21,39 @@ Facturama **timbra**; no declara ni lleva contabilidad. Eso lo hacemos nosotros 
 
 **Fase 1 — Facturar (esta rama).** Esquema (`0076`), validaciones, cálculo en centavos, cuerpo de Facturama, cliente del PAC contra sandbox. *Sin rutas públicas ni pantallas todavía* (cuando existan: sesión de admin, mismo origen y revisión del agente de seguridad). Listo cuando: una factura de prueba se timbra en el sandbox y se cancela.
 
-**Fase 2 — Emitir de verdad.** ✅ Hecho (dic-2026): pantalla `/admin/facturacion` (emisor, clientes, productos, nueva factura con retención RESICO, lista con XML/PDF y cancelación con motivos 01–04). El CSD se sube en el panel de Facturama (no en Nasus). Pendiente: XML/PDF por correo y WhatsApp, complemento de pago (PPD) y notas de crédito.
+**Fase 2 — Emitir de verdad.** ✅ Hecho (dic-2026): pantalla `/admin/facturacion` (emisor, clientes, productos, nueva factura con retención RESICO, lista con XML/PDF y cancelación con motivos 01–04). El CSD se sube en el panel de Facturama (no en Nasus).
 
-**Fase 3 — Automatizar.** Factura al cobrar (Mercado Pago/PayPal), recurrentes, auto-factura del cliente (formulario con su RFC), conciliación de cobros contra CFDI.
+**Fase 3 — Automatizar.** ✅ Construida (dic-2026, migración 0091), **apagada y sin haber timbrado nada todavía**. Reglas en `lib/facturacion/reglas.ts`, motor en `motor.ts`; descripción completa en `CLAUDE.md`.
+
+| Circunstancia | Qué pasa |
+|---|---|
+| Pagan y ya dieron sus datos | Factura al momento y por correo |
+| Pagan y no dieron datos | Se les pide una vez por WhatsApp; si no, entra a la factura global el día 1 |
+| Dan los datos después, mismo mes | Se factura al guardarlos |
+| Dan los datos con el mes cerrado | Tú decides: cancelar la global (motivo 04), facturar aparte y repetir la global |
+| Persona moral y tú en RESICO | Te pregunta si lleva retención de ISR (o fijas «sin retención») |
+| Extranjero, dólares, devolución parcial antes de facturar | Te espera en «Cobros» |
+| Devuelven el dinero antes de facturar | No se factura |
+| Devuelven el dinero ya facturado | Aviso: cancelar o nota de crédito |
+| Contracargo | Igual que una devolución completa |
+| Cancelación que el cliente debe aceptar | «cancelando» hasta que responda; sigue vigente |
+| Se corta la conexión al timbrar | Se busca en Facturama por número de orden antes de repetir |
+| Error de datos (SAT rechaza) | Te espera; si el cliente corrige sus datos, se reintenta |
+| Llaves mal o sin timbres | Se detiene y se reintenta en la siguiente revisión |
+| Ya la habías hecho a mano | Pregunta antes de facturar otra vez |
+| Venta en parcialidades (PPD) | «Registrar pago» timbra el complemento |
+| Transferencia o efectivo | «+ Pago recibido» |
+| Fin de mes con pendientes | Aviso extra en los últimos 3 días |
+
+### Para encenderla
+
+1. **Prueba:** cuenta sandbox de Facturama con el sello de prueba; `FACTURAMA_USER` y `FACTURAMA_PASSWORD` en Vercel (sin `FACTURAMA_ENV`). En `/admin/facturacion`: emisor, una factura, su PDF/XML, cancelarla, una PPD con su pago y una nota de crédito. Ahí se confirma lo que no se pudo probar sin cuenta: la búsqueda por `OrderNumber`, la nota de crédito, el complemento y la global.
+2. **Contador:** clave del SAT de la membresía y de los servicios, unidad, IVA, qué hacer con la retención de personas morales y si la global mensual va con periodicidad 04.
+3. **Real:** cuenta de producción con el CSD cargado en el panel de Facturama; cambiar las dos llaves y poner `FACTURAMA_ENV=produccion`; redeploy.
+4. Opcional, para que la factura salga al minuto y no en la revisión diaria: Mercado Pago → Webhooks → «Planes y suscripciones»; PayPal → evento `PAYMENT.SALE.*`; Stripe → `invoice.paid`. Las devoluciones se detectan en la revisión diaria.
+5. «Encender» en `/admin/facturacion`.
+
+**Pendiente:** contabilidad (fase 4).
 
 **Fase 4 — Contabilidad.** Descarga masiva de recibidos (e.firma en Vault), catálogo de cuentas, pólizas automáticas, balanza, reportes; IVA acreditable.
 

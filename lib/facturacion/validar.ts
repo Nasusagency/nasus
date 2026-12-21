@@ -50,5 +50,18 @@ export function regimenCompatible(regimen: string, rfc: string): boolean {
 }
 
 export const USOS_CFDI = ["G01", "G02", "G03", "I01", "I02", "I03", "I04", "I05", "I06", "I07", "I08", "D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "S01", "CP01", "CN01"] as const;
+/**
+ * Uso del CFDI permitido por régimen del receptor (c_UsoCFDI). El rechazo más común del SAT es G03 con «Sin obligaciones
+ * fiscales» o «Sueldos»: ahí va S01. Los D (deducciones personales) son solo de personas físicas.
+ */
+const REGIMENES_GI = ["601", "603", "606", "612", "621", "625", "626"], REGIMENES_D = ["605", "606", "612", "625"];
+export function usoCompatible(uso: string, regimen: string, rfc: string): boolean {
+  if (uso === "S01" || uso === "CP01") return true;
+  if (uso === "CN01") return regimen === "605";
+  if (uso.startsWith("D")) return REGIMENES_D.includes(regimen) && tipoDeRfc(rfc) !== "moral";
+  return REGIMENES_GI.includes(regimen);
+}
+/** Uso con el que arranca un formulario: el que ese régimen sí admite. */
+export const usoSugerido = (regimen: string): string => (REGIMENES_GI.includes(regimen) ? "G03" : "S01");
 export const FORMAS_PAGO = ["01", "02", "03", "04", "05", "06", "08", "12", "13", "14", "15", "17", "23", "24", "25", "26", "27", "28", "29", "30", "31", "99"] as const;
 export const METODOS_PAGO = ["PUE", "PPD"] as const;

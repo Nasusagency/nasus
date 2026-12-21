@@ -14,6 +14,9 @@ import { PLANTILLAS } from "@/lib/asistente/importar";
 import Clave from "./Clave";
 import Modulos from "./Modulos";
 import Membresia from "./Membresia";
+import TuFactura from "./TuFactura";
+import { leerDatosFiscales, misPagos } from "@/lib/facturacion/datos-cliente";
+import { facturacionLista } from "@/lib/facturacion/motor";
 import Equipo from "./Equipo";
 import { NOMBRE_ROL, puede, rolesAsignables } from "@/lib/asistente/roles";
 
@@ -24,9 +27,12 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
   if ("candado" in t) return t.candado;
   const { token, espacio } = t;
   const puedeImportar = opcionesImport(t).length > 0;
-  const [miembros, importaciones] = await Promise.all([
+  // Datos fiscales y pagos: solo el dueño, nunca el soporte. Si la base falla, la sección no sale.
+  const veFactura = t.identidad.rol === "dueno" && t.identidad.via !== "soporte" && !t.soporte;
+  const [miembros, importaciones, factura] = await Promise.all([
     store.listarMiembros(espacio.id).catch(() => []),
     puedeImportar ? listarImportaciones(espacio.id, 10).catch(() => []) : Promise.resolve([]),
+    veFactura ? Promise.all([leerDatosFiscales({ espacioId: espacio.id }), misPagos(espacio.id), facturacionLista()]).catch(() => null) : null,
   ]);
   const plan = PLANES.find((p) => p.id === espacio.plan);
   const modulos = MODULOS.map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, incluido: incluido(espacio.plan, m.id), encendido: moduloActivo(espacio.plan, espacio.modulos, m.id), desde: PLANES.find((p) => p.id === m.desde)?.nombre ?? "" }));
@@ -49,6 +55,10 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
 
     {puedePagar && <Seccion titulo="Membresía">
       <Membresia token={token} metodos={metodos} precio={mxn(precioPlan!)} />
+    </Seccion>}
+
+    {factura && (factura[2] || factura[0] || factura[1].length > 0) && <Seccion titulo="Tu factura">
+      <TuFactura token={token} datos={factura[0]} pagos={factura[1]} lista={factura[2]} />
     </Seccion>}
 
     <Seccion titulo="Módulos" nota="Lo que apagas desaparece del menú y tu asistente deja de ofrecerlo. Tus datos no se borran.">

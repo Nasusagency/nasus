@@ -1,13 +1,13 @@
 import type { Retencion, Traslado } from "./calculo";
 import type { Concepto, FacturaEntrada } from "./cfdi";
-import { esCodigoPostal, normalizarRfc, REGIMENES, regimenCompatible, tipoDeRfc, USOS_CFDI } from "./validar";
+import { esCodigoPostal, normalizarRfc, REGIMENES, regimenCompatible, RFC_GENERICO_EXTRANJERO, tipoDeRfc, usoCompatible, USOS_CFDI } from "./validar";
 
 /**
  * Puro: de las filas guardadas (emisor, cliente, productos) a una `FacturaEntrada` lista para `aCuerpoFacturama`,
  * y validación de lo que escribe la persona en las pantallas. Sin red ni base: se prueba en tests/.
  */
 export type EmisorFila = { rfc: string; razon_social: string; regimen_fiscal: string; codigo_postal: string; serie: string | null };
-export type ClienteFila = { rfc: string; razon_social: string; regimen_fiscal: string; codigo_postal: string; uso_cfdi: string };
+export type ClienteFila = { rfc: string; razon_social: string; regimen_fiscal: string; codigo_postal: string; uso_cfdi: string; residencia_fiscal?: string | null };
 export type ProductoFila = { id: string; descripcion: string; clave_prod_serv: string; clave_unidad: string; precio_sin_iva: number; objeto_imp: string; iva_tasa: number | null };
 export type Linea = { productoId: string; cantidad: number; descuento?: number };
 
@@ -46,7 +46,7 @@ export function armarFactura(args: {
   });
   return {
     emisor: { rfc: args.emisor.rfc, razonSocial: args.emisor.razon_social, regimenFiscal: args.emisor.regimen_fiscal, codigoPostal: args.emisor.codigo_postal },
-    receptor: { rfc: args.cliente.rfc, razonSocial: args.cliente.razon_social, regimenFiscal: args.cliente.regimen_fiscal, codigoPostal: args.cliente.codigo_postal, usoCfdi: args.cliente.uso_cfdi },
+    receptor: { rfc: args.cliente.rfc, razonSocial: args.cliente.razon_social, regimenFiscal: args.cliente.regimen_fiscal, codigoPostal: args.cliente.codigo_postal, usoCfdi: args.cliente.uso_cfdi, residenciaFiscal: args.cliente.residencia_fiscal ?? undefined },
     conceptos, serie: args.emisor.serie ?? undefined, formaPago: args.formaPago, metodoPago: args.metodoPago,
   };
 }
@@ -84,9 +84,12 @@ export function limpiarCliente(b: Record<string, unknown>): R<ClienteFila & { co
   if (!razon_social) return { ok: false, codigo: "razon_requerida" };
   const uso = txt(b.uso_cfdi, 4).toUpperCase();
   if (!(USOS_CFDI as readonly string[]).includes(uso)) return { ok: false, codigo: "uso_invalido" };
+  if (!usoCompatible(uso, regimen, rfc)) return { ok: false, codigo: "uso_no_compatible" };
+  const pais = txt(b.residencia_fiscal, 3).toUpperCase() || null;
+  if (pais && !/^[A-Z]{3}$/.test(pais)) return { ok: false, codigo: "pais_invalido" };
   const correo = txt(b.correo, 200).toLowerCase() || null;
   if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { ok: false, codigo: "correo_invalido" };
-  return { ok: true, v: { rfc, razon_social, regimen_fiscal: regimen, codigo_postal: cp, uso_cfdi: uso, correo } };
+  return { ok: true, v: { rfc, razon_social, regimen_fiscal: regimen, codigo_postal: cp, uso_cfdi: uso, correo, residencia_fiscal: rfc === RFC_GENERICO_EXTRANJERO ? pais : null } };
 }
 
 export function limpiarProducto(b: Record<string, unknown>): R<Omit<ProductoFila, "id">> {
@@ -112,6 +115,24 @@ export const MENSAJES: Record<string, string> = {
   "factura_invalida:publico_requiere_616": "«Público en general» lleva régimen 616.",
   "factura_invalida:publico_requiere_s01": "«Público en general» lleva uso S01 (sin efectos fiscales).",
   "factura_invalida:publico_cp_del_emisor": "«Público en general» lleva el mismo código postal del emisor.",
+  uso_no_compatible: "Ese uso del CFDI no lo permite su régimen. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
+  "factura_invalida:uso_no_compatible": "Ese uso del CFDI no lo permite el régimen del cliente. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
+  "factura_invalida:extranjero_requiere_616": "Un cliente extranjero lleva régimen 616.", "factura_invalida:extranjero_requiere_s01": "Un cliente extranjero lleva uso S01.",
+  "factura_invalida:extranjero_cp_del_emisor": "Un cliente extranjero lleva el código postal del emisor.", pais_invalido: "El país va con 3 letras (USA, ESP, COL).",
+  posible_duplicada: "Ya hay una factura igual (mismo cliente y total) de las últimas 24 horas.", timbrada_sin_guardar: "La factura SÍ se timbró, pero no se pudo guardar aquí. No la repitas: se recupera sola en la siguiente revisión.",
+  en_revision: "Facturama no contestó y no sabemos si se timbró. No la repitas: se revisa sola en unos minutos.",
+  otro_ambiente: "Esa factura es del otro ambiente (pruebas o producción).", tiene_relacionadas: "Primero cancela sus complementos de pago y notas de crédito.",
+  cancelacion_rechazada: "El cliente rechazó la cancelación ante el SAT: la factura sigue vigente.", no_encontrado: "No encontré esa factura.",
+  cobro_no_encontrado: "No encontré ese cobro.", cobro_ocupado: "Ese cobro ya se está facturando o ya tiene factura.", sin_datos_cliente: "Ese cobro no tiene datos fiscales del cliente.",
+  falta_clave: "Falta la clave de producto o servicio del SAT en los ajustes.", otra_moneda: "Solo se facturan aquí cobros en pesos.", devuelto: "Ese cobro se devolvió completo.",
+  monto_invalido: "Monto no válido.", impuestos_mixtos: "Esa factura mezcla tasas: haz la nota de crédito en Facturama.", no_es_ppd: "Solo las facturas PPD llevan complemento de pago.",
+  pago_mayor_al_saldo: "El pago es mayor que lo que falta por pagar.", fecha_invalida: "Fecha no válida.", mes_invalido: "Mes no válido.", mes_abierto: "Ese mes todavía no termina.",
+  nada_que_facturar: "No hay cobros sin factura en ese mes.", correo_no_enviado: "Facturama no pudo mandar el correo.", sin_correo: "Ese cliente no tiene correo.",
+  no_se_timbro: "Se cortó la conexión y Facturama confirma que no se timbró. Se vuelve a intentar solo.",
+  facturama_400: "Facturama o el SAT rechazaron los datos: revisa RFC, nombre, régimen y código postal contra la constancia.",
+  facturama_401: "Facturama no aceptó las llaves: revisa FACTURAMA_USER y FACTURAMA_PASSWORD en Vercel.", facturama_402: "Tu cuenta de Facturama no tiene timbres disponibles.",
+  concepto_requerido: "Falta el concepto.", retencion_invalida: "Elige qué hacer con la retención.", falta_configurar: "Faltan pasos por configurar antes de encenderlo.",
+  nota_solo_individual: "La nota de crédito es para facturas a un cliente. Si es de la global, cancélala o consulta a tu contador.", error_guardar: "No se pudo guardar.",
   rfc_invalido: "El RFC no es válido.", regimen_no_compatible: "Ese régimen no corresponde a ese tipo de RFC.",
   cp_invalido: "El código postal debe tener 5 dígitos.", razon_requerida: "Falta la razón social (tal cual la constancia).",
   serie_invalida: "La serie solo admite letras y números (máx. 10).", uso_invalido: "Uso de CFDI no válido.",

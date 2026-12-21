@@ -9,6 +9,8 @@ import "server-only";
  */
 import { createServiceClient } from "@/lib/supabase/service";
 import { cancelarCfdi, descargarCfdi, enviarCfdiCorreo, perfilFacturama, timbrarCfdi, type CuentaFacturama } from "@/lib/facturacion/facturama";
+import { estadoCfdi } from "@/lib/facturacion/facturama";
+import { leerCancelacion } from "@/lib/facturacion/reglas";
 import { NOTA_CAJA } from "./caja";
 import type { FormaPago } from "./core";
 import type { Espacio } from "./store";
@@ -72,7 +74,7 @@ async function credDe(espacioId: string, produccion: boolean): Promise<CuentaFac
 const marcarCuentaError = (espacioId: string, codigo: string) =>
   db().from("asistente_facturama_cuentas").update({ estado: "con_error", error: codigo.slice(0, 60), updated_at: new Date().toISOString() }).eq("espacio_id", espacioId).then(() => undefined, () => undefined);
 
-export interface FacturaResumen { id: string; ventaId: string; estado: "timbrando" | "timbrada" | "error" | "cancelada"; uuid: string | null; total: number | null; rfc: string; folioVenta: number | null; creada: string }
+export interface FacturaResumen { id: string; ventaId: string; estado: "timbrando" | "timbrada" | "cancelando" | "error" | "cancelada"; uuid: string | null; total: number | null; rfc: string; folioVenta: number | null; creada: string }
 
 /** Facturas de esas ventas (la más reciente por venta) para marcarlas en el corte. */
 export async function facturasDeVentas(espacioId: string, ventaIds: string[]): Promise<Record<string, FacturaResumen>> {
@@ -87,7 +89,7 @@ export async function facturasDeVentas(espacioId: string, ventaIds: string[]): P
 
 /** ¿La venta tiene una factura viva? (para no cancelar la venta sin cancelar antes la factura). */
 export async function ventaFacturada(espacioId: string, ventaId: string): Promise<boolean> {
-  const { count, error } = await db().from("asistente_facturas").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).eq("venta_id", ventaId).in("estado", ["timbrando", "timbrada"]);
+  const { count, error } = await db().from("asistente_facturas").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).eq("venta_id", ventaId).in("estado", ["timbrando", "timbrada", "cancelando"]);
   if (error) throw new Error("factura_lectura");
   return (count ?? 0) > 0;
 }
@@ -155,8 +157,13 @@ export async function facturarVenta(espacio: Espacio, numero: string, ref: Ref, 
     await db().from("asistente_facturas").update({ error: t.codigo.slice(0, 80), updated_at: ahora() }).eq("id", id);
     return { ok: false, codigo: "ya_timbrando" };
   }
-  const up = await db().from("asistente_facturas").update({ estado: "timbrada", facturama_id: t.data.id, uuid: t.data.uuid, total: t.data.total ?? armada.total, error: null, updated_at: ahora() }).eq("id", id);
-  if (up.error) console.error("[asistente/facturas] factura_guardar_timbrada");
+  // Ya está timbrada ante el SAT: guardarla se reintenta. Si aun así falla, la fila sigue «timbrando» y nadie la repite.
+  let guardada = false;
+  for (let i = 0; i < 3 && !guardada; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 400 * i));
+    guardada = !(await db().from("asistente_facturas").update({ estado: "timbrada", facturama_id: t.data.id, uuid: t.data.uuid, total: t.data.total ?? armada.total, error: null, updated_at: ahora() }).eq("id", id)).error;
+  }
+  if (!guardada) { console.error("[asistente/facturas] factura_guardar_timbrada"); return { ok: false, codigo: "timbrada_sin_guardar" }; }
   let enviado: boolean | null = null;
   if (receptor.correo) enviado = (await enviarCfdiCorreo(t.data.id, receptor.correo, cred)).ok;
   return { ok: true, factura: { id, uuid: t.data.uuid, total: t.data.total ?? armada.total, totalVenta: armada.totalVenta, retencion: armada.retencion, enviado, produccion: cuenta.produccion } };
@@ -176,12 +183,40 @@ export async function cancelarFactura(espacio: Espacio, id: string, motivo: "02"
   if (f.estado !== "timbrada" || !f.facturama_id) return { ok: false, codigo: "no_cancelable" };
   const cred = await credDe(espacio.id, f.produccion);
   if (!cred) return { ok: false, codigo: "cuenta_con_error" };
+  // Primero «cancelando»: mientras el SAT (o el cliente) no confirme, la venta sigue facturada y no se puede repetir.
+  const toma = await db().from("asistente_facturas").update({ estado: "cancelando", updated_at: new Date().toISOString() }).eq("id", id).eq("estado", "timbrada").select("id");
+  if (toma.error) throw new Error("factura_guardar");
+  if (!toma.data?.length) return { ok: false, codigo: "no_cancelable" };
   const r = await cancelarCfdi(f.facturama_id, motivo, undefined, cred);
-  if (!r.ok) return { ok: false, codigo: r.codigo };
-  // Algunas cancelaciones quedan «en proceso» (el cliente debe aceptarlas en el SAT); se marca cancelada al pedirla.
-  const { error } = await db().from("asistente_facturas").update({ estado: "cancelada", cancelada_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id).eq("estado", "timbrada");
+  if (!r.ok) {
+    if (r.status < 400 || r.status >= 500) return { ok: true, estado: "cancelando" }; // no sabemos: se consulta después
+    await pasarDeCancelando(id, "timbrada");
+    return { ok: false, codigo: r.codigo };
+  }
+  return aplicarEstado(id, leerCancelacion(r.data.estado));
+}
+
+async function pasarDeCancelando(id: string, estado: "timbrada" | "cancelada") {
+  const ahora = new Date().toISOString();
+  const { error } = await db().from("asistente_facturas").update({ estado, updated_at: ahora, ...(estado === "cancelada" ? { cancelada_at: ahora } : {}) }).eq("id", id).eq("estado", "cancelando");
   if (error) throw new Error("factura_guardar");
-  return { ok: true, estado: r.data.estado };
+}
+async function aplicarEstado(id: string, e: ReturnType<typeof leerCancelacion>): Promise<{ ok: true; estado: string | null } | { ok: false; codigo: string }> {
+  if (e === "cancelada") { await pasarDeCancelando(id, "cancelada"); return { ok: true, estado: "cancelada" }; }
+  if (e === "rechazada") { await pasarDeCancelando(id, "timbrada"); return { ok: false, codigo: "cancelacion_rechazada" }; }
+  return { ok: true, estado: "cancelando" };
+}
+
+/** Pregunta a Facturama cómo va una cancelación que espera respuesta del cliente. Si a los 10 días sigue vigente, no procedió. */
+export async function revisarCancelacion(espacio: Espacio, id: string): Promise<{ ok: true; estado: string | null } | { ok: false; codigo: string }> {
+  const f = await facturaDe(espacio.id, id);
+  if (!f?.facturama_id || f.estado !== "cancelando") return { ok: false, codigo: "factura_no_encontrada" };
+  const cred = await credDe(espacio.id, f.produccion);
+  if (!cred) return { ok: false, codigo: "cuenta_con_error" };
+  const r = await estadoCfdi(f.facturama_id, cred);
+  if (!r.ok) return { ok: false, codigo: r.codigo };
+  const e = leerCancelacion(r.data.estado);
+  return aplicarEstado(id, e === "en_proceso" && Date.now() - Date.parse(f.updated_at) > 10 * 86_400_000 ? "rechazada" : e);
 }
 
 /** Una factura atorada en «timbrando» (> 10 min) pasa a «error» para reintentar. Solo el dueño, tras revisar Facturama. */
@@ -199,7 +234,7 @@ export async function liberarFactura(espacio: Espacio, id: string, rol: Rol): Pr
 export async function archivoFactura(espacio: Espacio, id: string, formato: "pdf" | "xml"): Promise<{ ok: true; base64: string; uuid: string | null } | { ok: false; codigo: string }> {
   const { data, error } = await db().from("asistente_facturas").select("facturama_id,produccion,uuid,estado").eq("espacio_id", espacio.id).eq("id", id).maybeSingle();
   if (error) throw new Error("factura_lectura");
-  if (!data?.facturama_id || (data.estado !== "timbrada" && data.estado !== "cancelada")) return { ok: false, codigo: "factura_no_encontrada" };
+  if (!data?.facturama_id || !["timbrada", "cancelando", "cancelada"].includes(data.estado)) return { ok: false, codigo: "factura_no_encontrada" };
   const cred = await credDe(espacio.id, data.produccion);
   if (!cred) return { ok: false, codigo: "cuenta_con_error" };
   const r = await descargarCfdi(data.facturama_id, formato, cred);

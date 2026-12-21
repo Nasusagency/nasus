@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import DatosFactura from "@/app/_components/DatosFactura";
 import Logo from "@/app/_components/Logo";
-import { getPaymentByPublicToken } from "@/lib/crm/payments";
+import Link from "next/link";
+import { facturacionLista } from "@/lib/facturacion/motor";
+import { contactoDePagoPagado, getPaymentByPublicToken } from "@/lib/crm/payments";
+import { contactoYaFacturado } from "@/lib/facturacion/datos-cliente";
 import { fechaMx } from "@/lib/format/fecha";
 
 // Lee el estado del pago vía service role (sin cookies()), lo que no
@@ -24,6 +28,7 @@ export default async function PagarPage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const payment = await getPaymentByPublicToken(token);
   if (!payment) notFound();
+  const pideFactura = payment.status === "paid" && await facturacionLista() && await contactoDePagoPagado(token).then((c) => (c ? contactoYaFacturado(c).then((ya) => !ya) : false));
   const status = statusCopy[payment.status as string] ?? statusCopy.pending;
 
   return (
@@ -43,6 +48,11 @@ export default async function PagarPage({ params }: { params: Promise<{ token: s
           <a href={payment.payment_url as string} className="mt-8 inline-block rounded-xl bg-[#050508] px-6 py-3 font-mono text-sm text-[#c4a882] transition-colors hover:bg-zinc-800">Pagar ahora →</a>
         )}
         {payment.status === "paid" && <p className="mt-8 text-sm text-zinc-600">Gracias, tu pago fue confirmado. El equipo de Nasus ya tiene el registro.</p>}
+        {pideFactura && <details className="mt-6 rounded-xl border border-zinc-200 bg-white p-5">
+          <summary className="cursor-pointer font-semibold">¿Necesitas factura?</summary>
+          <p className="mb-4 mt-2 text-sm text-zinc-600">Pon los datos de tu constancia de situación fiscal. Se factura el mes en curso y te llega por correo. <Link href="/privacidad#factura-nasus" className="underline">Cómo cuidamos estos datos</Link>.</p>
+          <DatosFactura url={`/api/pagar/${token}/factura`} inicial={null} tono="claro" listo="Listo. Tu factura te llega por correo en unos minutos; si algo falta, el equipo te escribe." />
+        </details>}
         {(payment.status === "failed" || payment.status === "cancelled") && (
           <p className="mt-8 text-sm text-zinc-600">Este intento no se completó. Contacta a Nasus Agency para generar un nuevo link de pago.</p>
         )}

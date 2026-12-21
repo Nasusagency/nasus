@@ -4,7 +4,7 @@ import { accesoApi } from "@/lib/asistente/acceso-api";
 import { numeroDeIdentidad } from "@/lib/asistente/chat-web";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { limpiarAjustes, limpiarClaveFacturama, limpiarUsuarioFacturama, mensajeFactura, validarReceptor } from "@/lib/asistente/factura-venta";
-import { ajustarFacturama, archivoFactura, cancelarFactura, conectarFacturama, cuentaFacturamaDe, desconectarFacturama, facturarVenta, facturasDisponibles, liberarFactura } from "@/lib/asistente/facturas-store";
+import { ajustarFacturama, archivoFactura, cancelarFactura, conectarFacturama, cuentaFacturamaDe, desconectarFacturama, facturarVenta, facturasDisponibles, liberarFactura, revisarCancelacion } from "@/lib/asistente/facturas-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
  * Facturación de la caja con la cuenta de Facturama del negocio. Sesión de la persona (o la contraseña del dueño),
  * mismo origen y módulo «caja»; el soporte de Nasus nunca factura ni ve credenciales.
  * - conectar / ajustes / desconectar: solo el dueño.
- * - facturar: cualquier rol (es operación de mostrador).
+ * - facturar y estado (cómo va una cancelación): cualquier rol (es operación de mostrador).
  * - cancelar: dueño o encargado · liberar (factura atorada): solo el dueño.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -93,6 +93,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       if (!motivo) return mal("motivo_invalido");
       const r = await cancelarFactura(espacio, id, motivo, quien.rol);
       return r.ok ? NextResponse.json({ ok: true, estado: r.estado }) : mal(r.codigo, r.codigo === "sin_permiso_cancelar" ? 403 : 409);
+    }
+    if (accion === "estado") {
+      if (!id) return mal("factura_no_encontrada");
+      const r = await revisarCancelacion(espacio, id);
+      return r.ok ? NextResponse.json({ ok: true, estado: r.estado }) : mal(r.codigo, 409);
     }
     if (accion === "liberar") {
       if (!id) return mal("factura_no_encontrada");
