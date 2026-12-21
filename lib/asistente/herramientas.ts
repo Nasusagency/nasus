@@ -90,7 +90,18 @@ Recordatorios:
 - Una cita también es un recordatorio: «agenda a Laura el viernes a las 5» → recordar con texto «Cita con Laura» y cuando = la hora de la cita. «¿Qué citas tengo?» → consultar_recordatorios.
 - «¿Qué recordatorios tengo?» → consultar_recordatorios. «Cancela el recordatorio 2» o «ya no me recuerdes lo de Don Juan» → cancelar_recordatorio.`;
 
-export const PROMPT_AGENTE = PROMPT_REGLAS + PROMPT_RECORDATORIOS;
+export const PROMPT_NASUS = `
+Hablar con Nasus (la empresa que hace este asistente):
+- Si la persona quiere algo DE NASUS: contratar o cambiar de plan, cotizar una página, sistema o desarrollo, reportar una falla o hablar con una persona → "hablar_con_nasus". tipo «cotizar» si quiere comprar o un precio; «persona» en lo demás.
+- NO la uses para su propio negocio: «cotízale a Don Juan 5 cajas» o «quiero vender 5 cajas» es de su inventario. Si no está claro, pregunta con "responder".`;
+
+export const TOOL_NASUS: LLMToolDefinition = {
+  name: "hablar_con_nasus",
+  description: "Avisa al equipo de Nasus que esta persona quiere cotizar o contratar algo de Nasus, o hablar con una persona.",
+  input_schema: { type: "object", properties: { tipo: { type: "string", enum: ["cotizar", "persona"] }, resumen: { type: "string", description: "Qué quiere, en una frase." } }, required: ["tipo", "resumen"], additionalProperties: false },
+};
+
+export const PROMPT_AGENTE = PROMPT_REGLAS + PROMPT_RECORDATORIOS + PROMPT_NASUS;
 
 export const TOOLS_RECORDATORIOS: LLMToolDefinition[] = [
   {

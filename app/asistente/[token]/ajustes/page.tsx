@@ -11,6 +11,7 @@ import { BarraDatos, opcionesImport } from "../_tablero/Datos";
 import { DeshacerImport } from "../_tablero/Importar";
 import { listarImportaciones } from "@/lib/asistente/importar-store";
 import { PLANTILLAS } from "@/lib/asistente/importar";
+import Clave from "./Clave";
 import Modulos from "./Modulos";
 import Membresia from "./Membresia";
 import Equipo from "./Equipo";
@@ -42,6 +43,10 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
       </div>
     </Seccion>
 
+    {t.identidad.rol === "dueno" && !t.soporte && <Seccion titulo="Contraseña" nota="Opcional. Siempre puedes entrar sin ella escribiéndole TABLERO a tu asistente.">
+      <Clave token={token} tiene={!!espacio.tablero_clave_hash} entroConClave={t.identidad.via === "clave"} />
+    </Seccion>}
+
     {puedePagar && <Seccion titulo="Membresía">
       <Membresia token={token} metodos={metodos} precio={mxn(precioPlan!)} />
     </Seccion>}
@@ -72,7 +77,7 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
 
     <Seccion titulo="Acceso y descargas">
       <div className="space-y-3 rounded-xl border border-white/10 p-4 text-sm text-zinc-300">
-        <p>Cada persona entra escribiéndole TABLERO a su asistente: le llega un enlace de un solo uso. CERRAR SESIONES la saca de todos sus dispositivos. {espacio.tablero_clave_hash ? "También hay contraseña del dueño (para la app en iPhone o una compu compartida); se cambia escribiendo CONTRASEÑA y la nueva clave." : "Si instalas la app en iPhone, pon una contraseña escribiéndole CONTRASEÑA y la clave: la app no recibe enlaces."}</p>
+        <p>Cada persona entra escribiéndole TABLERO a su asistente: le llega un enlace de un solo uso. CERRAR SESIONES la saca de todos sus dispositivos. {espacio.tablero_clave_hash ? "También hay contraseña del dueño (para la app en iPhone o una compu compartida); el dueño la cambia arriba, en «Contraseña»." : "Si instalas la app en iPhone, el dueño pone antes una contraseña arriba, en «Contraseña»: la app no recibe enlaces."}</p>
         <div className="flex flex-wrap gap-2">
           <InstalarApp conClave={!!espacio.tablero_clave_hash} />
           <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-4 py-2 font-semibold text-black">Descargar Excel</a>

@@ -4,13 +4,13 @@ import { ensureConversation, resolveConversationId, saveMessage } from "@/lib/wh
 
 /**
  * Mensajes que el asistente manda por su cuenta (recordatorios, avisos, automatizaciones, borradores…).
- * Se envían igual que antes y además quedan en el inbox de Nasus (`whatsapp_mensajes`, IA · asistente), para
+ * Se envían igual que antes y además quedan en el inbox de Nasus (`whatsapp_mensajes`, «Automatización»), para
  * ver todo lo que recibió cada negocio. Guardar nunca rompe el envío. Nunca en consola.
  */
 async function registrar(numero: string, contenido: string): Promise<void> {
   try {
     const conversationId = await resolveConversationId(numero);
-    await saveMessage({ conversationId, numero, direccion: "saliente", contenido, senderType: "ai", adminActor: "asistente" });
+    await saveMessage({ conversationId, numero, direccion: "saliente", contenido, senderType: "ai", adminActor: "automatizacion" });
     await ensureConversation(conversationId, numero);
   } catch { /* el envío ya salió: el registro es mejor esfuerzo */ }
 }

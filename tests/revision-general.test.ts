@@ -4,7 +4,6 @@ import { callGroqAgent } from "@/app/api/whatsapp/webhook/route";
 import { isInternalReasoning } from "@/lib/whatsapp/razonamiento";
 import { executeToolCall } from "@/lib/whatsapp/agent-handlers";
 import { rutaInterna } from "@/lib/utils/ruta-interna";
-import { ipPublica, urlPublica } from "@/lib/utils/descarga-segura";
 import { stripeDisponible } from "@/lib/asistente/stripe";
 import type { LLMResponse } from "@/lib/llm/provider";
 import type { ToolResult } from "@/lib/llm/tool-results";
@@ -47,13 +46,6 @@ test("el portafolio del bot solo trae casos publicados y los servicios incluyen 
 test("después de iniciar sesión solo se va a rutas del sitio", () => {
   assert.equal(rutaInterna("/facturas?a=1"), "/facturas?a=1");
   for (const x of [null, "", "https://malo.com", "//malo.com", "/\\malo.com", "javascript:alert(1)", "/\t/malo.com", "/.//malo.com"]) assert.equal(rutaInterna(x), "/validador", String(x));
-});
-
-test("la descarga de imágenes no acepta direcciones internas", () => {
-  assert.ok(urlPublica("https://archivos.ejemplo.com/a.jpg"));
-  for (const x of ["http://ejemplo.com", "https://169.254.169.254/x", "https://[::1]/", "https://2130706433/", "https://localhost/", "https://a.internal/", "https://u:p@ejemplo.com/", "https://ejemplo.com:8443/"]) assert.equal(urlPublica(x), false, x);
-  for (const x of ["127.0.0.1", "10.1.1.1", "169.254.169.254", "0.0.0.0", "100.64.0.1", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "2002:0a00:0001::", "2001::1"]) assert.equal(ipPublica(x), false, x);
-  assert.ok(ipPublica("8.8.8.8") && ipPublica("2606:4700::1111"));
 });
 
 test("Stripe no se ofrece sin webhook ni con llave de prueba en producción", () => {

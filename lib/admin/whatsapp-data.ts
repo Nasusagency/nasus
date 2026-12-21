@@ -60,7 +60,17 @@ export async function getWhatsAppConversation(conversationId: string) {
   await supabase.from("whatsapp_conversations").update({ last_read_at: readAt }).eq("numero", numero);
   const lead: any = leadResult.data;
   const attribution: any = Array.isArray(lead?.acquisition_events) ? lead.acquisition_events[0] : lead?.acquisition_events;
+  // Correos que se le mandaron (solo plantilla y resultado; el contenido no se guarda) y cotizaciones enviadas por correo.
+  const [envios, cotizaciones] = lead ? await Promise.all([
+    supabase.from("email_envios").select("id,plantilla_slug,estado,created_at").eq("contact_id", lead.id).order("created_at", { ascending: true }).limit(200),
+    supabase.from("crm_cotizaciones").select("id,enviada_at,canales_envio").eq("contact_id", lead.id).not("enviada_at", "is", null).limit(50),
+  ]) : [null, null];
+  const correos = [
+    ...(envios?.data ?? []).map((e) => ({ id: `c-${e.id}`, created_at: e.created_at as string, texto: `Correo «${e.plantilla_slug}» · ${e.estado}` })),
+    ...(cotizaciones?.data ?? []).filter((c) => JSON.stringify(c.canales_envio ?? "").includes("correo")).map((c) => ({ id: `q-${c.id}`, created_at: c.enviada_at as string, texto: "Cotización enviada por correo" })),
+  ].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return {
+    correos,
     conversation: { conversationId: latestConversationId, numero, mode: latestState?.mode ?? "ai", status: latestState?.status ?? "open", history: states.data ?? [] },
     messages: allMessages,
     lead: lead ?? null,

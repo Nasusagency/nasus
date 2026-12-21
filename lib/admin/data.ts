@@ -1,33 +1,3 @@
-export type FaseCliente = "Prospecto" | "Propuesta" | "Activo" | "Pausa" | "Cerrado";
-
-export interface ClienteEndpoint {
-  ruta: string;
-  version: string;
-  estado: "listo" | "en desarrollo" | "deprecado";
-  fecha: string;
-}
-
-export interface Milestone {
-  label: string;
-  done: boolean;
-}
-
-export interface Cliente {
-  slug: string;
-  nombre: string;
-  contacto: string;
-  sistema?: string;
-  modalidad?: string;
-  fase: FaseCliente;
-  siguiente_paso?: string;
-  documentos?: string[];
-  endpoints?: ClienteEndpoint[];
-  modelo_cobro?: string;
-  notas?: string;
-  milestones?: Milestone[];
-  createdAt: string;
-}
-
 export interface Propuesta {
   slug: string;
   clienteSlug?: string;
@@ -36,67 +6,9 @@ export interface Propuesta {
   createdAt: string;
 }
 
-// ── Seed ─────────────────────────────────────────────────────────────────────
-
-const UAG: Cliente = {
-  slug: "uag",
-  nombre: "Universidad Autónoma de Guadalajara",
-  contacto: "Gaby Di",
-  sistema: "Ping (powered by Valkiria)",
-  modalidad: "API (Modalidad B)",
-  fase: "Propuesta",
-  siguiente_paso:
-    "Confirmar si Ping/Valkiria soporta webhooks externos. Conectar con equipo de sistemas UAG.",
-  documentos: [
-    "certificado_licenciatura",
-    "acta_nacimiento",
-    "constancia_certificado",
-    "fotografia",
-    "carta_compromiso",
-  ],
-  endpoints: [
-    { ruta: "/api/uag/validate", version: "1.0", estado: "listo", fecha: "2026-05-02" },
-  ],
-  modelo_cobro: "Setup + mensual",
-  notas:
-    "Contacto inicial por Gaby Di. Ella impulsa internamente. Decisor final es área de sistemas/admisiones. Endpoint construido, falta confirmar integración con Ping.",
-  milestones: [
-    { label: "Análisis de documentos UAG completado", done: true },
-    { label: "Endpoint de validación construido y documentado", done: true },
-    { label: "Reglas de fotografía UAG configuradas", done: true },
-    { label: "Confirmación de integración con Ping/Valkiria", done: false },
-    { label: "Ambiente de pruebas", done: false },
-    { label: "Integración en producción", done: false },
-  ],
-  createdAt: "2026-05-02T00:00:00.000Z",
-};
-
 // ── In-memory stores ──────────────────────────────────────────────────────────
 
-const clientes = new Map<string, Cliente>([[UAG.slug, UAG]]);
 const propuestas = new Map<string, Propuesta>();
-
-// ── Clientes ──────────────────────────────────────────────────────────────────
-
-export function getClientes(): Cliente[] {
-  return [...clientes.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
-}
-
-export function getCliente(slug: string): Cliente | undefined {
-  return clientes.get(slug);
-}
-
-export function upsertCliente(
-  data: Omit<Cliente, "createdAt"> & { createdAt?: string }
-): Cliente {
-  const existing = clientes.get(data.slug);
-  const c: Cliente = {
-    ...data,
-    createdAt: data.createdAt ?? existing?.createdAt ?? new Date().toISOString(),
-  };
-  clientes.set(c.slug, c);
-  return c;
-}
 
 // ── Propuestas ────────────────────────────────────────────────────────────────
 

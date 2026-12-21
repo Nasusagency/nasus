@@ -47,7 +47,6 @@
 #### Públicas (noindex — compartidas con clientes)
 | Ruta | Descripción |
 |------|-------------|
-| `/cliente/[slug]` | Panel de estado del proyecto para el cliente |
 | `/propuesta/[slug]` | Cotización con formato Baldo si el slug empieza con `c-` (solo aprobada o después; PDF con el botón de imprimir). Otros slugs: propuestas anteriores |
 
 #### Admin privadas (JWT httpOnly cookie `nasus_admin`)
@@ -56,7 +55,6 @@
 | `/admin/login` | Acceso con ADMIN_EMAIL + ADMIN_PASSWORD |
 | `/admin` | Dashboard: stats, clientes recientes |
 | `/admin/clientes` | CRM — lista de clientes con fases |
-| `/admin/clientes/[slug]` | Detalle: milestones, endpoints, notas |
 | `/admin/cotizaciones` | Cotizador: Claude (Opus 5.5) redacta el borrador con el contexto del lead; la persona pone precios, agrega demo y aprueba (ver §4 «Cotizador») |
 | `/admin/cotizaciones/anteriores`, `/admin/propuestas` | Flujo anterior (crm_quotes → crm_proposals, tarifas por hora + revisor) y generador viejo: solo histórico, fuera del menú |
 
@@ -68,7 +66,6 @@
 | `POST /api/validate` | Validación de documentos generales |
 | `POST /api/validate-photo` | Validación de fotografías |
 | `POST /api/facturas/extract` | Extracción de facturas PDF → JSON/Excel |
-| `POST /api/uag/validate` | Validación de documentos UAG (B2B, API key) |
 | `POST /api/admin/login` | Autenticación admin |
 | `POST /api/admin/logout` | Cierre de sesión admin |
 | `POST /api/admin/propuestas/generar` | Generación de propuesta con Claude streaming |
@@ -84,7 +81,7 @@
 | Auth usuarios | Supabase Auth (SSR, cookies) |
 | Auth admin | JWT propio con Web Crypto API (httpOnly cookie) |
 | Base de datos | Supabase (PostgreSQL) |
-| IA — LLM principal | Claude Haiku 5.5 (`claude-haiku-5-5`) — agente de WhatsApp, modo admin, CRM (cotizaciones, propuestas). Sin pensamiento (`thinking: disabled`) en esas rutas. Documentos, fotos, facturas, UAG y voz siguen en Sonnet. El **cotizador** usa Opus 5.5 (`claude-opus-5-5`, una llamada por borrador o ajuste) |
+| IA — LLM principal | Claude Haiku 5.5 (`claude-haiku-5-5`) — agente de WhatsApp, modo admin, CRM (cotizaciones, propuestas). Sin pensamiento (`thinking: disabled`) en esas rutas. Documentos, fotos, facturas y voz siguen en Sonnet. El **cotizador** usa Opus 5.5 (`claude-opus-5-5`, una llamada por borrador o ajuste) |
 | IA — Groq (opcional) | `openai/gpt-oss-120b`, apagado por defecto. Solo se usa con `LLM_PREFER_GROQ=true` (+ `GROQ_API_KEY`), y cae a Claude si falla |
 | Voz | OpenAI GPT-Live (`gpt-live-1.1`, WebRTC, backend `gpt-5.6-luna`). Respaldo: Web Speech API (STT) + Claude + ElevenLabs TTS |
 | WhatsApp | Meta Cloud API (webhook, mensajes) |
@@ -140,7 +137,7 @@ Meta WhatsApp webhook
 
 1. **`consultar_contexto_contacto`** — Obtener cliente/lead existente, historial, notas
 2. **`consultar_servicios`** — Servicios que Nasus ofrece
-3. **`consultar_portafolio`** — Solo casos publicados en `/casos` (CEEMI, Vazto, WhatsApp Assistant); nunca clientes en propuesta (UAG)
+3. **`consultar_portafolio`** — Solo casos publicados en `/casos` (CEEMI, Vazto, WhatsApp Assistant); nunca clientes en propuesta
 4. **`guardar_actualizar_lead`** — Crear/actualizar lead con nueva info, cambiar stage (MANDATORIO en cada mensaje)
 5. **`registrar_requerimiento`** — Formalizar solicitud/ticket de cliente
 6. **`notificar_humano`** — Enviar correo a equipo cuando `high_intent`
@@ -170,6 +167,14 @@ Meta WhatsApp webhook
 | `+52 33 2914 2391` | Ya no se anuncia | WhatsApp Business normal: fuera del CRM y sin atribución |
 
 Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no podía atender una persona. Desde el inbox con handoff humano (`b5bf293`) sí puede, y mantener el 2391 dejaba a los prospectos de pago fuera del CRM. En el sitio, los enlaces de "probar el asistente" llevan `data-wa="demo"`: cuentan como demo y no disparan la conversión de Google Ads; el resto son `comercial` y sí la disparan. Cada botón manda una frase prellenada distinta (`lib/acquisition/whatsapp-phrases.ts`, sin código visible): el webhook la reconoce y liga el chat con el clic más reciente de ese botón (ventana de 30 min, `resolveAttributionByPhrase`). Además, el ID del clic viaja escondido al final del texto con caracteres de ancho cero (`lib/acquisition/invisible-id.ts`): si WhatsApp los conserva, el chat se liga al clic exacto (el webhook registra `attribution_method=invisible_id` en los logs, sin datos del mensaje); si los borra, se usa la frase. Los anuncios de Meta se atribuyen por su referral. El token `[N:...]` ya no se agrega, pero el webhook lo sigue aceptando por enlaces viejos.
+
+**Quién es quién en el 1602 (dic-2026, `lib/whatsapp/identidad.ts` puro, `consola.ts`):** cada mensaje tiene un solo destino.
+- **Admin** (`WHATSAPP_MASTER_ADMIN_NUMBERS`): va a su propio Nasus Assistant si tiene prueba o plan vigente; si no, a la consola (saludo fijo; registrar o cambiar un contacto = Master Agent con confirmación; preguntas generales = Nasus IA, la de `/admin/ia`). «admin …» siempre va a la consola. Nunca pasa por ventas, nunca genera avisos ni recordatorios de sí mismo y el modo «humano» de su hilo no lo calla.
+- **Miembro del Assistant:** su asistente. Si quiere cotizar o contratar algo de Nasus o hablar con una persona, la IA usa `hablar_con_nasus` → lead con `requiere_humano` + aviso con recordatorios (`alta_intencion` o `pidio_asesor`).
+- **Los demás:** IA de ventas.
+- **Seguimiento mensaje por mensaje (`avisarTurno`):** mientras sea prospecto, esté en prueba o con la prueba vencida, cada mensaje llega al admin con lo que contestó la IA. Un cliente activo del Assistant no se reenvía. Texto dentro de las 24 h del admin; fuera, solo el primero (plantilla). `WHATSAPP_AVISOS_CADA_MENSAJE=false` deja solo el primero.
+- **Autor de cada mensaje:** `admin_actor` = `ventas | asistente | automatizacion | aviso | consola | cotizador | admin`; el inbox lo muestra (`autorMensaje`) e intercala los correos enviados (`email_envios`, cotizaciones). Los avisos también quedan en el chat del admin.
+- **Secretos:** la contraseña del tablero y el enlace de un solo uso se tachan antes de guardar el mensaje (`ocultarSecretos`). La contraseña se pone en Ajustes → Contraseña (`POST /api/asistente/[token]/clave`, solo el dueño) o por WhatsApp.
 
 **Avisos al admin por WhatsApp (`lib/whatsapp/avisos-admin.ts`, migraciones 0028–0029):**
 - El 1602 le escribe a los números de `WHATSAPP_MASTER_ADMIN_NUMBERS` cuando: llega el primer mensaje de una conversación (un solo aviso: el bot ya atiende), alguien pide asesor, el lead pasa a alta intención (o el flujo clásico detecta una solicitud), o escriben en un chat que tomó una persona.
@@ -219,16 +224,7 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 
 ### 5. Clientes Activos
 
-#### UAG — Universidad Autónoma de Guadalajara
-- **Fase:** Propuesta
-- **Contacto:** Gaby Di (impulsa internamente; decisor = sistemas/admisiones)
-- **Sistema:** Ping (powered by Valkiria)
-- **Modalidad:** API (Modalidad B)
-- **Endpoint listo:** `POST /api/uag/validate` v1.0
-- **Documentos configurados:** `certificado_licenciatura`, `acta_nacimiento`, `constancia_certificado`, `fotografia`, `carta_compromiso`
-- **Pendiente:** Confirmar si Ping/Valkiria soporta webhooks externos
-- **Panel cliente:** `/cliente/uag`
-- **API key:** `UAG_API_KEY` en variables de entorno
+Los clientes viven en el CRM (`/admin/leads`). UAG se dio de baja el 21-dic-2026: se quitaron su API, su panel `/cliente/uag` y `lib/uag/`.
 
 ---
 
@@ -364,12 +360,7 @@ Antes (v1.0, ago-2026) los CTA comerciales iban al 2391 porque en el 1602 no pod
 lib/
   admin/
     auth.ts          — JWT sign/verify (Web Crypto, sin dependencias externas)
-    data.ts          — Store en memoria: clientes, propuestas (seed: UAG)
-  uag/
-    engine.ts        — Orquestador de validación UAG
-    types.ts         — Tipos e interfaces UAG
-    prompts.ts       — Prompts para certificado, constancia, carta
-    photo-config.ts  — 11 reglas de fotografía UAG
+    data.ts          — Store en memoria: propuestas viejas
   documents/
     config/          — Configuración por tipo de documento (INE, CURP, RFC, acta…)
     DocumentEngine.ts
@@ -414,7 +405,6 @@ WHATSAPP_GROQ_TEST_NUMBERS — CSV de números autorizados para Groq
 #### Integración externa
 ```
 DIDIT_API_KEY              — Verificación CURP en base oficial
-UAG_API_KEY                — API key del cliente UAG
 OPENAI_API_KEY             — Asistente de voz en vivo (GPT-Live). Solo servidor. Sin ella, el botón usa el respaldo en texto
 LIVE_SESSION_SECONDS / LIVE_IP_DAILY_SESSIONS / LIVE_DAILY_SECONDS / LIVE_MONTHLY_SECONDS — Opcionales: topes de presupuesto de voz (default 90 / 4 / 2400 / 9000). Ver lib/live/config.ts
 LIVE_MODEL / LIVE_BACKEND_MODEL / LIVE_VOICE — Opcionales (default gpt-live-1.1 / gpt-5.6-luna / marin)

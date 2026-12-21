@@ -212,7 +212,7 @@ export default function PropuestasNuevaForm({
                 <input
                   value={saveSlug}
                   onChange={(e) => setSaveSlug(e.target.value)}
-                  placeholder="URL slug (ej: uag-2026)"
+                  placeholder="URL slug (ej: cliente-2026)"
                   className="w-40 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none focus:border-[#c4a882] transition-colors placeholder:text-zinc-600"
                 />
               </div>

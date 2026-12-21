@@ -327,7 +327,7 @@ export const MANUAL: Apartado[] = [
       { tipo: "palabras", items: [
         ["TABLERO o ENTRAR", "Enlace de acceso, un solo uso, 15 minutos."],
         ["CERRAR SESIONES", "Sales de todos tus dispositivos (si lo pide el dueño, todo el equipo)."],
-        ["CONTRASEÑA tuclave", "El dueño protege el tablero con una contraseña (sirve en el iPhone instalado como app)."],
+        ["CONTRASEÑA tuclave", "El dueño pone una contraseña al tablero; también se hace en Ajustes → Contraseña (sirve en el iPhone instalado como app)."],
         ["QUITAR CONTRASEÑA", "La quita y cierra los dispositivos que entraron con ella."],
       ] },
       { tipo: "lista", items: [

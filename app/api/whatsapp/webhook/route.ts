@@ -1,4 +1,6 @@
 import { isInternalReasoning } from "@/lib/whatsapp/razonamiento";
+import { adminVaAConsola, claveEnTexto, ocultarSecretos, sinPrefijoConsola } from "@/lib/whatsapp/identidad";
+import { atenderConsola } from "@/lib/whatsapp/consola";
 import { after, NextRequest, NextResponse } from "next/server";
 import { getAnthropic } from "@/lib/anthropic/client";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
@@ -21,8 +23,8 @@ import { callLLM } from "@/lib/llm/provider";
 import { ALL_TOOLS } from "@/lib/llm/tools";
 import { executeToolCall, ensureLeadPersisted } from "@/lib/whatsapp/agent-handlers";
 import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
-import { runConfiguredMasterAgent } from "@/lib/whatsapp/master-agent";
-import { asistenteActivo, esDelAsistente, manejarAsistente } from "@/lib/asistente/agente";
+import { createMasterAgentRepository } from "@/lib/whatsapp/master-agent";
+import { asistenteActivo, esDelAsistente, estadoEspacioDe, manejarAsistente } from "@/lib/asistente/agente";
 import { esCampanaAsistente } from "@/lib/asistente/giro";
 import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
@@ -48,7 +50,7 @@ import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
-import { altaIntencionDesde, esPrimerMensaje, registrarAviso } from "@/lib/whatsapp/avisos-admin";
+import { altaIntencionDesde, avisarTurno, esPrimerMensaje, marcarPideHumano, registrarAviso } from "@/lib/whatsapp/avisos-admin";
 import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
 import { extraerEventosLlamada } from "@/lib/whatsapp/llamadas-core";
 import { procesarEventosLlamada } from "@/lib/whatsapp/llamadas";
@@ -240,20 +242,29 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // el flujo de Nasus sigue igual. «BAJA» sigue el flujo normal de permisos.
   // La conversación queda en el inbox de Nasus (entrante y respuestas del asistente), sin el bot de
   // ventas ni avisos de prospecto. Si una persona la tomó (modo human o paused), el asistente calla.
-  if (asistenteActivo() && !(text && isOptOutMessage(text))) {
+  // Un número de administrador es una sola cosa a la vez: su propio asistente si tiene una prueba o plan vigente,
+  // y si no, la consola. «admin …» siempre va a la consola. Nunca pasa por ventas ni genera avisos.
+  const consola = isMasterAdmin && await vaAConsola(from, text);
+  if (!consola && asistenteActivo() && !(text && isOptOutMessage(text))) {
     const convId = await resolveConversationId(from);
+    const clave = text ? claveEnTexto(text) : null;
+    const respuestas: string[] = [];
+    let pidioNasus: "pidio_asesor" | "alta_intencion" | null = null;
     let entranteGuardado = false;
     const guardarEntrante = async () => {
       if (entranteGuardado) return;
       entranteGuardado = true;
-      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text || null, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime, messageId, senderType: "contact" });
+      await saveMessage({ conversationId: convId, numero: from, direccion: "entrante", contenido: text ? ocultarSecretos(text, clave) : null, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime, messageId, senderType: "contact" });
       await ensureConversation(convId, from);
     };
-    if (shouldAutoRespond(await getConversationMode(convId, from))) {
+    if (isMasterAdmin || shouldAutoRespond(await getConversationMode(convId, from))) {
       const enviar = async (to: string, texto: string) => {
         await guardarEntrante();
         await sendWhatsAppText(to, texto);
-        await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente" });
+        // La contraseña del tablero y el enlace de un solo uso no se guardan en el historial.
+        const visible = ocultarSecretos(texto, clave);
+        respuestas.push(visible);
+        await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: visible, senderType: "ai", adminActor: "asistente" });
       };
       const atendido = await manejarAsistente({
         // El pie de un video solo lo lee el asistente (el bot de ventas de Nasus sigue sin verlo).
@@ -262,6 +273,8 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         audio: audioId ? { id: audioId, mime: audioMime ?? "audio/ogg" } : undefined,
         video: mensaje.video ? { id: mensaje.video.id, mime: mensaje.video.mime } : undefined,
         documento: mensaje.documento,
+        // Quiere cotizar, contratar o hablar con una persona de Nasus: deja de ser cosa del asistente.
+        avisarNasus: async (tipo) => { pidioNasus = tipo === "cotizar" ? "alta_intencion" : "pidio_asesor"; },
         // Campaña del clic: ID invisible del botón del sitio o referral del anuncio clic-a-WhatsApp.
         // Primer contacto: sin historial en el 1602, no es cliente, ni admin, ni lead de la agencia.
         primerContacto: async () => {
@@ -289,7 +302,18 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
           return id ? atribucionDeClic(id) : null;
         },
       }).catch((err) => { logError("asistente", err); return false; });
-      if (atendido) { await guardarEntrante(); return; }
+      if (atendido) {
+        await guardarEntrante();
+        if (isMasterAdmin) return;
+        const motivo = pidioNasus as "pidio_asesor" | "alta_intencion" | null;
+        if (motivo) await marcarPideHumano(from, motivo);
+        const avisado = motivo ? await registrarAviso(convId, motivo) : false;
+        if (!avisado) {
+          const estado = await estadoEspacioDe(from).catch(() => "activo" as const); // si no se sabe, no se reenvía nada
+          await avisarTurno({ conversationId: convId, numero: from, quien: "asistente", espacio: estado, dijo: text ? ocultarSecretos(text, clave) : mediaId ? "📷 (foto)" : audioId ? "🎤 (audio)" : "(archivo)", respuesta: respuestas.join("\n\n"), primero: await esPrimerMensaje(convId) });
+        }
+        return;
+      }
     } else if (await esDelAsistente(from).catch(() => false)) {
       await guardarEntrante();
       await registrarAviso(convId, "sin_respuesta");
@@ -330,19 +354,13 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
 
   if (isMasterAdmin) {
     try {
-      if (!text) {
-        await responder(conversationId, from, "La consola administrativa requiere un mensaje de texto.");
-        return;
-      }
-      const response = await runConfiguredMasterAgent({
-        text,
-        conversationId,
-        adminNumber: from,
-      });
-      await responder(conversationId, from, response);
+      const respuesta = text
+        ? await atenderConsola({ text: sinPrefijoConsola(text) ?? text, conversationId, adminNumber: from })
+        : "Aquí solo leo texto. Escríbeme lo que quieras saber o registrar.";
+      await responder(conversationId, from, respuesta, "consola");
     } catch (err) {
       logError("master_agent", err);
-      await responder(conversationId, from, "No pude completar la operación administrativa; no apliqué cambios sensibles.");
+      await responder(conversationId, from, "No pude completar la operación administrativa; no apliqué cambios sensibles.", "consola");
     }
     return;
   }
@@ -384,11 +402,9 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     return;
   }
 
-  // Primer mensaje de la conversación: aviso inmediato para decidir si entrar.
-  // (Si en ese primer mensaje ya pide asesor, basta con ese aviso, más abajo.)
-  if (!(text && pideAsesor(text)) && await esPrimerMensaje(conversationId)) {
-    await registrarAviso(conversationId, "nuevo_contacto");
-  }
+  // Mientras sea prospecto se avisa cada mensaje junto con lo que contestó la IA (abajo, `avisarTurno`).
+  const primero = await esPrimerMensaje(conversationId);
+  const avisarVentas = (respuesta: string) => avisarTurno({ conversationId, numero: from, quien: "ventas", espacio: null, primero, respuesta, dijo: text || (mediaId ? "📷 (foto)" : audioId ? "🎤 (audio)" : "(sin texto)") });
 
   // El límite solo frena la respuesta AUTOMÁTICA (y su costo de IA). El mensaje ya
   // quedó guardado arriba y, si una persona tomó la conversación, ni siquiera se
@@ -396,6 +412,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // límite se deja de responder en silencio para no alimentar un bucle.
   if (!checkRateLimit(from, cliente !== null)) {
     console.warn("[whatsapp/webhook] límite por número alcanzado");
+    if (primero) await avisarVentas("");
     return;
   }
 
@@ -406,6 +423,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     // Sin texto ni imagen no hay nada que interpretar (audio, sticker, etc.).
     if (!text && !mediaId) {
       await responder(conversationId, from, RESPUESTA_NO_TEXTO);
+      await avisarVentas(RESPUESTA_NO_TEXTO);
       return;
     }
 
@@ -422,6 +440,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         if (!("exito" in persisted) || persisted.exito !== true) {
           console.error(`[whatsapp] ${maskPhoneNumber(from)} advisor_escalation_blocked lead_persistence_failed`);
           await responder(conversationId, from, RESPUESTA_ERROR);
+          await avisarVentas(RESPUESTA_ERROR);
           return;
         }
       }
@@ -490,7 +509,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     });
 
     await responder(conversationId, from, respuesta);
-    if (altaIntencion) await registrarAviso(conversationId, "alta_intencion");
+    if (!(altaIntencion && await registrarAviso(conversationId, "alta_intencion"))) await avisarVentas(respuesta);
     // El tool de Groq ya creó/actualizó el lead. La asociación es best-effort:
     // una atribución ausente o una migración pendiente nunca rompe el webhook.
     if (attributionId && !cliente) {
@@ -501,10 +520,20 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     logError("error procesando mensaje", err);
     try {
       await responder(conversationId, from, RESPUESTA_ERROR);
+      await avisarVentas(RESPUESTA_ERROR);
     } catch {
       // Si tampoco se puede enviar, no queda nada por hacer.
     }
   }
+}
+
+/** ¿Este mensaje del admin va a la consola? Si algo falla, sí: nunca al bot de ventas. */
+async function vaAConsola(from: string, text: string): Promise<boolean> {
+  try {
+    const [espacio, conv] = await Promise.all([asistenteActivo() ? estadoEspacioDe(from) : null, resolveConversationId(from)]);
+    const pendiente = await createMasterAgentRepository()?.getState(conv);
+    return adminVaAConsola({ texto: text, espacio, confirmacionPendiente: !!pendiente });
+  } catch { return true; }
 }
 
 /** Envía y deja constancia del mensaje saliente en la misma conversación. */
@@ -512,6 +541,7 @@ async function responder(
   conversationId: string,
   numero: string,
   texto: string,
+  actor: "ventas" | "consola" = "ventas",
 ): Promise<void> {
   await sendWhatsAppText(numero, texto);
   await saveMessage({
@@ -519,6 +549,7 @@ async function responder(
     numero,
     direccion: "saliente",
     contenido: texto,
+    adminActor: actor,
   });
 }
 

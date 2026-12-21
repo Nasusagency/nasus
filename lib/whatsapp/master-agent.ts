@@ -57,6 +57,8 @@ export interface MasterAgentRepository {
 export interface MasterAgentDependencies {
   repository: MasterAgentRepository;
   callAgent: (params: LLMCreateParams) => Promise<LLMResponse>;
+  /** Preguntas generales del admin (pendientes, anuncios, leads): las contesta Nasus IA. */
+  general?: (texto: string) => Promise<string>;
 }
 
 const MASTER_TOOLS: LLMCreateParams["tools"] = [
@@ -109,7 +111,8 @@ const MASTER_TOOLS: LLMCreateParams["tools"] = [
 ];
 
 const MASTER_PROMPT = `Eres el Master Agent administrativo de Nasus. El remitente ya fue autenticado server-side.
-Convierte cada mensaje en exactamente una tool. No inventes contactos, IDs, estados ni resultados.
+Si el mensaje registra, consulta o cambia UN contacto concreto, conviértelo en exactamente una tool.
+Si es una pregunta general (quién escribió, pendientes, cuántos leads, anuncios, gasto, cotizaciones) o plática, no uses tools: contesta solo GENERAL. No inventes contactos, IDs, estados ni resultados.
 - Para registrar información ocurrida fuera del sistema usa registrar_contacto_manual. Si el admin
   menciona el canal real del evento (reunión, llamada, correo, formulario web), captúralo en
   source; si no lo menciona, omite source (se usa whatsapp_manual por default).
@@ -181,6 +184,7 @@ export async function runMasterAgent(input: {
     tool_choice: { type: "required" },
   });
   const tool = response.content.find(block => block.type === "tool_use");
+  if ((!tool || tool.type !== "tool_use") && dependencies.general) return dependencies.general(input.text);
   if (!tool || tool.type !== "tool_use") return "No pude interpretar la operación administrativa. Reformúlala incluyendo el contacto.";
   const args = tool.input ?? {};
 
@@ -328,8 +332,8 @@ export function createMasterAgentRepository(): MasterAgentRepository | null {
   };
 }
 
-export async function runConfiguredMasterAgent(input: { text: string; conversationId: string; adminNumber: string }): Promise<string> {
+export async function runConfiguredMasterAgent(input: { text: string; conversationId: string; adminNumber: string; general?: MasterAgentDependencies["general"] }): Promise<string> {
   const repository = createMasterAgentRepository();
   if (!repository) return "El CRM no está disponible; no ejecuté ninguna operación.";
-  return runMasterAgent(input, { repository, callAgent: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_master" }, createGroqCallBudget()) });
+  return runMasterAgent(input, { repository, general: input.general, callAgent: params => callLLM({ ...params, feature: params.feature ?? "whatsapp_master" }, createGroqCallBudget()) });
 }

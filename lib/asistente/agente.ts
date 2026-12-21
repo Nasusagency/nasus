@@ -16,6 +16,7 @@ import { formatearLista, textoConfirmarAutomatizacion, type EventoRegistro } fro
 import { analizarInventario, calcularMargenes, formatearMargenes, formatearReorden, fmtPorcentaje, limpiarDatosBase } from "./inventario-avanzado";
 import { MAX_CONTACTOS, buscarFichas, calcularFichas, esTipoContacto, etiquetaTipo, fichasPorProducto, formatearDirectorio, formatearFicha, limpiarNombre, limpiarNota } from "./directorio";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import {
   LLAMADAS_DIA_MAX, PRODUCTOS_POR_PLAN, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
@@ -75,10 +76,24 @@ export async function esDelAsistente(from: string): Promise<boolean> {
   return !!(await store.getMiembro(numero)) || !!(await store.getAlta(numero));
 }
 
+/** Estado del espacio de este número (null = no es miembro de ninguno). */
+export async function estadoEspacioDe(from: string): Promise<"prueba" | "activo" | "vencido" | null> {
+  const numero = canonicoNumero(from);
+  const miembro = numero ? await store.getMiembro(numero) : null;
+  if (!miembro) return null;
+  const e = await store.getEspacio(miembro.espacio_id);
+  // «prueba» no cambia sola en la base al terminar: se mira también la fecha.
+  if (e.estado === "prueba" && e.mp_estado !== "authorized" && new Date(e.prueba_vence_at).getTime() <= Date.now()) return "vencido";
+  return e.estado === "activo" || e.estado === "vencido" ? e.estado : "prueba";
+}
+
+/** Pide que una persona de Nasus entre: quiere cotizar o contratar, o hablar con alguien. */
+export type AvisarNasus = (tipo: "cotizar" | "persona", resumen: string) => Promise<unknown>;
+
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean; avisarNasus?: AvisarNasus }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -333,7 +348,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
   let respuesta: string;
   try {
-    respuesta = await correrAgente(input.text, miembro, espacio, uso);
+    respuesta = await correrAgente(input.text, miembro, espacio, uso, input.avisarNasus);
   } catch (err) {
     console.error("[asistente] agente:", err instanceof Error ? err.message : "error");
     respuesta = "No pude entender eso. ¿Me lo escribes con producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
@@ -406,7 +421,7 @@ type Uso = [gastoMxn: number, mensajesHoy: number] | null;
 /** Qué herramientas de datos propios tiene sentido ofrecer según lo que ya creó el negocio. */
 const datosDe = (e: EsquemaNegocio) => ({ tablas: e.objetos.some((o) => !o.archivado), camposProducto: camposActivos(e.campos, "productos").length > 0 });
 
-async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso): Promise<string> {
+async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso, avisarNasus?: AvisarNasus): Promise<string> {
   const esDueno = miembro.rol === "dueno";
   const [productos, esquema] = await Promise.all([
     store.listarProductos(espacio.id),
@@ -449,7 +464,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     return libre.slice(0, 600) || "¿Me lo escribes con producto y cantidad?";
   }
   const partes: string[] = [];
-  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso, esquema));
+  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso, esquema, avisarNasus));
   return partes.filter(Boolean).join("\n\n");
 }
 
@@ -464,7 +479,7 @@ async function crearRecordatorioDesdeHerramienta(entrada: Record<string, unknown
   return `⏰ Listo, te lo recuerdo el ${formatearFechaMX(cuando)}:\n${texto}`;
 }
 
-async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso, esquema: EsquemaNegocio): Promise<string> {
+async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso, esquema: EsquemaNegocio, avisarNasus?: AvisarNasus): Promise<string> {
   const entrada = llamada.input ?? {};
   // Defensa: aunque la IA no recibe herramientas de módulos apagados ni de administración si no es el dueño,
   // aquí se vuelve a comprobar.
@@ -472,6 +487,15 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
   const esDueno = miembro.rol === "dueno";
   if (!herramientasPara(activos, esDueno, datosDe(esquema)).some((t) => t.name === llamada.name)) return "";
   switch (llamada.name) {
+    case "hablar_con_nasus": {
+      const tipo = entrada.tipo === "cotizar" ? "cotizar" as const : "persona" as const;
+      const resumen = typeof entrada.resumen === "string" ? entrada.resumen.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+      if (avisarNasus) await avisarNasus(tipo, resumen);
+      else await avisarAdmin(`${tipo === "cotizar" ? "💰 Quiere cotizar" : "🙋 Pide hablar con una persona"} (chat del tablero de Nasus Assistant): ${espacio.nombre.slice(0, 80)} +${miembro.numero}\n${resumen}`, {
+        motivo: tipo === "cotizar" ? "Quiere cotizar o avanzar" : "Pidió hablar con un asesor", contacto: `${espacio.nombre.slice(0, 60)} +${miembro.numero}`, enlace: `${sitio()}/admin/whatsapp`,
+      });
+      return tipo === "cotizar" ? "Listo, ya le avisé al equipo de Nasus. Una persona te escribe por aquí para verlo contigo." : "Listo, ya avisé para que una persona del equipo de Nasus te escriba por aquí.";
+    }
     case "registrar_en_tabla": {
       const obj = buscarObjeto(esquema, entrada.tabla);
       if (!obj) return "No encontré esa tabla. Escribe «¿qué tablas tengo?» para verlas.";

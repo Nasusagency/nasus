@@ -151,16 +151,16 @@ describe("textos y contexto", () => {
 describe("integración con el webhook", () => {
   test("el asistente está detrás de ASISTENTE_ACTIVO y no toca el flujo normal si no atiende", () => {
     const fuente = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
-    assert.match(fuente, /if \(asistenteActivo\(\) && !\(text && isOptOutMessage\(text\)\)\)/);
-    assert.match(fuente, /if \(atendido\) \{ await guardarEntrante\(\); return; \}/);
+    assert.match(fuente, /if \(!consola && asistenteActivo\(\) && !\(text && isOptOutMessage\(text\)\)\)/);
+    assert.match(fuente, /if \(atendido\) \{\s*await guardarEntrante\(\);/);
   });
   test("la conversación del asistente queda en el inbox y una persona puede tomarla", () => {
     const fuente = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
     // Solo responde si el hilo está en modo IA; si una persona lo tomó, se guarda, se avisa y calla.
-    assert.match(fuente, /if \(shouldAutoRespond\(await getConversationMode\(convId, from\)\)\) \{/);
+    assert.match(fuente, /if \(isMasterAdmin \|\| shouldAutoRespond\(await getConversationMode\(convId, from\)\)\) \{/);
     assert.match(fuente, /else if \(await esDelAsistente\(from\)\.catch\(\(\) => false\)\) \{\s*await guardarEntrante\(\);\s*await registrarAviso\(convId, "sin_respuesta"\);\s*return;/);
     // Cada respuesta del asistente se guarda como saliente de IA.
-    assert.match(fuente, /direccion: "saliente", contenido: texto, senderType: "ai", adminActor: "asistente"/);
+    assert.match(fuente, /direccion: "saliente", contenido: visible, senderType: "ai", adminActor: "asistente"/);
     const agente = readFileSync("lib/asistente/agente.ts", "utf8");
     assert.doesNotMatch(agente.replace(/input\.enviar \?\? sendWhatsAppText/, ""), /sendWhatsAppText\(/);
     assert.match(agente, /process\.env\.ASISTENTE_ACTIVO === "true"/);

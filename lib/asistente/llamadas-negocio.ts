@@ -1,6 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import { enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import {
   ESTADOS_ABIERTOS, TIMBRE_MAX_MS, sdpValido, siguienteEstado, type EstadoLlamada, type EventoLlamada,
 } from "@/lib/whatsapp/llamadas-core";

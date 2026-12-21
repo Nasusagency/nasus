@@ -77,19 +77,22 @@ export const TEXTO_ALTA_NO_ENTENDI = "No te entendí bien. ";
  * «CONTRASEÑA» sola pide ayuda. La clave conserva mayúsculas: se toma tal cual del mensaje.
  */
 export const CLAVE_MIN = 6, CLAVE_MAX = 64;
+export const claveValida = (c: unknown): c is string => typeof c === "string" && !/\s/.test(c) && c.length >= CLAVE_MIN && c.length <= CLAVE_MAX;
 export type ComandoClave = { accion: "poner"; clave: string } | { accion: "quitar" } | { accion: "ayuda" } | { accion: "invalida" };
 export function parseComandoClave(texto: string): ComandoClave | null {
   const t = texto.trim();
   const sinAcentos = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
   if (/^(quitar|borrar|eliminar|sin) (la |mi )?(contrasena|password)( del tablero)?[.!]?$/.test(sinAcentos)) return { accion: "quitar" };
+  // «¿Cómo pongo mi contraseña?», «definir contraseña», «olvidé mi contraseña»: ayuda fija. La IA no sabe dónde se pone.
+  if (sinAcentos.length <= 90 && /\b(contrasena|password)\b/.test(sinAcentos) && /^[¿¡ ]*(como|donde|quiero|puedo|necesito|poner|pongo|definir|crear|cambiar|cambio|olvide|se me olvido)\b/.test(sinAcentos)) return { accion: "ayuda" };
   const m = /^(?:contrase[ñn]a|password)(?: del tablero)?(?:\s*[:=]\s*|\s+|$)([\s\S]*)$/i.exec(t.normalize("NFC"));
   if (!m) return null;
   const clave = m[1].trim();
   if (!clave) return { accion: "ayuda" };
-  if (/\s/.test(clave) || clave.length < CLAVE_MIN || clave.length > CLAVE_MAX) return { accion: "invalida" };
+  if (!claveValida(clave)) return { accion: "invalida" };
   return { accion: "poner", clave };
 }
-export const TEXTO_CLAVE_AYUDA = `Para proteger tu tablero y tu Excel escribe CONTRASEÑA y tu clave, sin espacios y de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026». Para quitarla: QUITAR CONTRASEÑA.`;
+export const TEXTO_CLAVE_AYUDA = `Se pone en tu tablero → Ajustes → Contraseña (escribe TABLERO y te mando el enlace para entrar). También puedes hacerlo aquí: escribe CONTRASEÑA y tu clave, sin espacios y de ${CLAVE_MIN} a ${CLAVE_MAX} caracteres. Por ejemplo: «CONTRASEÑA tienda2026». Para quitarla: QUITAR CONTRASEÑA.`;
 
 export const esDeshacer = (t: string) => /^(deshacer|deshaz|anular|cancelar ultimo|borrar ultimo)$/.test(limpio(t));
 export const esTablero = (t: string) => /^(tablero|excel|reporte|descargar|descargar excel|descargar pdf|pdf|exportar)$/.test(limpio(t));

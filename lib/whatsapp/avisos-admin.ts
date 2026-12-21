@@ -18,6 +18,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
+import { tituloTurno, type EstadoEspacio } from "@/lib/whatsapp/identidad";
+import { ensureConversation, resolveConversationId, saveMessage } from "@/lib/whatsapp/store";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 
 export type MotivoAviso = "nuevo_contacto" | "sin_respuesta" | "pidio_asesor" | "alta_intencion";
@@ -112,6 +114,64 @@ function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
 }
 
+/** ¿Es un número del propio equipo? Nunca se le avisa de sí mismo. */
+export function esNumeroAdmin(numero: string): boolean {
+  return adminNumbers().includes(normalizePhoneNumber(numero));
+}
+
+async function conversacionDeAdmin(db: SupabaseClient, conversationId: string): Promise<boolean> {
+  const { data } = await db.from("whatsapp_mensajes").select("numero").eq("conversation_id", conversationId).limit(1).maybeSingle();
+  return !!data?.numero && esNumeroAdmin(data.numero as string);
+}
+
+/** Envía al admin y lo deja en su chat del inbox como «Aviso» (así se sabe qué se le mandó y cuándo). */
+async function mandar(destino: string, texto: string, plantilla?: { nombre: string; idioma: string; variables: string[] }): Promise<void> {
+  if (plantilla) await sendWhatsAppTemplate(destino, plantilla.nombre, plantilla.idioma, plantilla.variables);
+  else await sendWhatsAppText(destino, texto);
+  try {
+    const conversationId = await resolveConversationId(destino);
+    await saveMessage({ conversationId, numero: destino, direccion: "saliente", senderType: "system", adminActor: "aviso", contenido: plantilla ? `[Plantilla ${plantilla.nombre}] ${plantilla.variables.join(" · ")}`.slice(0, 4000) : texto });
+    await ensureConversation(conversationId, destino);
+  } catch { /* el aviso ya salió */ }
+}
+
+/**
+ * Seguimiento mensaje por mensaje: qué escribió la persona y qué contestó la IA (ventas o asistente). Mientras sea
+ * prospecto o esté en prueba; un cliente activo del asistente no se reenvía. Va como texto, gratis, dentro de las
+ * 24 h desde tu último mensaje al 1602; fuera de ellas solo el primer mensaje, con plantilla. Nunca lanza.
+ */
+export async function avisarTurno(p: { conversationId: string; numero: string; quien: "ventas" | "asistente"; espacio: EstadoEspacio | null; dijo: string; respuesta: string; primero: boolean }): Promise<void> {
+  const titulo = tituloTurno(p);
+  if (!titulo || esNumeroAdmin(p.numero) || (!p.primero && process.env.WHATSAPP_AVISOS_CADA_MENSAJE === "false")) return;
+  const db = createServiceClient();
+  if (!db) return;
+  try {
+    const numero = normalizePhoneNumber(p.numero);
+    const { data: lead } = await db.from("whatsapp_leads").select("nombre_contacto,nombre_empresa").in("numero", buildLookupCandidates(numero)).limit(1).maybeSingle();
+    const nombre = [lead?.nombre_contacto, lead?.nombre_empresa].filter(Boolean).join(" · ") || "Sin nombre";
+    const enlace = `${siteUrl()}/admin/whatsapp/${p.conversationId}`;
+    const texto = [titulo, `${nombre} · +${numero}`, `Dijo: “${recortar(p.dijo.trim(), 300)}”`, p.respuesta.trim() ? `${p.quien === "ventas" ? "Ventas" : "Asistente"}: “${recortar(p.respuesta.trim(), 400)}”` : "⚠️ La IA no contestó", "", enlace].join("\n");
+    for (const admin of adminNumbers()) {
+      try {
+        const ventana = await ventanaAdmin(db, admin);
+        if (ventana.abierta) await mandar(ventana.destino, texto);
+        else if (p.primero) await mandar(ventana.destino, texto, { ...plantillaAviso(), variables: [titulo.replace(/[*]/g, ""), `${nombre} +${numero}`, enlace] });
+      } catch (err) { logError("avisarTurno", err); }
+    }
+  } catch (err) { logError("avisarTurno", err); }
+}
+
+const plantillaAviso = () => ({ nombre: process.env.WHATSAPP_AVISO_TEMPLATE || "aviso_contacto", idioma: process.env.WHATSAPP_AVISO_TEMPLATE_LANG || "es_MX" });
+
+/** Alguien del asistente pidió a Nasus: el lead queda marcado para el filtro «Requiere humano». */
+export async function marcarPideHumano(numero: string, motivo: "pidio_asesor" | "alta_intencion"): Promise<void> {
+  const db = createServiceClient();
+  if (!db) return;
+  const { error } = await db.from("whatsapp_leads").update({ requiere_humano: true, razon_handoff: motivo === "alta_intencion" ? "Quiere cotizar (desde Nasus Assistant)" : "Pidió una persona (desde Nasus Assistant)" })
+    .in("numero", buildLookupCandidates(normalizePhoneNumber(numero)));
+  if (error) logError("marcarPideHumano", error);
+}
+
 /** ¿Una persona escribió en la conversación desde `desde`? */
 async function respondido(db: SupabaseClient, conversationId: string, desde: string): Promise<boolean> {
   const { data, error } = await db.from("whatsapp_mensajes").select("id")
@@ -150,12 +210,13 @@ export async function altaIntencionDesde(numero: string, desde: Date): Promise<b
 
 /**
  * Abre o sube de importancia el aviso de una conversación y avisa al admin
- * en el acto. Nunca lanza: un aviso fallido no debe frenar la respuesta.
+ * en el acto. Nunca lanza: un aviso fallido no debe frenar la respuesta. Devuelve si avisó ahora.
  */
-export async function registrarAviso(conversationId: string, motivo: MotivoAviso): Promise<void> {
+export async function registrarAviso(conversationId: string, motivo: MotivoAviso): Promise<boolean> {
   const db = createServiceClient();
-  if (!db || adminNumbers().length === 0) return;
+  if (!db || adminNumbers().length === 0) return false;
   try {
+    if (await conversacionDeAdmin(db, conversationId)) return false;
     const { data: actual, error } = await db.from(TABLA)
       .select("id,conversation_id,motivo,desde,avisos_enviados,siguiente_aviso_en")
       .eq("conversation_id", conversationId).is("cerrado_en", null).maybeSingle();
@@ -168,7 +229,7 @@ export async function registrarAviso(conversationId: string, motivo: MotivoAviso
     }
 
     const plan = planAviso(abierto, motivo);
-    if (plan === "ignorar") return;
+    if (plan === "ignorar") return false;
 
     const ahora = new Date();
     const siguiente = conRecordatorios(motivo) ? new Date(ahora.getTime() + PRIMER_RECORDATORIO_MS).toISOString() : null;
@@ -181,13 +242,15 @@ export async function registrarAviso(conversationId: string, motivo: MotivoAviso
       const { error: insErr } = await db.from(TABLA)
         .insert({ conversation_id: conversationId, motivo, desde: ahora.toISOString(), siguiente_aviso_en: siguiente, avisos_enviados: 1 });
       // 23505: otro mensaje del mismo contacto abrió el aviso al mismo tiempo.
-      if (insErr?.code === "23505") return;
+      if (insErr?.code === "23505") return false;
       if (insErr) throw insErr;
     }
 
     await enviarAlAdmin(db, conversationId, motivo, null);
+    return true;
   } catch (err) {
     logError("registrarAviso", err);
+    return false;
   }
 }
 
@@ -205,7 +268,7 @@ export async function procesarRecordatorios(ahora = new Date()): Promise<{ envia
   let cerrados = 0;
   for (const aviso of (data ?? []) as AvisoAbierto[]) {
     try {
-      if (await respondido(db, aviso.conversation_id, aviso.desde)) {
+      if (await conversacionDeAdmin(db, aviso.conversation_id) || await respondido(db, aviso.conversation_id, aviso.desde)) {
         await cerrar(db, aviso.id, "respondido");
         cerrados++;
         continue;
@@ -255,8 +318,6 @@ async function enviarAlAdmin(
   const enlace = `${siteUrl()}/admin/whatsapp/${conversationId}`;
   const texto = textoAviso({ motivo, nombre, numero, ultimoMensaje: (ultimo?.contenido as string | null) ?? null, enlace, recordatorio });
 
-  const plantilla = process.env.WHATSAPP_AVISO_TEMPLATE || "aviso_contacto";
-  const idioma = process.env.WHATSAPP_AVISO_TEMPLATE_LANG || "es_MX";
   const motivoPlantilla = recordatorio
     ? `${ETIQUETA[motivo]} (sin respuesta desde hace ${haceCuanto(recordatorio.desde, recordatorio.ahora)})`
     : ETIQUETA[motivo];
@@ -265,10 +326,10 @@ async function enviarAlAdmin(
     try {
       const ventana = await ventanaAdmin(db, admin);
       if (ventana.abierta) {
-        await sendWhatsAppText(ventana.destino, texto);
+        await mandar(ventana.destino, texto);
       } else {
         // Fuera de las 24 h Meta solo deja escribir con plantilla aprobada.
-        await sendWhatsAppTemplate(ventana.destino, plantilla, idioma, [motivoPlantilla, `${nombre || "Sin nombre"} +${numero}`, enlace]);
+        await mandar(ventana.destino, texto, { ...plantillaAviso(), variables: [motivoPlantilla, `${nombre || "Sin nombre"} +${numero}`, enlace] });
       }
     } catch (err) {
       logError("enviarAlAdmin", err);
@@ -296,13 +357,11 @@ async function ventanaAdmin(db: SupabaseClient, admin: string): Promise<{ abiert
 export async function avisarAdmin(texto: string, plantilla: { motivo: string; contacto: string; enlace: string }): Promise<void> {
   const db = createServiceClient();
   if (!db) return;
-  const nombre = process.env.WHATSAPP_AVISO_TEMPLATE || "aviso_contacto";
-  const idioma = process.env.WHATSAPP_AVISO_TEMPLATE_LANG || "es_MX";
   for (const admin of adminNumbers()) {
     try {
       const ventana = await ventanaAdmin(db, admin);
-      if (ventana.abierta) await sendWhatsAppText(ventana.destino, texto);
-      else await sendWhatsAppTemplate(ventana.destino, nombre, idioma, [plantilla.motivo, plantilla.contacto, plantilla.enlace]);
+      if (ventana.abierta) await mandar(ventana.destino, texto);
+      else await mandar(ventana.destino, texto, { ...plantillaAviso(), variables: [plantilla.motivo, plantilla.contacto, plantilla.enlace] });
     } catch (err) {
       logError("avisarAdmin", err);
     }
