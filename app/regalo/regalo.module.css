@@ -568,6 +568,7 @@
   mask: radial-gradient(circle 12px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
     radial-gradient(circle 12px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
 }
+.boletoLugar { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.45; color: #6b4f35; max-width: 16rem; }
 .boletoSpa { font-size: 0.65rem; letter-spacing: 0.32em; text-transform: uppercase; color: #8a6a48; }
 .boletoTrat { font-family: var(--rg-serif), serif; font-size: 1.45rem; font-weight: 500; line-height: 1.2; text-align: center; }
 .boleto ul { list-style: none; padding: 0; margin: 0.3rem 0; display: flex; flex-direction: column; gap: 0.3rem; }

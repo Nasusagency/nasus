@@ -10,6 +10,8 @@ import Candado, { yaDesbloqueado } from "./Candado";
 const PARA = "Alejandra"; // cómo le dices
 const DE = "Tu novio"; // cómo firmas
 const SPA = "Concordia Spa";
+const DIRECCION = "C. Escorpión 3800, La Calma, 45070 Zapopan, Jal.";
+const MAPA = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${SPA}, ${DIRECCION}`)}`;
 /** WhatsApp al que llega su elección (solo dígitos, con 52). Vacío = sin botón. */
 const WHATSAPP = "";
 /** La carta se abre al llegar Año Nuevo (hora del centro de México). */
@@ -475,6 +477,7 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
     `Tratamiento: ${lista.join(" + ")}`,
     `Días: ${e.fechas.map(bonita).join(" · ")}`,
     `Horario: ${e.horario}`,
+    `Dónde: ${DIRECCION}`,
     e.nota ? `Nota: ${e.nota}` : "",
   ]
     .filter(Boolean)
@@ -504,6 +507,7 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
         </ul>
         <span className={s.boletoHora}>{e.horario}</span>
         {e.nota && <p className={s.boletoNota}>“{e.nota}”</p>}
+        <span className={s.boletoLugar}>📍 {DIRECCION}</span>
         <span className={s.boletoPara}>Válido para {PARA}</span>
       </div>
       <div className={s.citaAcciones}>
@@ -512,6 +516,9 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
             Avisarle por WhatsApp
           </a>
         )}
+        <a className={s.boton} href={MAPA} target="_blank" rel="noopener noreferrer">
+          Cómo llegar
+        </a>
         <button type="button" className={s.botonSuave} onClick={onCambiar}>
           Cambiar mi elección
         </button>
