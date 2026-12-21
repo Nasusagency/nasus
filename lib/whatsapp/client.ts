@@ -1,15 +1,17 @@
 /** Envío de mensajes salientes por WhatsApp Cloud API. */
 
+import { errorDeRespuesta, idDeEnvio } from "./entrega";
+
 const GRAPH_VERSION = "v21.0";
 
 /** Límite de caracteres de un mensaje de texto en WhatsApp. */
 const MAX_BODY_CHARS = 4096;
 
 /**
- * Envía un mensaje de texto. Lanza un Error con código estable.
+ * Envía un mensaje de texto y devuelve el id de Meta (con él llegan las palomitas). Lanza un Error con código estable.
  * Nunca registra el cuerpo del mensaje (PII).
  */
-export async function sendWhatsAppText(to: string, body: string): Promise<void> {
+export async function sendWhatsAppText(to: string, body: string): Promise<string | null> {
   const token = process.env.WHATSAPP_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
@@ -39,9 +41,10 @@ export async function sendWhatsAppText(to: string, body: string): Promise<void> 
   });
 
   if (!res.ok) {
-    // Solo el status: el cuerpo del error de Graph repite el mensaje enviado.
-    throw new Error(`whatsapp_send_failed:${res.status}`);
+    // Solo el código: el cuerpo del error de Graph puede repetir el mensaje enviado.
+    throw errorDeRespuesta("whatsapp_send_failed", res.status, await res.json().catch(() => null));
   }
+  return idDeEnvio(await res.json().catch(() => null));
 }
 
 /**
@@ -54,7 +57,7 @@ export async function sendWhatsAppTemplate(
   name: string,
   language: string,
   bodyParams: string[],
-): Promise<void> {
+): Promise<string | null> {
   const token = process.env.WHATSAPP_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   if (!token || !phoneNumberId) throw new Error("whatsapp_not_configured");
@@ -83,5 +86,6 @@ export async function sendWhatsAppTemplate(
     signal: AbortSignal.timeout(15_000),
   });
 
-  if (!res.ok) throw new Error(`whatsapp_template_failed:${res.status}`);
+  if (!res.ok) throw errorDeRespuesta("whatsapp_template_failed", res.status, await res.json().catch(() => null));
+  return idDeEnvio(await res.json().catch(() => null));
 }

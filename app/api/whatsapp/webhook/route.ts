@@ -54,6 +54,8 @@ import { altaIntencionDesde, avisarTurno, esPrimerMensaje, marcarPideHumano, reg
 import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
 import { extraerEventosLlamada } from "@/lib/whatsapp/llamadas-core";
 import { procesarEventosLlamada } from "@/lib/whatsapp/llamadas";
+import { extraerEntregas } from "@/lib/whatsapp/entrega";
+import { enviarYGuardar, registrarEntregas } from "@/lib/whatsapp/entrega-store";
 
 export const maxDuration = 30;
 
@@ -136,6 +138,10 @@ export async function POST(req: NextRequest) {
   if (separado.clientes.length > 0) after(() => recibirMensajes(separado.clientes, enlaceBandeja));
   if (separado.llamadas.length > 0) after(() => procesarLlamadasNegocio(separado.llamadas));
   payload = separado.nasus;
+
+  // Palomitas: enviado, entregado, leído o por qué falló cada mensaje del 1602.
+  const entregas = extraerEntregas(payload);
+  if (entregas.length > 0) after(() => registrarEntregas(entregas));
 
   const mensajes = extractMessages(payload);
   const llamadas = extraerEventosLlamada(payload);
@@ -260,11 +266,10 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     if (isMasterAdmin || shouldAutoRespond(await getConversationMode(convId, from))) {
       const enviar = async (to: string, texto: string) => {
         await guardarEntrante();
-        await sendWhatsAppText(to, texto);
         // La contraseña del tablero y el enlace de un solo uso no se guardan en el historial.
         const visible = ocultarSecretos(texto, clave);
+        await enviarYGuardar(() => sendWhatsAppText(to, texto), { conversationId: convId, numero: from, direccion: "saliente", contenido: visible, senderType: "ai", adminActor: "asistente" });
         respuestas.push(visible);
-        await saveMessage({ conversationId: convId, numero: from, direccion: "saliente", contenido: visible, senderType: "ai", adminActor: "asistente" });
       };
       const atendido = await manejarAsistente({
         // El pie de un video solo lo lee el asistente (el bot de ventas de Nasus sigue sin verlo).
@@ -543,8 +548,7 @@ async function responder(
   texto: string,
   actor: "ventas" | "consola" = "ventas",
 ): Promise<void> {
-  await sendWhatsAppText(numero, texto);
-  await saveMessage({
+  await enviarYGuardar(() => sendWhatsAppText(numero, texto), {
     conversationId,
     numero,
     direccion: "saliente",

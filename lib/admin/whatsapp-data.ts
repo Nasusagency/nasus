@@ -5,6 +5,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import { performAdminReply } from "@/lib/whatsapp/admin-reply";
 import type { ConversationMode, ConversationStatus } from "@/lib/whatsapp/conversation-policy";
 import { buildContactInbox, type ContactInboxItem } from "@/lib/whatsapp/inbox-model";
+import { codigoDeError } from "@/lib/whatsapp/entrega";
 import { recordCrmActivity } from "@/lib/crm/service";
 import { observeConfiguredHumanMessage } from "@/lib/whatsapp/passive-observer";
 
@@ -20,7 +21,7 @@ export async function getWhatsAppInbox(filters: WhatsAppInboxFilters): Promise<W
   const supabase = createServiceClient();
   if (!supabase) return [];
   const [messagesResult, statesResult, leadsResult] = await Promise.all([
-    supabase.from("whatsapp_mensajes").select("conversation_id,numero,direccion,contenido,created_at").order("created_at", { ascending: false }).limit(3000),
+    supabase.from("whatsapp_mensajes").select("conversation_id,numero,direccion,contenido,created_at,delivery_status").order("created_at", { ascending: false }).limit(3000),
     supabase.from("whatsapp_conversations").select("conversation_id,numero,mode,status,last_read_at,updated_at").order("updated_at", { ascending: false }).limit(1000),
     supabase.from("whatsapp_leads").select("numero,nombre_contacto,nombre_empresa,stage,high_intent_detected_at,requiere_humano,acquisition_events(source,campaign)").limit(2000),
   ]);
@@ -48,12 +49,13 @@ export async function getWhatsAppConversation(conversationId: string) {
   const numero = state?.numero ?? firstMessage?.numero;
   if (!numero) return null;
   const [messages, states, leadResult, requirements] = await Promise.all([
-    supabase.from("whatsapp_mensajes").select("id,conversation_id,direccion,contenido,media_id,media_mime,created_at,sender_type,admin_actor,delivery_status,message_id").eq("numero", numero).order("created_at", { ascending: true }).limit(5000),
+    supabase.from("whatsapp_mensajes").select("id,conversation_id,direccion,contenido,media_id,media_mime,created_at,sender_type,admin_actor,delivery_status,entregado_at,leido_at,entrega_error,entrega_detalle,message_id").eq("numero", numero).order("created_at", { ascending: false }).limit(1000),
     supabase.from("whatsapp_conversations").select("conversation_id,numero,mode,status,last_read_at,created_at,updated_at").eq("numero", numero).order("updated_at", { ascending: false }).limit(100),
     supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,lifecycle,stage,high_intent_detected_at,requiere_humano,razon_handoff,resumen,created_at,ultima_interaccion,acquisition_event_id,acquisition_events(id,attribution_id,source,medium,campaign,content,landing_path,metadata,created_at)").eq("numero", numero).maybeSingle(),
     supabase.from("whatsapp_requerimientos").select("id,tipo,resumen,prioridad,estado,created_at").eq("numero_contacto", numero).order("created_at", { ascending: false }).limit(100),
   ]);
-  const allMessages = messages.data ?? [];
+  // Supabase corta en 1,000 filas: se piden las más recientes y se muestran en orden.
+  const allMessages = (messages.data ?? []).reverse();
   const latestConversationId = allMessages.at(-1)?.conversation_id ?? conversationId;
   const latestState = (states.data ?? []).find(item => item.conversation_id === latestConversationId) ?? state;
   const readAt = new Date().toISOString();
@@ -123,7 +125,10 @@ export async function sendAdminWhatsAppMessage(input: {
       return !error;
     },
     send: () => sendWhatsAppText(conversation.numero, input.body),
-    markDelivery: async deliveryStatus => { await supabase.from("whatsapp_mensajes").update({ delivery_status: deliveryStatus }).eq("id", reservedId); },
+    markDelivery: async (deliveryStatus, extra) => {
+      const fallo = extra?.causa ? codigoDeError(extra.causa) : null;
+      await supabase.from("whatsapp_mensajes").update({ delivery_status: deliveryStatus, wa_message_id: extra?.waMessageId ?? null, entrega_error: fallo?.error ?? null, entrega_detalle: fallo?.detalle ?? null }).eq("id", reservedId);
+    },
   });
   if (result.ok) {
     const { data: contact } = await supabase.from("whatsapp_leads").select("id").eq("numero", conversation.numero).maybeSingle();

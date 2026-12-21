@@ -76,6 +76,10 @@ export async function saveMessage(params: {
   senderType?: "contact" | "ai" | "human" | "system";
   adminActor?: string;
   deliveryStatus?: "received" | "pending" | "sent" | "failed";
+  /** Id de Meta del mensaje enviado: con él llegan las palomitas (`registrarEntregas`). */
+  waMessageId?: string | null;
+  entregaError?: string | null;
+  entregaDetalle?: string | null;
 }): Promise<void> {
   const supabase = createServiceClient();
   if (!supabase) return;
@@ -92,6 +96,9 @@ export async function saveMessage(params: {
       sender_type: params.senderType ?? (params.direccion === "entrante" ? "contact" : "ai"),
       admin_actor: params.adminActor ?? null,
       delivery_status: params.deliveryStatus ?? (params.direccion === "entrante" ? "received" : "sent"),
+      wa_message_id: params.waMessageId ?? null,
+      entrega_error: params.entregaError ?? null,
+      entrega_detalle: params.entregaDetalle ?? null,
     });
 
     // 23505 = unique_violation sobre message_id: es un reintento de Meta que ya
@@ -164,6 +171,8 @@ export async function getHistorial(
       .from(TABLA_MENSAJES)
       .select("direccion, contenido, media_id, media_mime, created_at")
       .eq("conversation_id", conversationId)
+      // Lo que no se entregó, la persona nunca lo leyó: no es parte de la charla.
+      .neq("delivery_status", "failed")
       .order("created_at", { ascending: false })
       .limit(limite);
 

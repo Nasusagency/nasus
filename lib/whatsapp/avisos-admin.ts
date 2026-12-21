@@ -19,7 +19,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { tituloTurno, type EstadoEspacio } from "@/lib/whatsapp/identidad";
-import { ensureConversation, resolveConversationId, saveMessage } from "@/lib/whatsapp/store";
+import { enviarYGuardar } from "@/lib/whatsapp/entrega-store";
+import { ensureConversation, resolveConversationId } from "@/lib/whatsapp/store";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 
 export type MotivoAviso = "nuevo_contacto" | "sin_respuesta" | "pidio_asesor" | "alta_intencion";
@@ -126,13 +127,15 @@ async function conversacionDeAdmin(db: SupabaseClient, conversationId: string): 
 
 /** Envía al admin y lo deja en su chat del inbox como «Aviso» (así se sabe qué se le mandó y cuándo). */
 async function mandar(destino: string, texto: string, plantilla?: { nombre: string; idioma: string; variables: string[] }): Promise<void> {
-  if (plantilla) await sendWhatsAppTemplate(destino, plantilla.nombre, plantilla.idioma, plantilla.variables);
-  else await sendWhatsAppText(destino, texto);
+  const conversationId = await resolveConversationId(destino);
   try {
-    const conversationId = await resolveConversationId(destino);
-    await saveMessage({ conversationId, numero: destino, direccion: "saliente", senderType: "system", adminActor: "aviso", contenido: plantilla ? `[Plantilla ${plantilla.nombre}] ${plantilla.variables.join(" · ")}`.slice(0, 4000) : texto });
-    await ensureConversation(conversationId, destino);
-  } catch { /* el aviso ya salió */ }
+    await enviarYGuardar(
+      () => plantilla ? sendWhatsAppTemplate(destino, plantilla.nombre, plantilla.idioma, plantilla.variables) : sendWhatsAppText(destino, texto),
+      { conversationId, numero: destino, direccion: "saliente", senderType: "system", adminActor: "aviso", contenido: plantilla ? `[Plantilla ${plantilla.nombre}] ${plantilla.variables.join(" · ")}`.slice(0, 4000) : texto },
+    );
+  } finally {
+    await ensureConversation(conversationId, destino).catch(() => undefined);
+  }
 }
 
 /**
@@ -176,6 +179,8 @@ export async function marcarPideHumano(numero: string, motivo: "pidio_asesor" | 
 async function respondido(db: SupabaseClient, conversationId: string, desde: string): Promise<boolean> {
   const { data, error } = await db.from("whatsapp_mensajes").select("id")
     .eq("conversation_id", conversationId).eq("direccion", "saliente").eq("sender_type", "human")
+    // Una respuesta que no se entregó no cuenta como respuesta.
+    .neq("delivery_status", "failed")
     .gte("created_at", desde).limit(1);
   if (error) throw error;
   return (data?.length ?? 0) > 0;

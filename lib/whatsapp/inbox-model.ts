@@ -1,3 +1,4 @@
+import { vistaEntrega, type VistaEntrega } from "./entrega";
 import type { ConversationMode, ConversationStatus } from "./conversation-policy";
 
 export type InboxMessageRow = {
@@ -6,6 +7,7 @@ export type InboxMessageRow = {
   direccion: "entrante" | "saliente";
   contenido: string | null;
   created_at: string;
+  delivery_status?: string | null;
 };
 
 export type InboxStateRow = {
@@ -33,6 +35,8 @@ export type ContactInboxItem = {
   numero: string;
   lastActivity: string;
   lastMessage: string | null;
+  /** Entrega del último mensaje, si lo mandamos nosotros. */
+  entrega: VistaEntrega | null;
   stage: string | null;
   requiereHumano: boolean;
   highIntent: boolean;
@@ -76,6 +80,7 @@ export function buildContactInbox(
       numero,
       lastActivity: latest.created_at,
       lastMessage: latest.contenido,
+      entrega: vistaEntrega(latest),
       stage: lead?.stage ?? null,
       requiereHumano: Boolean(lead?.requiere_humano),
       highIntent: Boolean(lead?.high_intent_detected_at),

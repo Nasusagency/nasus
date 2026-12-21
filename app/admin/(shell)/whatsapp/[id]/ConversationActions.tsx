@@ -26,7 +26,7 @@ export default function ConversationActions({ conversationId, initialMode }: { c
     event.preventDefault(); if (!text.trim() || busy) return;
     setAction("send"); setError("");
     const response = await fetch(`/api/admin/whatsapp/conversations/${conversationId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.trim(), requestId: crypto.randomUUID() }) });
-    if (response.ok) { setText(""); setMode("human"); router.refresh(); } else setError("No se pudo enviar el mensaje.");
+    if (response.ok) { setText(""); setMode("human"); router.refresh(); } else { setError("No se pudo enviar el mensaje. El motivo está en el chat."); router.refresh(); }
     setAction(null);
   }
   return <div className="space-y-4">

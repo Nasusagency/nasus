@@ -10,7 +10,8 @@ import { obtenerFirma } from "@/lib/email/send";
 import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
-import { resolveConversationId, saveMessage, ensureConversation } from "@/lib/whatsapp/store";
+import { enviarYGuardar } from "@/lib/whatsapp/entrega-store";
+import { resolveConversationId, ensureConversation } from "@/lib/whatsapp/store";
 import {
   DIAS_SEGUIMIENTO, debeAvisarRespuesta, mensajesBase, normalizarMensajes, opcionAceptada, venceEl,
   type CanalEnvio, type Cotizacion, type MensajesEnvio,
@@ -184,15 +185,14 @@ async function enviarCorreo(cot: Cotizacion, para: string, m: MensajesEnvio): Pr
 async function enviarWhatsapp(cot: Cotizacion, numero: string, texto: string): Promise<boolean> {
   const conversationId = await resolveConversationId(numero);
   try {
-    await sendWhatsAppText(numero, texto);
+    await enviarYGuardar(() => sendWhatsAppText(numero, texto), {
+      conversationId, numero, direccion: "saliente", contenido: texto, senderType: "human",
+      adminActor: "cotizador", messageId: `cotizacion:${cot.id}:v${cot.version}:${Date.now()}`,
+    });
   } catch (err) {
     console.error(`[cotizador] whatsapp_fallo ${err instanceof Error ? err.message.slice(0, 40) : "error"}`);
     return false;
   }
-  await saveMessage({
-    conversationId, numero, direccion: "saliente", contenido: texto, senderType: "human",
-    adminActor: "cotizador", messageId: `cotizacion:${cot.id}:v${cot.version}:${Date.now()}`, deliveryStatus: "sent",
-  });
   await ensureConversation(conversationId, numero);
   return true;
 }
