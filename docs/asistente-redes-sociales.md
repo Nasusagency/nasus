@@ -1,6 +1,6 @@
 # Nasus Assistant · Redes sociales (plan)
 
-Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). También publicar por WhatsApp (migración 0066) y en Threads (migración 0067). Falta carruseles, las demás redes, Drive y pedidos.
+Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y **publicador de Meta desde el tablero** (fase 1B, migración 0065). También publicar por WhatsApp (migración 0066) y en Threads (migración 0067). **YouTube, TikTok, X, LinkedIn y Pinterest**: código listo (migración 0096), se encienden al crear la app de cada red. Falta carruseles, Drive y pedidos.
 
 ## Hecho: conectar cuentas (fase 1A)
 
@@ -13,7 +13,7 @@ Estado: dic-2026. **Construido: conectar cuentas** (fase 1A, migración 0064) y 
 | `meta` | developers.facebook.com (misma app de Tech Provider) + configuración de Login for Business (`META_REDES_CONFIG_ID`) | pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish, business_management | App Review de Meta |
 | `threads` | developers.facebook.com (caso de uso Threads) | threads_basic, threads_content_publish | App Review |
 | `google` | Google Cloud (pantalla de consentimiento externa) | youtube.upload, youtube.readonly | Verificación de Google; sin auditoría de YouTube los videos suben privados |
-| `tiktok` | developers.tiktok.com (Login Kit + Content Posting) | user.info.basic, video.upload, video.publish | Auditoría; sin ella lo publicado es privado |
+| `tiktok` | developers.tiktok.com (Login Kit + Content Posting) | user.info.basic, video.upload | Revisión de la app. El video llega a la bandeja del dueño y él lo publica desde TikTok: así no hace falta la auditoría de publicación directa |
 | `x` | developer.x.com (OAuth 2.0, app confidencial) | tweet.read, tweet.write, users.read, media.write, offline.access | Plan de pago por uso de la API |
 | `linkedin` | linkedin.com/developers (Share on LinkedIn + Sign In with OpenID) | openid, profile, w_member_social | Páginas de empresa requieren Community Management API |
 | `pinterest` | developers.pinterest.com | boards:read, pins:read, pins:write, user_accounts:read | Acceso estándar |
@@ -163,7 +163,8 @@ Mismo patrón que `meet-sync` y avisos: pg_cron → `/api/internal/...` con toke
 - Topes: Pro 20 al mes, Pro Max 60; 20 subidas y 30 sugerencias al día.
 - Por WhatsApp: foto con «publícala» o un video → propuesta (texto, cuentas, hora) → PUBLICAR / PUBLICAR YA / DESCARTAR / «TEXTO: …». La descarga y el texto corren en `/api/internal/asistente/redes/proponer` (5 min).
 - Threads: mismo flujo que Instagram, texto ≤ 500, tokens de 60 días renovados solos por el reloj.
-- Pendiente: carruseles, elegir hora o cuentas por WhatsApp, YouTube, TikTok, X, LinkedIn y Pinterest.
+- Demás redes (`publicar-otras.ts`): YouTube (público, título = primera línea), TikTok (bandeja), X (280, recorta avisando antes), LinkedIn (perfil) y Pinterest (se elige el tablero). `redes-oauth.ts` renueva solo los permisos cortos antes de publicar; LinkedIn no se renueva y avisa al vencer.
+- Pendiente: carruseles, elegir hora o cuentas por WhatsApp.
 
 ## Fases
 

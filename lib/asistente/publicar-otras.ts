@@ -84,7 +84,7 @@ async function x(e: Entrada, s: AbortSignal): Promise<Paso> {
     const a = await archivo(e.leer);
     if (e.tipo === "imagen") {
       const f = new FormData();
-      f.set("media", new Blob([new Uint8Array(a.bytes)], { type: a.mime }), "foto.jpg"); f.set("media_category", "tweet_image"); f.set("media_type", a.mime);
+      f.set("media", new Blob([new Uint8Array(a.bytes)], { type: a.mime }), "foto.jpg"); f.set("media_category", "tweet_image");
       const id = idDe((await pedir("x", `${X}/media/upload`, { method: "POST", headers: { authorization: `Bearer ${e.token}` }, body: f }, s)).j);
       return id ? { estado: "procesando", contenedor: id, seguir: true } : { estado: "error", error: "x_sin_id" };
     }

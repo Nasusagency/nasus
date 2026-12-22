@@ -39,7 +39,7 @@ function Contenido({ b }: { b: Bloque }) {
 
 function Seccion({ a, listas }: { a: Apartado; listas: ReadonlySet<FuncionId> }) {
   return <section id={a.id} className="blog-entra group scroll-mt-24 border-t border-[#0d0d14]/10 pt-10">
-    <Escena dibujo={ESCENA_MANUAL[a.id]} clave={a.id} transicion={a.id} className="mb-5 aspect-[16/6] rounded-2xl sm:aspect-[16/5]" />
+    <Escena dibujo={ESCENA_MANUAL[a.id]} clave={a.id} transicion={a.id} className="mb-5 aspect-[16/7] rounded-2xl" />
     <div className="flex flex-wrap items-center gap-3">
       <h2 className={`${display} text-2xl font-bold tracking-tight`}>{a.titulo}</h2>
       {a.depende && !listas.has(a.depende) && <span className="rounded-full bg-[#0d0d14] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#f6f3ec]">Llega pronto</span>}

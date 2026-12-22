@@ -22,7 +22,7 @@ export default function SinLigar({ token, gente }: { token: string; gente: Array
   }
 
   return <details className="rounded-xl border border-white/10 p-4 text-sm">
-    <summary className="cursor-pointer text-zinc-300">{gente.length === 1 ? "1 persona escribió" : `${gente.length} personas escribieron`} desde un anuncio y no está en tus clientes</summary>
+    <summary className="cursor-pointer text-zinc-300">{gente.length === 1 ? "1 persona escribió desde un anuncio y no está en tus clientes" : `${gente.length} personas escribieron desde un anuncio y no están en tus clientes`}</summary>
     <p className="mt-2 text-xs text-zinc-500">Guárdalas con el mismo nombre que usas al registrar sus compras y Nasus las cuenta solo.</p>
     <ul className="mt-3 space-y-2">{gente.map((g) => <li key={g.id} className="flex flex-wrap items-center gap-2">
       <span className="w-20 font-mono text-xs text-zinc-400">…{g.termina}</span>
