@@ -14,12 +14,12 @@ const PREGUNTAS = `Hola, voy a facturar en automático las membresías de mi sof
 7. ¿Qué necesitas de mí cada mes para mi declaración, y para qué día?`;
 
 const UNA_VEZ: Array<[string, string]> = [
-  ["Haz tu cuenta de pruebas en Facturama", "Es la cuenta «sandbox» de su API. Lo que timbres ahí no vale ante el SAT, así que puedes equivocarte."],
-  ["Pon las dos llaves en Vercel", "FACTURAMA_USER y FACTURAMA_PASSWORD son el usuario y la contraseña de esa cuenta. Después haz un redeploy."],
-  ["Guarda tus datos de emisor aquí abajo", "Cópialos tal cual de tu constancia de situación fiscal."],
-  ["Haz una factura de prueba y cancélala", "Con un producto y un cliente de prueba. Baja el PDF y compáralo con las que ya has hecho a mano."],
+  ["Abre tu cuenta en Facturama", "En app.facturama.mx, con tu RFC. Llena tu perfil fiscal igual que tu constancia, agrega una sucursal con tu mismo código postal y sube ahí tu sello digital (CSD). El sello no es tu e.firma y nunca se sube aquí."],
+  ["Compra la «Anualidad API»", "Está en la pestaña API de Facturama. Los paquetes normales de folios no sirven para conectar este panel."],
+  ["Conéctala en Vercel", "FACTURAMA_USER y FACTURAMA_PASSWORD son los de tu cuenta; FACTURAMA_ENV lleva la palabra produccion. Después haz un redeploy."],
+  ["Guarda tus datos de emisor aquí abajo", "Tal cual tu constancia. Luego presiona «Probar conexión», arriba: no timbra nada."],
+  ["Haz tu primera factura con una venta real", "Vale ante el SAT desde la primera. Baja el PDF y compáralo con las que ya has hecho a mano."],
   ["Mándale las preguntas a tu contador", "Con sus respuestas llenas «Ajustes fiscales», arriba."],
-  ["Pasa a la cuenta real", "Sube tu sello digital (CSD) en Facturama, cambia las dos llaves por las reales, agrega FACTURAMA_ENV=produccion y haz redeploy. El sello no es tu e.firma y nunca se sube aquí."],
   ["Enciéndela", "El botón se activa cuando los pasos de arriba están completos."],
 ];
 const SIEMPRE: Array<[string, string]> = [

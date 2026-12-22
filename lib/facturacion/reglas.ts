@@ -186,7 +186,7 @@ export function complementoDePago(args: { original: { uuid: string; serie: strin
     PartialityNumber: pago.parcialidad, PreviousBalanceAmount: aPesos(saldo), AmountPaid: aPesos(pagado), ImpSaldoInsoluto: aPesos(saldo - pagado), Taxes: Taxes.length ? Taxes : undefined,
   };
   return JSON.parse(JSON.stringify({
-    CfdiType: "P", ExpeditionPlace: emisor.codigo_postal, Exportation: "01", Serie: emisor.serie ?? undefined,
+    NameId: "14", CfdiType: "P", ExpeditionPlace: emisor.codigo_postal, Exportation: "01", Serie: emisor.serie ?? undefined,
     Receiver: { Rfc: normalizarRfc(cliente.rfc), Name: cliente.razon_social, CfdiUse: "CP01", FiscalRegime: cliente.regimen_fiscal, TaxZipCode: cliente.codigo_postal },
     Complemento: { Payments: [{ Date: pago.fecha, PaymentForm: pago.formaPago, Amount: aPesos(pagado), Currency: "MXN", RelatedDocuments: [doc] }] },
   }));

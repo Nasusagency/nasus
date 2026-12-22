@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import { limpiarCliente, limpiarEmisor, limpiarProducto, mensaje } from "@/lib/facturacion/armar";
+import { revisarConexion } from "@/lib/facturacion/conexion";
+import { facturamaEsSandbox, leerCuentaFacturama } from "@/lib/facturacion/facturama";
 import { anotarDevolucion, anotarPagoManual, correrFacturacion, facturarCobro, globalDelMes, guardarAjustes, moverCobro, notaCredito, pagoDePpd, revisarEstado } from "@/lib/facturacion/motor";
 import { mesDe } from "@/lib/facturacion/reglas";
-import { archivarProducto, cancelarFactura, crearCliente, crearProducto, emitirFactura, enviarComprobante, guardarEmisor, type Res } from "@/lib/facturacion/store";
+import { archivarProducto, cancelarFactura, crearCliente, crearProducto, emitirFactura, enviarComprobante, guardarEmisor, leerFacturacion, type Res } from "@/lib/facturacion/store";
 import { FORMAS_PAGO } from "@/lib/facturacion/validar";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /**
- * Facturación (admin). Una sola ruta con `accion`: emisor | cliente | producto | archivar_producto | emitir | cancelar |
+ * Facturación (admin). Una sola ruta con `accion`: probar | emisor | cliente | producto | archivar_producto | emitir | cancelar |
  * enviar | estado | nota_credito | pago_ppd | ajustes | revisar | cobro_facturar | cobro_mover | cobro_devolucion | cobro_nuevo | global.
  * Solo sesión de admin (sin ella, 404) y mismo origen. Las respuestas llevan códigos y mensajes, nunca datos fiscales de más.
  */
@@ -34,6 +36,13 @@ export async function POST(req: Request) {
   const dia = (v: unknown) => (typeof v === "string" && /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) && !Number.isNaN(Date.parse(v)) && v <= hoyMx ? v : null);
 
   switch (b.accion) {
+    case "probar": {
+      const datos = await leerFacturacion().catch(() => null);
+      if (!datos) return fallo("sin_base", 500);
+      if (!datos.emisor) return fallo("sin_emisor");
+      const r = await leerCuentaFacturama();
+      return r.ok ? NextResponse.json({ ok: true, produccion: !facturamaEsSandbox(), revision: revisarConexion(r.data, datos.emisor) }) : fallo(r.codigo, 502);
+    }
     case "emisor": {
       const v = limpiarEmisor(b);
       if (!v.ok) return fallo(v.codigo);

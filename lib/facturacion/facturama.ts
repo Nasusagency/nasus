@@ -99,6 +99,14 @@ export async function perfilFacturama(cuenta: CuentaFacturama): Promise<Resultad
   return llamar<unknown>("GET", "/TaxEntity", undefined, cuenta);
 }
 
+/** Perfil, sucursales y plan de la cuenta de Nasus, para «Probar conexión». Solo lecturas: no timbra ni gasta folios. */
+export async function leerCuentaFacturama(): Promise<ResultadoFacturama<{ perfil: unknown; sucursales: unknown; plan: unknown }>> {
+  const perfil = await llamar<unknown>("GET", "/TaxEntity");
+  if (!perfil.ok) return perfil;
+  const [suc, plan] = await Promise.all([llamar<unknown>("GET", "/BranchOffice"), llamar<unknown>("GET", "/SuscriptionPlan")]);
+  return { ok: true, data: { perfil: perfil.data, sucursales: suc.ok ? suc.data : null, plan: plan.ok ? plan.data : null } };
+}
+
 /** Facturama manda el CFDI (PDF y XML) al correo del cliente. El correo no se guarda en Nasus. */
 export async function enviarCfdiCorreo(id: string, correo: string, cuenta?: CuentaFacturama): Promise<ResultadoFacturama<null>> {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return { ok: false, codigo: "id_invalido", status: 400 };

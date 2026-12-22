@@ -104,6 +104,7 @@ export function aCuerpoFacturama(f: FacturaEntrada): { cuerpo: Record<string, un
     return base;
   });
   const cuerpo: Record<string, unknown> = {
+    NameId: f.tipo === "E" ? "2" : "1", // título del PDF: 1 Factura, 2 Nota de crédito
     CfdiType: f.tipo ?? "I", Exportation: "01", OrderNumber: f.orden, Currency: f.moneda ?? "MXN", ExpeditionPlace: f.emisor.codigoPostal,
     PaymentForm: f.formaPago, PaymentMethod: f.metodoPago, Serie: f.serie, PaymentConditions: f.condicionesPago,
     Date: f.fecha ? f.fecha.toISOString().slice(0, 19) : undefined,

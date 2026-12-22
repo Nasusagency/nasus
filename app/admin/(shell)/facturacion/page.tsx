@@ -4,6 +4,7 @@ import { mesDe } from "@/lib/facturacion/reglas";
 import { facturamaConfigurado, facturamaEsSandbox } from "@/lib/facturacion/facturama";
 import { Automatico } from "./Automatico";
 import { Cobros } from "./Cobros";
+import { Conexion } from "./Conexion";
 import { Guia } from "./Guia";
 import { FacturacionClient } from "./FacturacionClient";
 
@@ -17,6 +18,7 @@ export default async function FacturacionPage() {
       <p className="text-[10px] tracking-widest text-[#c4a882]">FACTURACIÓN</p>
       <h1 className="text-2xl font-bold mt-1">Facturas (CFDI 4.0)</h1>
       <p className="text-xs text-zinc-500 mt-1 max-w-2xl">Timbra con Facturama. Entorno: <span className={sandbox ? "text-amber-700" : "text-emerald-700"}>{sandbox ? "SANDBOX (pruebas, sin valor fiscal)" : "PRODUCCIÓN (facturas reales)"}</span> · Llaves en Vercel: <span className="text-zinc-300">{llaves ? "sí" : "faltan FACTURAMA_USER y FACTURAMA_PASSWORD"}</span>. Los impuestos y claves del SAT los confirma tu contador antes de facturar de verdad.</p>
+      {llaves && <Conexion />}
     </div>
     {cobros
       ? <div className="mb-6 space-y-6">
