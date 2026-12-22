@@ -7,8 +7,8 @@ import { useEffect, useState } from "react";
 import { Spinner } from "./_ui/Button";
 import Logo from "@/app/_components/Logo";
 
-/** Por tarea, no por orden de llegada. «Contenido» son las mismas cuatro pantallas de _ui/Contenido.tsx. */
-const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; icon: string }> }> = [
+/** Por tarea, no por orden de llegada. «Contenido» es una sola entrada con cuatro pestañas (_ui/Contenido.tsx). */
+const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; icon: string; pestanas?: string[] }> }> = [
   { grupo: "", ligas: [
     { href: "/admin", label: "Dashboard", icon: "◈" },
     { href: "/admin/ia", label: "Nasus IA", icon: "✦" },
@@ -20,11 +20,8 @@ const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; ic
     { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
     { href: "/admin/correos", label: "Correos", icon: "✉" },
   ] },
-  { grupo: "Contenido", ligas: [
-    { href: "/admin/audiencia", label: "Audiencia", icon: "▦" },
-    { href: "/admin/articulos", label: "Blog", icon: "✎" },
-    { href: "/admin/noticiero", label: "Noticiero", icon: "☀" },
-    { href: "/admin/laberinto", label: "Laberinto", icon: "⌗" },
+  { grupo: "Marketing", ligas: [
+    { href: "/admin/audiencia", label: "Contenido", icon: "✎", pestanas: ["/admin/articulos", "/admin/noticiero", "/admin/laberinto"] },
   ] },
   { grupo: "Producto", ligas: [
     { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
@@ -87,9 +84,9 @@ export default function AdminNav() {
       <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-width:thin]">
         {NAV.map(({ grupo, ligas }) => <div key={grupo} className="mb-2.5 flex flex-col gap-0.5">
         {grupo && <p className="px-3 pb-1 pt-1.5 text-[11px] font-mono text-zinc-500">{grupo}</p>}
-        {ligas.map(({ href, label, icon }) => {
+        {ligas.map(({ href, label, icon, pestanas }) => {
           const active =
-            href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+            href === "/admin" ? pathname === "/admin" : [href, ...(pestanas ?? [])].some((h) => pathname.startsWith(h));
           return (
             <Link
               key={href}
