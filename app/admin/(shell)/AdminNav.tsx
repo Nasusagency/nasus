@@ -7,22 +7,36 @@ import { useEffect, useState } from "react";
 import { Spinner } from "./_ui/Button";
 import Logo from "@/app/_components/Logo";
 
-const NAV = [
-  { href: "/admin/ia", label: "Nasus IA", icon: "✦" },
-  { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
-  { href: "/admin/facturacion", label: "Facturación", icon: "§" },
-  { href: "/admin/resultados", label: "Resultados", icon: "∑" },
-  { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
-  { href: "/admin", label: "Dashboard", icon: "◈" },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
-  { href: "/admin/correos", label: "Correos", icon: "✉" },
-  { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
-  { href: "/admin/articulos", label: "Artículos", icon: "✎" },
-  { href: "/admin/noticiero", label: "Noticiero", icon: "☀" },
-  { href: "/admin/laberinto", label: "Laberinto", icon: "⌗" },
-  { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
-  { href: "/admin/consumo", label: "Consumo IA", icon: "◍" },
-  { href: "/admin/configuracion", label: "Configuración", icon: "⊙" },
+/** Por tarea, no por orden de llegada. «Contenido» son las mismas cuatro pantallas de _ui/Contenido.tsx. */
+const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; icon: string }> }> = [
+  { grupo: "", ligas: [
+    { href: "/admin", label: "Dashboard", icon: "◈" },
+    { href: "/admin/ia", label: "Nasus IA", icon: "✦" },
+  ] },
+  { grupo: "Ventas", ligas: [
+    { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
+    { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
+    { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
+    { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
+    { href: "/admin/correos", label: "Correos", icon: "✉" },
+  ] },
+  { grupo: "Contenido", ligas: [
+    { href: "/admin/audiencia", label: "Audiencia", icon: "▦" },
+    { href: "/admin/articulos", label: "Blog", icon: "✎" },
+    { href: "/admin/noticiero", label: "Noticiero", icon: "☀" },
+    { href: "/admin/laberinto", label: "Laberinto", icon: "⌗" },
+  ] },
+  { grupo: "Producto", ligas: [
+    { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
+  ] },
+  { grupo: "Dinero", ligas: [
+    { href: "/admin/facturacion", label: "Facturación", icon: "§" },
+    { href: "/admin/resultados", label: "Resultados", icon: "∑" },
+    { href: "/admin/consumo", label: "Consumo IA", icon: "◍" },
+  ] },
+  { grupo: "Sistema", ligas: [
+    { href: "/admin/configuracion", label: "Configuración", icon: "⊙" },
+  ] },
 ];
 
 export default function AdminNav() {
@@ -70,8 +84,10 @@ export default function AdminNav() {
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5">
-        {NAV.map(({ href, label, icon }) => {
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-width:thin]">
+        {NAV.map(({ grupo, ligas }) => <div key={grupo} className="mb-2.5 flex flex-col gap-0.5">
+        {grupo && <p className="px-3 pb-1 pt-1.5 text-[11px] font-mono text-zinc-500">{grupo}</p>}
+        {ligas.map(({ href, label, icon }) => {
           const active =
             href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
           return (
@@ -79,10 +95,10 @@ export default function AdminNav() {
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-mono transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2 lg:py-1.5 rounded-lg text-xs font-mono transition-colors ${
                 active
                   ? "bg-[#c4a882]/10 text-[#c4a882]"
-                  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
               }`}
             >
               <span className="text-base leading-none">{icon}</span>
@@ -90,6 +106,7 @@ export default function AdminNav() {
             </Link>
           );
         })}
+        </div>)}
       </nav>
 
       <div className="px-3 py-4 border-t border-zinc-900">

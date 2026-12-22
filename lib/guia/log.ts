@@ -66,7 +66,7 @@ function refererHost(value: string | null | undefined): string | null {
   }
 }
 
-async function hashIp(ip: string | null): Promise<string | null> {
+export async function hashIp(ip: string | null): Promise<string | null> {
   const secret = process.env.GUIA_HASH_SALT || process.env.ADMIN_JWT_SECRET;
   if (!ip || !secret) return null;
   const day = new Date().toISOString().slice(0, 10);

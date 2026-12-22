@@ -3,6 +3,7 @@ import { getBitacora, getGuiaDashboard, getPruebas } from "@/lib/admin/guia-data
 import { ASISTENTES, INTENCIONES, RESULTADOS } from "@/lib/guia/pruebas";
 import { ControlPrueba, NotasPrueba, NuevaPrueba } from "./Pruebas";
 import { chipClassName } from "../_ui/Chip";
+import EncabezadoContenido from "../_ui/Contenido";
 import { EmptyState } from "../_ui/EmptyState";
 import { fechaHoraMx } from "@/lib/format/fecha";
 
@@ -87,7 +88,7 @@ export default async function LaberintoPage({ searchParams }: { searchParams: Pr
   const href = (next: { tipo?: string; dias?: number }) => ({ pathname: "/admin/laberinto", query: { ...((next.tipo ?? tipo) ? { tipo: next.tipo ?? tipo } : {}), dias: next.dias ?? days } });
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <div className="mb-6"><p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">EXPERIMENTO</p><h1 className="text-2xl font-semibold text-zinc-950">Laberinto de Nasus</h1><p className="text-sm text-zinc-600">Qué piden los agentes en <a href="/guia" target="_blank" className="underline">/guia</a>, qué archivos leen y qué rutas buscan que no existen en todo el sitio.</p></div>
+    <EncabezadoContenido actual="/admin/laberinto">Es una investigación sobre robots: qué piden los agentes en <a href="/guia" target="_blank" className="underline">/guia</a>, qué archivos leen y qué rutas buscan que no existen. Las personas se cuentan en Audiencia.</EncabezadoContenido>
     <div className="mb-5 flex gap-2">{([["visitas", "Visitas"], ["pruebas", "Pruebas controladas"], ["bitacora", "Bitácora diaria"]] as const).map(([v, label]) => <Link key={v} href={{ pathname: "/admin/laberinto", query: v === "visitas" ? {} : { vista: v } }} className={chipClassName(vista === v, "brand")}>{label}</Link>)}</div>
     {vista === "pruebas" ? <Pruebas rows={pruebas} /> : vista === "bitacora" ? <Bitacora rows={bitacora} /> : <>
     <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">{TIPOS.map(([v, label]) => <Link key={v} href={href({ tipo: v })} className={`${chipClassName(tipo === v, "brand")} shrink-0 whitespace-nowrap`}>{label}</Link>)}</div>

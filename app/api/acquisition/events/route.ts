@@ -2,8 +2,13 @@ import { NextResponse, after } from "next/server";
 import { enviarEventoTikTok, sanearDatosTikTok } from "@/lib/tiktok/events-api";
 import { recordAcquisitionEvent, type AcquisitionEventInput } from "@/lib/acquisition/server";
 import { normalizeSource } from "@/lib/acquisition/attribution";
+import { origenDe, rutaPrivada } from "@/lib/audiencia/core";
+import { classifyVisitor } from "@/lib/guia/classify";
+import { hashIp } from "@/lib/guia/log";
 
-const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "asistente_paso"]);
+const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "asistente_paso", "lectura", "noticiero_click"]);
+/** Solo miden audiencia: no cuentan robots, páginas privadas ni a quien tiene sesión de admin. */
+const AUDIENCIA = new Set(["page_view", "lectura", "noticiero_click"]);
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) || null : null;
 
 // Solo lo manda el sitio (AcquisitionTracker, mismo origen). Un POST desde otra página o un script con
@@ -36,11 +41,23 @@ export async function POST(request: Request) {
   if (!EVENTS.has(String(body.eventType)) || !clean(body.sessionId, 80) || !clean(body.landingPath, 300)) {
     return NextResponse.json({ error: "invalid_event" }, { status: 400 });
   }
-  const metadata = body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
+  if (AUDIENCIA.has(String(body.eventType)) && (rutaPrivada(clean(body.landingPath, 300)!) || classifyVisitor(userAgent).tipo !== "navegador" || /(?:^|;\s*)nasus_admin=/.test(request.headers.get("cookie") ?? ""))) {
+    return NextResponse.json({ attributionId: null, stored: false }, { status: 202 });
+  }
+  let metadata: Record<string, string> = body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
     ? Object.fromEntries(Object.entries(body.metadata as Record<string, unknown>).slice(0, 10).flatMap(([k, v]) => {
         const value = clean(v, 100); return value ? [[k.slice(0, 40), value]] : [];
       }))
     : {};
+  if (body.eventType === "lectura" || body.eventType === "noticiero_click") {
+    // Lo que se guarda lo decide el servidor: nivel, por dónde entró y un HMAC de IP + día (nunca la IP).
+    const visitante = await hashIp(ip === "desconocida" ? null : ip);
+    metadata = {
+      ...(body.eventType === "lectura" ? { nivel: metadata.nivel === "termino" ? "termino" : "entro" } : {}),
+      origen: origenDe({ de: metadata.de, host: metadata.host, utm: metadata.utm, anuncio: metadata.anuncio === "1" }).slice(0, 80),
+      ...(visitante ? { visitante } : {}),
+    };
+  }
   const result = await recordAcquisitionEvent({
     eventType: body.eventType as AcquisitionEventInput["eventType"], sessionId: clean(body.sessionId, 80)!,
     source: normalizeSource(clean(body.source), clean(body.referrer, 500)), medium: clean(body.medium), campaign: clean(body.campaign),

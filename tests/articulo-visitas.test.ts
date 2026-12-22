@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { articuloSlugFromPath } from "@/lib/guia/log";
-import { fuenteDe, resumirVisitas } from "@/lib/articulos/visitas";
+import { fuenteDe } from "@/lib/audiencia/core";
+import { resumirVisitas } from "@/lib/articulos/visitas";
 
 test("solo las rutas de un artículo cuentan como visita de artículo", () => {
   assert.equal(articuloSlugFromPath("/articulos/crm-con-inteligencia-artificial-para-pymes"), "crm-con-inteligencia-artificial-para-pymes");

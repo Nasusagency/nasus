@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Chakra_Petch, Silkscreen, Space_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+import Analitica from "./_components/Analitica";
 import Script from "next/script";
 import { META_PIXEL_ID, metaPixelSnippet } from "@/lib/meta/pixel";
 import { TIKTOK_PIXEL_ID, tiktokPixelSnippet } from "@/lib/tiktok/pixel";
@@ -119,7 +119,7 @@ export default function RootLayout({
         <Suspense fallback={null}><AcquisitionTracker /></Suspense>
         {/* Única acción flotante permanente: el asistente IA. */}
         <VoiceAssistant />
-        <Analytics />
+        <Analitica />
       </body>
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=AW-18354242244"

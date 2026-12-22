@@ -135,7 +135,8 @@ export const hoyMexico = (d = new Date()): string => new Intl.DateTimeFormat("en
 
 // ── Textos ──────────────────────────────────────────────────────────────────
 
-export const enlaceNota = (slug: string) => `${SITIO}/articulos/${slug}`;
+/** `de=noticiero` dice en /admin/audiencia que esa lectura vino de WhatsApp (WhatsApp no manda el origen). */
+export const enlaceNota = (slug: string) => `${SITIO}/articulos/${slug}?de=noticiero`;
 /** Para poner en cada publicación: abre el 1602 con el pedido escrito y la nota identificada. */
 export const enlacePublicacion = (a: Pick<Articulo, "titulo">) => `https://wa.me/${WA_ASISTENTE_NUMERO}?text=${encodeURIComponent(`Quiero la noticia: ${a.titulo}`)}`;
 

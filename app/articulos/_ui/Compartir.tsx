@@ -12,7 +12,7 @@ export default function Compartir({ url, titulo }: { url: string; titulo: string
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
   async function copiar() {
     let ok = true;
-    try { await navigator.clipboard.writeText(url); } catch { ok = false; }
+    try { await navigator.clipboard.writeText(`${url}?de=compartido`); } catch { ok = false; }
     setCopiado(ok ? "si" : "no");
     clearTimeout(reloj.current);
     reloj.current = setTimeout(() => setCopiado(null), 2000);
@@ -24,7 +24,7 @@ export default function Compartir({ url, titulo }: { url: string; titulo: string
       <button type="button" onClick={copiar} className={boton}>
         <span aria-live="polite" key={copiado ?? "x"} className={copiado ? "mi-pop" : undefined}>{copiado === "si" ? "Enlace copiado" : copiado === "no" ? "No se pudo copiar" : "Copiar enlace"}</span>
       </button>
-      <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${titulo}\n${url}`)}`} target="_blank" rel="noopener noreferrer" className={boton}>WhatsApp</a>
+      <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${titulo}\n${url}?de=compartido`)}`} target="_blank" rel="noopener noreferrer" className={boton}>WhatsApp</a>
     </div>
   </div>;
 }

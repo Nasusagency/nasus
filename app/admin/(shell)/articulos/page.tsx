@@ -1,5 +1,8 @@
 import { listarArticulos, leerCola } from "@/lib/articulos/store";
 import { TEMAS } from "@/lib/articulos/core";
+import EncabezadoContenido from "../_ui/Contenido";
+import { leerAudiencia } from "@/lib/audiencia/store";
+import type { NotaAudiencia } from "@/lib/audiencia/core";
 import { EmptyState } from "../_ui/EmptyState";
 import { DIAS_VISITAS, visitasArticulos, type ResumenArticulo } from "@/lib/articulos/visitas";
 
@@ -13,29 +16,25 @@ export const dynamic = "force-dynamic";
 
 const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-MX", { dateStyle: "medium" });
 
-function Visitas({ v }: { v: ResumenArticulo | undefined }) {
-  if (!v) return <p className="mt-2 text-[11px] text-zinc-400">Sin visitas en {DIAS_VISITAS} días.</p>;
-  const ia = v.agentesUsuario + v.rastreadoresIa;
+function Visitas({ v, p }: { v: ResumenArticulo | undefined; p: NotaAudiencia | undefined }) {
+  const ia = v ? v.agentesUsuario + v.rastreadoresIa : 0, aperturas = v?.personas ?? 0;
   return <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
-    <span><b className="text-zinc-900">{v.personas}</b> visitas de personas ({v.personasUnicas} distintas)</span>
-    {ia > 0 && <span><b className="text-zinc-900">{ia}</b> de IA{v.agentesUsuario ? ` (${v.agentesUsuario} pedidas por una persona)` : ""}</span>}
-    {v.buscadores > 0 && <span><b className="text-zinc-900">{v.buscadores}</b> de buscadores</span>}
-    {v.fuentes.length > 0 && <span className="text-zinc-500">Llegan de: {v.fuentes.slice(0, 4).map(([f, n]) => `${f} ${n}`).join(" · ")}</span>}
+    <span>{p?.personas ? <><b className="text-zinc-900">{p.personas}</b> {p.personas === 1 ? "persona la leyó" : "personas la leyeron"}{p.terminaron ? ` (${p.terminaron} hasta el final)` : ""}</> : "Sin lecturas de personas todavía"}</span>
+    {!!p?.pidieron && <span><b className="text-zinc-900">{p.pidieron}</b> la {p.pidieron === 1 ? "pidió" : "pidieron"} por WhatsApp</span>}
+    {!!p?.fuentes.length && <span>Llegan de: {p.fuentes.slice(0, 4).map(([f, n]) => `${f} ${n}`).join(" · ")}</span>}
+    {ia > 0 && <span className="text-zinc-500">{ia} de IA{v!.agentesUsuario ? ` (${v!.agentesUsuario} pedidas por una persona)` : ""}</span>}
+    {!!v?.buscadores && <span className="text-zinc-500">{v.buscadores} de buscadores</span>}
+    {aperturas > 0 && <span className="text-zinc-500">{aperturas} aperturas (incluye robots que parecen navegador)</span>}
   </div>;
 }
 
 export default async function ArticulosAdminPage() {
   const publicados = listarArticulos();
-  const visitas = await visitasArticulos();
-  const totalPersonas = visitas ? [...visitas.values()].reduce((s, v) => s + v.personas, 0) : 0;
+  const [visitas, audiencia] = await Promise.all([visitasArticulos(), leerAudiencia(DIAS_VISITAS).catch(() => null)]);
   const pendientes = leerCola().filter((e) => !e.hecho);
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
-    <div className="mb-6">
-      <p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">BLOG</p>
-      <h1 className="text-2xl font-semibold text-zinc-950">Artículos y noticias</h1>
-      <p className="text-sm text-zinc-600">Cada madrugada (2 a. m., hora de CDMX) Claude revisa las noticias que Muse dejó en Drive y la cola de artículos, y abre un pull request por cada texto. Al aprobarlo en GitHub se publica. Las noticias caducan: apruébalas el mismo día. Con 5 o más artículos por aprobar, deja de escribir de la cola hasta que los revises.</p>
-    </div>
+    <EncabezadoContenido actual="/admin/articulos">Cada madrugada (2 a. m., hora de CDMX) Claude revisa las noticias que Muse dejó en Drive y la cola de artículos, y abre un pull request por cada texto. Al aprobarlo en GitHub se publica. Las noticias caducan: apruébalas el mismo día. Con 5 o más artículos por aprobar, deja de escribir de la cola hasta que los revises.</EncabezadoContenido>
 
     <div className="mb-8 flex flex-wrap gap-2 text-xs">
       <a href={PRS_ABIERTOS} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-primary ad-btn-md">Revisar y aprobar en GitHub ↗</a>
@@ -45,7 +44,7 @@ export default async function ArticulosAdminPage() {
 
     <section className="mb-8">
       <h2 className="mb-1 text-sm font-semibold text-zinc-900">Publicados ({publicados.length})</h2>
-      <p className="mb-3 text-xs text-zinc-500">{visitas ? `Visitas de los últimos ${DIAS_VISITAS} días: ${totalPersonas} de personas en total. No cuentan tus visitas con sesión de admin.` : "Las visitas no se pudieron leer (revisa la migración 0048)."} Las impresiones en Google (cuántas veces sale en resultados) se ven en Search Console.</p>
+      <p className="mb-3 text-xs text-zinc-500">{audiencia ? `En ${DIAS_VISITAS} días, ${audiencia.leyeronBlog} ${audiencia.leyeronBlog === 1 ? "persona leyó" : "personas leyeron"} el blog. No cuentan robots ni tus visitas.` : "Las lecturas no se pudieron leer (revisa la migración 0099)."} Las impresiones en Google (cuántas veces sale en resultados) se ven en Search Console.</p>
       {publicados.length === 0
         ? <EmptyState title="Todavía no hay artículos publicados" description="El primero llega como pull request en GitHub; al hacer merge aparece aquí y en /articulos." />
         : <ul className="space-y-3">{publicados.map((a) => <li key={a.slug} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -57,7 +56,7 @@ export default async function ArticulosAdminPage() {
             {a.modelo && <span className="rounded-md bg-[#f7f5f0] px-2 py-0.5 uppercase tracking-wider text-[#76582f]">{a.modelo}</span>}
             {a.palabraClave && <span>«{a.palabraClave}»</span>}
           </p>
-          {visitas && <Visitas v={visitas.get(a.slug)} />}
+          {(visitas || audiencia) && <Visitas v={visitas?.get(a.slug)} p={audiencia?.notas.get(a.slug)} />}
         </li>)}</ul>}
     </section>
 

@@ -98,7 +98,8 @@ export function classifyVisitor(userAgent: string | null): { tipo: TipoVisitante
   if (name) return { tipo: "herramienta", agente: name };
   if (/HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium/i.test(ua)) return { tipo: "navegador_automatizado", agente: "headless" };
   if (/bot|crawl|spider|scrape|fetch/i.test(ua)) return { tipo: "otro_bot", agente: ua.slice(0, 40) };
-  if (/^Mozilla\/5\.0/.test(ua) && /(Chrome|Safari|Firefox|Edg)\//.test(ua)) return { tipo: "navegador", agente: null };
+  // En iPhone, el navegador dentro de Instagram, Facebook o TikTok no dice «Safari»: solo «Mobile/…».
+  if (/^Mozilla\/5\.0/.test(ua) && (/(Chrome|Safari|Firefox|Edg)\//.test(ua) || /\((iPhone|iPad|iPod)[^)]*\).*\bMobile\//.test(ua))) return { tipo: "navegador", agente: null };
   return { tipo: "desconocido", agente: null };
 }
 

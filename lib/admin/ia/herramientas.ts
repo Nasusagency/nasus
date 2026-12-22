@@ -5,6 +5,7 @@ import { getAcquisitionDashboard } from "@/lib/admin/acquisition-data";
 import { getConsumo } from "@/lib/admin/consumo-data";
 import { getAsistenteAdmin } from "@/lib/admin/asistente-data";
 import { getBitacora } from "@/lib/admin/guia-data";
+import { leerAudiencia } from "@/lib/audiencia/store";
 import { resumenResultados } from "@/lib/resultados/store";
 import { esMes, mesDe } from "@/lib/facturacion/reglas";
 import { listarCotizaciones, solicitarCotizacion, urlAdmin } from "@/lib/cotizaciones/store";
@@ -70,6 +71,11 @@ export const HERRAMIENTAS: Anthropic.Tool[] = [
     name: "clientes_asistente",
     description: "Negocios de Nasus Assistant: plan, estado, vencimiento, uso y conexiones que pidieron.",
     input_schema: { type: "object", properties: {}, required: [] },
+  },
+  {
+    name: "audiencia",
+    description: "Personas reales que entraron al sitio (sin robots): cuántas, por dónde llegaron, qué leyeron del blog, quién pidió la nota por WhatsApp, altas al noticiero y prospectos nuevos.",
+    input_schema: { type: "object", properties: { dias: { type: "number", enum: [7, 30, 90] } }, required: [] },
   },
   {
     name: "laberinto",
@@ -169,6 +175,11 @@ export async function ejecutarHerramienta(nombre: string, e: Entrada): Promise<u
         espacios: r.espacios.slice(0, 30).map((x) => ({ nombre: x.nombre, plan: x.plan, estado: x.estado, vence: x.prueba_vence_at, tarjeta: x.mp_estado, miembros: x.miembros, movimientos: x.movimientos, llamadas_ia_30d: x.llamadasIa, conexiones_pedidas: x.solicitudes.map((s) => s.servicio) })),
         registrados_sin_empezar: r.altas.length,
       };
+    }
+    case "audiencia": {
+      const d = Math.max(7, dias(e.dias, 7)), a = await leerAudiencia(d);
+      if (!a) return { error: "sin_datos" };
+      return { dias: d, se_mide_desde: a.desde, personas: a.personas, leyeron_blog: a.leyeronBlog, terminaron_una_nota: a.terminaron, pidieron_nota_por_whatsapp: a.pidieron, altas_noticiero: a.altas, prospectos_nuevos: a.prospectos, origenes: a.origenes.slice(0, 10), secciones: a.secciones, notas: [...a.notas].slice(0, 15).map(([slug, x]) => ({ slug, personas: x.personas, terminaron: x.terminaron })), cargas_sin_confirmar: a.sinConfirmar };
     }
     case "laberinto": {
       const d = dias(e.dias, 7);

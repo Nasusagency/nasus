@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { rolIA } from "@/lib/guia/classify";
+import { fuenteDe } from "@/lib/audiencia/core";
 
 /** Visitas a los artículos (tabla articulo_visitas, migración 0048), resumidas por artículo. Sin PII. */
 
@@ -20,23 +21,6 @@ export type ResumenArticulo = {
 };
 
 export const DIAS_VISITAS = 30;
-
-/** Fuente legible a partir del dominio que mandó a la persona. */
-export function fuenteDe(host: string | null): string {
-  if (!host) return "Directo";
-  const h = host.toLowerCase().replace(/^www\./, "");
-  if (/(^|\.)google\./.test(h)) return "Google";
-  if (h === "bing.com" || h.endsWith(".bing.com")) return "Bing";
-  if (h === "chatgpt.com" || h === "chat.openai.com") return "ChatGPT";
-  if (h.includes("perplexity")) return "Perplexity";
-  if (h === "claude.ai") return "Claude";
-  if (h === "gemini.google.com") return "Gemini";
-  if (/(^|\.)(facebook|instagram)\.com$|^l\.facebook\.com$|^lm\.facebook\.com$/.test(h)) return "Meta";
-  if (h === "t.co" || h === "x.com" || h === "twitter.com") return "X";
-  if (h === "linkedin.com" || h.endsWith(".linkedin.com")) return "LinkedIn";
-  if (h === "nasus.mx" || h === "nasus.lat" || h.endsWith(".nasus.mx") || h.endsWith(".nasus.lat")) return "Sitio Nasus";
-  return h;
-}
 
 export function resumirVisitas(filas: FilaVisita[]): Map<string, ResumenArticulo> {
   const out = new Map<string, ResumenArticulo & { _ips: Set<string>; _fuentes: Map<string, number> }>();

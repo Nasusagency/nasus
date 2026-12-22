@@ -2,6 +2,7 @@ import { listarArticulos } from "@/lib/articulos/store";
 import { enlacePublicacion, PLANTILLA_DIARIA } from "@/lib/noticiero/core";
 import { leerAjustes, resumen } from "@/lib/noticiero/store";
 import { listarPlantillas } from "@/lib/whatsapp/templates";
+import EncabezadoContenido from "../_ui/Contenido";
 import { EmptyState } from "../_ui/EmptyState";
 import Controles, { Copiar } from "./Controles";
 
@@ -17,11 +18,7 @@ export default async function NoticieroPage() {
   const titulo = (slug: string) => notas.find((n) => n.slug === slug)?.titulo ?? slug;
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-    <div className="mb-6">
-      <p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">WHATSAPP</p>
-      <h1 className="text-2xl font-semibold text-zinc-950">Noticiero</h1>
-      <p className="text-sm text-zinc-600">Quien pide por WhatsApp la noticia que vio en tus redes recibe la nota, tres pasos para aplicarla y queda en la lista. Sale cuando escribe SALIR. Si pide precios o cotizar, lo atiende ventas en el mismo chat.</p>
-    </div>
+    <EncabezadoContenido actual="/admin/noticiero">Quien pide por WhatsApp la noticia que vio en tus redes o en el blog recibe la nota, tres pasos para aplicarla y queda en la lista. Sale cuando escribe SALIR. Si pide precios o cotizar, lo atiende ventas en el mismo chat.</EncabezadoContenido>
 
     {!ajustes || !r ? <EmptyState title="No se pudo leer el noticiero" description="Falta aplicar la migración 0098 o la base no respondió." /> : <>
       <dl className="mb-6 grid grid-cols-3 gap-3">

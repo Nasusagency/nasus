@@ -5,7 +5,7 @@ import { ctaLocationFromPhrase } from "@/lib/acquisition/whatsapp-phrases";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type AcquisitionEventInput = {
-  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click" | "asistente_paso";
+  eventType: "page_view" | "whatsapp_click" | "assistant_demo_click" | "asistente_paso" | "lectura" | "noticiero_click";
   sessionId: string;
   source?: string | null;
   medium?: string | null;

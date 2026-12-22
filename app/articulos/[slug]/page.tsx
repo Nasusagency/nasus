@@ -8,6 +8,8 @@ import GuiaFrame from "@/app/guia/GuiaFrame";
 import { EstilosBlog, Meta, Tarjeta } from "../_ui/Lista";
 import { Portada } from "../_ui/Portada";
 import Compartir from "../_ui/Compartir";
+import PorWhatsapp from "../_ui/PorWhatsapp";
+import { enlacePublicacion } from "@/lib/noticiero/core";
 import { ancla, fechaLarga, indice, relacionados, SITIO, TEMAS } from "@/lib/articulos/core";
 import { listarArticulos, obtenerArticulo } from "@/lib/articulos/store";
 
@@ -109,6 +111,7 @@ export default async function ArticuloPage({ params }: { params: Promise<Params>
         <article className="blog-texto">
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTES} disallowedElements={["img"]}>{a.cuerpo.replace(/(\d) %/g, "$1\u00a0%")}</ReactMarkdown>
         </article>
+        <PorWhatsapp href={enlacePublicacion(a)} />
         {a.fuentes.length > 0 && <section aria-labelledby="fuentes" className="mt-14 rounded-2xl border border-zinc-800 p-5 sm:p-6">
           <h2 id="fuentes" className="font-display text-lg font-bold text-zinc-100">Fuentes</h2>
           <ul className="mt-4 space-y-3 text-sm">
