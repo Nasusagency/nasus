@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 const MAX_ESPERA_MS = 20 * 60_000;
 
+/** Enlace (y QR) para que el cliente pida su factura. */
+export interface FacturaTicket { enlace: string; qr: string | null }
 export interface CobroPendiente { id: string; enlace: string; qr: string; monto: number }
 
 /**
  * Espera el pago de un enlace de Mercado Pago: QR para que el cliente lo escanee, enlace para mandarlo y consulta
  * cada 4 s. Al pagarse la venta ya quedó registrada en el servidor (con folio); aquí solo se avisa.
  */
-export default function CobroMp({ token, cobro, tel, onPagado, onCerrar }: { token: string; cobro: CobroPendiente; tel: string | null; onPagado: (folio: number | null) => void; onCerrar: () => void }) {
+export default function CobroMp({ token, cobro, tel, onPagado, onCerrar }: { token: string; cobro: CobroPendiente; tel: string | null; onPagado: (folio: number | null, factura: FacturaTicket | null) => void; onCerrar: () => void }) {
   const [estado, setEstado] = useState<"pendiente" | "pagado" | "error" | "cancelado" | "vencido">("pendiente");
   const [cancelando, setCancelando] = useState(false);
 
@@ -24,9 +26,9 @@ export default function CobroMp({ token, cobro, tel, onPagado, onCerrar }: { tok
       if (Date.now() - inicio > MAX_ESPERA_MS) { setEstado("vencido"); return; }
       if (document.visibilityState === "visible") {
         const r = await fetch(`/api/asistente/${token}/caja?cobro=${cobro.id}`, { cache: "no-store" }).catch(() => null);
-        const j = r ? (await r.json().catch(() => null)) as { estado?: string; folio?: number | null } | null : null;
+        const j = r ? (await r.json().catch(() => null)) as { estado?: string; folio?: number | null; factura?: FacturaTicket | null } | null : null;
         if (!vivo) return;
-        if (j?.estado === "pagado") { setEstado("pagado"); onPagado(j.folio ?? null); return; }
+        if (j?.estado === "pagado") { setEstado("pagado"); onPagado(j.folio ?? null, j.factura ?? null); return; }
         if (j?.estado === "error") { setEstado("error"); return; }
         if (j?.estado === "cancelado") { setEstado("cancelado"); return; }
       }

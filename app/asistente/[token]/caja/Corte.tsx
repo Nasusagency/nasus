@@ -36,6 +36,7 @@ export default function Corte({ token, negocio, soloLectura, rol }: { token: str
   const [error, setError] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<string | null>(null);
 
+  const [copiado, setCopiado] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const cargar = () => setVersion((v) => v + 1);
   useEffect(() => {
@@ -55,6 +56,15 @@ export default function Corte({ token, negocio, soloLectura, rol }: { token: str
     setCancelando(null);
     if (!j?.ok) { setError(j?.message ?? "No se pudo cancelar."); return; }
     cargar();
+  }
+
+  /** Para mandárselo al cliente: él escribe sus datos y la factura le llega a su correo. */
+  async function copiarEnlace(ventaId: string) {
+    setError(null);
+    const r = await fetch(`/api/asistente/${token}/facturas`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "enlace", ventaId }) }).catch(() => null);
+    const j = r ? (await r.json().catch(() => null)) as { enlace?: string } | null : null;
+    if (!j?.enlace) { setError("El enlace para clientes está apagado: enciéndelo en «Facturas»."); return; }
+    try { await navigator.clipboard.writeText(j.enlace); setCopiado(ventaId); setTimeout(() => setCopiado(null), 2500); } catch { window.prompt("Copia el enlace:", j.enlace); }
   }
 
   if (!corte) return <p className="text-sm text-zinc-400" role={error ? "alert" : undefined}>{error ?? "Cargando corte…"}</p>;
@@ -94,9 +104,11 @@ export default function Corte({ token, negocio, soloLectura, rol }: { token: str
           <span className="font-mono">{pesos(t.lineas === 0 ? t.cobrado : t.total)}</span>
           {facturas && !soloLectura && t.forma === "contado" && t.lineas > 0 && !["timbrada", "timbrando", "cancelando"].includes(facturas[t.ventaId]?.estado ?? "") && facturando !== t.ventaId &&
             <button type="button" onClick={() => setFacturando(t.ventaId)} className="text-xs text-[#c4a882] hover:underline">Facturar</button>}
+          {facturas && !soloLectura && t.forma === "contado" && t.lineas > 0 && !["timbrada", "timbrando", "cancelando"].includes(facturas[t.ventaId]?.estado ?? "") &&
+            <button type="button" onClick={() => copiarEnlace(t.ventaId)} className="text-xs text-zinc-400 hover:underline">{copiado === t.ventaId ? "✓ Enlace copiado" : "Enlace para su factura"}</button>}
           {!soloLectura && t.forma !== "anticipo" && <button type="button" disabled={cancelando === t.ventaId} onClick={() => cancelar(t.ventaId)} className="text-xs text-zinc-500 hover:text-red-400 disabled:opacity-50">Cancelar</button>}
           {facturas?.[t.ventaId] && facturas[t.ventaId].estado !== "error" && <DetalleFactura token={token} factura={facturas[t.ventaId]} rol={rol} alCambiar={cargar} />}
-          {facturando === t.ventaId && <div className="w-full"><FormFactura token={token} ventaId={t.ventaId} tarjeta={t.formaPago === "tarjeta"} alTerminar={cargar} alCerrar={() => setFacturando(null)} /></div>}
+          {facturando === t.ventaId && <div className="w-full"><FormFactura token={token} ventaId={t.ventaId} cliente={t.cliente} tarjeta={t.formaPago === "tarjeta"} alTerminar={cargar} alCerrar={() => setFacturando(null)} /></div>}
         </li>)}
       </ul>}
   </div>;

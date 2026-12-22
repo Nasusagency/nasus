@@ -262,13 +262,13 @@ const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency",
 const cant = (n: number) => Number.isInteger(n) ? String(n) : String(n).replace(/(\.\d*?)0+$/, "$1");
 
 /** Ticket en texto (para copiar o mandar por WhatsApp al cliente). Nombres ya resueltos. */
-export function ticketTexto(negocio: string, lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>, v: { total: number; forma: FormaCobro; abono: number | null; cliente: string | null; debeAhora?: number | null; formaPago?: FormaPago | null; folio?: number | null; descuento?: number | null }, fecha: string): string {
+export function ticketTexto(negocio: string, lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>, v: { total: number; forma: FormaCobro; abono: number | null; cliente: string | null; debeAhora?: number | null; formaPago?: FormaPago | null; folio?: number | null; descuento?: number | null; enlaceFactura?: string | null }, fecha: string): string {
   const filas = lineas.map((l) => `• ${cant(l.cantidad)} ${l.unidad} ${l.nombre}${l.precio != null ? ` — ${pesos(r2(l.precio * l.cantidad))}` : ""}`);
   const con = v.formaPago ? ` (${NOMBRE_FORMA[v.formaPago].toLowerCase()})` : "";
   const pie = v.forma === "contado" ? `Pagado${con}` : v.forma === "abono" ? `Abonó ${pesos(v.abono ?? 0)}${con} · queda ${pesos(r2(v.total - (v.abono ?? 0)))}` : "A cuenta";
   const folio = folioTexto(v.folio);
   const desc = v.descuento && v.descuento > 0 ? [`Subtotal: ${pesos(r2(v.total + v.descuento))}`, `Descuento: −${pesos(v.descuento)}`] : [];
   return [`🧾 ${negocio}`, folio ? `Folio ${folio}` : null, fecha, v.cliente ? `Cliente: ${v.cliente}` : null, "", ...filas, "", ...desc, `Total: ${pesos(v.total)}`, pie,
-    v.debeAhora != null && v.debeAhora > 0 ? `Saldo total pendiente: ${pesos(v.debeAhora)}` : null, "", "¡Gracias por tu compra!"]
+    v.debeAhora != null && v.debeAhora > 0 ? `Saldo total pendiente: ${pesos(v.debeAhora)}` : null, v.enlaceFactura ? `\n¿Necesitas factura? Pídela este mes aquí: ${v.enlaceFactura}` : null, "", "¡Gracias por tu compra!"]
     .filter((x) => x !== null).join("\n");
 }

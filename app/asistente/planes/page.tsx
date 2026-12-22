@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PLANES, COMPARATIVA, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, promocionVigente, descuentoLanzamiento, precioBasicaHoy, REGLAS, mxn } from "@/lib/asistente/planes";
+import { funcionesListas } from "@/lib/asistente/disponibilidad";
+import { PLANES, COMPARATIVA, celda, conFunciones, PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, promocionVigente, descuentoLanzamiento, precioBasicaHoy, REGLAS, mxn } from "@/lib/asistente/planes";
 import BarraLanzamiento from "../BarraLanzamiento";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
@@ -23,7 +24,9 @@ const enlaceLlamada = (nombre: string) =>
 const GRUPOS = [...new Set(COMPARATIVA.map((f) => f.grupo))];
 
 /** El «tríptico»: detalle completo de los tres planes y sus reglas. Se llega desde el registro y los mensajes del asistente. */
-export default function PlanesAsistente() {
+export default async function PlanesAsistente() {
+  const listas = await funcionesListas();
+  const algoPronto = COMPARATIVA.some((f) => f.depende && !listas.has(f.depende));
   const precios = { basica: precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT), pro: PRECIO_PRO, promax: PRECIO_PROMAX };
   return (
     <main className="min-h-dvh bg-[#f6f3ec] px-5 py-8 text-[#0d0d14] sm:px-8">
@@ -37,7 +40,7 @@ export default function PlanesAsistente() {
         <BarraLanzamiento className="mt-5" />
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {PLANES.map((p) => (
+          {PLANES.map((p) => { const { bloques, pronto } = conFunciones(p, listas); return (
             <section key={p.id} className="flex flex-col rounded-2xl border border-[#0d0d14]/20 bg-white p-5">
               <h2 className={`${display} text-xl font-bold`}>{p.nombre}</h2>
               {descuentoLanzamiento(p.id, precios[p.id]) > 0 && <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -48,13 +51,13 @@ export default function PlanesAsistente() {
                 <span className="text-3xl font-bold">{mxn(precios[p.id])}</span><span className="text-xs text-zinc-500">al mes</span></p>
               <p className="mt-1 text-xs text-zinc-500">{p.para}</p>
               {p.id !== "basica" && <p className="mt-4 text-sm font-semibold">Todo lo de {p.id === "pro" ? "Básica" : "Pro"}, y además:</p>}
-              {p.bloques.map((b) => <div key={b.titulo} className="mt-4">
+              {bloques.map((b) => <div key={b.titulo} className="mt-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007f89]">{b.titulo}</p>
                 <ul className="mt-1 space-y-1.5 text-sm text-zinc-800">{b.items.map((i) => <li key={i}>✓ {i}</li>)}</ul>
               </div>)}
-              {p.proximamente.length > 0 && <div className="mt-4">
+              {pronto.length > 0 && <div className="mt-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94702f]">Llega pronto</p>
-                <ul className="mt-2 space-y-2 text-sm text-zinc-500">{p.proximamente.map((i) => <li key={i}>○ {i}</li>)}</ul>
+                <ul className="mt-2 space-y-2 text-sm text-zinc-500">{pronto.map((i) => <li key={i}>○ {i}</li>)}</ul>
               </div>}
               <div className="flex-1" />
               <dl className="mt-4 space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-600">
@@ -69,7 +72,7 @@ export default function PlanesAsistente() {
               {p.conEquipo && <a href={enlaceLlamada(p.nombre)} target="_blank" rel="noopener" data-wa="comercial" data-cta-location={`planes_${p.id}`}
                 className="mt-3 block rounded-lg border border-[#0d0d14]/30 px-4 py-2.5 text-center text-sm font-semibold">Que te lo mostremos por WhatsApp</a>}
             </section>
-          ))}
+          ); })}
         </div>
 
         <section className="mt-8">
@@ -82,7 +85,7 @@ export default function PlanesAsistente() {
                 <tr><th colSpan={4} className="bg-[#f6f3ec] px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#94702f]">{g}</th></tr>
                 {COMPARATIVA.filter((f) => f.grupo === g).map((f) => <tr key={f.funcion} className="border-b border-[#0d0d14]/10">
                   <td className="py-2 pl-3 pr-1.5">{f.funcion}</td>
-                  {PLANES.map((p) => { const c = f.celdas[p.id]; return <td key={p.id} className="px-1.5 py-2 text-center sm:px-3">
+                  {PLANES.map((p) => { const c = celda(f, p.id, listas); return <td key={p.id} className="px-1.5 py-2 text-center sm:px-3">
                     {c === "si" ? <span className="text-[#007f89]" aria-label="Incluido">✓</span> : c === "pronto" ? <span className="text-[11px] text-[#94702f]">Pronto</span> : <span className="text-zinc-300" aria-label="No incluido">—</span>}</td>; })}
                 </tr>)}
               </tbody>)}
@@ -90,7 +93,7 @@ export default function PlanesAsistente() {
                 <tr><td className="px-3 py-2 font-semibold">Alta</td>{PLANES.map((p) => <td key={p.id} className="px-1.5 py-2 text-center sm:px-3 text-xs">{p.conEquipo ? "Contigo" : "Tú solo"}</td>)}</tr></tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">«Pronto»: ya está construido y se enciende en cuanto terminemos su configuración con Meta, Mercado Pago y Facturama. Lo agregamos a tu plan sin costo extra.</p>
+          {algoPronto && <p className="mt-2 text-xs text-zinc-500">«Pronto»: ya está construido y se enciende en cuanto quede su conexión externa. Se agrega a tu plan sin costo extra.</p>}
         </section>
 
         <section className="mt-8 rounded-2xl bg-[#0d0d14] p-5 text-[#f6f3ec]">

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WHATSAPP_PHRASES } from "@/lib/acquisition/whatsapp-phrases";
 import { esIntencionPrueba, giroDePalabraAlta } from "@/lib/asistente/giro";
-import { COMPARATIVA, PLANES, PROMOCIONES, REGLAS } from "@/lib/asistente/planes";
+import { COMPARATIVA, FUNCIONES, PLANES, celda, conFunciones, PROMOCIONES, REGLAS } from "@/lib/asistente/planes";
 import { FUNCIONES_EN, GRUPOS_EN, PLANES_EN, REGLAS_EN, mxnEn, promocionEn } from "@/lib/asistente/planes-en";
 import { buildSystemPrompt } from "@/lib/whatsapp/prompt";
 import { isInternalReasoning } from "@/lib/whatsapp/razonamiento";
@@ -12,11 +12,16 @@ test("los planes en inglés dicen lo mismo que en español: bloques, puntos y «
   for (const p of PLANES) {
     const en = PLANES_EN[p.id];
     assert.deepEqual(en.bloques.map((b) => b.items.length), p.bloques.map((b) => b.items.length), p.id);
-    assert.equal(en.proximamente.length, p.proximamente.length, p.id);
+    assert.deepEqual(en.proximamente.map((x) => x.id), p.proximamente.map((x) => x.id), p.id);
+    // Al encenderse, cada renglón cae en un bloque que sí existe, en los dos idiomas y en el mismo lugar.
+    const todas = new Set(FUNCIONES);
+    assert.deepEqual(conFunciones(en, todas).bloques.map((b) => b.items.length), conFunciones(p, todas).bloques.map((b) => b.items.length), p.id);
+    assert.equal(conFunciones(p, todas).bloques.flatMap((b) => b.items).length, p.bloques.flatMap((b) => b.items).length + p.proximamente.length, p.id);
+    assert.equal(conFunciones(p, new Set()).pronto.length, p.proximamente.length);
   }
   // Los topes que se anuncian (personas, productos, publicaciones) son los mismos números.
   const numeros = (t: string) => (t.match(/\d[\d,]*/g) ?? []).sort();
-  for (const p of PLANES) assert.deepEqual(numeros([...PLANES_EN[p.id].bloques.flatMap((b) => b.items), ...PLANES_EN[p.id].proximamente, PLANES_EN[p.id].personas].join(" ")), numeros([...p.bloques.flatMap((b) => b.items), ...p.proximamente, p.personas].join(" ")), p.id);
+  for (const p of PLANES) assert.deepEqual(numeros([...PLANES_EN[p.id].bloques.flatMap((b) => b.items), ...PLANES_EN[p.id].proximamente.map((x) => x.texto), PLANES_EN[p.id].personas].join(" ")), numeros([...p.bloques.flatMap((b) => b.items), ...p.proximamente.map((x) => x.texto), p.personas].join(" ")), p.id);
 });
 
 test("cada función, grupo y promoción tiene su texto en inglés, sin sobrantes", () => {
@@ -56,4 +61,14 @@ test("el bot de ventas contesta en el idioma de la persona y aclara que el Assis
   assert.equal(isInternalReasoning("I'll update the lead first."), true);
   assert.equal(isInternalReasoning("The assistant works in Spanish today. What kind of business do you run?"), false);
   assert.equal(isInternalReasoning("Let me know what your business does."), false);
+});
+
+test("«Pronto» se quita solo función por función y nunca donde el plan no la incluye", () => {
+  const f = COMPARATIVA.find((x) => x.depende === "wa_propio")!;
+  assert.deepEqual([celda(f, "basica", new Set(["wa_propio"])), celda(f, "pro", new Set()), celda(f, "pro", new Set(["wa_propio"]))], [null, "pronto", "si"]);
+  // Todas las funciones externas están en la tabla y en la lista de algún plan.
+  for (const id of FUNCIONES) {
+    assert.ok(COMPARATIVA.some((x) => x.depende === id), id);
+    assert.ok(PLANES.some((p) => p.proximamente.some((x) => x.id === id)), id);
+  }
 });

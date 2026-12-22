@@ -45,6 +45,17 @@ export const PRONTO = "Llega pronto: ";
 
 export interface BloquePlan { titulo: string; items: string[] }
 
+/**
+ * Funciones que dependen de una cuenta o aprobación externa (Meta, Mercado Pago, Facturama, Twilio…). Una función pasa
+ * sola de «Pronto» a ✓ cuando sus llaves están puestas y alguien del equipo la marcó como probada en
+ * `/admin/configuracion` (ver `disponibilidad.ts`). Nada de esto se cambia a mano aquí.
+ */
+export const FUNCIONES = ["cobro_mp", "factura", "wa_propio", "redes", "telefono", "anuncios_crear", "redes_mas", "clientes_anuncio", "voz_sitio"] as const;
+export type FuncionId = (typeof FUNCIONES)[number];
+export const esFuncionId = (v: unknown): v is FuncionId => FUNCIONES.includes(v as FuncionId);
+/** Renglón de un plan que depende de una función. `bloque` = dónde va cuando ya está encendida. */
+export interface Pendiente { id: FuncionId; bloque: string; texto: string }
+
 export interface PlanInfo {
   id: PlanId;
   nombre: string;
@@ -56,8 +67,8 @@ export interface PlanInfo {
   bloques: BloquePlan[];
   /** Lo mismo que `bloques`, en una lista: correo de bienvenida y guía. */
   incluye: string[];
-  /** Lo que viene en el plan y todavía no está listo. Se muestra aparte, como «Llega pronto»; nunca en el correo. */
-  proximamente: string[];
+  /** Lo que depende de una función externa: «Llega pronto» hasta que se enciende (`conFunciones`); nunca en el correo. */
+  proximamente: Pendiente[];
   soporte: string;
   personas: string;
   /** true: lo configura el equipo contigo (no hay cobro automático). */
@@ -65,10 +76,8 @@ export interface PlanInfo {
 }
 
 /**
- * Regla: `bloques` y `resumen` solo dicen lo que hoy hace el sistema EN PRODUCCIÓN (módulos en `modulos.ts`
- * y su bandera encendida). Lo construido pero apagado (espera revisión de Meta o llaves) va en `proximamente`
- * hasta que se encienda: tu WhatsApp (ASISTENTE_WA_PROPIO), redes (ASISTENTE_REDES), lanzar anuncios
- * (ASISTENTE_ANUNCIOS_CREAR), cobro con Mercado Pago (ASISTENTE_MP_COBROS) y factura (ASISTENTE_FACTURAS).
+ * Regla: `bloques` y `resumen` solo dicen lo que hoy hace el sistema EN PRODUCCIÓN (módulos en `modulos.ts`).
+ * Lo que espera una cuenta o aprobación externa va en `proximamente` con su `FuncionId`.
  * Personas: MIEMBROS_POR_PLAN en core.ts; productos: PRODUCTOS_POR_PLAN; publicaciones: PUBLICACIONES_MES.
  */
 type PlanBase = Omit<PlanInfo, "incluye">;
@@ -93,8 +102,8 @@ const BASE: PlanBase[] = [
       { titulo: "Para ti", items: ["Tú y una persona más, hasta 100 productos"] },
     ],
     proximamente: [
-      "Cobra con QR de Mercado Pago en tu propia cuenta: la venta se registra sola al pagar",
-      "Factura la venta desde la caja con tu cuenta de Facturama",
+      { id: "cobro_mp", bloque: "Cobra", texto: "Cobra con QR de Mercado Pago en tu propia cuenta: la venta se registra sola al pagar" },
+      { id: "factura", bloque: "Cobra", texto: "Facturas automáticas con tu cuenta de Facturama: tu cliente la pide desde su ticket y la factura global del mes sale sola" },
     ],
     soporte: "Asistente 24/7 y ayuda por WhatsApp en horario laboral",
     personas: "2 personas",
@@ -120,8 +129,9 @@ const BASE: PlanBase[] = [
       { titulo: "Con nosotros", items: ["Lo implementamos contigo durante tu prueba: tú te enfocas en tu negocio"] },
     ],
     proximamente: [
-      "Tu propio número de WhatsApp: el asistente contesta a tus clientes con tus productos y precios, y tú tomas la conversación o les llamas desde el tablero",
-      "Publica en Facebook, Instagram y Threads desde el tablero o mandando la foto por WhatsApp (20 al mes)",
+      { id: "wa_propio", bloque: "Atiende", texto: "Tu propio número de WhatsApp: el asistente contesta a tus clientes con tus productos y precios, y tú tomas la conversación o les llamas desde el tablero" },
+      { id: "redes", bloque: "Atiende", texto: "Publica en Facebook, Instagram y Threads desde el tablero o mandando la foto por WhatsApp (20 al mes)" },
+      { id: "telefono", bloque: "Atiende", texto: "Llama por teléfono a tus clientes desde su ficha con tu propio número de Twilio; la llamada queda registrada" },
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 6 personas",
@@ -146,10 +156,10 @@ const BASE: PlanBase[] = [
       ] },
     ],
     proximamente: [
-      "Lanza anuncios en Facebook e Instagram mandando la foto con «anúnciala»: ves el máximo a gastar y respondes ANUNCIAR (el gasto en Meta lo pagas con tu tarjeta)",
-      "60 publicaciones al mes y más redes: YouTube, TikTok, X, LinkedIn y Pinterest",
-      "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta",
-      "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio",
+      { id: "anuncios_crear", bloque: "Aparece", texto: "Lanza anuncios en Facebook e Instagram mandando la foto con «anúnciala»: ves el máximo a gastar y respondes ANUNCIAR (el gasto en Meta lo pagas con tu tarjeta)" },
+      { id: "redes_mas", bloque: "Aparece", texto: "60 publicaciones al mes y más redes: YouTube, TikTok, X, LinkedIn y Pinterest" },
+      { id: "clientes_anuncio", bloque: "Mide", texto: "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta" },
+      { id: "voz_sitio", bloque: "Aparece", texto: "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio" },
     ],
     soporte: "Soporte 24/7",
     personas: "Hasta 20 personas",
@@ -159,28 +169,45 @@ const BASE: PlanBase[] = [
 
 export const PLANES: PlanInfo[] = BASE.map((p) => ({ ...p, incluye: [...(p.id === "basica" ? [] : [`Todo lo de ${p.id === "pro" ? "Básica" : "Pro"}`]), ...p.bloques.flatMap((b) => b.items)] }));
 
-/** Tabla comparativa de /asistente/planes. ✓ = funciona hoy; «pronto» = construido y por encender; null = no incluye. */
+/** Tabla comparativa de /asistente/planes. Una fila con `depende` sale como «pronto» hasta que esa función se enciende; null = no incluye. */
 export type Celda = "si" | "pronto" | null;
-export interface FilaComparativa { grupo: string; funcion: string; celdas: Record<PlanId, Celda> }
-const fila = (grupo: string, funcion: string, basica: Celda, pro: Celda, promax: Celda): FilaComparativa => ({ grupo, funcion, celdas: { basica, pro, promax } });
+export interface FilaComparativa { grupo: string; funcion: string; depende: FuncionId | null; incluye: Record<PlanId, boolean> }
+const NIVEL: Record<PlanId, number> = { basica: 0, pro: 1, promax: 2 };
+const fila = (grupo: string, funcion: string, desde: PlanId, depende: FuncionId | null = null): FilaComparativa =>
+  ({ grupo, funcion, depende, incluye: { basica: NIVEL[desde] <= 0, pro: NIVEL[desde] <= 1, promax: true } });
 export const COMPARATIVA: FilaComparativa[] = [
-  fila("Vende", "Registro por WhatsApp, audio y foto", "si", "si", "si"),
-  fila("Vende", "Caja: ticket, descuentos, código de barras y corte", "si", "si", "si"),
-  fila("Vende", "Apartados con anticipo", "si", "si", "si"),
-  fila("Vende", "Cobro con QR de Mercado Pago", "pronto", "pronto", "pronto"),
-  fila("Vende", "Factura desde la venta", "pronto", "pronto", "pronto"),
-  fila("Controla", "Inventario, faltantes, fiado y recordatorios", "si", "si", "si"),
-  fila("Controla", "Márgenes y qué pedir a qué proveedor", null, "si", "si"),
-  fila("Controla", "Clientes y proveedores", null, "si", "si"),
-  fila("Atiende", "Leads de tu página web", null, "si", "si"),
-  fila("Atiende", "Correos a tus contactos", null, "si", "si"),
-  fila("Atiende", "Tu propio WhatsApp con llamadas", null, "pronto", "pronto"),
-  fila("Atiende", "Publicaciones en redes", null, "pronto", "pronto"),
-  fila("Atrae", "Reporte de anuncios de Google y Meta", null, null, "si"),
-  fila("Atrae", "Artículos para buscadores", null, null, "si"),
-  fila("Atrae", "Automatizaciones", null, null, "si"),
-  fila("Atrae", "Lanzar anuncios desde WhatsApp", null, null, "pronto"),
+  fila("Vende", "Registro por WhatsApp, audio y foto", "basica"),
+  fila("Vende", "Caja: ticket, descuentos, código de barras y corte", "basica"),
+  fila("Vende", "Apartados con anticipo", "basica"),
+  fila("Vende", "Cobro con QR de Mercado Pago", "basica", "cobro_mp"),
+  fila("Vende", "Facturas automáticas (CFDI)", "basica", "factura"),
+  fila("Controla", "Inventario, faltantes, fiado y recordatorios", "basica"),
+  fila("Controla", "Márgenes y qué pedir a qué proveedor", "pro"),
+  fila("Controla", "Clientes y proveedores", "pro"),
+  fila("Atiende", "Leads de tu página web", "pro"),
+  fila("Atiende", "Correos a tus contactos", "pro"),
+  fila("Atiende", "Tu propio WhatsApp con llamadas", "pro", "wa_propio"),
+  fila("Atiende", "Publicaciones en Facebook, Instagram y Threads", "pro", "redes"),
+  fila("Atiende", "Llamadas por teléfono desde la ficha", "pro", "telefono"),
+  fila("Atrae", "Reporte de anuncios de Google y Meta", "promax"),
+  fila("Atrae", "Artículos para buscadores", "promax"),
+  fila("Atrae", "Automatizaciones", "promax"),
+  fila("Atrae", "Lanzar anuncios desde WhatsApp", "promax", "anuncios_crear"),
+  fila("Atrae", "YouTube, TikTok, X, LinkedIn y Pinterest", "promax", "redes_mas"),
+  fila("Atrae", "Cuántos clientes te trae cada anuncio", "promax", "clientes_anuncio"),
+  fila("Atrae", "Asistente de voz en tu sitio", "promax", "voz_sitio"),
 ];
+export const celda = (f: FilaComparativa, plan: PlanId, listas: ReadonlySet<FuncionId>): Celda =>
+  !f.incluye[plan] ? null : f.depende && !listas.has(f.depende) ? "pronto" : "si";
+
+/** Bloques de un plan con lo ya encendido en su lugar, y aparte lo que falta. Sirve en español y en inglés. */
+export function conFunciones(p: { bloques: BloquePlan[]; proximamente: Pendiente[] }, listas: ReadonlySet<FuncionId>): { bloques: BloquePlan[]; pronto: string[] } {
+  const on = p.proximamente.filter((x) => listas.has(x.id));
+  return {
+    bloques: p.bloques.map((b) => ({ ...b, items: [...b.items, ...on.filter((x) => x.bloque === b.titulo).map((x) => x.texto)] })),
+    pronto: p.proximamente.filter((x) => !listas.has(x.id)).map((x) => x.texto),
+  };
+}
 
 export const planPorId = (id: string | null | undefined): PlanInfo | undefined => PLANES.find((p) => p.id === id);
 export const esPlanId = (v: unknown): v is PlanId => v === "basica" || v === "pro" || v === "promax";

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
 import { numeroDeIdentidad } from "@/lib/asistente/chat-web";
@@ -10,6 +10,8 @@ import { cambiarPedido, crearPedido, listarPedidos } from "@/lib/asistente/pedid
 import { cancelarCobroMp, crearCobroMp, estadoCobroMp } from "@/lib/asistente/cobros-mp-store";
 import { desconectarMp } from "@/lib/asistente/mercadopago-negocio";
 import { FORMAS_PAGO, type FormaPago } from "@/lib/asistente/caja";
+import { enlaceFactura } from "@/lib/asistente/factura-enlace";
+import { facturarSiSiempre, facturaSiempre } from "@/lib/asistente/facturas-auto";
 import { cuentaFacturamaDe, facturasDeVentas, facturasDisponibles } from "@/lib/asistente/facturas-store";
 
 export const dynamic = "force-dynamic";
@@ -35,14 +37,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     if (cobroId) {
       if (!/^[0-9a-f-]{36}$/i.test(cobroId)) return NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
       const e = await estadoCobroMp(a.espacio, cobroId);
-      return e ? NextResponse.json({ ok: true, ...e }, sinCache) : NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
+      const factura = e?.estado === "pagado" ? await enlaceFactura(a.espacio.id, e.ventaId) : null;
+      return e ? NextResponse.json({ ok: true, ...e, factura }, sinCache) : NextResponse.json({ error: "cobro_no_encontrado" }, { status: 404 });
     }
     if (req.nextUrl.searchParams.get("vista") === "pedidos") return NextResponse.json({ ok: true, pedidos: await listarPedidos(a.espacio.id, { cerradosDias: 2 }) }, sinCache);
     const corte = await corteHoy(a.espacio);
     // Facturas de las ventas del corte (solo si el negocio conectó Facturama).
-    const facturas = facturasDisponibles() && (await cuentaFacturamaDe(a.espacio.id).catch(() => null))
-      ? await facturasDeVentas(a.espacio.id, corte.tickets.map((t) => t.ventaId)).catch(() => ({}))
-      : null;
+    const cuenta = facturasDisponibles() ? await cuentaFacturamaDe(a.espacio.id).catch(() => null) : null;
+    const facturas = cuenta ? await facturasDeVentas(a.espacio.id, corte.tickets.map((t) => t.ventaId), cuenta.produccion).catch(() => ({})) : null;
     return NextResponse.json({ ok: true, corte, facturas }, sinCache);
   } catch (err) {
     console.error("[asistente/caja]", err instanceof Error ? err.message : "error");
@@ -126,7 +128,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     if (!v.ok) return mal(v.codigo);
     const r = await registrarVentaCaja(espacio, numero, v.venta);
     if (!r.ok) return NextResponse.json({ error: r.codigo, message: MENSAJES_CAJA[r.codigo] ?? "No se pudo registrar." }, { status: 409 });
-    return NextResponse.json({ ok: true, lineas: r.lineas, debeAhora: r.debeAhora, total: v.venta.total, formaPago: v.venta.formaPago, folio: r.folio, descuento: v.venta.descuento ?? 0 });
+    // Pagada completa: su cliente puede pedir la factura solo, o se le factura sola si es de los de siempre.
+    const pagada = v.venta.forma === "contado" && v.venta.lineas.every((l) => l.precio != null);
+    const siempre = pagada && await facturaSiempre(espacio.id, v.venta.cliente);
+    if (siempre) after(() => facturarSiSiempre(espacio, r.ventaId, v.venta.cliente));
+    const factura = pagada && !siempre ? await enlaceFactura(espacio.id, r.ventaId) : null;
+    return NextResponse.json({ ok: true, factura, facturandoSola: siempre, lineas: r.lineas, debeAhora: r.debeAhora, total: v.venta.total, formaPago: v.venta.formaPago, folio: r.folio, descuento: v.venta.descuento ?? 0 });
   } catch (err) {
     console.error("[asistente/caja]", err instanceof Error ? err.message : "error");
     return NextResponse.json({ error: "fallo", message: "No se pudo registrar. Intenta de nuevo." }, { status: 500 });

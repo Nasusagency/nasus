@@ -7,7 +7,8 @@
  */
 import { aplicaRetencionResico, limpiarCliente, RETENCION_ISR_RESICO } from "@/lib/facturacion/armar";
 import { aCentavos, aPesos } from "@/lib/facturacion/calculo";
-import { aCuerpoFacturama, type Concepto, type FacturaEntrada } from "@/lib/facturacion/cfdi";
+import { aCuerpoFacturama, RFC_PUBLICO_GENERAL, type Concepto, type FacturaEntrada } from "@/lib/facturacion/cfdi";
+import { baseDeTotal } from "@/lib/facturacion/reglas";
 import { normalizarRfc, tipoDeRfc } from "@/lib/facturacion/validar";
 import type { FormaPago } from "./core";
 
@@ -17,7 +18,8 @@ export type TasaIva = (typeof TASAS_IVA)[number];
 
 /** Datos fiscales del negocio (salen del perfil de su cuenta de Facturama). */
 export interface EmisorNegocio { rfc: string; razon_social: string; regimen_fiscal: string; codigo_postal: string; serie: string | null; iva: TasaIva }
-export interface LineaFacturable { descripcion: string; unidad: string; cantidad: number; monto: number | null }
+/** `iva` y `claveSat` del producto; sin ellos van los de la cuenta. */
+export interface LineaFacturable { descripcion: string; unidad: string; cantidad: number; monto: number | null; iva?: TasaIva | null; claveSat?: string | null }
 export interface ReceptorFactura { rfc: string; razon_social: string; regimen_fiscal: string; codigo_postal: string; uso_cfdi: string; correo: string | null }
 export type Tarjeta = "credito" | "debito";
 
@@ -58,7 +60,7 @@ const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
  * Arma la factura de una venta. `lineas` = las líneas de la venta (monto = lo cobrado CON IVA, ya con el
  * descuento repartido). Lanza `factura_invalida:<código>` o un código propio si algo no cuadra.
  */
-export function armarFacturaVenta(args: { emisor: EmisorNegocio; receptor: ReceptorFactura; lineas: LineaFacturable[]; formaPago: FormaPago; tarjeta?: Tarjeta; fecha?: Date }): { entrada: FacturaEntrada; cuerpo: Record<string, unknown>; total: number; totalVenta: number; retencion: boolean } {
+export function armarFacturaVenta(args: { emisor: EmisorNegocio; receptor: ReceptorFactura; lineas: LineaFacturable[]; formaPago: FormaPago; tarjeta?: Tarjeta; fecha?: Date; orden?: string }): { entrada: FacturaEntrada; cuerpo: Record<string, unknown>; total: number; totalVenta: number; retencion: boolean } {
   const { emisor, receptor } = args;
   if (!args.lineas.length) throw new Error("sin_conceptos");
   if (args.lineas.some((l) => l.monto == null || !(l.monto > 0))) throw new Error("venta_sin_precio");
@@ -66,18 +68,19 @@ export function armarFacturaVenta(args: { emisor: EmisorNegocio; receptor: Recep
   const conceptos: Concepto[] = args.lineas.map((l) => {
     if (!(Number.isFinite(l.cantidad) && l.cantidad > 0)) throw new Error("cantidad_invalida");
     const u = claveUnidad(l.unidad);
-    const sinIva = aPesos(aCentavos((l.monto as number) / (1 + emisor.iva)));
+    const iva = l.iva ?? emisor.iva;
+    const sinIva = aPesos(aCentavos((l.monto as number) / (1 + iva)));
     return {
-      claveProdServ: CLAVE_GENERICA, claveUnidad: u.clave, unidad: u.nombre, descripcion: l.descripcion.trim().slice(0, 1000) || "Producto",
+      claveProdServ: l.claveSat || CLAVE_GENERICA, claveUnidad: u.clave, unidad: u.nombre, descripcion: l.descripcion.trim().slice(0, 1000) || "Producto",
       cantidad: r6(l.cantidad), precioUnitario: r6(sinIva / l.cantidad), objetoImp: "02",
-      traslados: [{ impuesto: "IVA", tasa: emisor.iva }],
+      traslados: [{ impuesto: "IVA", tasa: iva }],
       retenciones: retencion ? [{ impuesto: "ISR", tasa: RETENCION_ISR_RESICO }] : [],
     };
   });
   const entrada: FacturaEntrada = {
     emisor: { rfc: emisor.rfc, razonSocial: emisor.razon_social, regimenFiscal: emisor.regimen_fiscal, codigoPostal: emisor.codigo_postal },
     receptor: { rfc: receptor.rfc, razonSocial: receptor.razon_social, regimenFiscal: receptor.regimen_fiscal, codigoPostal: receptor.codigo_postal, usoCfdi: receptor.uso_cfdi },
-    conceptos, serie: emisor.serie ?? undefined, formaPago: formaSat(args.formaPago, args.tarjeta), metodoPago: "PUE", fecha: args.fecha,
+    conceptos, serie: emisor.serie ?? undefined, formaPago: formaSat(args.formaPago, args.tarjeta), metodoPago: "PUE", fecha: args.fecha, orden: args.orden,
   };
   const { cuerpo, totales } = aCuerpoFacturama(entrada);
   const totalVenta = aPesos(args.lineas.reduce((s, l) => s + aCentavos(l.monto as number), 0));
@@ -102,6 +105,62 @@ export function revisarVenta(movs: Array<{ forma_pago?: FormaPago | null; create
   if (movs.some((m) => m.monto == null || !(m.monto > 0))) return { ok: false, codigo: "venta_sin_precio" };
   return { ok: true, formaPago: [...formas][0] as FormaPago };
 }
+
+/** Una venta de caja lista para la global: lo cobrado (con IVA) por cada tasa. */
+export interface VentaGlobal { ventaId: string; folio: number | null; forma: FormaPago; porTasa: Partial<Record<TasaIva, number>> }
+export interface MovDeMes { venta_id: string | null; folio: number | null; monto: number | null; forma_pago: FormaPago | null; iva: TasaIva | null; caja: boolean }
+
+/**
+ * Separa las ventas del mes: las de la caja pagadas completas (van a la global) y lo que queda fuera porque el sistema no
+ * sabe si se pagó, cómo o cuánto (WhatsApp, fiado, sin precio). Lo de fuera se le muestra al dueño: nunca se calla.
+ */
+export function ventasParaGlobal(movs: MovDeMes[], ivaCuenta: TasaIva): { ventas: VentaGlobal[]; fuera: { ventas: number; monto: number } } {
+  const porVenta = new Map<string, MovDeMes[]>();
+  let fuera = 0, monto = 0;
+  for (const m of movs) {
+    if (!m.caja || !m.venta_id) { fuera++; monto += aCentavos(m.monto ?? 0); continue; }
+    porVenta.set(m.venta_id, [...(porVenta.get(m.venta_id) ?? []), m]);
+  }
+  const ventas: VentaGlobal[] = [];
+  for (const [ventaId, ls] of porVenta) {
+    const forma = ls[0].forma_pago;
+    if (!forma || ls.some((l) => l.forma_pago !== forma || l.monto == null || !(l.monto > 0))) { fuera++; monto += ls.reduce((s, l) => s + aCentavos(l.monto ?? 0), 0); continue; }
+    const cent: Partial<Record<TasaIva, number>> = {};
+    for (const l of ls) { const t = l.iva ?? ivaCuenta; cent[t] = (cent[t] ?? 0) + aCentavos(l.monto as number); }
+    ventas.push({ ventaId, folio: ls[0].folio, forma, porTasa: Object.fromEntries(Object.entries(cent).map(([t, c]) => [t, aPesos(c as number)])) as VentaGlobal["porTasa"] });
+  }
+  return { ventas, fuera: { ventas: fuera, monto: aPesos(monto) } };
+}
+
+/** Ventas por factura global (el SAT acepta varias globales del mismo mes). */
+export const VENTAS_POR_GLOBAL = 500;
+
+/** Factura global mensual a «PUBLICO EN GENERAL»: un concepto por venta y tasa; forma de pago = la de mayor monto. */
+export function armarGlobalNegocio(ventas: VentaGlobal[], mes: string, emisor: EmisorNegocio, orden?: string): { cuerpo: Record<string, unknown>; total: number; formaPago: string } {
+  if (!ventas.length) throw new Error("sin_conceptos");
+  const porForma = new Map<string, number>();
+  const conceptos: Concepto[] = [];
+  for (const v of ventas) for (const [t, m] of Object.entries(v.porTasa)) {
+    const tasa = Number(t) as TasaIva, f = formaSat(v.forma);
+    porForma.set(f, (porForma.get(f) ?? 0) + aCentavos(m as number));
+    conceptos.push({
+      claveProdServ: CLAVE_GENERICA, claveUnidad: "ACT", unidad: "Actividad", descripcion: "Venta",
+      noIdentificacion: v.folio ? `F-${v.folio}` : `V-${v.ventaId.replace(/-/g, "").slice(0, 10).toUpperCase()}`,
+      cantidad: 1, precioUnitario: baseDeTotal(m as number, tasa), objetoImp: "02", traslados: [{ impuesto: "IVA", tasa }],
+    });
+  }
+  const formaPago = [...porForma].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+  const { cuerpo, totales } = aCuerpoFacturama({
+    emisor: { rfc: emisor.rfc, razonSocial: emisor.razon_social, regimenFiscal: emisor.regimen_fiscal, codigoPostal: emisor.codigo_postal },
+    receptor: { rfc: RFC_PUBLICO_GENERAL, razonSocial: "PUBLICO EN GENERAL", regimenFiscal: "616", codigoPostal: emisor.codigo_postal, usoCfdi: "S01" },
+    informacionGlobal: { periodicidad: "04", meses: mes.slice(5), anio: Number(mes.slice(0, 4)) },
+    conceptos, serie: emisor.serie ?? undefined, formaPago, metodoPago: "PUE", orden,
+  });
+  return { cuerpo, total: totales.total, formaPago };
+}
+
+/** Número de orden con el que se busca en Facturama una factura cuya respuesta se cortó. */
+export const ordenNegocio = (id: string): string => `AST-${id.replace(/-/g, "").slice(0, 16).toUpperCase()}`;
 
 /** Lo que el negocio escribe en «Tus cuentas» además de las credenciales. */
 export function limpiarAjustes(raw: unknown): { ok: true; serie: string | null; iva: TasaIva } | { ok: false; codigo: string } {
@@ -155,6 +214,11 @@ export const MENSAJES_FACTURA: Record<string, string> = {
   timbrada_sin_guardar: "La factura SÍ se timbró, pero no se pudo guardar aquí. No la repitas: búscala en tu panel de Facturama.",
   uso_no_compatible: "Ese uso del CFDI no lo permite el régimen del cliente. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
   "factura_invalida:uso_no_compatible": "Ese uso del CFDI no lo permite el régimen del cliente. Con «Sin obligaciones fiscales» o «Sueldos» va S01.",
+  pedir_al_negocio: "Esta factura lleva una retención que revisa el negocio. Pídesela directamente con tu constancia.",
+  correo_requerido: "Escribe tu correo: ahí te llega la factura.", limite: "Son muchos intentos seguidos. Espera un rato y vuelve a intentar.",
+  mes_invalido: "Mes no válido.", mes_abierto: "Ese mes todavía no termina.", nada_que_facturar: "No quedan ventas por facturar en ese mes.",
+  cliente_requerido: "Escribe el nombre del cliente tal como aparece en sus ventas.", producto_no_encontrado: "No encontré ese producto.", clave_invalida: "La clave del SAT son 8 números.",
+  facturama_400: "Facturama o el SAT rechazaron los datos: revisa RFC, nombre, régimen y código postal contra la constancia.",
   facturacion_apagada: "La facturación todavía no está disponible.", cantidad_invalida: "Revisa las cantidades.", sin_conceptos: "La venta no tiene productos.",
 };
 export const mensajeFactura = (c: string): string =>

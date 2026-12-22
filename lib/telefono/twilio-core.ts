@@ -23,7 +23,7 @@ const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** TwiML de la pierna del admin: aviso y marcar al lead. `estadoUrl` recibe el final de la pierna del lead. */
 export function twimlPuente(destino: string, callerId: string, estadoUrl: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say language="es-MX">Conectando con tu contacto.</Say>`
-    + `<Dial callerId="${xml(callerId)}" timeout="30" answerOnBridge="true">`
+    + `<Dial callerId="${xml(callerId)}" timeout="30" timeLimit="3600" answerOnBridge="true">`
     + `<Number statusCallback="${xml(estadoUrl)}" statusCallbackEvent="answered completed" statusCallbackMethod="POST">${xml(destino)}</Number>`
     + `</Dial></Response>`;
 }

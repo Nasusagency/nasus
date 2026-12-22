@@ -4,6 +4,9 @@ import { accesoApi } from "@/lib/asistente/acceso-api";
 import { numeroDeIdentidad } from "@/lib/asistente/chat-web";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { limpiarAjustes, limpiarClaveFacturama, limpiarUsuarioFacturama, mensajeFactura, validarReceptor } from "@/lib/asistente/factura-venta";
+import { borrarFiscal, cambiarSiempre, enlaceFactura, fiscalDe, guardarFiscal } from "@/lib/asistente/factura-enlace";
+import { globalDeNegocio, impuestoProducto, preferenciasFactura, revisarCuentaNegocio } from "@/lib/asistente/facturas-auto";
+import { esMes } from "@/lib/facturacion/reglas";
 import { ajustarFacturama, archivoFactura, cancelarFactura, conectarFacturama, cuentaFacturamaDe, desconectarFacturama, facturarVenta, facturasDisponibles, liberarFactura, revisarCancelacion } from "@/lib/asistente/facturas-store";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +54,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
  * - conectar / ajustes / desconectar: solo el dueño.
  * - facturar y estado (cómo va una cancelación): cualquier rol (es operación de mostrador).
  * - cancelar: dueño o encargado · liberar (factura atorada): solo el dueño.
+ * - auto (enlace, clientes frecuentes, global) y revisar la cuenta: solo el dueño.
+ * - fiscal_* (datos fiscales de sus clientes), producto (IVA y clave del SAT) y global de un mes cerrado: dueño o encargado.
+ * - enlace (para mandárselo al cliente) y datos ya guardados de un cliente: cualquier rol.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -81,6 +87,55 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       if (!usuario || !clave) return mal("credenciales_invalidas");
       const r = await conectarFacturama(espacio.id, quien.miembroId, { usuario, clave, produccion: cuerpo?.produccion === true }, aj);
       return r.ok ? NextResponse.json({ ok: true }) : mal(r.codigo, 409);
+    }
+
+    if (accion === "auto" || accion === "revisar") {
+      if (quien.rol !== "dueno") return mal("sin_permiso_factura", 403);
+      if (accion === "revisar") {
+        const r = await revisarCuentaNegocio(espacio.id);
+        return r.ok ? NextResponse.json(r) : mal(r.codigo, 409);
+      }
+      const cual = cuerpo?.cual === "enlace" || cuerpo?.cual === "auto_clientes" || cuerpo?.cual === "auto_global" ? cuerpo.cual : null;
+      if (!cual || typeof cuerpo?.encendido !== "boolean") return mal("accion_invalida");
+      if (!(await cuentaFacturamaDe(espacio.id))) return mal("sin_cuenta", 409);
+      await preferenciasFactura(espacio.id, cual, cuerpo.encendido);
+      return NextResponse.json({ ok: true });
+    }
+    if (accion === "fiscal_guardar" || accion === "fiscal_siempre" || accion === "fiscal_borrar" || accion === "producto" || accion === "global") {
+      if (quien.rol === "equipo") return mal("sin_permiso_cancelar", 403);
+      const fid = typeof cuerpo?.id === "string" && ID.test(cuerpo.id) ? cuerpo.id : null;
+      if (accion === "fiscal_guardar") {
+        const rec = validarReceptor(cuerpo?.receptor);
+        if (!rec.ok) return mal(rec.codigo);
+        const r = await guardarFiscal(espacio.id, typeof cuerpo?.cliente === "string" ? cuerpo.cliente : "", rec.receptor, { tarjeta: cuerpo?.tarjeta === "credito" ? "credito" : "debito", origen: "negocio", siempre: cuerpo?.siempre === true });
+        return r.ok ? NextResponse.json({ ok: true }) : mal(r.codigo);
+      }
+      if (accion === "global") {
+        const cuenta = await cuentaFacturamaDe(espacio.id), quienPide = await numeroDeIdentidad(espacio.id, quien);
+        if (!cuenta) return mal("sin_cuenta", 409);
+        if (!esMes(cuerpo?.mes) || !quienPide) return mal("mes_invalido");
+        const r = await globalDeNegocio(espacio, cuenta, cuerpo.mes, quienPide);
+        return r.ok ? NextResponse.json(r) : mal(r.codigo, 409);
+      }
+      if (!fid) return mal(accion === "producto" ? "producto_no_encontrado" : "cliente_requerido");
+      if (accion === "producto") {
+        const iva = cuerpo?.iva === null || cuerpo?.iva === "" ? null : Number(cuerpo?.iva), clave = typeof cuerpo?.clave === "string" && cuerpo.clave.trim() ? cuerpo.clave.trim() : null;
+        if (iva !== null && ![0.16, 0.08, 0].includes(iva)) return mal("tasa_invalida");
+        if (clave && !/^\d{8}$/.test(clave)) return mal("clave_invalida");
+        return (await impuestoProducto(espacio.id, fid, iva, clave)) ? NextResponse.json({ ok: true }) : mal("producto_no_encontrado", 404);
+      }
+      if (accion === "fiscal_siempre") await cambiarSiempre(espacio.id, fid, cuerpo?.siempre === true);
+      else await borrarFiscal(espacio.id, fid);
+      return NextResponse.json({ ok: true });
+    }
+    if (accion === "enlace") {
+      const ventaId = typeof cuerpo?.ventaId === "string" && ID.test(cuerpo.ventaId) ? cuerpo.ventaId : null;
+      const e = ventaId ? await enlaceFactura(espacio.id, ventaId, false) : null;
+      return e ? NextResponse.json({ ok: true, enlace: e.enlace }) : mal("venta_no_encontrada", 404);
+    }
+    if (accion === "fiscal") {
+      const f = typeof cuerpo?.cliente === "string" && cuerpo.cliente.trim() ? await fiscalDe(espacio.id, cuerpo.cliente) : null;
+      return NextResponse.json({ ok: true, fiscal: f });
     }
 
     const numero = await numeroDeIdentidad(espacio.id, quien);

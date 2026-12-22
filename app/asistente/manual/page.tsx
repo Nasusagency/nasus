@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GRUPOS, MANUAL, RECOMENDACIONES, type Apartado, type Bloque } from "@/lib/asistente/manual";
+import { funcionesListas } from "@/lib/asistente/disponibilidad";
+import type { FuncionId } from "@/lib/asistente/planes";
 import { MODULOS, incluido } from "@/lib/asistente/modulos";
 import { PLANES } from "@/lib/asistente/planes";
 import { MIEMBROS_POR_PLAN, PRODUCTOS_POR_PLAN } from "@/lib/asistente/core";
@@ -33,12 +35,12 @@ function Contenido({ b }: { b: Bloque }) {
   }
 }
 
-function Seccion({ a }: { a: Apartado }) {
+function Seccion({ a, listas }: { a: Apartado; listas: ReadonlySet<FuncionId> }) {
   return <section id={a.id} className="scroll-mt-24 border-t border-[#0d0d14]/10 pt-10">
     <div className="flex flex-wrap items-center gap-3">
       <span aria-hidden className="text-2xl">{a.icono}</span>
       <h2 className={`${display} text-2xl font-bold tracking-tight`}>{a.titulo}</h2>
-      {a.pronto && <span className="rounded-full bg-[#0d0d14] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#f6f3ec]">Llega pronto</span>}
+      {a.depende && !listas.has(a.depende) && <span className="rounded-full bg-[#0d0d14] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#f6f3ec]">Llega pronto</span>}
       {a.plan && <span className="rounded-full border border-[#0d0d14]/25 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">Desde {NOMBRE_PLAN[a.plan]}</span>}
     </div>
     <p className="mt-3 text-base text-zinc-800">{a.resumen}</p>
@@ -47,7 +49,10 @@ function Seccion({ a }: { a: Apartado }) {
 }
 
 /** Manual público: qué hace, alcance, cómo se usa y cómo vincular cuentas. Mismo texto que la ayuda del tablero. */
-export default function Manual() {
+export const revalidate = 3600;
+
+export default async function Manual() {
+  const listas = await funcionesListas();
   return <main className="min-h-dvh bg-[#f6f3ec] text-[#0d0d14]">
     <header className="sticky top-0 z-20 border-b border-[#0d0d14]/10 bg-[#f6f3ec]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
@@ -80,7 +85,7 @@ export default function Manual() {
         <div className="mt-10 space-y-10">
           {GRUPOS.map((g) => <div key={g.id} className="space-y-10">
             <p className={`${display} pt-4 text-sm font-bold uppercase tracking-[.25em] text-zinc-500`}>{g.nombre}</p>
-            {MANUAL.filter((a) => a.grupo === g.id).map((a) => <Seccion key={a.id} a={a} />)}
+            {MANUAL.filter((a) => a.grupo === g.id).map((a) => <Seccion key={a.id} a={a} listas={listas} />)}
           </div>)}
 
           <section id="alcance" className="scroll-mt-24 border-t border-[#0d0d14]/10 pt-10">

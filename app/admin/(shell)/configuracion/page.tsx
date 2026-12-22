@@ -1,5 +1,8 @@
 import { modoLlaveStripe, secretoWebhookValido, type ModoLlave } from "@/lib/asistente/stripe-core";
 import { stripeDisponible } from "@/lib/asistente/stripe";
+import { marcasFunciones, REQUISITOS } from "@/lib/asistente/disponibilidad";
+import { FUNCIONES } from "@/lib/asistente/planes";
+import Funciones from "./Funciones";
 
 /**
  * Configuración: qué integraciones tienen sus llaves en Vercel. Nunca muestra valores, solo si existen.
@@ -46,15 +49,22 @@ const GRUPOS: Array<{ titulo: string; items: Array<[string, boolean, string?]> }
     ["Stripe · webhook", webhookStripe, webhookStripe ? undefined : hay("STRIPE_WEBHOOK_SECRET") ? "El valor debe empezar con whsec_" : "Falta STRIPE_WEBHOOK_SECRET"],
     ["Stripe en la página de pago", stripeDisponible(), stripeDisponible() ? "La gente ya lo ve al elegir plan" : "Todavía no aparece como opción"],
     ["Nasus Assistant activo", process.env.ASISTENTE_ACTIVO === "true"],
-    ["Tu WhatsApp para clientes (Tech Provider)", process.env.ASISTENTE_WA_PROPIO === "true", "Espera la aprobación de Meta"],
   ] },
 ];
 
-export default function SettingsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
+  const marcas = await marcasFunciones();
+  const filas = FUNCIONES.map((id) => { const r = REQUISITOS[id], faltan = r.faltan(); return { id, nombre: r.nombre, faltan: r.lista() ? [] : faltan.length ? faltan : ["Revisa el valor de sus variables"], afuera: r.afuera, prueba: r.prueba, probada: marcas[id] ?? null }; });
   return <div className="mx-auto max-w-4xl p-6 lg:p-8">
     <p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">SISTEMA</p>
     <h1 className="mb-6 text-2xl font-semibold">Configuración</h1>
     <div className="space-y-5">
+      <section>
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Lo que dice «Pronto» en los planes</h2>
+        <Funciones filas={filas} />
+      </section>
       {GRUPOS.map((g) => <section key={g.titulo}>
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">{g.titulo}</h2>
         <div className="divide-y rounded-xl border bg-white">

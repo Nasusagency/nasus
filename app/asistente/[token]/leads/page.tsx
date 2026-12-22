@@ -3,6 +3,7 @@ import { moduloActivo } from "@/lib/asistente/modulos";
 import { puede } from "@/lib/asistente/roles";
 import { codigoFormulario, numeroWa } from "@/lib/asistente/leads";
 import { leerFormClave, listarLeads, siteUrl } from "@/lib/asistente/leads-store";
+import { cuentaTelDe, telefonoDisponible } from "@/lib/asistente/telefono-store";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
 import { NoDisponible, Seccion, Vacio, fecha } from "../_tablero/ui";
@@ -18,6 +19,7 @@ export default async function Leads({ params, searchParams }: { params: Promise<
   const estado = estadoModulo(espacio.plan, espacio.modulos, "leads");
   if (estado !== "activo") return <Shell {...t} activo="leads" titulo="Leads de tu web"><NoDisponible estado={estado} token={token} nombre="Leads de tu web" /></Shell>;
   const [clave, leads] = await Promise.all([leerFormClave(espacio.id), listarLeads(espacio.id)]);
+  const llama = !t.soporte && telefonoDisponible() && moduloActivo(espacio.plan, espacio.modulos, "directorio") && !!(await cuentaTelDe(espacio.id).catch(() => null));
   const base = siteUrl();
   const vista: LeadVista[] = leads.map((l) => ({
     id: l.id, nombre: l.nombre, telefono: l.telefono, wa: numeroWa(l.telefono), correo: l.correo, mensaje: l.mensaje,
@@ -31,7 +33,7 @@ export default async function Leads({ params, searchParams }: { params: Promise<
     </Seccion>
     <Seccion titulo="Contactos" nota="Solo aparece «acepta novedades» si la persona marcó la casilla; a los demás solo se les responde lo que pidieron.">
       {vista.length === 0 ? <Vacio>Todavía no llega nadie. Comparte tu enlace en tu bio o pega el código en tu página.</Vacio>
-        : <ListaLeads token={token} leads={vista} correos={moduloActivo(espacio.plan, espacio.modulos, "correos")} soloLectura={t.soporte} negocio={espacio.nombre} />}
+        : <ListaLeads token={token} leads={vista} correos={moduloActivo(espacio.plan, espacio.modulos, "correos")} soloLectura={t.soporte} llama={llama} negocio={espacio.nombre} />}
     </Seccion>
   </Shell>;
 }

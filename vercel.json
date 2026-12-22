@@ -24,6 +24,10 @@
     {
       "path": "/api/internal/resultados",
       "schedule": "40 10 * * *"
+    },
+    {
+      "path": "/api/internal/asistente/facturas",
+      "schedule": "50 10 * * *"
     }
   ]
 }

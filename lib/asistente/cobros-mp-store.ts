@@ -11,6 +11,7 @@ import * as store from "./store";
 import type { Espacio } from "./store";
 import { pagoCubreCobro, type VentaValida } from "./caja";
 import { registrarVentaCaja } from "./caja-store";
+import { facturarSiSiempre } from "./facturas-auto";
 import { buscarPagosMp, crearPreferenciaMp, cuentaMpDe, leerPagoMp, mpNegocioConfigurado } from "./mercadopago-negocio";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -87,6 +88,7 @@ async function confirmar(cobro: FilaCobro, pagoId: string): Promise<EstadoCobro>
   const r = await registrarVentaCaja(espacio, cobro.creado_por, cobro.venta, { ventaId: cobro.venta_id }).catch(() => ({ ok: false as const, codigo: "fallo" }));
   const fin = r.ok ? { estado: "pagado", folio: r.folio, pagado_at: new Date().toISOString(), error: null } : { estado: "error", error: `registro_${r.codigo}`.slice(0, 60), pagado_at: new Date().toISOString() };
   await db().from("asistente_cobros_mp").update({ ...fin, updated_at: new Date().toISOString() }).eq("id", cobro.id).eq("estado", "registrando");
+  if (r.ok) await facturarSiSiempre(espacio, cobro.venta_id, cobro.venta.cliente);
   return fin.estado as EstadoCobro;
 }
 
@@ -106,7 +108,7 @@ export async function procesarAvisoMp(cobroId: string, pagoId: string): Promise<
  * Estado para la caja (consulta cada pocos segundos mientras se espera). Si sigue pendiente, cada 8 s se busca el
  * pago en Mercado Pago por si el aviso no llegó.
  */
-export async function estadoCobroMp(espacio: Espacio, id: string): Promise<{ estado: EstadoCobro; folio: number | null; error: string | null } | null> {
+export async function estadoCobroMp(espacio: Espacio, id: string): Promise<{ estado: EstadoCobro; folio: number | null; error: string | null; ventaId: string } | null> {
   const cobro = await leer(espacio.id, id);
   if (!cobro) return null;
   if (cobro.estado === "pendiente" && (!cobro.revisado_at || Date.now() - Date.parse(cobro.revisado_at) > 8_000)) {
@@ -116,10 +118,10 @@ export async function estadoCobroMp(espacio: Espacio, id: string): Promise<{ est
     if (pago) {
       await confirmar(cobro, pago.id);
       const otra = await leer(espacio.id, id);
-      return otra ? { estado: otra.estado, folio: otra.folio, error: otra.error } : null;
+      return otra ? { estado: otra.estado, folio: otra.folio, error: otra.error, ventaId: otra.venta_id } : null;
     }
   }
-  return { estado: cobro.estado, folio: cobro.folio, error: cobro.error };
+  return { estado: cobro.estado, folio: cobro.folio, error: cobro.error, ventaId: cobro.venta_id };
 }
 
 /** Cancelar un enlace sin pagar (si después pagan, la venta igual se registra). Equipo: solo los suyos. */

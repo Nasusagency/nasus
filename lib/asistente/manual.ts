@@ -5,7 +5,7 @@
  * Regla: solo lo que hoy hace el sistema (igual que `planes.ts`). Si algo cambia en el producto,
  * se cambia aquí. Sin precios: esos viven en `planes.ts` y se leen de ahí.
  */
-import type { PlanId } from "./planes";
+import type { FuncionId, PlanId } from "./planes";
 import type { SeccionId } from "./menu-tablero";
 
 export type Bloque =
@@ -25,8 +25,8 @@ export interface Apartado {
   resumen: string;
   /** Desde qué plan viene. Sin valor = todos los planes. */
   plan?: PlanId;
-  /** Ya está hecho pero aún no se puede usar (p. ej. espera la aprobación de Meta). */
-  pronto?: boolean;
+  /** Depende de una función externa: lleva la etiqueta «Llega pronto» hasta que se enciende (`disponibilidad.ts`). */
+  depende?: FuncionId;
   /** Pantallas del tablero donde este apartado es la ayuda «Cómo funciona». */
   secciones?: SeccionId[];
   bloques: Bloque[];
@@ -200,7 +200,7 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
-    id: "whatsapp", grupo: "crecer", titulo: "Tu WhatsApp", icono: "💬", plan: "pro", pronto: true, secciones: ["whatsapp"],
+    id: "whatsapp", grupo: "crecer", titulo: "Tu WhatsApp", icono: "💬", plan: "pro", depende: "wa_propio", secciones: ["whatsapp"],
     resumen: "Conecta el número de tu negocio y contesta a tus clientes desde el tablero.",
     bloques: [
       { tipo: "pasos", items: [
@@ -253,11 +253,11 @@ export const MANUAL: Apartado[] = [
       { tipo: "p", texto: "Primero vincula tus cuentas en «Tus cuentas» (abajo te decimos cómo). Una vez vinculadas, se actualizan solas cada día." },
       { tipo: "ejemplos", items: ["¿Cómo van mis anuncios?", "¿Cuánto gasté en anuncios este mes?"] },
       { tipo: "consejo", texto: "Si tus anuncios no tienen el pixel conectado, los resultados salen en 0: el gasto y los clics sí son reales." },
-      { tipo: "p", texto: "Muy pronto, lanzar anuncios desde Nasus: el dueño manda una foto con «anúnciala» (con lo que quiere gastar al día, cuántos días y dónde), recibe el anuncio en pausa con el máximo que gastaría y solo se enciende si responde ANUNCIAR. «PAUSAR ANUNCIOS» los detiene todos al momento (dueño o encargado)." },
+      { tipo: "p", texto: "Lanzar anuncios (cuando ya se pueda conectar tu cuenta publicitaria en «Tus cuentas»): el dueño manda una foto con «anúnciala» (con lo que quiere gastar al día, cuántos días y dónde), recibe el anuncio en pausa con el máximo que gastaría y solo se enciende si responde ANUNCIAR. «PAUSAR ANUNCIOS» los detiene todos al momento (dueño o encargado)." },
     ],
   },
   {
-    id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", secciones: ["publicaciones"],
+    id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", depende: "redes", secciones: ["publicaciones"],
     resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook, Instagram y Threads.",
     bloques: [
       { tipo: "pasos", items: ["Conecta Facebook, Instagram o Threads en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },

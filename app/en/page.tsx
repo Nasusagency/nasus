@@ -3,7 +3,8 @@ import Link from "next/link";
 import { phraseForCta } from "@/lib/acquisition/whatsapp-phrases";
 import { MIEMBROS_POR_PLAN } from "@/lib/asistente/core";
 import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
-import { COMPARATIVA, PLANES, PRECIO_BASICA_DEFAULT, PRECIO_LISTA, PRECIO_PRO, PRECIO_PROMAX, descuentoLanzamiento, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
+import { funcionesListas } from "@/lib/asistente/disponibilidad";
+import { COMPARATIVA, PLANES, celda, conFunciones, PRECIO_BASICA_DEFAULT, PRECIO_LISTA, PRECIO_PRO, PRECIO_PROMAX, descuentoLanzamiento, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
 import { ANTES_DE_EMPEZAR_EN, FUNCIONES_EN, GRUPOS_EN, PLANES_EN, REGLAS_EN, mxnEn, promocionVigenteEn } from "@/lib/asistente/planes-en";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 
@@ -32,7 +33,8 @@ const PASOS = [
   { titulo: "Ask, or open the dashboard", texto: "What is running out, who owes you, how the day went. Download it in Excel or PDF." },
 ];
 
-export default function EnglishPage() {
+export default async function EnglishPage() {
+  const listas = await funcionesListas();
   const precios: Record<PlanId, number> = { basica: precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT), pro: PRECIO_PRO, promax: PRECIO_PROMAX };
   const promo = promocionVigenteEn();
   return (
@@ -65,7 +67,7 @@ export default function EnglishPage() {
         <h2 className={`${display} mt-14 text-2xl font-bold sm:text-3xl`}>Plans</h2>
         <p className="mt-2 text-sm text-zinc-700">Monthly, in Mexican pesos (MXN), VAT included.{promo && <> <b>{promo.etiqueta}{promo.hasta ? ` until ${promo.hasta}` : ""}.</b></>}</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {PLANES.map(({ id }) => { const p = PLANES_EN[id], desc = descuentoLanzamiento(id, precios[id]); return (
+          {PLANES.map(({ id }) => { const p = PLANES_EN[id], { bloques, pronto } = conFunciones(p, listas), desc = descuentoLanzamiento(id, precios[id]); return (
             <section key={id} className="flex flex-col rounded-2xl border border-[#0d0d14]/20 bg-white p-5">
               <h3 className={`${display} text-xl font-bold`}>{p.nombre}</h3>
               {desc > 0 && <p className="mt-2 text-xs"><span className="rounded bg-[#c4a882] px-2 py-0.5 font-bold">−{desc}%</span></p>}
@@ -74,14 +76,14 @@ export default function EnglishPage() {
                 <span className="text-3xl font-bold">{mxnEn(precios[id])}</span><span className="text-xs text-zinc-600">a month</span></p>
               <p className="mt-1 text-xs text-zinc-600">{p.para}</p>
               {id !== "basica" && <p className="mt-4 text-sm font-semibold">Everything in {id === "pro" ? "Basic" : "Pro"}, plus:</p>}
-              {p.bloques.map((b) => <div key={b.titulo} className="mt-4">
+              {bloques.map((b) => <div key={b.titulo} className="mt-4">
                 <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#007f89]">{b.titulo}</h4>
                 <ul className="mt-1 space-y-1.5 text-sm text-zinc-800">{b.items.map((i) => <li key={i}>✓ {i}</li>)}</ul>
               </div>)}
-              <div className="mt-4">
+              {pronto.length > 0 && <div className="mt-4">
                 <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#94702f]">Coming soon</h4>
-                <ul className="mt-1 space-y-1.5 text-sm text-zinc-600">{p.proximamente.map((i) => <li key={i}>○ {i}</li>)}</ul>
-              </div>
+                <ul className="mt-1 space-y-1.5 text-sm text-zinc-600">{pronto.map((i) => <li key={i}>○ {i}</li>)}</ul>
+              </div>}
               <div className="flex-1" />
               <dl className="mt-4 space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-700">
                 <div><dt className="inline font-semibold">People: </dt><dd className="inline">{p.personas}</dd></div>
@@ -101,7 +103,7 @@ export default function EnglishPage() {
                 <tr><th scope="rowgroup" colSpan={4} className="bg-[#f6f3ec] px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#94702f]">{GRUPOS_EN[g]}</th></tr>
                 {COMPARATIVA.filter((f) => f.grupo === g).map((f) => <tr key={f.funcion} className="border-b border-[#0d0d14]/10">
                   <th scope="row" className="py-2 pl-3 pr-1.5 text-left font-normal">{FUNCIONES_EN[f.funcion]}</th>
-                  {PLANES.map(({ id }) => { const c = f.celdas[id]; return <td key={id} className="px-1.5 py-2 text-center sm:px-3">
+                  {PLANES.map(({ id }) => { const c = celda(f, id, listas); return <td key={id} className="px-1.5 py-2 text-center sm:px-3">
                     {c === "si" ? <span className="text-[#007f89]" role="img" aria-label="Included">✓</span> : c === "pronto" ? <span className="text-[11px] text-[#94702f]">Soon</span> : <span className="text-zinc-400" role="img" aria-label="Not included">—</span>}</td>; })}
                 </tr>)}
               </tbody>)}

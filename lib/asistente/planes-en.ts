@@ -1,10 +1,10 @@
-import { promocionVigente, type BloquePlan, type PlanId } from "./planes";
+import { promocionVigente, type BloquePlan, type Pendiente, type PlanId } from "./planes";
 
 /**
  * Textos en inglés de los planes (`/en`). Precios, promociones y qué función incluye cada plan salen de `planes.ts`:
  * aquí solo se traduce. `tests/ingles.test.ts` falla si en `planes.ts` se agrega, quita o mueve algo y falta aquí.
  */
-export interface PlanEn { nombre: string; para: string; bloques: BloquePlan[]; proximamente: string[]; personas: string; soporte: string }
+export interface PlanEn { nombre: string; para: string; bloques: BloquePlan[]; proximamente: Pendiente[]; personas: string; soporte: string }
 
 export const PLANES_EN: Record<PlanId, PlanEn> = {
   basica: {
@@ -26,8 +26,8 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
       { titulo: "For you", items: ["You plus one more person, up to 100 products"] },
     ],
     proximamente: [
-      "Take payments by Mercado Pago QR into your own account (Mexico): the sale is recorded when it is paid",
-      "Issue the Mexican tax invoice (CFDI) from the checkout with your Facturama account",
+      { id: "cobro_mp", bloque: "Get paid", texto: "Take payments by Mercado Pago QR into your own account (Mexico): the sale is recorded when it is paid" },
+      { id: "factura", bloque: "Get paid", texto: "Automatic Mexican tax invoices (CFDI) with your Facturama account: your customer requests one from the receipt, and the monthly global invoice goes out by itself" },
     ],
     personas: "2 people", soporte: "Assistant 24/7, and help on WhatsApp during business hours",
   },
@@ -50,8 +50,9 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
       { titulo: "With us", items: ["We set it up with you during your trial, so you can focus on your business"] },
     ],
     proximamente: [
-      "Your own WhatsApp number: the assistant answers your customers with your products and prices, and you step in or call them from the dashboard",
-      "Post to Facebook, Instagram and Threads from the dashboard or by sending the photo on WhatsApp (20 a month)",
+      { id: "wa_propio", bloque: "Respond", texto: "Your own WhatsApp number: the assistant answers your customers with your products and prices, and you step in or call them from the dashboard" },
+      { id: "redes", bloque: "Respond", texto: "Post to Facebook, Instagram and Threads from the dashboard or by sending the photo on WhatsApp (20 a month)" },
+      { id: "telefono", bloque: "Respond", texto: "Call your customers by phone from their profile with your own Twilio number; the call is logged" },
     ],
     personas: "Up to 6 people", soporte: "24/7 support",
   },
@@ -73,10 +74,10 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
       ] },
     ],
     proximamente: [
-      "Launch Facebook and Instagram ads by sending the photo: you see the maximum spend and confirm before anything runs (you pay Meta directly)",
-      "60 posts a month and more networks: YouTube, TikTok, X, LinkedIn and Pinterest",
-      "How many customers each ad brings you, from the click to your WhatsApp to the sale",
-      "Voice assistant for your website that answers your customers with your business information",
+      { id: "anuncios_crear", bloque: "Get found", texto: "Launch Facebook and Instagram ads by sending the photo: you see the maximum spend and confirm before anything runs (you pay Meta directly)" },
+      { id: "redes_mas", bloque: "Get found", texto: "60 posts a month and more networks: YouTube, TikTok, X, LinkedIn and Pinterest" },
+      { id: "clientes_anuncio", bloque: "Measure", texto: "How many customers each ad brings you, from the click to your WhatsApp to the sale" },
+      { id: "voz_sitio", bloque: "Get found", texto: "Voice assistant for your website that answers your customers with your business information" },
     ],
     personas: "Up to 20 people", soporte: "24/7 support",
   },
@@ -90,18 +91,22 @@ export const FUNCIONES_EN: Record<string, string> = {
   "Caja: ticket, descuentos, código de barras y corte": "Checkout: receipt, discounts, barcodes and daily total",
   "Apartados con anticipo": "Layaways with a deposit",
   "Cobro con QR de Mercado Pago": "Mercado Pago QR payments (Mexico)",
-  "Factura desde la venta": "Mexican tax invoice (CFDI) from the sale",
+  "Facturas automáticas (CFDI)": "Automatic Mexican tax invoices (CFDI)",
   "Inventario, faltantes, fiado y recordatorios": "Stock, shortages, customer credit and reminders",
   "Márgenes y qué pedir a qué proveedor": "Margins, and what to reorder from whom",
   "Clientes y proveedores": "Customers and suppliers",
   "Leads de tu página web": "Leads from your website",
   "Correos a tus contactos": "Email your contacts",
   "Tu propio WhatsApp con llamadas": "Your own WhatsApp number, with calls",
-  "Publicaciones en redes": "Social media posts",
+  "Publicaciones en Facebook, Instagram y Threads": "Posts to Facebook, Instagram and Threads",
+  "Llamadas por teléfono desde la ficha": "Phone calls from the customer profile",
   "Reporte de anuncios de Google y Meta": "Google and Meta ads report",
   "Artículos para buscadores": "Articles for search engines",
   "Automatizaciones": "Automations",
   "Lanzar anuncios desde WhatsApp": "Launch ads from WhatsApp",
+  "YouTube, TikTok, X, LinkedIn y Pinterest": "YouTube, TikTok, X, LinkedIn and Pinterest",
+  "Cuántos clientes te trae cada anuncio": "How many customers each ad brings you",
+  "Asistente de voz en tu sitio": "Voice assistant on your website",
 };
 
 const PROMOCIONES_EN: Record<string, { etiqueta: string; hasta: string }> = {

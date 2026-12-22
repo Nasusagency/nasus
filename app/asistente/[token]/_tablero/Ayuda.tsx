@@ -28,7 +28,7 @@ function BloqueAyuda({ b }: { b: Bloque }) {
 }
 
 /** Botón flotante de ayuda (abajo a la derecha) con el chat del asistente y la ayuda de la pantalla. */
-export default function Ayuda({ token, seccion, sugerencias, puedeEscribir }: { token: string; seccion: SeccionId; sugerencias: string[]; puedeEscribir: boolean }) {
+export default function Ayuda({ token, seccion, sugerencias, puedeEscribir, listas }: { token: string; seccion: SeccionId; sugerencias: string[]; puedeEscribir: boolean; listas: string[] }) {
   const [abierto, setAbierto] = useState(false);
   const [pestana, setPestana] = useState<Pestana>("chat");
   const [arrastre, setArrastre] = useState(0);
@@ -98,7 +98,7 @@ export default function Ayuda({ token, seccion, sugerencias, puedeEscribir }: { 
             ? <Chat token={token} sugerencias={sugerencias} puedeEscribir={puedeEscribir} compacto />
             : <div className="nt-entra h-full space-y-5 overflow-y-auto pb-6 text-sm leading-relaxed text-zinc-300">
               {apartados.map((a) => <section key={a.id} className="space-y-3">
-                <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-base font-bold text-[#f6f3ec]"><span aria-hidden>{a.icono}</span>{a.titulo}{a.pronto && <span className="rounded-full bg-white/10 px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-zinc-300">Llega pronto</span>}</h3>
+                <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-base font-bold text-[#f6f3ec]"><span aria-hidden>{a.icono}</span>{a.titulo}{a.depende && !listas.includes(a.depende) && <span className="rounded-full bg-white/10 px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-zinc-300">Llega pronto</span>}</h3>
                 <p>{a.resumen}</p>
                 {a.bloques.map((b, i) => <BloqueAyuda key={i} b={b} />)}
               </section>)}

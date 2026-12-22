@@ -7,16 +7,18 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "caja" | "inventario" | "cobros" | "clientes" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "publicaciones" | "tablas" | "conexiones" | "ajustes";
+export type SeccionId = "inicio" | "caja" | "facturas" | "inventario" | "cobros" | "clientes" | "telefono" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "publicaciones" | "tablas" | "conexiones" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
 export const SECCIONES: Seccion[] = [
   { id: "inicio", ruta: "", nombre: "Inicio", icono: "🏠", modulo: null },
-  { id: "caja", ruta: "caja", nombre: "Caja", icono: "🧾", modulo: "caja" },
+  { id: "caja", ruta: "caja", nombre: "Caja", icono: "🛒", modulo: "caja" },
+  { id: "facturas", ruta: "facturas", nombre: "Facturas", icono: "🧾", modulo: "caja" },
   { id: "inventario", ruta: "inventario", nombre: "Inventario", icono: "📦", modulo: "inventario" },
   { id: "cobros", ruta: "cobros", nombre: "Cobros y fiado", icono: "💰", modulo: "cobros" },
   { id: "clientes", ruta: "clientes", nombre: "Clientes y proveedores", icono: "📇", modulo: "directorio" },
+  { id: "telefono", ruta: "telefono", nombre: "Llamadas", icono: "☎️", modulo: "directorio" },
   { id: "leads", ruta: "leads", nombre: "Leads de tu web", icono: "📥", modulo: "leads" },
   { id: "correos", ruta: "correos", nombre: "Correos", icono: "✉️", modulo: "correos" },
   { id: "recordatorios", ruta: "recordatorios", nombre: "Recordatorios", icono: "⏰", modulo: "recordatorios" },
@@ -43,11 +45,13 @@ export interface ItemMenu { id: SeccionId; href: string; nombre: string; icono: 
 export const rutaSeccion = (token: string, ruta: string) => `/asistente/${token}${ruta ? `/${ruta}` : ""}`;
 
 /** Secciones a mostrar: activas primero, luego las que el plan no incluye (con candado). */
-export function menuTablero(token: string, plan: Plan, preferencias: unknown, opciones: { tablas: boolean; rol?: Rol }): ItemMenu[] {
+export function menuTablero(token: string, plan: Plan, preferencias: unknown, opciones: { tablas: boolean; facturas?: boolean; telefono?: boolean; rol?: Rol }): ItemMenu[] {
   const activos: ItemMenu[] = [];
   const bloqueados: ItemMenu[] = [];
   for (const s of SECCIONES) {
     if (s.id === "tablas" && !opciones.tablas) continue;
+    if (s.id === "telefono" && !opciones.telefono) continue;
+    if (s.id === "facturas" && !opciones.facturas) continue;
     if (opciones.rol && !puedeVer(opciones.rol, s.id)) continue;
     const estado = estadoModulo(plan, preferencias, s.modulo);
     if (estado === "apagado") continue;

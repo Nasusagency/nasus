@@ -166,7 +166,7 @@ describe("planes: solo prometen lo que existe", () => {
     // Anuncios y artículos ya existen, solo en Pro Max.
     const soloPromax = PLANES.filter((p) => p.id !== "promax").flatMap((p) => p.incluye).join(" ");
     assert.doesNotMatch(soloPromax, /anuncios|art[ií]culos/i);
-    assert.ok(PLANES.find((p) => p.id === "pro")!.proximamente.some((x) => /WhatsApp/.test(x)));
+    assert.ok(PLANES.find((p) => p.id === "pro")!.proximamente.some((x) => /WhatsApp/.test(x.texto)));
     assert.ok(PLANES.find((p) => p.id === "promax")!.proximamente.length > 0);
     assert.ok(PRONTO.length > 0);
     for (const p of PLANES) assert.match(p.personas, new RegExp(String(MIEMBROS_POR_PLAN[p.id])));

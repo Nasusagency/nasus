@@ -43,7 +43,7 @@ const saldoDe = async (espacioId: string, cliente: string) => {
   return calcularSaldos(movs, pagos).find((s) => normalizar(s.contraparte) === normalizar(cliente))?.saldo ?? 0;
 };
 
-export type ResultadoVenta = { ok: true; lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>; debeAhora: number | null; folio: number | null } | { ok: false; codigo: string };
+export type ResultadoVenta = { ok: true; lineas: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }>; debeAhora: number | null; folio: number | null; ventaId: string } | { ok: false; codigo: string };
 
 /**
  * Registra una venta de caja como movimientos de salida (y el abono como pago). Mismas reglas que WhatsApp:
@@ -102,7 +102,7 @@ export async function registrarVentaCaja(espacio: Espacio, numero: string, v: Ve
 
   let debeAhora: number | null = null;
   if (v.cliente && fiado) debeAhora = await saldoDe(espacio.id, v.cliente);
-  return { ok: true, lineas: resueltas.map(({ nombre, unidad, cantidad, precio }) => ({ nombre, unidad, cantidad, precio })), debeAhora, folio };
+  return { ok: true, lineas: resueltas.map(({ nombre, unidad, cantidad, precio }) => ({ nombre, unidad, cantidad, precio })), debeAhora, folio, ventaId };
 }
 
 /** Cobrar una deuda desde la caja. Un pago no gasta movimientos de la prueba, pero el espacio debe estar vigente. */

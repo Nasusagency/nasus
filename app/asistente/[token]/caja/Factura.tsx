@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { REGIMENES, USOS_CFDI, usoCompatible, usoSugerido } from "@/lib/facturacion/validar";
 import type { FacturaResumen } from "@/lib/asistente/facturas-store";
 
@@ -18,11 +19,24 @@ async function post(token: string, cuerpo: Record<string, unknown>) {
  * Pedir la factura de una venta pagada. Los datos del cliente salen de su constancia de situación fiscal.
  * `ventaId` (desde el corte) o `folio` (una venta anterior del mes).
  */
-export function FormFactura({ token, ventaId, folio, tarjeta, alTerminar, alCerrar }: { token: string; ventaId?: string; folio?: number; tarjeta: boolean; alTerminar: () => void; alCerrar: () => void }) {
+export function FormFactura({ token, ventaId, folio, tarjeta, cliente, alTerminar, alCerrar }: { token: string; ventaId?: string; folio?: number; tarjeta: boolean; cliente?: string | null; alTerminar: () => void; alCerrar: () => void }) {
   const [f, setF] = useState({ rfc: "", razon_social: "", regimen_fiscal: "616", codigo_postal: "", uso_cfdi: "S01", correo: "", tarjeta: "debito", folio: folio ? String(folio) : "" });
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<NonNullable<Awaited<ReturnType<typeof post>>>["factura"] | null>(null);
+  const [guardado, setGuardado] = useState(false);
+  // Si ya tenemos los datos fiscales de este cliente, llegan escritos.
+  useEffect(() => {
+    if (!cliente) return;
+    let vivo = true;
+    post(token, { accion: "fiscal", cliente }).then((j) => {
+      const g = (j as { fiscal?: Record<string, string | null> | null } | null)?.fiscal;
+      if (!vivo || !g) return;
+      setGuardado(true);
+      setF((x) => ({ ...x, rfc: g.rfc ?? "", razon_social: g.razon_social ?? "", regimen_fiscal: g.regimen_fiscal ?? "616", codigo_postal: g.codigo_postal ?? "", uso_cfdi: g.uso_cfdi ?? "S01", correo: g.correo ?? "", tarjeta: g.tarjeta ?? "debito" }));
+    });
+    return () => { vivo = false; };
+  }, [token, cliente]);
   const cambia = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   async function enviar(e: React.FormEvent) {
@@ -50,6 +64,7 @@ export function FormFactura({ token, ventaId, folio, tarjeta, alTerminar, alCerr
 
   return <form onSubmit={enviar} className="space-y-2 rounded-xl border border-white/10 p-4 text-sm">
     <p className="font-semibold">🧾 Facturar {ventaId ? "esta venta" : "una venta del mes"}</p>
+    {guardado && <p className="text-xs text-emerald-300">✓ Datos de {cliente} ya escritos: solo toca «Timbrar factura».</p>}
     <p className="text-xs text-zinc-400">Copia los datos de la constancia de situación fiscal del cliente. El nombre va tal cual, sin «S.A. de C.V.».</p>
     {!ventaId && <label className="block text-xs text-zinc-400">Folio de la venta (el número del ticket)<input required inputMode="numeric" value={f.folio} onChange={cambia("folio")} className={campo} placeholder="42" /></label>}
     <div className="grid gap-2 sm:grid-cols-2">
@@ -77,7 +92,8 @@ export function FormFactura({ token, ventaId, folio, tarjeta, alTerminar, alCerr
 }
 
 /** Una factura ya hecha: descargar, cancelar (dueño o encargado) o liberar si se atoró (dueño). */
-export function DetalleFactura({ token, factura, rol, alCambiar }: { token: string; factura: FacturaResumen; rol: "dueno" | "encargado" | "equipo"; alCambiar: () => void }) {
+export function DetalleFactura({ token, factura, rol, alCambiar }: { token: string; factura: FacturaResumen; rol: "dueno" | "encargado" | "equipo"; alCambiar?: () => void }) {
+  const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +103,7 @@ export function DetalleFactura({ token, factura, rol, alCambiar }: { token: stri
     const j = await post(token, { ...cuerpo, id: factura.id });
     setOcupado(false);
     if (!j?.ok) { setError(j?.message ?? "No se pudo."); return; }
-    alCambiar();
+    if (alCambiar) alCambiar(); else router.refresh();
   }
 
   const url = (formato: string) => `/api/asistente/${token}/facturas?id=${factura.id}&formato=${formato}`;

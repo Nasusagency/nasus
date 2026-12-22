@@ -6,6 +6,9 @@ import { PLANES } from "@/lib/asistente/planes";
 import { menuTablero, type ItemMenu, type SeccionId } from "@/lib/asistente/menu-tablero";
 import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
 import { moduloActivo } from "@/lib/asistente/modulos";
+import { funcionesListas } from "@/lib/asistente/disponibilidad";
+import { facturasDisponibles } from "@/lib/asistente/facturas-store";
+import { telefonoDisponible } from "@/lib/asistente/telefono-store";
 import { MANUAL_RUTA } from "@/lib/asistente/manual";
 import MenuMovil from "./MenuMovil";
 import Ayuda from "./Ayuda";
@@ -39,12 +42,13 @@ export default async function Shell({ token, espacio, identidad, soporte = false
 }) {
   // Las entrantes al número del negocio suenan en todo el tablero (no en la vista de soporte).
   const conLlamadas = !soporte && identidad.via !== "soporte" && puedeVer(identidad.rol, "whatsapp") && moduloActivo(espacio.plan, espacio.modulos, "whatsapp_propio");
-  const [tablas, usados, llamadas] = await Promise.all([
+  const [tablas, usados, llamadas, listas] = await Promise.all([
     store.hayTablas(espacio.id).catch(() => false),
     espacio.estado === "prueba" ? store.contarMovimientos(espacio.id).catch(() => 0) : Promise.resolve(0),
     conLlamadas ? llamadasActivas(espacio.id).catch(() => false) : Promise.resolve(false),
+    funcionesListas(),
   ]);
-  const items = menuTablero(token, espacio.plan, espacio.modulos, { tablas, rol: identidad.rol });
+  const items = menuTablero(token, espacio.plan, espacio.modulos, { tablas, facturas: facturasDisponibles(), telefono: telefonoDisponible(), rol: identidad.rol });
   const permitido = puedeVer(identidad.rol, activo);
   const prueba = evaluarPrueba(espacio, usados);
   const estado = espacio.estado === "activo" ? `Plan ${NOMBRE_PLAN(espacio.plan)}`
@@ -96,7 +100,7 @@ export default async function Shell({ token, espacio, identidad, soporte = false
         {permitido ? children : <p className="rounded-xl border border-white/10 p-6 text-sm text-zinc-300">Tu rol no tiene acceso a esta sección. Pídeselo al dueño del negocio.</p>}
       </div>
     </main>
-    <Ayuda token={token} seccion={activo} sugerencias={sugerencias} puedeEscribir={!soporte} />
+    <Ayuda token={token} seccion={activo} sugerencias={sugerencias} puedeEscribir={!soporte} listas={[...listas]} />
     {llamadas && <LlamadasEntrantes token={token} />}
   </div>;
 }

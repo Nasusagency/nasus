@@ -55,9 +55,9 @@ export async function timbrarCfdi(cuerpo: Record<string, unknown>, cuenta?: Cuen
 }
 
 /** Comprobantes con ese número de orden (para saber si uno que se cortó sí se timbró). `null` = no se pudo consultar. */
-export async function buscarPorOrden(orden: string): Promise<unknown | null> {
+export async function buscarPorOrden(orden: string, cuenta?: CuentaFacturama): Promise<unknown | null> {
   const q = new URLSearchParams({ type: "issued", folioStart: "-1", folioEnd: "-1", rfc: "", dateStart: "", dateEnd: "", status: "all", OrderNumber: orden, page: "0" });
-  const r = await llamar<unknown>("GET", `/cfdi?${q}`);
+  const r = await llamar<unknown>("GET", `/cfdi?${q}`, undefined, cuenta);
   return r.ok ? r.data : null;
 }
 
@@ -99,11 +99,11 @@ export async function perfilFacturama(cuenta: CuentaFacturama): Promise<Resultad
   return llamar<unknown>("GET", "/TaxEntity", undefined, cuenta);
 }
 
-/** Perfil, sucursales y plan de la cuenta de Nasus, para «Probar conexión». Solo lecturas: no timbra ni gasta folios. */
-export async function leerCuentaFacturama(): Promise<ResultadoFacturama<{ perfil: unknown; sucursales: unknown; plan: unknown }>> {
-  const perfil = await llamar<unknown>("GET", "/TaxEntity");
+/** Perfil, sucursales y plan de la cuenta (sin `cuenta`, la de Nasus), para «Probar conexión». Solo lecturas: no timbra ni gasta folios. */
+export async function leerCuentaFacturama(cuenta?: CuentaFacturama): Promise<ResultadoFacturama<{ perfil: unknown; sucursales: unknown; plan: unknown }>> {
+  const perfil = await llamar<unknown>("GET", "/TaxEntity", undefined, cuenta);
   if (!perfil.ok) return perfil;
-  const [suc, plan] = await Promise.all([llamar<unknown>("GET", "/BranchOffice"), llamar<unknown>("GET", "/SuscriptionPlan")]);
+  const [suc, plan] = await Promise.all([llamar<unknown>("GET", "/BranchOffice", undefined, cuenta), llamar<unknown>("GET", "/SuscriptionPlan", undefined, cuenta)]);
   return { ok: true, data: { perfil: perfil.data, sucursales: suc.ok ? suc.data : null, plan: plan.ok ? plan.data : null } };
 }
 

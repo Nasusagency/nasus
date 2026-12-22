@@ -6,7 +6,12 @@ import { conectarCuentas } from "@/lib/asistente/anuncios-sync";
 import { limpiarCuentaGoogle, limpiarCuentaMeta } from "@/lib/asistente/anuncios";
 import { retirarArticulo } from "@/lib/asistente/articulos-store";
 import { esServicioId } from "@/lib/asistente/conexiones";
-import { resolver } from "@/lib/asistente/conexiones-store";
+import { limpiarAjustes, limpiarClaveFacturama, limpiarUsuarioFacturama, mensajeFactura } from "@/lib/asistente/factura-venta";
+import { conectarFacturama } from "@/lib/asistente/facturas-store";
+import { limpiarSid, limpiarToken, mensajeTelefono } from "@/lib/asistente/telefono";
+import { conectarTelefono } from "@/lib/asistente/telefono-store";
+import { aE164 } from "@/lib/telefono/twilio-core";
+import { resolver, solicitudesDe } from "@/lib/asistente/conexiones-store";
 
 export const maxDuration = 60;
 const PLANES = new Set(["basica", "pro", "promax"]);
@@ -16,7 +21,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!(await isAdminRequest(req))) return new NextResponse(null, { status: 404 });
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "id_invalido" }, { status: 400 });
-  let body: { accion?: unknown; plan?: unknown; meta?: unknown; google?: unknown; articulo?: unknown; servicio?: unknown; estado?: unknown; motivo?: unknown };
+  let body: { usuario?: unknown; clave?: unknown; iva?: unknown; produccion?: unknown; numero?: unknown;  accion?: unknown; plan?: unknown; meta?: unknown; google?: unknown; articulo?: unknown; servicio?: unknown; estado?: unknown; motivo?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   try {
     if (body.accion === "activar") {
@@ -47,6 +52,23 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       if (!esServicioId(body.servicio) || (body.estado !== "atendida" && body.estado !== "rechazada")) return NextResponse.json({ error: "datos_invalidos" }, { status: 400 });
       const motivo = typeof body.motivo === "string" ? body.motivo.replace(/\s+/g, " ").trim().slice(0, 200) || null : null;
       await resolver(id, body.servicio, body.estado, body.estado === "rechazada" ? motivo : null);
+    } else if (body.accion === "conectar_facturama" || body.accion === "conectar_twilio") {
+      // Solo si el negocio lo pidió desde su tablero y sigue abierto: su cuenta nunca se conecta sin que lo pida.
+      const servicio = body.accion === "conectar_facturama" ? "facturacion" as const : "telefono" as const;
+      const pide = (await solicitudesDe(id)).some((x) => x.servicio === servicio && x.estado === "solicitada");
+      if (!pide) return NextResponse.json({ error: "sin_solicitud", message: "El negocio ya no tiene ese pedido abierto." }, { status: 409 });
+      if (servicio === "facturacion") {
+        const usuario = limpiarUsuarioFacturama(body.usuario), clave = limpiarClaveFacturama(body.clave), ajustes = limpiarAjustes({ serie: "", iva: body.iva });
+        if (!usuario || !clave || !ajustes.ok) return NextResponse.json({ error: "datos", message: "Revisa usuario y contraseña." }, { status: 400 });
+        const r = await conectarFacturama(id, null, { usuario, clave, produccion: body.produccion === true }, ajustes);
+        if (!r.ok) return NextResponse.json({ error: r.codigo, message: mensajeFactura(r.codigo) }, { status: 409 });
+      } else {
+        const sid = limpiarSid(body.usuario), token = limpiarToken(body.clave);
+        if (!sid || !token) return NextResponse.json({ error: "datos_twilio", message: mensajeTelefono("datos_twilio") }, { status: 400 });
+        const r = await conectarTelefono(id, null, { sid, token }, aE164(typeof body.numero === "string" ? body.numero : null));
+        if (!r.ok) return NextResponse.json({ error: r.codigo, message: mensajeTelefono(r.codigo), ..."numeros" in r ? { numeros: r.numeros } : {} }, { status: 409 });
+      }
+      await resolver(id, servicio, "atendida", null);
     } else if (body.accion === "retirar_articulo") {
       const articulo = typeof body.articulo === "string" && /^[0-9a-f-]{36}$/.test(body.articulo) ? body.articulo : null;
       if (!articulo) return NextResponse.json({ error: "articulo_invalido" }, { status: 400 });

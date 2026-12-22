@@ -7,7 +7,7 @@ import { esRedId, type ServicioRed } from "./redes";
 
 export type ServicioAnuncios = "meta_ads" | "google_ads" | "tiktok_ads" | "chatgpt_ads";
 /** «Hazlo por mí»: el negocio lo pide con un clic y el equipo de Nasus lo deja listo. */
-export type ServicioNegocio = "whatsapp" | "correo" | "pagina_web" | "llamadas";
+export type ServicioNegocio = "whatsapp" | "correo" | "pagina_web" | "llamadas" | "facturacion" | "telefono";
 /** `red_<red>`: «Avísame cuando esté» de una red que aún no se puede conectar sola. */
 export type ServicioId = ServicioAnuncios | ServicioNegocio | ServicioRed;
 export type EstadoSolicitud = "solicitada" | "rechazada" | "atendida";
@@ -37,7 +37,7 @@ export const SERVICIOS: ServicioInfo[] = [
   },
 ];
 
-export const SERVICIOS_NEGOCIO: ServicioNegocio[] = ["whatsapp", "correo", "pagina_web", "llamadas"];
+export const SERVICIOS_NEGOCIO: ServicioNegocio[] = ["whatsapp", "correo", "pagina_web", "llamadas", "facturacion", "telefono"];
 export const esServicioNegocio = (v: unknown): v is ServicioNegocio => SERVICIOS_NEGOCIO.includes(v as ServicioNegocio);
 export const esServicioRed = (v: unknown): v is ServicioRed => typeof v === "string" && v.startsWith("red_") && esRedId(v.slice(4));
 export const esServicioId = (v: unknown): v is ServicioId => SERVICIOS.some((s) => s.id === v) || esServicioNegocio(v) || esServicioRed(v);
@@ -45,7 +45,7 @@ export const esServicioId = (v: unknown): v is ServicioId => SERVICIOS.some((s) 
 /** Nombre para avisos y el panel de la agencia. */
 export const NOMBRE_SERVICIO: Record<ServicioId, string> = {
   meta_ads: "Meta Ads", google_ads: "Google Ads", tiktok_ads: "TikTok Ads", chatgpt_ads: "Anuncios en ChatGPT",
-  whatsapp: "WhatsApp del negocio", correo: "Correo del negocio", pagina_web: "Página web", llamadas: "Llamadas",
+  whatsapp: "WhatsApp del negocio", correo: "Correo del negocio", pagina_web: "Página web", llamadas: "Llamadas", facturacion: "Facturación", telefono: "Llamadas por teléfono",
   red_facebook: "Facebook", red_instagram: "Instagram", red_threads: "Threads", red_youtube: "YouTube",
   red_tiktok: "TikTok", red_x: "X (Twitter)", red_linkedin: "LinkedIn", red_pinterest: "Pinterest",
 };
@@ -75,6 +75,12 @@ export function pedidoNegocio(servicio: ServicioNegocio, opcion: unknown, dato: 
     }
     case "llamadas":
       return opcion === "activar" ? { dato: null, nota: "Quiere hacer y recibir llamadas desde su tablero." } : null;
+    case "facturacion":
+      if (opcion !== "crear" && opcion !== "tengo") return null;
+      return { dato: opcion, nota: opcion === "crear" ? "No tiene cuenta de Facturama: abrírsela con su correo, dejarla conectada y pedirle que suba su sello y cambie la contraseña." : "Ya tiene cuenta de Facturama: conectarla con él o ella." };
+    case "telefono":
+      if (opcion !== "crear" && opcion !== "tengo") return null;
+      return { dato: opcion, nota: opcion === "crear" ? "No tiene Twilio: abrirle la cuenta y conseguirle un número (Twilio cobra aparte)." : "Ya tiene cuenta de Twilio: conectarla con él o ella." };
   }
 }
 

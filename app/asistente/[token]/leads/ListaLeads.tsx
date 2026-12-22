@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { destinoPermitido } from "@/lib/asistente/telefono";
+import LlamarTel from "../_tablero/LlamarTel";
 
 type Estado = "nuevo" | "contactado" | "ganado" | "perdido";
 export type LeadVista = { id: string; nombre: string | null; telefono: string | null; wa: string | null; correo: string | null; mensaje: string | null; origen: string; fecha: string; estado: Estado; acepta: boolean; baja: boolean };
@@ -38,7 +40,7 @@ function Responder({ token, lead, negocio, alTerminar }: { token: string; lead: 
 }
 
 /** Lista de leads con estado editable, contacto directo y respuesta por correo (si el módulo está encendido). */
-export default function ListaLeads({ token, leads: iniciales, correos, soloLectura, negocio }: { token: string; leads: LeadVista[]; correos: boolean; soloLectura: boolean; negocio: string }) {
+export default function ListaLeads({ token, leads: iniciales, correos, soloLectura, negocio, llama = false }: { token: string; leads: LeadVista[]; correos: boolean; soloLectura: boolean; negocio: string; llama?: boolean }) {
   const [leads, setLeads] = useState(iniciales);
   const [filtro, setFiltro] = useState<Estado | "todos">("todos");
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export default function ListaLeads({ token, leads: iniciales, correos, soloLectu
         <div className="mt-2 flex flex-wrap gap-3 text-xs">
           {l.wa && <a href={`https://wa.me/${l.wa}`} target="_blank" rel="noreferrer" className="text-[#25d366] underline">WhatsApp</a>}
           {l.telefono && <a href={`tel:${l.telefono}`} className="text-zinc-300 underline">{l.telefono}</a>}
+          {llama && l.telefono && destinoPermitido(l.telefono) && <LlamarTel token={token} numero={l.telefono} nombre={l.nombre} />}
           {l.correo && <span className="text-zinc-300">{l.correo}</span>}
           {correos && l.correo && !l.baja && !soloLectura && abierto !== l.id && <button type="button" onClick={() => setAbierto(l.id)} className="text-[#c4a882] underline">Responder por correo</button>}
         </div>

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ClienteCaja, FormaCobro, FormaPago, ProductoCaja } from "@/lib/asistente/caja";
 import { buscarPorCodigo, folioTexto, FORMAS_PAGO, limpiarCodigo, NOMBRE_FORMA, ticketTexto } from "@/lib/asistente/caja";
 import Escaner, { hayEscaner } from "./Escaner";
-import CobroMp, { type CobroPendiente } from "./CobroMp";
+import CobroMp, { type CobroPendiente, type FacturaTicket } from "./CobroMp";
 import Corte from "./Corte";
 import Pedidos from "./Pedidos";
 import Copiar from "./Copiar";
@@ -56,7 +56,7 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
   const [abono, setAbono] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ticket, setTicket] = useState<{ texto: string; tel: string | null; titulo?: string } | null>(null);
+  const [ticket, setTicket] = useState<{ texto: string; tel: string | null; titulo?: string; qr?: string | null; nota?: string } | null>(null);
 
   const q = norm(busca);
   const visibles = useMemo(() => (q ? productos.filter((p) => norm(p.nombre).includes(q) || (p.sku != null && norm(p.sku) === q)) : productos).slice(0, 40), [productos, q]);
@@ -139,11 +139,11 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
     setLineas([]); setCliente(""); setConDescuento(false); setDescValor(""); setTicket(null);
   }
 
-  const alPagar = useCallback((folio: number | null) => {
+  const alPagar = useCallback((folio: number | null, factura: FacturaTicket | null) => {
     const c = cobroMp;
     if (!c) return;
     const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
-    setTicket({ texto: ticketTexto(negocio, c.lineas, { total: c.monto, forma: "contado", abono: null, cliente: c.cliente, formaPago: "mercadopago", folio, descuento: c.descuento }, fecha), tel: c.tel, titulo: "✓ Pagado con Mercado Pago" });
+    setTicket({ texto: ticketTexto(negocio, c.lineas, { total: c.monto, forma: "contado", abono: null, cliente: c.cliente, formaPago: "mercadopago", folio, descuento: c.descuento, enlaceFactura: factura?.enlace }, fecha), tel: c.tel, qr: factura?.qr, titulo: "✓ Pagado con Mercado Pago" });
     setCobroMp(null);
   }, [cobroMp, negocio]);
 
@@ -158,11 +158,11 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
     };
     if (descuentoMal) { setEnviando(false); setError("El descuento debe ser menor al total."); return; }
     const r = await fetch(`/api/asistente/${token}/caja`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
-    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; folio?: number | null; descuento?: number; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
+    const j = r ? (await r.json().catch(() => null)) as { ok?: boolean; message?: string; total?: number; debeAhora?: number | null; folio?: number | null; descuento?: number; factura?: FacturaTicket | null; facturandoSola?: boolean; lineas?: Array<{ nombre: string; unidad: string; cantidad: number; precio: number | null }> } | null : null;
     setEnviando(false);
     if (!j?.ok || !j.lineas) { setError(j?.message ?? "No se pudo registrar. Revisa tu conexión."); return; }
     const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date());
-    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora, formaPago: cuerpo.formaPago, folio: j.folio, descuento: j.descuento }, fecha), tel: waNumero(elegido?.telefono ?? null) });
+    setTicket({ texto: ticketTexto(negocio, j.lineas, { total: j.total ?? total, forma, abono: cuerpo.abono, cliente: cuerpo.cliente, debeAhora: j.debeAhora, formaPago: cuerpo.formaPago, folio: j.folio, descuento: j.descuento, enlaceFactura: j.factura?.enlace }, fecha), tel: waNumero(elegido?.telefono ?? null), qr: j.factura?.qr, nota: j.facturandoSola ? "🧾 Su factura se está haciendo sola." : undefined });
     setLineas([]); setCliente(""); setForma("contado"); setAbono(""); setRecibe(""); setConDescuento(false); setDescValor("");
   }
 
@@ -296,7 +296,10 @@ function Cobrar({ token, negocio, productos: inicial, clientes, soloLectura, pue
 
       {ticket && <div key={ticket.texto} className="mi-entra space-y-2 rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3">
         <p className="text-sm text-emerald-300">{ticket.titulo ?? "✓ Venta registrada"}</p>
-        <pre className="whitespace-pre-wrap font-mono text-xs text-zinc-300">{ticket.texto}</pre>
+        <pre className="whitespace-pre-wrap break-words font-mono text-xs text-zinc-300">{ticket.texto}</pre>
+        {ticket.nota && <p className="text-xs text-emerald-300">{ticket.nota}</p>}
+        {ticket.qr && <details className="text-xs text-zinc-300"><summary className="cursor-pointer">🧾 QR para que pida su factura</summary>
+          <div className="mx-auto mt-2 w-40 rounded bg-white p-2" aria-label="Código QR para pedir la factura" dangerouslySetInnerHTML={{ __html: ticket.qr }} /></details>}
         <div className="flex flex-wrap gap-2 text-xs">
           <Copiar texto={ticket.texto} />
           <a href={`https://wa.me/${ticket.tel ?? ""}?text=${encodeURIComponent(ticket.texto)}`} target="_blank" rel="noopener noreferrer" className="rounded border border-white/10 px-2 py-1">Mandar por WhatsApp</a>
