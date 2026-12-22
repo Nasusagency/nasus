@@ -52,16 +52,19 @@ type Base = { origen: "membresia" | "pago"; proveedor: Proveedor; suscripcion_id
 async function anotar(c: Contexto, cobros: CobroProveedor[], base: Base): Promise<string[]> {
   const nuevos: string[] = [];
   for (const p of cobros) {
-    const { data: hay, error } = await c.s.from("fact_cobros").select("id,monto,devuelto,estado,motivo").eq("cuenta_id", c.cuenta).eq("proveedor", base.proveedor).eq("proveedor_id", p.id).maybeSingle();
+    const { data: hay, error } = await c.s.from("fact_cobros").select("id,monto,devuelto,estado,motivo,comision").eq("cuenta_id", c.cuenta).eq("proveedor", base.proveedor).eq("proveedor_id", p.id).maybeSingle();
     if (error) throw new Error("cobros_lectura");
     if (!hay) {
       const ins = await c.s.from("fact_cobros").insert({
         cuenta_id: c.cuenta, origen: base.origen, proveedor: base.proveedor, proveedor_id: p.id, suscripcion_id: base.suscripcion_id ?? null, espacio_id: base.espacio_id ?? null, contact_id: base.contact_id ?? null,
-        concepto: base.concepto(p).slice(0, 500), monto: p.monto, moneda: p.moneda, forma_pago: p.formaPago, pagado_at: p.pagadoAt, devuelto: p.devuelto, ...(p.devueltoIncierto ? { estado: "revisar", motivo: "devolucion_sin_monto" } : {}),
+        concepto: base.concepto(p).slice(0, 500), monto: p.monto, moneda: p.moneda, forma_pago: p.formaPago, pagado_at: p.pagadoAt, devuelto: p.devuelto, comision: p.comision ?? null, ...(p.devueltoIncierto ? { estado: "revisar", motivo: "devolucion_sin_monto" } : {}),
       }).select("id").single();
       if (ins.error && ins.error.code !== "23505") throw new Error("cobros_escritura");
       if (ins.data) nuevos.push(ins.data.id as string);
-    } else if (p.devuelto > Number(hay.devuelto)) {
+      continue;
+    }
+    if (p.comision && Number(hay.comision ?? 0) !== p.comision) await c.s.from("fact_cobros").update({ comision: p.comision }).eq("id", hay.id);
+    if (p.devuelto > Number(hay.devuelto)) {
       await c.s.from("fact_cobros").update({ devuelto: p.devuelto, updated_at: ahoraIso() }).eq("id", hay.id);
     } else if (p.devueltoIncierto && Number(hay.devuelto) === 0 && hay.motivo !== "devolucion_sin_monto") {
       await c.s.from("fact_cobros").update({ motivo: "devolucion_sin_monto", ...(hay.estado === "pendiente" ? { estado: "revisar" } : {}), updated_at: ahoraIso() }).eq("id", hay.id);

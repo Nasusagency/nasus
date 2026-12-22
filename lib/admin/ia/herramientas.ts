@@ -5,6 +5,8 @@ import { getAcquisitionDashboard } from "@/lib/admin/acquisition-data";
 import { getConsumo } from "@/lib/admin/consumo-data";
 import { getAsistenteAdmin } from "@/lib/admin/asistente-data";
 import { getBitacora } from "@/lib/admin/guia-data";
+import { resumenResultados } from "@/lib/resultados/store";
+import { esMes, mesDe } from "@/lib/facturacion/reglas";
 import { listarCotizaciones, solicitarCotizacion, urlAdmin } from "@/lib/cotizaciones/store";
 
 /**
@@ -53,6 +55,11 @@ export const HERRAMIENTAS: Anthropic.Tool[] = [
     name: "cotizaciones",
     description: "Cotizaciones del cotizador actual con estado, si el cliente la vio o respondió.",
     input_schema: { type: "object", properties: { estado: { type: "string", enum: ["generando", "borrador", "aprobada", "enviada", "aceptada", "rechazada", "error"] } }, required: [] },
+  },
+  {
+    name: "estado_resultados",
+    description: "Estado de resultados de Nasus de un mes: ingresos sin IVA, costos, gastos y utilidad por categoría, comparado con el mes anterior, y los gastos fijos. Sirve para «¿cuánto gané?» o «¿en qué gasto más?».",
+    input_schema: { type: "object", properties: { mes: { type: "string", description: "AAAA-MM; por omisión, el mes en curso" } }, required: [] },
   },
   {
     name: "consumo_ia",
@@ -140,6 +147,10 @@ export async function ejecutarHerramienta(nombre: string, e: Entrada): Promise<u
       const todas = await listarCotizaciones();
       const filtradas = typeof e.estado === "string" ? todas.filter((x) => x.estado === e.estado) : todas;
       return filtradas.slice(0, 25).map((x) => ({ id: x.id, cliente: x.cliente, estado: x.estado, origen: x.origen, creada: x.created_at, enviada: x.enviada_at, vista: x.vista_at, vistas: x.vistas, respondio: x.respondio_at, aceptada_opcion: x.aceptada_opcion, enlace: urlAdmin(x.id) }));
+    }
+    case "estado_resultados": {
+      const mes = esMes(e.mes) && e.mes <= mesDe(new Date()) ? e.mes : mesDe(new Date());
+      return (await resumenResultados(mes)) ?? { error: "sin_datos" };
     }
     case "consumo_ia": {
       const d = dias(e.dias);

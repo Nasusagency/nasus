@@ -12,6 +12,7 @@ const PRECIOS: Array<[string, Precio]> = [
   ["claude-opus-5-5", { entrada: 4, salida: 20, cacheLectura: 0.2, cacheEscritura: 5 }],
   ["claude-haiku-5-5", { entrada: 0.1, salida: 0.5, cacheLectura: 0.01, cacheEscritura: 0.125 }], // prompts ≤100K tokens
   ["claude-haiku-4-5", { entrada: 1, salida: 5, cacheLectura: 0.1, cacheEscritura: 1.25 }],
+  ["claude-sonnet-5-", { entrada: 2, salida: 10, cacheLectura: 0.1, cacheEscritura: 2.5 }],
   ["claude-sonnet-4-5", { entrada: 3, salida: 15, cacheLectura: 0.3, cacheEscritura: 3.75 }],
   ["claude-sonnet", { entrada: 3, salida: 15, cacheLectura: 0.3, cacheEscritura: 3.75 }],
   ["openai/gpt-oss-120b", { entrada: 0.15, salida: 0.75 }],

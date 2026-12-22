@@ -10,7 +10,7 @@ import { formaPagoSat } from "./reglas";
  * No se lee ni se guarda nada del pagador. Errores: solo códigos.
  */
 export type Proveedor = "mercadopago" | "paypal" | "stripe";
-export type CobroProveedor = { id: string; monto: number; moneda: string; formaPago: string; pagadoAt: string; devuelto: number; /** Hubo devolución parcial y el proveedor no dice cuánto. */ devueltoIncierto?: boolean };
+export type CobroProveedor = { id: string; monto: number; moneda: string; formaPago: string; pagadoAt: string; devuelto: number; /** Hubo devolución parcial y el proveedor no dice cuánto. */ devueltoIncierto?: boolean; /** Lo que se quedó el proveedor (con su IVA), si lo dice. */ comision?: number };
 
 const env = (k: string) => process.env[k]?.trim() || "";
 const limpio = (id: string) => /^[A-Za-z0-9_-]{4,120}$/.test(id);
@@ -23,13 +23,14 @@ const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? Mat
 const iso = (v: unknown) => { const t = typeof v === "number" ? v * 1000 : Date.parse(String(v ?? "")); if (!Number.isFinite(t)) throw new Error("cobro_sin_fecha"); return new Date(t).toISOString(); };
 
 // --- Mercado Pago ---
-type PagoMp = { id?: number | string; status?: string; transaction_amount?: number; transaction_amount_refunded?: number; currency_id?: string; date_approved?: string | null; payment_type_id?: string };
+type PagoMp = { id?: number | string; status?: string; transaction_amount?: number; transaction_amount_refunded?: number; currency_id?: string; date_approved?: string | null; payment_type_id?: string; fee_details?: Array<{ amount?: number; fee_payer?: string }> };
 /** Interpreta un pago de Mercado Pago. null = no es dinero recibido (pendiente, rechazado…). */
 export function leerPagoMp(p: PagoMp): CobroProveedor | null {
   if (!["approved", "refunded", "charged_back"].includes(p.status ?? "") || !p.date_approved || !p.id) return null;
   const monto = n(p.transaction_amount);
   if (!(monto > 0)) return null;
-  return { id: String(p.id), monto, moneda: (p.currency_id ?? "MXN").toUpperCase(), formaPago: formaPagoSat("mercadopago", p.payment_type_id), pagadoAt: iso(p.date_approved), devuelto: p.status === "approved" ? Math.min(monto, n(p.transaction_amount_refunded)) : monto };
+  const comision = n((p.fee_details ?? []).filter((f) => f.fee_payer !== "payer").reduce((t, f) => t + n(f.amount), 0));
+  return { id: String(p.id), monto, ...(comision > 0 ? { comision } : {}), moneda: (p.currency_id ?? "MXN").toUpperCase(), formaPago: formaPagoSat("mercadopago", p.payment_type_id), pagadoAt: iso(p.date_approved), devuelto: p.status === "approved" ? Math.min(monto, n(p.transaction_amount_refunded)) : monto };
 }
 const cabMp = () => ({ authorization: `Bearer ${env("MERCADOPAGO_ACCESS_TOKEN")}` });
 export async function pagoMercadoPago(id: string): Promise<CobroProveedor | null> {
@@ -60,12 +61,13 @@ async function deMercadoPago(sub: string, desde: Date): Promise<CobroProveedor[]
 }
 
 // --- PayPal ---
-type TxPp = { id?: string; status?: string; time?: string; amount_with_breakdown?: { gross_amount?: { currency_code?: string; value?: string } } };
+type TxPp = { id?: string; status?: string; time?: string; amount_with_breakdown?: { gross_amount?: { currency_code?: string; value?: string }; fee_amount?: { value?: string } } };
 export function leerTransaccionPaypal(t: TxPp): CobroProveedor | null {
   if (!t.id || !["COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(t.status ?? "")) return null;
   const monto = n(t.amount_with_breakdown?.gross_amount?.value);
   if (!(monto > 0)) return null; // las devoluciones salen como renglones negativos
-  return { id: t.id, monto, moneda: (t.amount_with_breakdown?.gross_amount?.currency_code ?? "MXN").toUpperCase(), formaPago: formaPagoSat("paypal", null), pagadoAt: iso(t.time), devuelto: t.status === "REFUNDED" ? monto : 0, ...(t.status === "PARTIALLY_REFUNDED" ? { devueltoIncierto: true } : {}) };
+  const comision = Math.abs(n(t.amount_with_breakdown?.fee_amount?.value));
+  return { id: t.id, monto, ...(comision > 0 ? { comision } : {}), moneda: (t.amount_with_breakdown?.gross_amount?.currency_code ?? "MXN").toUpperCase(), formaPago: formaPagoSat("paypal", null), pagadoAt: iso(t.time), devuelto: t.status === "REFUNDED" ? monto : 0, ...(t.status === "PARTIALLY_REFUNDED" ? { devueltoIncierto: true } : {}) };
 }
 async function dePaypal(sub: string, desde: Date): Promise<CobroProveedor[]> {
   const base = env("PAYPAL_ENV") === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
@@ -78,19 +80,20 @@ async function dePaypal(sub: string, desde: Date): Promise<CobroProveedor[]> {
 }
 
 // --- Stripe ---
-type CargoSt = { id?: string; paid?: boolean; status?: string; amount?: number; amount_refunded?: number; currency?: string; created?: number; disputed?: boolean; livemode?: boolean; payment_method_details?: { card?: { funding?: string | null } | null } | null };
+type CargoSt = { id?: string; paid?: boolean; status?: string; amount?: number; amount_refunded?: number; currency?: string; created?: number; disputed?: boolean; livemode?: boolean; payment_method_details?: { card?: { funding?: string | null } | null } | null; balance_transaction?: string | { fee?: number; currency?: string } | null };
 export function leerCargoStripe(c: CargoSt): CobroProveedor | null {
   if (!c.id || !c.paid || c.status !== "succeeded" || c.livemode === false) return null; // un cargo de prueba no es ingreso
   const monto = n((c.amount ?? 0) / 100);
   if (!(monto > 0)) return null;
-  return { id: c.id, monto, moneda: (c.currency ?? "mxn").toUpperCase(), formaPago: formaPagoSat("stripe", c.payment_method_details?.card?.funding), pagadoAt: iso(c.created), devuelto: Math.min(monto, n((c.amount_refunded ?? 0) / 100)) };
+  const b = c.balance_transaction, comision = b && typeof b === "object" && b.currency === c.currency ? n((b.fee ?? 0) / 100) : 0;
+  return { id: c.id, monto, ...(comision > 0 ? { comision } : {}), moneda: (c.currency ?? "mxn").toUpperCase(), formaPago: formaPagoSat("stripe", c.payment_method_details?.card?.funding), pagadoAt: iso(c.created), devuelto: Math.min(monto, n((c.amount_refunded ?? 0) / 100)) };
 }
 async function deStripe(sub: string, desde: Date): Promise<CobroProveedor[]> {
   if (!sub.startsWith("sub_")) return []; // sesión sin pagar
   const cab = { authorization: `Bearer ${env("STRIPE_SECRET_KEY")}`, "stripe-version": "2024-06-20" };
   const s = await leer<{ customer?: string }>(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(sub)}`, cab, "cobros_st_suscripcion");
   if (!s.customer || !/^cus_[A-Za-z0-9]+$/.test(s.customer)) return [];
-  const d = await leer<{ data?: CargoSt[] }>(`https://api.stripe.com/v1/charges?customer=${s.customer}&limit=100&created[gte]=${Math.floor(desde.getTime() / 1000)}`, cab, "cobros_st_cargos");
+  const d = await leer<{ data?: CargoSt[] }>(`https://api.stripe.com/v1/charges?customer=${s.customer}&limit=100&expand[]=data.balance_transaction&created[gte]=${Math.floor(desde.getTime() / 1000)}`, cab, "cobros_st_cargos");
   return (d.data ?? []).map(leerCargoStripe).filter((x): x is CobroProveedor => !!x);
 }
 

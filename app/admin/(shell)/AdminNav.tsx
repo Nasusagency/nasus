@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/ia", label: "Nasus IA", icon: "✦" },
   { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
   { href: "/admin/facturacion", label: "Facturación", icon: "§" },
+  { href: "/admin/resultados", label: "Resultados", icon: "∑" },
   { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
   { href: "/admin", label: "Dashboard", icon: "◈" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
