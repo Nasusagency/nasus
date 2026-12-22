@@ -3,7 +3,7 @@ import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import { puede } from "@/lib/asistente/roles";
 import { SERVICIOS, enmascararCuenta, estadoConexion } from "@/lib/asistente/conexiones";
 import { cuentasAnunciosDe, solicitudesDe } from "@/lib/asistente/conexiones-store";
-import { botonDetectado, correoRespuesta, formClave, siteUrl } from "@/lib/asistente/leads-store";
+import { botonDetectado, correoRespuesta, formClave, leerFormClave, siteUrl } from "@/lib/asistente/leads-store";
 import { revisarDominio } from "@/lib/asistente/correo-dominio";
 import { cuentaDe } from "@/lib/asistente/whatsapp-propio-store";
 import Shell from "../_tablero/Shell";
@@ -23,6 +23,9 @@ import AnunciosMeta from "./AnunciosMeta";
 import MercadoPago from "./MercadoPago";
 import Facturama from "./Facturama";
 import Telefono from "./Telefono";
+import VozSitio from "./VozSitio";
+import { incluyeVoz, topesVoz } from "@/lib/asistente/voz-sitio";
+import { configVoz, minutosVozMes, vozSitioLista } from "@/lib/asistente/voz-sitio-store";
 import { cuentaTelDe, telefonoDisponible } from "@/lib/asistente/telefono-store";
 import { cuentaFacturamaDe, facturasDisponibles } from "@/lib/asistente/facturas-store";
 import { cuentaMpDe, mpNegocioConfigurado } from "@/lib/asistente/mercadopago-negocio";
@@ -68,6 +71,8 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
   const cuentaFact = factOn ? await cuentaFacturamaDe(espacio.id).catch(() => null) : null;
   const telOn = telefonoDisponible() && estadoModulo(espacio.plan, espacio.modulos, "directorio") === "activo";
   const cuentaTel = telOn ? await cuentaTelDe(espacio.id).catch(() => null) : null;
+  const vozOn = vozSitioLista() && incluyeVoz(espacio.plan);
+  const voz = vozOn ? await Promise.all([configVoz(espacio.id), minutosVozMes(espacio.id), leerFormClave(espacio.id)]).catch(() => null) : null;
   const pedidoDe = (servicio: string) => { const x = solicitudes.find((y) => y.servicio === servicio); return { pedido: x?.estado === "solicitada" || x?.estado === "rechazada" ? x.estado : null, motivo: x?.motivo }; };
   const ERRORES_MP: Record<string, string> = { cancelado: "No se conectó: cancelaste en Mercado Pago.", sin_permiso: "Solo el dueño puede conectar Mercado Pago.", no_incluido: "La caja está apagada o tu plan venció.", no_disponible: "Todavía no está disponible.", fallo: "Mercado Pago no respondió. Intenta de nuevo." };
   const avisoMp = sp.mp_error && ERRORES_MP[sp.mp_error] ? { ok: false, txt: ERRORES_MP[sp.mp_error] } : sp.mp === "conectado" ? { ok: true, txt: "Listo: ya puedes cobrar con enlace desde la Caja." } : null;
@@ -114,6 +119,7 @@ export default async function Conexiones({ params, searchParams }: { params: Pro
         {eCaja === "activo" && (mpDisponible || cuentaMp) && <MercadoPago token={token} disponible={mpDisponible} cuenta={cuentaMp ? { nombre: cuentaMp.nombre, conError: cuentaMp.estado !== "conectada" } : null} esDueno={identidad.rol === "dueno" && !t.soporte} aviso={avisoMp} />}
         {factOn && <Facturama token={token} puedePedir={puedePedirNegocio} {...pedidoDe("facturacion")} esDueno={identidad.rol === "dueno" && !t.soporte} cuenta={cuentaFact ? { rfc: cuentaFact.rfc, razon: cuentaFact.razon_social, regimen: cuentaFact.regimen_fiscal, cp: cuentaFact.codigo_postal, serie: cuentaFact.serie, iva: cuentaFact.iva, produccion: cuentaFact.produccion, conError: cuentaFact.estado !== "conectada" } : null} />}
         {telOn && <Telefono token={token} esDueno={identidad.rol === "dueno" && !t.soporte} puedePedir={puedePedirNegocio} {...pedidoDe("telefono")} cuenta={cuentaTel ? { numero: cuentaTel.numero, desvio: cuentaTel.desvio, conError: cuentaTel.estado !== "conectada" } : null} />}
+        {voz && <VozSitio token={token} config={voz[0]} minutos={voz[1]} tope={topesVoz().mesSeg / 60} enlace={voz[2] ? `${sitio}/f/${voz[2]}/voz` : null} puede={gestiona} enBoton={!!detectado} />}
         {clave && <Privacidad aviso={`${sitio}/f/${clave}/privacidad`} correoListo={!!correoContacto} correos={eCorreos === "activo" ? `${base}/correos` : null} />}
         <Fila nombre="Formulario para tus redes" descripcion="Un enlace para tu bio de Instagram o Facebook: cada contacto cae en tu tablero."
           estado={eLeads !== "activo" ? eLeads : clave ? "conectada" : "sin_conectar"} accion={eLeads === "no_incluido" ? planes : eLeads === "apagado" ? enlace(`${base}/ajustes`, "Encender") : enlace(`${base}/leads`, "Ver")} />

@@ -8,7 +8,7 @@ const DIAS = [7, 30, 90];
 const FUNCIONES: Record<string, string> = {
   whatsapp_agente: "WhatsApp · agente (Groq)", whatsapp_claude: "WhatsApp · respuesta Claude", whatsapp_master: "WhatsApp · agente maestro",
   whatsapp_observador: "WhatsApp · observador", whatsapp_ticket: "WhatsApp · detección de solicitud", asistente_texto: "Asistente de texto (sitio)",
-  asistente_inventario: "Nasus Assistant · inventario", voz_gpt_live: "Voz en vivo (GPT-Live)", propuestas_generar: "Propuestas (admin)", cotizaciones: "Cotizaciones", facturas: "Extractor de facturas",
+  asistente_inventario: "Nasus Assistant · inventario", voz_gpt_live: "Voz en vivo (GPT-Live)", asistente_voz_sitio: "Nasus Assistant · voz en su sitio", propuestas_generar: "Propuestas (admin)", cotizaciones: "Cotizaciones", facturas: "Extractor de facturas",
   admin_ia: "Nasus IA (panel)", documentos: "Validador de documentos", fotos: "Validador de fotos", llm: "Otras llamadas",
 };
 const n = (v: number) => v.toLocaleString("es-MX");

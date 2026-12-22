@@ -5,7 +5,7 @@
  * hace de verdad, para que el aviso nunca prometa algo distinto.
  */
 
-export interface DatosAviso { negocio: string; correo: string | null; enlaceFormulario: string }
+export interface DatosAviso { negocio: string; correo: string | null; enlaceFormulario: string; /** Tiene asistente de voz en su sitio. */ voz?: boolean }
 export interface SeccionAviso { titulo: string; parrafos: string[] }
 
 const limpio = (s: string, max: number) => s.replace(/[\r\n<>]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -15,7 +15,7 @@ export function avisoPrivacidadNegocio(d: DatosAviso): SeccionAviso[] {
   const contacto = d.correo ? `escribiendo a ${limpio(d.correo, 254)}` : `escribiéndole por su formulario de contacto (${d.enlaceFormulario})`;
   return [
     { titulo: "Quién es responsable de tus datos", parrafos: [`${n} es responsable de los datos personales que le envías por su formulario de contacto. Usa Nasus Assistant (Nasus Agency, México) para recibirlos y responderte; Nasus los trata solo por cuenta de ${n}.`] },
-    { titulo: "Qué datos recibe", parrafos: ["Tu nombre, teléfono o WhatsApp, correo y el mensaje que escribas. También el dominio de la página desde la que escribiste. No recibe datos sensibles: no los incluyas en tu mensaje."] },
+    { titulo: "Qué datos recibe", parrafos: ["Tu nombre, teléfono o WhatsApp, correo y el mensaje que escribas. También el dominio de la página desde la que escribiste. No recibe datos sensibles: no los incluyas en tu mensaje.", ...(d.voz ? ["Si hablas con su asistente de voz, tu voz se procesa al momento con inteligencia artificial (OpenAI) para contestarte. No se graba ni se guarda lo que dices; solo se cuenta el tiempo usado."] : [])] },
     { titulo: "Para qué los usa", parrafos: [
       "Para contestarte, darle seguimiento a lo que pediste y mandarte avisos relacionados con tu solicitud (por ejemplo, una bienvenida o la respuesta a tu pregunta). Esto es necesario para atenderte.",
       `Solo si marcaste la casilla, para mandarte novedades y promociones de ${n} por correo. La casilla nunca viene marcada y no es necesaria para que te atiendan.`,

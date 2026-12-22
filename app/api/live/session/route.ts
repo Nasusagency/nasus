@@ -4,18 +4,17 @@ import { hashIp, releaseLiveReservation, reserveLiveSession } from "@/lib/live/b
 import { registrarConsumo } from "@/lib/consumo/log";
 import {
   LIVE_BACKEND_INSTRUCTIONS,
-  LIVE_IDLE_TIMEOUT_S,
   LIVE_LANGS,
   liveInstructions,
   liveLimits,
   liveModels,
 } from "@/lib/live/config";
+import { abrirVoz } from "@/lib/live/sesion";
 
 // Node runtime (no edge): usa node:crypto para el hash de la IP.
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 32_000;
-const OPENAI_LIVE_URL = "https://api.openai.com/v1/live/sessions";
 
 /**
  * Respuestas con `fallback: true` le dicen al cliente que use el asistente
@@ -43,8 +42,7 @@ export async function POST(req: NextRequest) {
   }
   if (!sameOrigin) return fail(403, "Origen no permitido.", "origin");
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return fail(503, "La voz en vivo no está disponible.", "not_configured");
+  if (!process.env.OPENAI_API_KEY) return fail(503, "La voz en vivo no está disponible.", "not_configured");
 
   const raw = await req.text();
   if (raw.length > MAX_BODY_BYTES) return fail(413, "Solicitud demasiado grande.", "too_large");
@@ -81,71 +79,15 @@ export async function POST(req: NextRequest) {
     return fail(503, "La voz en vivo no está disponible.", "unavailable");
   }
 
-  const { model, backendModel, voice } = liveModels();
-
-  let res: Response;
-  try {
-    res = await fetch(OPENAI_LIVE_URL, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        session: {
-          model,
-          instructions: liveInstructions(lang),
-          audio: { output: { voice } },
-          // Espera a que la persona hable y pasa a espera (más barata) si hay silencio.
-          wake_policy: { type: "speech" },
-          idle_timeout_s: LIVE_IDLE_TIMEOUT_S,
-          delegation: {
-            type: "responses",
-            responses: { model: backendModel, instructions: LIVE_BACKEND_INSTRUCTIONS },
-          },
-        },
-        transport: { type: "webrtc", sdp },
-      }),
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch (err) {
-    await releaseLiveReservation(reservation.id);
-    console.error("[live] OpenAI fetch error:", err instanceof Error ? err.message : String(err));
-    return fail(502, "No pude conectar la voz en vivo.", "upstream");
-  }
-
-  if (!res.ok) {
-    await releaseLiveReservation(reservation.id);
-    // Solo status y los códigos de error de OpenAI (p. ej. insufficient_quota):
-    // el cuerpo completo puede incluir la oferta SDP u otros datos.
-    let code = "";
-    try {
-      const body = (await res.json()) as { error?: { code?: unknown; type?: unknown } };
-      const c = typeof body.error?.code === "string" ? body.error.code : "";
-      const t = typeof body.error?.type === "string" ? body.error.type : "";
-      code = [c, t].filter(Boolean).join("/").slice(0, 80);
-    } catch {
-      code = "";
-    }
-    console.error("[live] OpenAI status:", res.status, code);
-    return fail(502, "No pude conectar la voz en vivo.", "upstream");
-  }
-
-  let answer: string | undefined;
-  try {
-    const data = (await res.json()) as { transport?: { sdp?: string } };
-    answer = data.transport?.sdp;
-  } catch {
-    answer = undefined;
-  }
+  const answer = await abrirVoz(sdp, liveInstructions(lang), LIVE_BACKEND_INSTRUCTIONS);
   if (!answer) {
-    console.error("[live] respuesta de OpenAI sin SDP");
+    await releaseLiveReservation(reservation.id);
     return fail(502, "No pude conectar la voz en vivo.", "upstream");
   }
 
   // Voz: OpenAI cobra por tiempo, no por tokens. Se registra la sesión con los segundos RESERVADOS (tope máximo);
   // el costo real hay que traerlo de la API de costos de OpenAI (ver /admin/consumo).
-  registrarConsumo({ provider: "openai", model, feature: "voz_gpt_live", seconds: liveLimits().sessionSeconds });
+  registrarConsumo({ provider: "openai", model: liveModels().model, feature: "voz_gpt_live", seconds: liveLimits().sessionSeconds });
 
   return NextResponse.json(
     { sdp: answer, maxSeconds: liveLimits().sessionSeconds },

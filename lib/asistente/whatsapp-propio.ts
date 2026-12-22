@@ -3,19 +3,25 @@
  * Nasus es Tech Provider: el negocio conecta su número con el registro integrado de Meta y sus mensajes
  * llegan al mismo webhook que el 1602. Aquí se separan por phone_number_id y se arman las conversaciones.
  */
-import type { WhatsAppChange, WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
+import type { WhatsAppAdReferral, WhatsAppChange, WhatsAppWebhookPayload } from "@/lib/whatsapp/types";
 import { extraerEventosLlamada, type EventoLlamada } from "@/lib/whatsapp/llamadas-core";
 
 export const GRAPH_VERSION_TP = "v23.0";
 export const VENTANA_MS = 24 * 3_600_000;
 
-export interface MensajeCliente { phoneNumberId: string; messageId: string; from: string; nombre: string | null; tipo: "texto" | "imagen" | "audio" | "documento" | "otro"; texto: string | null }
+export interface MensajeCliente { phoneNumberId: string; messageId: string; from: string; nombre: string | null; tipo: "texto" | "imagen" | "audio" | "documento" | "otro"; texto: string | null; /** Anuncio de clic a WhatsApp con el que llegó (lo dice Meta). */ anuncio?: { id: string; titulo: string | null } | null }
 
 /**
  * Parte el webhook: lo del número de Nasus (o sin metadata, como antes) sigue el flujo de siempre;
  * lo de números de negocios conectados va aparte. Sin `nasusPnid` configurado, todo es de Nasus.
  */
 export interface LlamadasCliente { phoneNumberId: string; eventos: EventoLlamada[] }
+
+/** Solo anuncios (no publicaciones orgánicas) y con id válido. */
+function anuncioDe(r: WhatsAppAdReferral | undefined): MensajeCliente["anuncio"] {
+  if (r?.source_type !== "ad" || !/^\d{5,30}$/.test(r.source_id ?? "")) return null;
+  return { id: r.source_id!, titulo: r.headline?.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 120) || null };
+}
 
 export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: string | undefined): { nasus: WhatsAppWebhookPayload; clientes: MensajeCliente[]; llamadas: LlamadasCliente[] } {
   if (!nasusPnid) return { nasus: payload, clientes: [], llamadas: [] };
@@ -38,7 +44,7 @@ export function separarPayload(payload: WhatsAppWebhookPayload, nasusPnid: strin
         if (!m?.id || !m.from || !/^\d{8,15}$/.test(m.from)) continue;
         const tipo = m.type === "text" ? "texto" : m.type === "image" ? "imagen" : m.type === "audio" ? "audio" : m.type === "document" ? "documento" : "otro";
         const texto = m.type === "text" ? m.text?.body ?? null : m.type === "image" ? m.image?.caption ?? null : null;
-        clientes.push({ phoneNumberId: pnid, messageId: m.id.slice(0, 128), from: m.from, nombre: nombres.get(m.from)?.slice(0, 80) || null, tipo, texto: texto ? texto.slice(0, 4096) : null });
+        clientes.push({ phoneNumberId: pnid, messageId: m.id.slice(0, 128), from: m.from, nombre: nombres.get(m.from)?.slice(0, 80) || null, tipo, texto: texto ? texto.slice(0, 4096) : null, anuncio: anuncioDe(m.referral) });
       }
     }
     return { ...e, changes: propios };

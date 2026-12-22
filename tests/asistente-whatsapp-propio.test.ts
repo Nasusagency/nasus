@@ -15,7 +15,7 @@ describe("whatsapp propio: separar el webhook", () => {
     const r = separarPayload(payload, "111111");
     assert.equal(r.nasus.entry![0].changes!.length, 2);
     assert.equal(r.clientes.length, 1);
-    assert.deepEqual(r.clientes[0], { phoneNumberId: "999999", messageId: "wamid.999999", from: "5213312345678", nombre: "Ana", tipo: "texto", texto: "hola" });
+    assert.deepEqual(r.clientes[0], { phoneNumberId: "999999", messageId: "wamid.999999", from: "5213312345678", nombre: "Ana", tipo: "texto", texto: "hola", anuncio: null });
   });
   test("sin número de Nasus configurado no cambia nada", () => {
     const r = separarPayload(payload, undefined);

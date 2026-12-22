@@ -3,7 +3,12 @@ import { listarMetricas } from "@/lib/asistente/anuncios-sync";
 import { estadoModulo } from "@/lib/asistente/menu-tablero";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
-import { NoDisponible, Tabla, Td, Th, Vacio } from "../_tablero/ui";
+import SinLigar from "./ClientesAnuncio";
+import * as store from "@/lib/asistente/store";
+import { fmtMonto } from "@/lib/asistente/core";
+import { clientesPorAnuncio } from "@/lib/asistente/anuncios-clientes";
+import { listarOrigenes } from "@/lib/asistente/anuncios-clientes-store";
+import { NoDisponible, Seccion, Tabla, Td, Th, Vacio } from "../_tablero/ui";
 import Promocionar, { PausarTodo, type CampanaVista } from "./Promocionar";
 import { anunciosConfigurado, cuentasAnunciosMetaDe } from "@/lib/asistente/anuncios-cuentas";
 import { listarCampanas, revisarCampanas, type Campana } from "@/lib/asistente/anuncios-campanas";
@@ -46,12 +51,23 @@ export default async function Anuncios({ params, searchParams }: { params: Promi
   const topes = TOPES_ANUNCIOS[espacio.plan];
   const verPromo = !!promo && !!topes && (anunciosConfigurado() || promo.campanas.length > 0);
   const metricas = await listarMetricas(espacio.id, desdeHace(DIAS_ANUNCIOS)).catch(() => null);
+  // Clientes por anuncio: quién escribió a su WhatsApp desde un anuncio y qué compró después.
+  const origenes = await listarOrigenes(espacio.id, `${desdeHace(DIAS_ANUNCIOS)}T00:00:00Z`).catch(() => []);
+  const porAnuncio = origenes.length ? await Promise.all([store.listarContactos(espacio.id), store.listarMovimientos(espacio.id)])
+    .then(([c, m]) => clientesPorAnuncio(origenes, c, m, metricas ?? [], desdeHace(DIAS_ANUNCIOS))).catch(() => null) : null;
   const a = metricas ? resumirAnuncios(metricas, desdeHace(DIAS_ANUNCIOS)) : null;
 
   return <Shell {...t} activo="anuncios" titulo="Anuncios" subtitulo={`Google y Meta · últimos ${DIAS_ANUNCIOS} días`}>
     {verPromo && promo && topes && <Promocionar token={token} topes={{ ...topes, minDiario: MIN_DIARIO_MXN }} errores={ERRORES_CAMPANA} hayPagina={promo.hayPagina}
       esDueno={t.identidad.rol === "dueno" && !t.soporte && anunciosConfigurado()} campanas={promo.campanas.map(vistaCampana)}
       cuentas={anunciosConfigurado() ? promo.cuentas.map((c) => { const e = textoEstadoCuenta(c.estado_meta); const ok = c.estado === "conectada" && e.ok && c.moneda === "MXN"; return { id: c.cuenta_id, nombre: c.nombre ?? "Cuenta publicitaria", ok, motivo: ok ? null : c.estado !== "conectada" ? "vuelve a conectarla" : c.moneda !== "MXN" ? "por ahora solo cuentas en pesos (MXN)" : e.txt.toLowerCase() }; }) : []} />}
+    {porAnuncio && <Seccion titulo="Clientes por anuncio" nota={`Personas que escribieron a tu WhatsApp desde un anuncio en los últimos ${DIAS_ANUNCIOS} días y lo que han comprado desde entonces.`}>
+      <Tabla cabeza={<><Th>Anuncio o campaña</Th><Th derecha>Escribieron</Th><Th derecha>Compraron</Th><Th derecha>Vendiste</Th><Th derecha>Gasto</Th><Th derecha>Costo por cliente</Th></>}>
+        {porAnuncio.filas.map((f) => <tr key={f.clave} className="border-t border-white/5"><Td>{f.nombre}</Td><Td derecha mono>{f.personas}</Td><Td derecha mono>{f.clientes}</Td><Td derecha mono className="whitespace-nowrap">{f.ventas ? fmtMonto(f.ventas) : "—"}</Td>
+          <Td derecha mono className="whitespace-nowrap">{f.gasto != null ? fmtGasto(f.gasto, f.moneda) : "—"}</Td><Td derecha mono className="whitespace-nowrap">{f.costoCliente != null ? fmtGasto(f.costoCliente, f.moneda) : "—"}</Td></tr>)}
+      </Tabla>
+      {porAnuncio.sinLigar.length > 0 && t.identidad.rol !== "equipo" && !t.soporte && <div className="mt-3"><SinLigar token={token} gente={porAnuncio.sinLigar} /></div>}
+    </Seccion>}
     {!a ? <Vacio>No pudimos leer tus anuncios ahora. Intenta en un rato.</Vacio>
       : a.campanas.length === 0 ? <Vacio>Aún no hay datos. Nuestro equipo conecta tus cuentas de Meta y Google Ads contigo; después se actualizan solas cada día.</Vacio> : <>
         <div className="grid gap-3 sm:grid-cols-2">{a.porPlataforma.map((p) => <div key={p.plataforma} className="rounded-xl border border-white/10 p-4">

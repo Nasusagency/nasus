@@ -7,6 +7,7 @@ import { enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { GRAPH_VERSION_TP, ventanaAbierta, textoAvisoDueno, type FilaMensaje, type MensajeCliente } from "./whatsapp-propio";
 import { PAUSA_PERSONA_MS } from "./whatsapp-ia";
 import { contestarConIa } from "./whatsapp-ia-store";
+import { anotarOrigen } from "./anuncios-clientes-store";
 
 /**
  * Tu propio número de WhatsApp (Pro). Nasus como Tech Provider: intercambia el código del registro integrado
@@ -126,6 +127,7 @@ export async function recibirMensajes(mensajes: MensajeCliente[], enlaceBandeja:
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       const { error } = await db().from("asistente_wa_mensajes").insert({ espacio_id: c.espacio_id, contacto: m.from, nombre: m.nombre, direccion: "entrante", tipo: m.tipo, texto: m.texto, wa_message_id: m.messageId });
       if (error) continue; // duplicado (Meta reintenta) u otro: no se avisa dos veces
+      if (m.anuncio) await anotarOrigen(c.espacio_id as string, m);
       // Con la IA encendida: si contestó sin pedir ayuda, no se molesta al dueño; si pidió ayuda, ella avisa.
       const ia = (c as Cuenta).ia_activa ? await contestarConIa(c as Cuenta, m).catch(() => "no" as const) : "no";
       if (ia !== "no") continue;

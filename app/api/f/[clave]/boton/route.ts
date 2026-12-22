@@ -1,3 +1,4 @@
+import { vozPorClave } from "@/lib/asistente/voz-sitio-store";
 import { esFormClave } from "@/lib/asistente/leads";
 import { after } from "next/server";
 import { dominioDe } from "@/lib/asistente/leads";
@@ -20,12 +21,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ clave: s
   if (!espacio || !espacioRecibe(espacio)) return vacio();
   const dominio = dominioDe(req.headers.get("origin") ?? req.headers.get("referer"));
   after(() => anotarBoton(clave, dominio));
-  const destino = JSON.stringify(`${siteUrl()}/f/${clave}`);
+  const voz = await vozPorClave(clave).catch(() => null);
+  const destino = JSON.stringify(`${siteUrl()}/f/${clave}`), hablar = voz ? JSON.stringify(`${siteUrl()}/f/${clave}/voz`) : "null";
   const js = `(function(){if(window.__nasusBoton)return;window.__nasusBoton=1;
 var a=document.createElement("a");a.href=${destino};a.target="_blank";a.rel="noopener";a.textContent="\\uD83D\\uDCAC Contáctanos";
 a.setAttribute("aria-label","Contáctanos");
 a.style.cssText="position:fixed;right:18px;bottom:18px;z-index:2147483000;background:#111;color:#fff;font:600 15px/1 system-ui,sans-serif;padding:14px 18px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.25);text-decoration:none";
-(document.body?document.body.appendChild(a):document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(a)}));})();`;
+var v=${hablar},c=[a];if(v){var b=a.cloneNode(true);b.href=v;b.textContent="\\uD83C\\uDF99\\uFE0F Pregúntale a la IA";b.setAttribute("aria-label","Hablar con el asistente de voz");b.style.bottom="72px";c.push(b)}
+function p(){c.forEach(function(x){document.body.appendChild(x)})}
+(document.body?p():document.addEventListener("DOMContentLoaded",p));})();`;
   return new Response(js, {
     headers: {
       "content-type": "text/javascript; charset=utf-8",

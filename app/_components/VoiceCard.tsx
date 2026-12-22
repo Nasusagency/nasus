@@ -57,8 +57,16 @@ export default function VoiceCard({
   whatsappUrl,
   className = "",
   compacto = false,
+  endpoint = "/api/live/session",
+  textos,
+  salida = whatsappUrl ? { href: whatsappUrl, texto: "Escribir por WhatsApp →" } : null,
 }: {
-  whatsappUrl: string;
+  whatsappUrl?: string;
+  /** Otro negocio (Nasus Assistant): su propia ruta y sus textos. */
+  endpoint?: string;
+  textos?: { etiqueta: string; titulo: string; texto: string; responde: string };
+  /** Adónde ir si la voz no está disponible. */
+  salida?: { href: string; texto: string } | null;
   className?: string;
   /** Botón chico en una fila (tarjeta de Productos) en vez de la tarjeta grande. */
   compacto?: boolean;
@@ -256,7 +264,7 @@ export default function VoiceCard({
       const sdp = pc.localDescription?.sdp;
       if (!sdp) throw new Error("sin_sdp");
 
-      const res = await fetch("/api/live/session", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ sdp }),
@@ -272,7 +280,7 @@ export default function VoiceCard({
         fallar(
           limite
             ? (data.error ?? "La demo tiene mucha demanda ahora. Escríbenos por WhatsApp.")
-            : "La demo de voz no está disponible en este momento. Escríbenos por WhatsApp.",
+            : textos ? "La voz no está disponible en este momento." : "La demo de voz no está disponible en este momento. Escríbenos por WhatsApp.",
         );
         return;
       }
@@ -283,7 +291,7 @@ export default function VoiceCard({
     } catch {
       fallar("No pude conectar la voz. Intenta de nuevo.");
     }
-  }, [cambiar, fallar, limpiar, terminar]);
+  }, [cambiar, endpoint, fallar, limpiar, terminar, textos]);
 
   // El botón "Agentes de IA" de la barra arranca la conversación desde fuera.
   useEffect(() => {
@@ -306,7 +314,7 @@ export default function VoiceCard({
         ? "Cerrando…"
         : enVivo
           ? quien === "agente"
-            ? "Nasus responde…"
+            ? (textos?.responde ?? "Nasus responde…")
             : quien === "usuario"
               ? "Te escucho…"
               : "Habla cuando quieras"
@@ -361,11 +369,11 @@ export default function VoiceCard({
     >
       <div className="flex flex-col items-center px-6 pb-7 pt-7 text-center">
         <span className="font-pixel text-[10px] uppercase tracking-[0.22em] text-[#00f2ff]">
-          Prueba el agente
+          {textos?.etiqueta ?? "Prueba el agente"}
         </span>
-        <h3 className="mt-3 text-[22px] font-bold leading-tight text-white">Habla con nuestra IA</h3>
+        <h3 className="mt-3 text-[22px] font-bold leading-tight text-white">{textos?.titulo ?? "Habla con nuestra IA"}</h3>
         <p className="mt-1.5 max-w-[250px] text-[13px] leading-relaxed text-zinc-400">
-          Pregúntale lo que quieras, en tu idioma.
+          {textos?.texto ?? "Pregúntale lo que quieras, en tu idioma."}
         </p>
 
         {soportado ? (
@@ -407,14 +415,14 @@ export default function VoiceCard({
         >
           {fase === "error" && mensaje ? mensaje : soportado ? etiqueta : ""}
         </p>
-        {fase === "error" && (
+        {fase === "error" && salida && (
           <a
-            href={whatsappUrl}
+            href={salida.href}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-2 font-mono text-[12px] text-[#c4a882] underline-offset-4 hover:underline"
           >
-            Escribir por WhatsApp →
+            {salida.texto}
           </a>
         )}
       </div>
