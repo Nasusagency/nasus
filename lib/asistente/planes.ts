@@ -188,7 +188,7 @@ export const esPlanId = (v: unknown): v is PlanId => v === "basica" || v === "pr
 export const mxn = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
 
 export const REGLAS = [
-  "La prueba dura 5 días y llega hasta 50 movimientos. Si registras tu pago (tarjeta con Mercado Pago o Stripe, PayPal o Link), no se cobra nada hoy y la prueba no tiene tope de movimientos.",
+  "La prueba dura 5 días y llega hasta 50 movimientos. Si registras tu pago (tarjeta o Link, PayPal o Mercado Pago), no se cobra nada hoy y la prueba no tiene tope de movimientos.",
   "Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA al asistente. Sin llamadas ni permanencia.",
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",

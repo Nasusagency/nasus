@@ -54,7 +54,8 @@ export function cuerpoCheckout(i: { ref: string; nombre: string; precioMxn: numb
   p.set("subscription_data[metadata][ref]", i.ref);
   p.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
   p.set("payment_method_collection", "always");
-  p.set("success_url", `${i.sitio}/asistente?tarjeta=ok`);
+  // Stripe cambia {CHECKOUT_SESSION_ID} por el id de la sesión: al volver se confirma con su API aunque el webhook no llegue.
+  p.set("success_url", `${i.sitio}/asistente?tarjeta=ok&s={CHECKOUT_SESSION_ID}`);
   p.set("cancel_url", `${i.sitio}/asistente`);
   if (i.correo) p.set("customer_email", i.correo);
   return p;

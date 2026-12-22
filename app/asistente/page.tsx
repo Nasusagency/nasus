@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import Experiencia from "./Experiencia";
 import { metodosPago, precioMensual } from "@/lib/asistente/suscripcion";
+import { confirmarRegresoStripe } from "@/lib/asistente/stripe";
+import { esIdStripe } from "@/lib/asistente/stripe-core";
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { PRECIO_BASICA_DEFAULT, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
@@ -16,5 +21,11 @@ export default async function Asistente({ searchParams }: { searchParams: Promis
   // Desde «Ver planes»: /asistente?registro=1&plan=pro abre el registro directo con ese plan (sin pasar por WhatsApp).
   const planQ = typeof q.plan === "string" && ["basica", "pro", "promax"].includes(q.plan) ? (q.plan as PlanId) : null;
   const registroInicial = q.registro === "1" || planQ !== null;
+  // Volvió de pagar en Stripe: se confirma con su API en segundo plano, por si el webhook tarda o falla.
+  const sesion = q.s;
+  if (q.tarjeta === "ok" && esIdStripe(sesion, "cs")) {
+    const ip = ipDe(await headers());
+    after(async () => { if (await permitirUso("stripe-regreso", ip, 20, 3_600_000)) await confirmarRegresoStripe(sesion); });
+  }
   return <Experiencia planInicial={planQ} registroInicial={registroInicial} metodos={{ basica: metodosPago("basica"), pro: metodosPago("pro"), promax: metodosPago("promax") }} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio || registroInicial} />;
 }

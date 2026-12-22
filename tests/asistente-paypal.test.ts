@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { estadoDePaypal, paypalConfigurado, planPaypalDe, paypalDisponible, procesarEventoPaypal, verificarWebhookPaypal } from "../lib/asistente/paypal";
 import { metodosPago, precioCobroPlan, esProveedor } from "../lib/asistente/suscripcion";
 
-const ENV = ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID", "PAYPAL_PLAN_BASICA", "PAYPAL_PLAN_BASICA_PROMO", "PAYPAL_PLAN_PRO", "PAYPAL_PLAN_PROMAX", "MERCADOPAGO_ACCESS_TOKEN", "ASISTENTE_PRECIO_MXN"] as const;
+const ENV = ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID", "PAYPAL_PLAN_BASICA", "PAYPAL_PLAN_BASICA_PROMO", "PAYPAL_PLAN_PRO", "PAYPAL_PLAN_PROMAX", "MERCADOPAGO_ACCESS_TOKEN", "ASISTENTE_PRECIO_MXN", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const;
 function conEnv(valores: Partial<Record<(typeof ENV)[number], string>>, fn: () => void) {
   const antes = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   for (const k of ENV) delete process.env[k];
@@ -46,6 +46,9 @@ test("paypalDisponible exige llaves y plan; metodosPago combina proveedores", ()
   });
   conEnv({ PAYPAL_CLIENT_ID: "a", PAYPAL_CLIENT_SECRET: "b", PAYPAL_PLAN_PRO: "P-PRO" }, () => assert.deepEqual(metodosPago("pro"), ["paypal"]));
   conEnv({}, () => assert.deepEqual(metodosPago("pro"), []));
+  // Con Stripe, tarjeta o Link es el predeterminado; los demás quedan después.
+  conEnv({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", PAYPAL_CLIENT_ID: "a", PAYPAL_CLIENT_SECRET: "b", PAYPAL_PLAN_PRO: "P-PRO", MERCADOPAGO_ACCESS_TOKEN: "t" }, () =>
+    assert.deepEqual(metodosPago("pro"), ["stripe", "mercadopago", "paypal"]));
 });
 
 test("precios por plan y validación de proveedor", () => {

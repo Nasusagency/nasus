@@ -32,12 +32,12 @@ export function precioCobroPlan(plan: PlanId): number | null {
   if (plan === "promax") return PRECIO_PROMAX;
   return precioCobro();
 }
-/** Con qué se puede pagar cada plan hoy (según las llaves configuradas). */
+/** Con qué se puede pagar cada plan hoy (según las llaves configuradas). El primero es el predeterminado: Stripe (tarjeta o Link). */
 export function metodosPago(plan: PlanId): Proveedor[] {
   const out: Proveedor[] = [];
+  if (stripeDisponible() && precioCobroPlan(plan) !== null) out.push("stripe");
   if (process.env.MERCADOPAGO_ACCESS_TOKEN && precioCobroPlan(plan) !== null) out.push("mercadopago");
   if (paypalDisponible(plan, precioMensual() ?? PRECIO_BASICA_DEFAULT)) out.push("paypal");
-  if (stripeDisponible() && precioCobroPlan(plan) !== null) out.push("stripe");
   return out;
 }
 

@@ -59,8 +59,12 @@ export async function cancelarSuscripcionStripe(id: string): Promise<boolean> {
   if (!stripeConfigurado()) return false;
   if (esIdStripe(id, "cs")) {
     const res = await fetch(`${API}/checkout/sessions/${encodeURIComponent(id)}/expire`, { method: "POST", headers: cab() });
-    // Ya expirada o completada: si se completó, el webhook guardó el `sub_…` y se cancela con ese.
-    return res.ok || res.status === 400;
+    if (res.ok) return true;
+    if (res.status !== 400) return false;
+    // No se pudo expirar: ya había expirado o ya la pagaron. Si la pagaron y el webhook no guardó el `sub_…`, se cancela aquí
+    // la suscripción de verdad (si no, seguiría cobrando).
+    const sesion = await leer<{ subscription?: string | null }>(`/checkout/sessions/${encodeURIComponent(id)}`);
+    return esIdStripe(sesion.subscription, "sub") ? cancelarSuscripcionStripe(sesion.subscription) : true;
   }
   if (!esIdStripe(id, "sub")) return false;
   const res = await fetch(`${API}/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE", headers: cab() });
@@ -89,4 +93,14 @@ export async function procesarEventoStripe(evento: { type?: unknown; data?: { ob
   await store.cambiarIdSuscripcion(s.ref, s.id);
   await store.aplicarEstadoSuscripcion(s.ref, s.estado);
   return { ok: true };
+}
+
+/**
+ * La persona volvió de Stripe con su sesión: se consulta a la API y se aplica igual que con el webhook (que puede tardar
+ * o fallar). Repetirlo no cambia nada. Nunca lanza.
+ */
+export async function confirmarRegresoStripe(sesionId: string): Promise<void> {
+  if (!stripeConfigurado() || !esIdStripe(sesionId, "cs")) return;
+  await procesarEventoStripe({ type: "checkout.session.completed", data: { object: { id: sesionId } } })
+    .catch((e) => console.error("[stripe/regreso]", e instanceof Error ? e.message : "error"));
 }

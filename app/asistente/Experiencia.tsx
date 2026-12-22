@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Demo from "./Demo";
-import Registro, { MARCA_REGISTRO, type Metodo } from "./Registro";
+import Registro, { MARCA_REGISTRO } from "./Registro";
+import type { Metodo } from "./_ui/Pagos";
 import type { PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
 import { enlaceWhatsappAlta, esGiroAlta, type Giro } from "@/lib/asistente/giro";
@@ -60,7 +61,7 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
   const abrirRegistro = (lugar: string) => { trackAsistentePaso("registro_abierto", { lugar }); setRegistro(true); };
   const elegirGiro = (g: Giro | null) => { if (g) trackAsistentePaso("giro", { giro: g }); setGiro(g); };
 
-  // Volvió de Mercado Pago (o se salió con «atrás»): ya está registrado, se le dice y se le da el WhatsApp.
+  // Volvió de pagar (o se salió con «atrás»): ya está registrado, se le dice y se le da el WhatsApp.
   useEffect(() => {
     const revisar = () => {
       let marcado = false;

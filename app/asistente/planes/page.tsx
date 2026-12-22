@@ -65,7 +65,7 @@ export default function PlanesAsistente() {
               <Link href={`/asistente?registro=1&plan=${p.id}`} className="mt-4 block rounded-lg bg-[#0d0d14] px-4 py-3 text-center text-sm font-semibold text-[#f6f3ec]">
                 Contratar {p.nombre} · 5 días gratis
               </Link>
-              <p className="mt-1 text-center text-[11px] text-zinc-500">Después {mxn(precios[p.id])} al mes. Pagas con tarjeta, PayPal o Link; cancelas cuando quieras.</p>
+              <p className="mt-1 text-center text-[11px] text-zinc-500">Después {mxn(precios[p.id])} al mes. Pagas con tarjeta o Link, PayPal o Mercado Pago; cancelas cuando quieras.</p>
               {p.conEquipo && <a href={enlaceLlamada(p.nombre)} target="_blank" rel="noopener" data-wa="comercial" data-cta-location={`planes_${p.id}`}
                 className="mt-3 block rounded-lg border border-[#0d0d14]/30 px-4 py-2.5 text-center text-sm font-semibold">Que te lo mostremos por WhatsApp</a>}
             </section>
