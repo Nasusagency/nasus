@@ -7,6 +7,8 @@ import { MODULOS, incluido } from "@/lib/asistente/modulos";
 import { PLANES } from "@/lib/asistente/planes";
 import { MIEMBROS_POR_PLAN, PRODUCTOS_POR_PLAN } from "@/lib/asistente/core";
 import Rayo from "../_ui/Rayo";
+import Escena, { PasoAnimado } from "@/app/_ui/Escena";
+import { ESCENA_MANUAL } from "@/lib/asistente/escenas";
 
 export const metadata: Metadata = {
   title: "Manual de Nasus Assistant",
@@ -36,9 +38,9 @@ function Contenido({ b }: { b: Bloque }) {
 }
 
 function Seccion({ a, listas }: { a: Apartado; listas: ReadonlySet<FuncionId> }) {
-  return <section id={a.id} className="scroll-mt-24 border-t border-[#0d0d14]/10 pt-10">
+  return <section id={a.id} className="blog-entra group scroll-mt-24 border-t border-[#0d0d14]/10 pt-10">
+    <Escena dibujo={ESCENA_MANUAL[a.id]} clave={a.id} transicion={a.id} className="mb-5 aspect-[16/6] rounded-2xl sm:aspect-[16/5]" />
     <div className="flex flex-wrap items-center gap-3">
-      <span aria-hidden className="text-2xl">{a.icono}</span>
       <h2 className={`${display} text-2xl font-bold tracking-tight`}>{a.titulo}</h2>
       {a.depende && !listas.has(a.depende) && <span className="rounded-full bg-[#0d0d14] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#f6f3ec]">Llega pronto</span>}
       {a.plan && <span className="rounded-full border border-[#0d0d14]/25 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">Desde {NOMBRE_PLAN[a.plan]}</span>}
@@ -54,6 +56,8 @@ export const revalidate = 3600;
 export default async function Manual() {
   const listas = await funcionesListas();
   return <main className="min-h-dvh bg-[#f6f3ec] text-[#0d0d14]">
+    <PasoAnimado />
+    <div aria-hidden="true" className="blog-progreso z-30" />
     <header className="sticky top-0 z-20 border-b border-[#0d0d14]/10 bg-[#f6f3ec]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
         <Link href="/asistente" className={`${display} flex items-center gap-2 text-xs font-bold tracking-[.2em]`}><Rayo relleno className="h-4 w-4 text-[#007f89]" />NASUS ASSISTANT</Link>
@@ -115,8 +119,8 @@ export default async function Manual() {
             <h2 className={`${display} flex items-center gap-2 text-xl font-bold`}><Rayo className="h-5 w-5 text-[#00f2ff]" />¿Te quedó una duda?</h2>
             <p className="mt-2 text-sm text-zinc-300">Pregúntale a tu asistente desde el botón de ayuda del tablero, o escríbenos por WhatsApp. Si todavía no lo tienes, pruébalo 5 días gratis.</p>
             <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
-              <Link href="/asistente" className="rounded-full bg-[#c4a882] px-4 py-2 text-[#0d0d14]">Probar gratis</Link>
-              <Link href="/asistente/planes" className="rounded-full border border-white/20 px-4 py-2">Ver planes</Link>
+              <Link href="/asistente" className="mi-cta mi-press rounded-full bg-[#c4a882] px-5 py-2.5 text-[#0d0d14]">Probar gratis <span aria-hidden="true" className="mi-flecha">→</span></Link>
+              <Link href="/asistente/planes" className="mi-press rounded-full border border-white/20 px-5 py-2.5">Ver planes</Link>
             </div>
           </section>
         </div>

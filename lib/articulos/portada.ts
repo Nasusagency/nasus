@@ -9,7 +9,7 @@ export const ANCHO = 160;
 export const ALTO = 90;
 const CELDA = 4;
 
-type Fondo = "noche" | "dorado" | "papel" | "petroleo";
+export type Fondo = "noche" | "dorado" | "papel" | "petroleo";
 /** base = fondo, a y b = colores del dibujo, tenue = piezas sueltas. */
 export const FONDOS: Record<Fondo, { base: string; a: string; b: string; tenue: string }> = {
   noche: { base: "#12121d", a: "#c4a882", b: "#00f2ff", tenue: "#262636" },
@@ -35,6 +35,17 @@ export const DIBUJOS = {
   ventana: { fondo: "dorado", filas: ["##############", "#.o.o.o......#", "##############", "#............#", "#.oooo.#####.#", "#.oooo.......#", "#.oooo.####..#", "#............#", "#.##########.#", "#............#", "##############"] },
   engrane: { fondo: "petroleo", filas: [".....####.....", ".##..####..##.", ".############.", "..####..####..", "..##......##..", "####..oo..####", "###..oooo..###", "####..oo..####", "..##......##..", "..####..####..", ".############.", ".##..####..##.", ".....####....."] },
   enlace: { fondo: "dorado", filas: ["########......", "########......", "##....##......", "##....##......", "##..oooooooooo", "##..oooooooooo", "######oo....oo", "######oo....oo", "....oo......oo", "....oo......oo", "....oooooooooo", "....oooooooooo"] },
+  // Del producto (planes, manual y tablero de Nasus Assistant).
+  telefono: { fondo: "noche", filas: ["...########...", "o..#......#..o", ".o.#.####.#.o.", "o..#.####.#..o", "...#......#...", "...#.oooo.#...", "...#.oo...#...", "...#.oooo.#...", "...#......#...", "...#..##..#...", "...########..."] },
+  campana: { fondo: "dorado", filas: ["......##......", ".....####.....", "...########...", "..##########..", "..##########..", "..##########..", "..##########..", ".############.", ".############.", "##############", ".....oooo.....", "......oo......"] },
+  moneda: { fondo: "petroleo", filas: ["....######....", "..##......##..", ".#....oo....#.", ".#..oooooo..#.", "#...oo.......#", "#...oooooo...#", "#.......oo...#", ".#..oooooo..#.", ".#....oo....#.", "..##......##..", "....######...."] },
+  sobre: { fondo: "papel", filas: ["##############", "##..........##", "#.##......##.#", "#...##..##...#", "#.....##.....#", "#............#", "#..oooo......#", "#..oooooo....#", "#............#", "##############"] },
+  megafono: { fondo: "dorado", filas: ["........###...", "......#####..o", "...########.o.", "##.########...", "##.########.oo", "##.########...", "...########.o.", "......#####..o", "..##....###...", "..##..........", "..##.........."] },
+  rayo: { fondo: "noche", filas: ["......####....", ".....####.....", "....####......", "...####.......", "..#########...", ".#########....", ".....oooo.....", "....oooo......", "...oooo.......", "..ooo.........", "..oo..........", ".o............"] },
+  candado: { fondo: "noche", filas: ["....######....", "...##....##...", "...##....##...", "...##....##...", ".############.", ".############.", ".#####oo#####.", ".#####oo#####.", ".######o#####.", ".############.", ".############."] },
+  grafica: { fondo: "petroleo", filas: ["#.............", "#..........oo.", "#..........oo.", "#......##..oo.", "#......##..oo.", "#..##..##..oo.", "#..##..##..oo.", "#..##..##..oo.", "#.............", "##############"] },
+  tienda: { fondo: "papel", filas: ["..##########..", ".############.", "##oo##oo##oo##", "##oo##oo##oo##", ".oo..oo..oo...", ".#..........#.", ".#.#####.##.#.", ".#.#...#.##.#.", ".#.#####.##.#.", ".#.......##.#.", ".############."] },
+  foto: { fondo: "petroleo", filas: ["...####.......", "##############", "#..........o.#", "#....####....#", "#...#....#...#", "#...#.oo.#...#", "#...#.oo.#...#", "#...#....#...#", "#....####....#", "#............#", "##############"] },
 } satisfies Record<string, { fondo: Fondo; filas: string[] }>;
 export type Dibujo = keyof typeof DIBUJOS;
 
@@ -82,10 +93,15 @@ const LUGARES = [[2, 2], [7, 14], [1, 11], [31, 3], [34, 11], [30, 17], [9, 5], 
 
 export function portada(a: Pick<Articulo, "slug" | "tema" | "tipo" | "titulo">): Portada {
   const vs = versus(a.titulo);
-  let n = semilla(a.slug);
+  return escena(dibujoDe(a), a.slug, vs ? (["dorado", "petroleo", "noche"] as const)[semilla(vs.nombre) % 3] : undefined, vs);
+}
+
+/** El dibujo con piezas sueltas a los lados. `clave` decide las piezas: la misma clave da siempre la misma imagen. */
+export function escena(dibujoId: Dibujo, clave: string, fondoElegido?: Fondo, vs: Portada["versus"] = null): Portada {
+  let n = semilla(clave);
   const azar = (m: number) => { n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; return (n >>> 8) % m; };
-  const { fondo, filas } = DIBUJOS[dibujoDe(a)];
-  const f = FONDOS[vs ? (["dorado", "petroleo", "noche"] as const)[semilla(vs.nombre) % 3] : fondo];
+  const { fondo, filas } = DIBUJOS[dibujoId];
+  const f = FONDOS[fondoElegido ?? fondo];
   const piezas = LUGARES.map(([px, py]) => {
     const pieza = PIEZAS[azar(PIEZAS.length)];
     const dx = azar(2), dy = azar(2);

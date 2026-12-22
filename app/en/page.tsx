@@ -6,6 +6,8 @@ import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
 import { funcionesListas } from "@/lib/asistente/disponibilidad";
 import { COMPARATIVA, PLANES, celda, conFunciones, PRECIO_BASICA_DEFAULT, PRECIO_LISTA, PRECIO_PRO, PRECIO_PROMAX, descuentoLanzamiento, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
 import { ANTES_DE_EMPEZAR_EN, FUNCIONES_EN, GRUPOS_EN, PLANES_EN, REGLAS_EN, mxnEn, promocionVigenteEn } from "@/lib/asistente/planes-en";
+import Escena, { PasoAnimado } from "@/app/_ui/Escena";
+import { ESCENA_PLAN } from "@/lib/asistente/escenas";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 
 const TITLE = "Nasus Assistant: run your business from WhatsApp";
@@ -28,10 +30,10 @@ const enlaceWa = (cta: string) => `https://wa.me/${WA_ASISTENTE_NUMERO}?text=${e
 const GRUPOS = [...new Set(COMPARATIVA.map((f) => f.grupo))];
 
 const PASOS = [
-  { titulo: "Tell it what happened", texto: "A message, a voice note or a photo of the receipt. No new app for you or your team." },
-  { titulo: "It records it for you", texto: "Stock goes down, the payment is recorded and the balance each customer owes is updated." },
-  { titulo: "Ask, or open the dashboard", texto: "What is running out, who owes you, how the day went. Download it in Excel or PDF." },
-];
+  { dibujo: "chat", titulo: "Tell it what happened", texto: "A message, a voice note or a photo of the receipt. No new app for you or your team." },
+  { dibujo: "caja", titulo: "It records it for you", texto: "Stock goes down, the payment is recorded and the balance each customer owes is updated." },
+  { dibujo: "grafica", titulo: "Ask, or open the dashboard", texto: "What is running out, who owes you, how the day went. Download it in Excel or PDF." },
+] as const;
 
 export default async function EnglishPage() {
   const listas = await funcionesListas();
@@ -39,6 +41,7 @@ export default async function EnglishPage() {
   const promo = promocionVigenteEn();
   return (
     <main lang="en" className="min-h-dvh bg-[#f6f3ec] px-5 py-8 text-[#0d0d14] sm:px-8">
+      <PasoAnimado />
       <div className="mx-auto max-w-5xl">
         <nav className="flex items-center justify-between gap-4 text-xs">
           <Link href="/" className={`${display} font-bold tracking-[.2em]`}>NASUS</Link>
@@ -52,14 +55,15 @@ export default async function EnglishPage() {
           <p className="mt-5 rounded-xl border border-[#c4a882] bg-white px-4 py-3 text-sm"><b>Available in Spanish today.</b> Want it in English? Message us and we will let you know when it is ready.</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a href={enlaceWa("en_general")} target="_blank" rel="noopener" data-wa="comercial" data-cta-location="en_general"
-              className="rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff]">I want it in English</a>
+              className="mi-cta mi-press rounded-xl bg-[#0d0d14] px-6 py-3.5 text-sm font-bold text-[#f6f3ec] shadow-[4px_4px_0_#00f2ff] [--mi-brillo:rgba(0,242,255,0.35)]">I want it in English <span aria-hidden="true" className="mi-flecha">→</span></a>
             <Link href="/asistente" className="text-sm font-semibold underline underline-offset-4">Your team speaks Spanish? Try it free for 5 days</Link>
           </div>
         </header>
 
         <section className="mt-12 grid gap-6 sm:grid-cols-3">
-          {PASOS.map((p) => <div key={p.titulo} className="border-t-2 border-[#0d0d14] pt-3">
-            <h2 className={`${display} text-lg font-bold`}>{p.titulo}</h2>
+          {PASOS.map((p) => <div key={p.titulo} className="blog-entra group">
+            <Escena dibujo={p.dibujo} clave={`en-${p.dibujo}`} className="aspect-video rounded-2xl" />
+            <h2 className={`${display} mt-4 text-xl font-bold`}>{p.titulo}</h2>
             <p className="mt-1 text-sm text-zinc-700">{p.texto}</p>
           </div>)}
         </section>
@@ -68,7 +72,8 @@ export default async function EnglishPage() {
         <p className="mt-2 text-sm text-zinc-700">Monthly, in Mexican pesos (MXN), VAT included.{promo && <> <b>{promo.etiqueta}{promo.hasta ? ` until ${promo.hasta}` : ""}.</b></>}</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {PLANES.map(({ id }) => { const p = PLANES_EN[id], { bloques, pronto } = conFunciones(p, listas), desc = descuentoLanzamiento(id, precios[id]); return (
-            <section key={id} className="flex flex-col rounded-2xl border border-[#0d0d14]/20 bg-white p-5">
+            <section key={id} className="blog-entra group flex flex-col rounded-3xl bg-white p-5">
+              <Escena dibujo={ESCENA_PLAN[id]} clave={`plan-${id}`} className="-mx-2 -mt-2 mb-5 aspect-[16/8] rounded-2xl" />
               <h3 className={`${display} text-xl font-bold`}>{p.nombre}</h3>
               {desc > 0 && <p className="mt-2 text-xs"><span className="rounded bg-[#c4a882] px-2 py-0.5 font-bold">−{desc}%</span></p>}
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -90,7 +95,7 @@ export default async function EnglishPage() {
                 <div><dt className="inline font-semibold">Support: </dt><dd className="inline">{p.soporte}</dd></div>
               </dl>
               <a href={enlaceWa(`en_${id}`)} target="_blank" rel="noopener" data-wa="comercial" data-cta-location={`en_${id}`}
-                className="mt-4 block rounded-lg bg-[#0d0d14] px-4 py-3 text-center text-sm font-semibold text-[#f6f3ec]">Ask about {p.nombre} on WhatsApp</a>
+                className="mi-cta mi-press mt-4 block rounded-xl bg-[#0d0d14] px-4 py-3.5 [--mi-brillo:rgba(0,242,255,0.35)] text-center text-sm font-semibold text-[#f6f3ec]">Ask about {p.nombre} on WhatsApp</a>
             </section>); })}
         </div>
 

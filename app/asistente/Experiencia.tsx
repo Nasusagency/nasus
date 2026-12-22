@@ -7,13 +7,15 @@ import Registro, { MARCA_REGISTRO } from "./Registro";
 import type { Metodo } from "./_ui/Pagos";
 import type { PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
+import Escena, { PasoAnimado } from "@/app/_ui/Escena";
+import type { Dibujo } from "@/lib/articulos/portada";
 import { enlaceWhatsappAlta, esGiroAlta, type Giro } from "@/lib/asistente/giro";
 import { openTrackedWhatsApp, trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 
-const GIROS: Array<{ id: Giro; icono: string; nombre: string; detalle: string }> = [
-  { id: "inventario", icono: "📦", nombre: "Inventario", detalle: "Lo que entra, lo que sale y cuánto queda" },
-  { id: "pedidos", icono: "🧾", nombre: "Pedidos y ventas", detalle: "Lo que vendes, lo que compras y quién te debe" },
-  { id: "citas", icono: "📅", nombre: "Citas", detalle: "Tu agenda y el aviso a la hora de cada cita" },
+const GIROS: Array<{ id: Giro; dibujo: Dibujo; nombre: string; detalle: string }> = [
+  { id: "inventario", dibujo: "caja", nombre: "Inventario", detalle: "Lo que entra, lo que sale y cuánto queda" },
+  { id: "pedidos", dibujo: "ticket", nombre: "Pedidos y ventas", detalle: "Lo que vendes, lo que compras y quién te debe" },
+  { id: "citas", dibujo: "calendario", nombre: "Citas", detalle: "Tu agenda y el aviso a la hora de cada cita" },
 ];
 const TITULO: Record<Giro | "inicio", [string, string]> = {
   inicio: ["Lo que entra, lo que sale y quién te debe,", "por WhatsApp."],
@@ -80,6 +82,7 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
 
   return (
     <main className="fixed inset-0 flex flex-col overflow-hidden bg-[#f6f3ec] text-[#0d0d14]">
+      <PasoAnimado />
       <style>{`
         .asi-bolt{stroke-dasharray:1;stroke-dashoffset:1;animation:asi-draw 1s ease-out .15s forwards}
         .asi-bolt-fill{stroke-dasharray:1;stroke-dashoffset:0;animation:asi-flash 2.4s ease-in-out infinite}
@@ -138,10 +141,10 @@ export default function Experiencia({ metodos, precioBasica, tarjetaOk, deAnunci
               <p className="-mt-1 text-xs text-zinc-400">Elige uno y pruébalo aquí mismo.</p>
               {GIROS.map((g) => (
                 <button key={g.id} type="button" onClick={() => elegirGiro(g.id)}
-                  className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-left transition hover:border-[#00f2ff] focus-visible:border-[#00f2ff] focus-visible:outline-none">
-                  <span className="text-2xl" aria-hidden="true">{g.icono}</span>
+                  className="mi-press group flex items-center gap-4 rounded-xl border border-white/15 bg-white/5 p-2.5 pr-4 text-left transition hover:border-[#00f2ff] focus-visible:border-[#00f2ff] focus-visible:outline-none">
+                  <Escena dibujo={g.dibujo} clave={`giro-${g.id}`} className="h-14 w-14 shrink-0 rounded-lg sm:h-16 sm:w-28" />
                   <span><span className="block font-semibold">{g.nombre}</span><span className="block text-xs text-zinc-400">{g.detalle}</span></span>
-                  <span className="ml-auto text-[#00f2ff]" aria-hidden="true">→</span>
+                  <span className="ml-auto text-[#00f2ff] transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true">→</span>
                 </button>
               ))}
             </div>

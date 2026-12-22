@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Escena from "@/app/_ui/Escena";
+import type { Dibujo } from "@/lib/articulos/portada";
 import Link from "next/link";
 import Logo from "./_components/Logo";
 import SiteChrome from "./_components/SiteChrome";
@@ -499,6 +501,9 @@ const COMPACT: Tool[] = [
  * entera; `compact` reduce padding, tipografía y número de capacidades. Misma
  * paleta y misma retícula: la jerarquía es de escala, no de lenguaje visual.
  */
+/** Dibujo de cada producto (el validador lleva su demo). */
+const ESCENA_PRODUCTO: Record<string, Dibujo> = { "nasus-assistant": "tienda", "agentes-whatsapp": "chats", "crm-agentic": "personas", voz: "voz", web: "ventana" };
+
 function ProductCard({
   tool,
   variant,
@@ -506,19 +511,21 @@ function ProductCard({
   tool: Tool;
   variant: "flagship" | "compact";
 }) {
-  const { badge, badgeClass, cardClass, title, tagline, desc, features, moreNoun, ctaText, ctaHref, ctaInterno, ctaSecundario, extra, meta, Demo } = tool;
+  const { id, badge, badgeClass, cardClass, title, tagline, desc, features, moreNoun, ctaText, ctaHref, ctaInterno, ctaSecundario, extra, meta, Demo } = tool;
   const esFlagship = variant === "flagship";
   // El compacto enseña la mitad de capacidades: es lo que lo mantiene por
   // debajo del flagship sin cambiar su composición.
   const visibles = esFlagship ? VISIBLE_FEATURES : COMPACT_FEATURES;
   const restantes = features.length - visibles;
+  const dibujo = Demo ? undefined : ESCENA_PRODUCTO[id];
 
   return (
     <div
-      className={`border rounded-2xl ${cardClass} ${
+      className={`group border rounded-2xl ${cardClass} ${
         esFlagship ? "p-5 sm:p-8 md:p-12" : "p-5 sm:p-6 md:p-8"
       }`}
     >
+      {dibujo && !esFlagship && <Escena dibujo={dibujo} clave={id} className="mb-5 aspect-[2/1] rounded-xl md:mb-6" />}
       <div className="flex flex-wrap items-start justify-between gap-3 md:gap-4 mb-4 md:mb-6">
         <div>
           {/* Etiqueta de infraestructura: solo desktop. */}
@@ -540,7 +547,7 @@ function ProductCard({
         </span>
       </div>
 
-      <div className={Demo ? "grid md:grid-cols-2 gap-6 md:gap-8" : ""}>
+      <div className={Demo ? "grid md:grid-cols-2 gap-6 md:gap-8" : dibujo && esFlagship ? "grid items-center gap-6 md:grid-cols-[1.25fr_1fr] md:gap-10" : ""}>
         <div>
           <p className={`${CYAN} font-mono mb-2 md:mb-3 ${esFlagship ? "text-sm md:text-lg" : "text-xs md:text-sm"}`}>
             {tagline}
@@ -581,7 +588,7 @@ function ProductCard({
               data-cta-location="modulo"
               data-wa={ctaHref === WHATSAPP_ASSISTANT ? "demo" : undefined}
               {...(ctaInterno ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-              className="inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#050508] bg-[#c4a882] hover:bg-[#d4b892] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
+              className="mi-cta mi-press inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#050508] bg-[#c4a882] hover:bg-[#d4b892] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
             >
               {ctaText}
             </a>
@@ -589,7 +596,7 @@ function ProductCard({
               <a
                 href={ctaSecundario.href}
                 data-cta-location="modulo"
-                className="inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#c4a882] border border-[#c4a882]/60 hover:border-[#c4a882] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
+                className="mi-press inline-flex items-center gap-2 text-xs md:text-sm font-mono font-bold text-[#c4a882] border border-[#c4a882]/60 hover:border-[#c4a882] px-4 md:px-5 py-2 md:py-2.5 rounded-lg transition-colors"
               >
                 {ctaSecundario.text}
               </a>
@@ -597,6 +604,7 @@ function ProductCard({
           </div>
           {extra}
         </div>
+        {dibujo && esFlagship && <Escena dibujo={dibujo} clave={id} className="aspect-video rounded-xl max-md:-order-1 md:aspect-[4/3] md:rounded-2xl" />}
         {Demo && (
           <div className="flex flex-col">
             <p className="text-xs font-mono text-zinc-600 uppercase tracking-widest mb-3">

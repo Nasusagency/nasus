@@ -38,7 +38,7 @@ export function Tarjeta({ etiqueta, valor, detalle, href, alerta }: { etiqueta: 
 export function NoDisponible({ estado, token, nombre }: { estado: EstadoModulo; token: string; nombre: string }) {
   if (estado === "no_incluido") return <div className="rounded-2xl border border-white/[.08] bg-white/[.02] p-6 text-sm text-zinc-300">
     <p>🔒 {nombre} viene en un plan superior.</p>
-    <Link href="/asistente/planes" className="mt-3 inline-block rounded-lg bg-[#c4a882] px-4 py-2 font-semibold text-black">Ver planes</Link>
+    <Link href="/asistente/planes" className="mi-cta mi-press mt-3 inline-block rounded-lg bg-[#c4a882] px-4 py-2 font-semibold text-black">Ver planes <span aria-hidden="true" className="mi-flecha">→</span></Link>
   </div>;
   return <div className="rounded-xl border border-white/10 p-6 text-sm text-zinc-300">
     <p>{nombre} está apagado.</p>

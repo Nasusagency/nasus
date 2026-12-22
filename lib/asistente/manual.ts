@@ -127,12 +127,29 @@ export const MANUAL: Apartado[] = [
         "Lector de código de barras: uno USB o Bluetooth escribe el código en el buscador; en Android también puedes usar la cámara (📷). Si el código es nuevo, el dueño o el encargado lo liga a un producto una vez.",
         "Al terminar te da el ticket con su folio para copiarlo o mandarlo por WhatsApp.",
         "Cobrar con Mercado Pago: conecta tu cuenta en «Tus cuentas» y elige «Enlace Mercado Pago». Te da un QR y un enlace; el dinero llega directo a tu cuenta y la venta se registra sola cuando pagan.",
-        "Facturar una venta: conecta tu cuenta de Facturama en «Tus cuentas» (tu certificado se sube en Facturama, no en Nasus). En «Corte de hoy» toca «Facturar» y escribe los datos fiscales del cliente; ventas pagadas del mes en curso.",
         "📦 Apartar: guarda un pedido con anticipo y fecha. En «Pedidos» lo marcas listo, avisas al cliente y lo entregas; el inventario se descuenta al entregar.",
         "También por WhatsApp: «apártale a Doña Mary 3 pasteles para el sábado, dejó 200 de anticipo», «¿qué pedidos tengo?», «entregué el de Doña Mary».",
         "«Corte de hoy»: lo que entró por forma de pago, lo vendido y lo que quedó a deber. Puedes cancelar una venta del día.",
       ] },
       { tipo: "consejo", texto: "Lo que cobras en la caja es lo mismo que registrar por WhatsApp: baja el inventario y sale en tu Excel." },
+    ],
+  },
+  {
+    id: "facturas", grupo: "dia", titulo: "Facturas a tus clientes", icono: "🧾", depende: "factura", secciones: ["facturas"],
+    resumen: "Conecta tu cuenta de Facturama una vez y tus ventas de la Caja se facturan casi solas.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "En «Tus cuentas» → «Facturas» elige: «Ya tengo Facturama» para conectarla, o «Hazlo por mí» y nuestro equipo te ayuda a abrirla. Facturama cobra aparte su servicio.",
+        "Tu certificado y su contraseña se suben en Facturama, nunca en Nasus.",
+        "En «Facturas» decides qué quieres automático.",
+      ] },
+      { tipo: "lista", items: [
+        "Tu cliente la saca solo: el ticket lleva un enlace y un QR donde escribe sus datos y recibe su factura.",
+        "Clientes que siempre la piden: guardas sus datos una vez y cada venta pagada se factura sola.",
+        "Al cerrar el mes, las ventas que nadie facturó se juntan en una factura global.",
+        "También a mano: en «Corte de hoy» toca «Facturar».",
+        "Solo ventas pagadas completas y del mes en curso. Tu contador confirma las claves del SAT y el IVA de tus productos.",
+      ] },
     ],
   },
   {
@@ -223,6 +240,26 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
+    id: "telefono", grupo: "crecer", titulo: "Llamadas por teléfono", icono: "☎️", plan: "pro", depende: "telefono", secciones: ["telefono"],
+    resumen: "Llama a tus clientes desde su ficha con un número de tu negocio, sin mostrar tu celular.",
+    bloques: [
+      { tipo: "lista", items: [
+        "Usa tu cuenta de Twilio: la conectas en «Tus cuentas» o nos pides que lo hagamos contigo. Twilio cobra aparte el número y los minutos.",
+        "Tocas «Llamar», suena primero tu celular y al contestar marca a tu cliente. Él ve el número de tu negocio.",
+        "Si te llaman a ese número, la llamada pasa a tu celular; si nadie contesta, te avisamos.",
+        "Cada llamada queda en «Llamadas» con su duración y tu nota. No se graba nada.",
+      ] },
+    ],
+  },
+  {
+    id: "voz", grupo: "crecer", titulo: "Asistente de voz en tu sitio", icono: "🎙️", plan: "promax", depende: "voz_sitio",
+    resumen: "Tus clientes le hablan desde tu página o tu enlace y contesta con la información de tu negocio.",
+    bloques: [
+      { tipo: "pasos", items: ["En «Tus cuentas» busca «Asistente de voz en tu sitio».", "Escribe lo que puede contar: horario, dirección, entregas, formas de pago.", "Toca «Encender» y comparte tu enlace. Si ya tienes el botón «Contáctanos» en tu página, aparece ahí solo."] },
+      { tipo: "lista", items: ["Dice si hay o se acabó y, si lo permites, tus precios. No vende, no aparta ni cobra.", "Si no sabe algo no lo inventa: invita a dejar sus datos.", "Avisa que es una inteligencia artificial y no graba la conversación.", "Incluye 60 minutos al mes, en pláticas de hasta 90 segundos."] },
+    ],
+  },
+  {
     id: "leads", grupo: "crecer", titulo: "Leads de tu web", icono: "📥", plan: "pro", secciones: ["leads"],
     resumen: "Un enlace para tu bio y un formulario para tu página: cada persona que te deja sus datos cae aquí.",
     bloques: [
@@ -252,17 +289,18 @@ export const MANUAL: Apartado[] = [
     bloques: [
       { tipo: "p", texto: "Primero vincula tus cuentas en «Tus cuentas» (abajo te decimos cómo). Una vez vinculadas, se actualizan solas cada día." },
       { tipo: "ejemplos", items: ["¿Cómo van mis anuncios?", "¿Cuánto gasté en anuncios este mes?"] },
+      { tipo: "p", texto: "Clientes por anuncio: si conectaste el WhatsApp de tu negocio, ves cuántas personas te escribieron desde cada anuncio de clic a WhatsApp, cuántas compraron y cuánto te costó cada cliente. Para contarlas, guárdalas en tus clientes con el nombre que usas al registrar sus compras." },
       { tipo: "consejo", texto: "Si tus anuncios no tienen el pixel conectado, los resultados salen en 0: el gasto y los clics sí son reales." },
       { tipo: "p", texto: "Lanzar anuncios (cuando ya se pueda conectar tu cuenta publicitaria en «Tus cuentas»): el dueño manda una foto con «anúnciala» (con lo que quiere gastar al día, cuántos días y dónde), recibe el anuncio en pausa con el máximo que gastaría y solo se enciende si responde ANUNCIAR. «PAUSAR ANUNCIOS» los detiene todos al momento (dueño o encargado)." },
     ],
   },
   {
     id: "publicaciones", grupo: "crecer", titulo: "Publicaciones en tus redes", icono: "📅", plan: "pro", depende: "redes", secciones: ["publicaciones"],
-    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges cuándo sale en Facebook, Instagram y Threads.",
+    resumen: "Sube una foto o un video, tu asistente te sugiere el texto y tú eliges en qué redes y cuándo sale.",
     bloques: [
-      { tipo: "pasos", items: ["Conecta Facebook, Instagram o Threads en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
+      { tipo: "pasos", items: ["Conecta tus redes en «Tus cuentas» → «Redes sociales».", "En «Publicaciones» sube tu foto o video.", "Escribe el texto o toca «✨ Sugerir texto».", "Elige en qué cuentas y cuándo («Ahora» o una fecha) y toca «Programar»."] },
       { tipo: "lista", items: ["Por WhatsApp: mándale a tu asistente la foto con «publícala» (o cualquier video). Te responde con el texto, las cuentas y la hora.", "Responde PUBLICAR para programarla, PUBLICAR YA para que salga ahora, DESCARTAR, o «TEXTO: …» para cambiar el texto."] },
-      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Threads: texto de hasta 500 caracteres; el permiso dura 60 días y lo renovamos solos mientras sigas conectado.", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
+      { tipo: "lista", items: ["Nada sale sin que tú lo programes.", "Instagram necesita una cuenta profesional ligada a tu página de Facebook.", "Fotos: JPG, PNG o WebP hasta 8 MB. Videos: MP4 o MOV hasta 50 MB (en Instagram salen como reel, de 3 a 90 s).", "Pro: Facebook, Instagram y Threads. Pro Max suma YouTube, TikTok, X, LinkedIn y Pinterest conforme cada red aprueba la conexión.", "Threads acepta 500 caracteres. En X caben 280: si tu texto es más largo, te mostramos cómo quedará antes de programarlo.", "YouTube y TikTok solo aceptan videos. En TikTok te dejamos el video en tu bandeja y tú lo publicas desde la app.", "Pro: 20 publicaciones al mes. Pro Max: 60.", "Te avisamos por WhatsApp cuando sale, con el enlace."] },
     ],
   },
   {

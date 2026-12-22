@@ -15,6 +15,8 @@ import Ayuda from "./Ayuda";
 import { LlamadasEntrantes } from "./Llamadas";
 import { llamadasActivas } from "@/lib/asistente/llamadas-negocio";
 import Rayo from "../../_ui/Rayo";
+import Escena from "@/app/_ui/Escena";
+import { ESCENA_SECCION } from "@/lib/asistente/escenas";
 import type { Identidad } from "@/lib/asistente/sesion";
 import { NOMBRE_ROL, puedeVer } from "@/lib/asistente/roles";
 
@@ -91,9 +93,12 @@ export default async function Shell({ token, espacio, identidad, soporte = false
       <div className="nt-entra mx-auto max-w-5xl space-y-7">
         {soporte && <p className="rounded-lg border border-[#00f2ff]/30 px-3 py-2 text-xs text-[#00f2ff]">Vista de soporte de Nasus: entraste con tu sesión de admin, sin la contraseña del negocio.</p>}
         <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+          <div className="group flex min-w-0 items-center gap-4">
+            <Escena dibujo={ESCENA_SECCION[activo]} clave={activo} className="h-14 w-14 shrink-0 rounded-xl sm:h-16 sm:w-16" />
+            <div className="min-w-0">
             <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">{titulo}</h1>
             {subtitulo && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-400">{subtitulo}</p>}
+            </div>
           </div>
           {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
         </header>

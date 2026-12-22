@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { ANCHO, DIBUJOS, portada, versus } from "@/lib/articulos/portada";
+import { ESCENA_MANUAL, ESCENA_SECCION, RECORRIDO } from "@/lib/asistente/escenas";
+import { MANUAL } from "@/lib/asistente/manual";
+import { SECCIONES } from "@/lib/asistente/menu-tablero";
 import { fechaLarga, indice, minutosLectura, relacionados, revisarArticulo, rss, seccion, seccionesActivas, TEMAS, urlSegura, type Articulo } from "@/lib/articulos/core";
 import { GUIA_NODES } from "@/lib/guia/routes";
 import { articuloSlugFromPath } from "@/lib/guia/log";
@@ -120,4 +123,9 @@ test("portadas dibujadas: filas parejas, estables y dentro del cuadro", () => {
   assert.deepEqual(versus("Claude Opus 5.6 vs Opus 5.5: qué cambia"), { nombre: "Opus", nuevo: "5.6", anterior: "5.5" });
   assert.deepEqual(versus("GPT-6 vs GPT-5.6"), { nombre: "GPT", nuevo: "6", anterior: "5.6" });
   assert.equal(versus("Agenda de citas por WhatsApp"), null);
+});
+test("cada parte del producto tiene su dibujo", () => {
+  for (const a of MANUAL) assert.ok(ESCENA_MANUAL[a.id] in DIBUJOS, a.id);
+  for (const s of SECCIONES) assert.ok(ESCENA_SECCION[s.id] in DIBUJOS, s.id);
+  for (const id of RECORRIDO) assert.ok(MANUAL.some((a) => a.id === id), id);
 });
