@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { ASISTENTES, INTENCIONES, RESULTADOS, type Prueba } from "@/lib/guia/pruebas";
 
 async function enviar(cuerpo: Record<string, unknown>): Promise<boolean> {
@@ -31,7 +31,7 @@ export function NuevaPrueba({ abierta }: { abierta: boolean }) {
     <label className="text-xs text-zinc-600">Asistente<select name="asistente" className={`${campo} mt-1`}>{ASISTENTES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
     <label className="text-xs text-zinc-600">Intención<select name="intencion" className={`${campo} mt-1`}>{INTENCIONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
     <label className="text-xs text-zinc-600">Guion (lo que le vas a escribir, igual cada vez)<input name="guion" required maxLength={500} placeholder="¿Cuánto cuesta un agente de WhatsApp en México?" className={`${campo} mt-1`} /></label>
-    <button disabled={pendiente} className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pendiente ? "Iniciando…" : "Iniciar prueba"}</button>
+    <button disabled={pendiente} className="ad-btn ad-btn-primary ad-btn-md">{pendiente ? "Iniciando…" : "Iniciar prueba"}</button>
     {abierta && <p className="text-[11px] text-zinc-500 sm:col-span-4">Iniciar otra cierra la que está abierta.</p>}
     {error && <p className="text-xs text-red-600 sm:col-span-4">{error}</p>}
   </form>;
@@ -43,7 +43,7 @@ export function ControlPrueba({ prueba }: { prueba: Prueba }) {
   const [pendiente, start] = useTransition();
   const accion = (cuerpo: Record<string, unknown>) => start(async () => { await enviar({ id: prueba.id, ...cuerpo }); router.refresh(); });
   return <div className="flex flex-wrap items-center gap-2">
-    {!prueba.fin && <button disabled={pendiente} onClick={() => accion({ accion: "terminar" })} className="rounded-lg bg-[#94702f] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Terminar</button>}
+    {!prueba.fin && <button disabled={pendiente} onClick={() => accion({ accion: "terminar" })} className="ad-btn ad-btn-primary ad-btn-sm">Terminar</button>}
     <select aria-label="Resultado" disabled={pendiente} defaultValue={prueba.resultado ?? ""} onChange={(e) => accion({ accion: "anotar", resultado: e.target.value })} className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs text-zinc-800">
       <option value="">Resultado…</option>
       {RESULTADOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -64,6 +64,6 @@ export function NotasPrueba({ prueba }: { prueba: Prueba }) {
     <label className="text-[11px] text-zinc-500">Qué respondió (precio, contacto o datos que dio; así se ve si salió del índice y de qué versión)
       <textarea value={texto} onChange={(e) => { setTexto(e.target.value); setGuardado(false); }} maxLength={8000} rows={4} className={`${campo} mt-1 text-xs`} />
     </label>
-    <button disabled={pendiente} className="mt-1 rounded-lg border border-zinc-300 px-3 py-1 text-xs text-zinc-700 disabled:opacity-50">{pendiente ? "Guardando…" : guardado ? "Guardado" : "Guardar respuesta"}</button>
+    <button disabled={pendiente} className="mt-1 ad-btn ad-btn-secondary ad-btn-sm">{pendiente ? "Guardando…" : guardado ? "Guardado" : "Guardar respuesta"}</button>
   </form>;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { boton, caja, campo, Msg, secundario } from "../facturacion/FacturacionClient";
 import { categoria, categoriasDe } from "@/lib/resultados/categorias";
 import { dinero, type Fijo, type Movimiento } from "@/lib/resultados/calculo";

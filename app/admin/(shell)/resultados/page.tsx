@@ -7,7 +7,7 @@ import { Agregar, Fijos, Movimientos, PorConfirmar, TipoCambio } from "./Captura
 
 export const dynamic = "force-dynamic";
 
-const boton = "inline-flex h-9 items-center rounded-lg border border-zinc-700 px-3 text-xs";
+const boton = "ad-btn ad-btn-secondary ad-btn-sm";
 const siguiente = (m: string) => { const [a, b] = m.split("-").map(Number); return b === 12 ? `${a + 1}-01` : `${a}-${String(b + 1).padStart(2, "0")}`; };
 
 export default async function ResultadosPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {

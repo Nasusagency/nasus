@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";import {useRouter} from "next/navigation";import {Button} from "../../_ui/Button";import {InlineMessage} from "../../_ui/InlineMessage";
+import {useState} from "react";import { useRouter } from "@/app/admin/(shell)/_ui/router";import {Button} from "../../_ui/Button";import {InlineMessage} from "../../_ui/InlineMessage";
 import { fechaHoraMx } from "@/lib/format/fecha";
 type P={id:string;slug:string;title:string;content:string;status:string;value:number|string;currency:string;proposal_version:number;recipient_email:string|null;ready_for_delivery:boolean;sent_at:string|null;delivery_provider:string|null;external_message_id:string|null;external_thread_id:string|null;last_sync_at:string|null;quote_id:string;crm_quote_versions:{version:number}|Array<{version:number}>|null;whatsapp_leads:unknown;terms_snapshot:{legalApproved?:boolean;legal_approved?:boolean}};
 type Action=null|"save"|"prepare"|"send"|"sync"|"resend";

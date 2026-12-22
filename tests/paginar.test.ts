@@ -26,3 +26,16 @@ test("leerTodo devuelve el error y lo leído hasta ahí", async () => {
   assert.equal(r.data.length, 1000);
   void 0;
 });
+
+test("leerTodo pide las páginas siguientes a la vez y conserva el orden", async () => {
+  let activas = 0, maximo = 0;
+  const datos = tabla(4500);
+  const { data } = await leerTodo(async (a, b) => {
+    maximo = Math.max(maximo, ++activas);
+    await new Promise((r) => setTimeout(r, a === 1000 ? 20 : 2)); // la segunda página contesta al último
+    activas--;
+    return { data: datos.slice(a, b + 1), error: null };
+  });
+  assert.deepEqual(data, datos);
+  assert.equal(maximo, 4);
+});

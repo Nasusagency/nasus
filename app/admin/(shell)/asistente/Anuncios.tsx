@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 
 /**
@@ -30,7 +30,7 @@ export default function AnunciosArticulos({ id, meta, google, syncAt, error, art
       <span className="text-[11px] font-medium text-zinc-600">Anuncios:</span>
       <input value={m} onChange={(e) => setM(e.target.value)} placeholder="Meta act_…" className={input} aria-label="Cuenta de Meta" />
       <input value={g} onChange={(e) => setG(e.target.value)} placeholder="Google 123-456-7890" className={input} aria-label="Cliente de Google Ads" />
-      <button disabled={ocupado} onClick={() => enviar({ accion: "anuncios", meta: m, google: g })} className="rounded-lg border border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white disabled:opacity-40">Guardar y sincronizar</button>
+      <button disabled={ocupado} onClick={() => enviar({ accion: "anuncios", meta: m, google: g })} className="ad-btn ad-btn-secondary ad-btn-sm">Guardar y sincronizar</button>
       <span className="text-[10px] text-zinc-500">{syncAt ? `última: ${new Date(syncAt).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : "sin sincronizar"}{error ? ` · error ${error}` : ""}</span>
     </div>
     {aviso && <p className="text-[11px] text-zinc-600">{aviso}</p>}

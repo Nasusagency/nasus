@@ -32,7 +32,7 @@ export default async function AsistentePage() {
               {e.cancelado_at && <p className="mt-1 text-amber-700">Canceló {fecha(e.cancelado_at)} · seguimiento +2 días: {e.seguimiento_2d_at ? "enviado/omitido" : "pendiente"} · +15 días: {e.reactivado_at ? "reactivó" : e.seguimiento_15d_at ? "enviado/omitido" : "pendiente"}</p>}
             </div>
             <div className="flex flex-col items-end gap-2">
-              <a href={`/asistente/${e.token}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-700">Abrir tablero ↗</a>
+              <a href={`/asistente/${e.token}`} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-primary ad-btn-sm">Abrir tablero ↗</a>
               <Acciones id={e.id} plan={e.plan} estado={e.estado} />
             </div>
           </div>

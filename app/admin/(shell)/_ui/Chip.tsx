@@ -8,7 +8,7 @@ const ACTIVE_STYLES: Record<ChipTone, string> = {
   warning: "border-amber-500 bg-amber-50 text-amber-800",
   neutral: "border-zinc-500 bg-zinc-100 text-zinc-800",
 };
-const INACTIVE_STYLES = "border-zinc-300 bg-white text-zinc-500 hover:border-zinc-400 hover:text-zinc-700";
+const INACTIVE_STYLES = "border-zinc-300 bg-white text-zinc-800 hover:border-[#b9a27d]";
 
 /**
  * Clases para un chip/tab seleccionable — exportado aparte de <Chip> para los
@@ -16,7 +16,7 @@ const INACTIVE_STYLES = "border-zinc-300 bg-white text-zinc-500 hover:border-zin
  * y no pueden usar un <button>, pero deben verse idénticos.
  */
 export function chipClassName(active: boolean, tone: ChipTone = "brand"): string {
-  return `inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${active ? ACTIVE_STYLES[tone] : INACTIVE_STYLES}`;
+  return `ad-chip inline-flex items-center gap-1.5 rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60 ${active ? ACTIVE_STYLES[tone] : INACTIVE_STYLES}`;
 }
 
 export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {

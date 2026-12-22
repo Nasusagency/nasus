@@ -14,6 +14,24 @@ export type AdminLead = {
   archived_at: string | null;
 };
 
+const COLUMNAS_LEAD = "id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)";
+type Nombre = (platform: string | null | undefined, name: string | null | undefined) => string | null | undefined;
+
+/** Id de campaña de la plataforma -> nombre sincronizado (sin filtro de fechas: el alias no caduca). */
+const leerAlias = (supabase: NonNullable<ReturnType<typeof createServiceClient>>) =>
+  supabase.from("acquisition_campaign_metrics").select("platform,campaign,external_campaign_id").not("external_campaign_id", "is", null).limit(2000);
+
+/** Google manda su número de campaña en la URL ({campaignid}) y la API devuelve el nombre: aquí se unen. */
+function nombreCanonico(filas: Array<{ platform: string; campaign: string; external_campaign_id: string | null }> | null): Nombre {
+  const alias = new Map((filas ?? []).filter((f) => f.external_campaign_id).map((f) => [`${f.platform}::${f.external_campaign_id}`, f.campaign]));
+  return (platform, name) => name ? (alias.get(`${platform ?? ""}::${name}`) ?? name) : name;
+}
+
+const aLeads = (filas: any[] | null, canon: Nombre): AdminLead[] => (filas ?? []).map((row) => {
+  const attribution = Array.isArray(row.acquisition_events) ? row.acquisition_events[0] : row.acquisition_events;
+  return { ...row, source: attribution?.source ?? null, medium: attribution?.medium ?? null, campaign: canon(attribution?.source, attribution?.campaign) ?? null };
+});
+
 const since = (days: number) => new Date(Date.now() - Math.max(1, Math.min(days, 365)) * 86400000).toISOString();
 
 
@@ -50,27 +68,20 @@ export async function getAcquisitionDashboard(filters: DashboardFilters) {
   const [eventsResult, leadsResult, messagesResult, metricsResult, syncStatusesResult, aliasResult] = await Promise.all([
     leerTodo<{ event_type: string; session_id: string; source: string | null; campaign: string | null }>((a, b) => supabase.from("acquisition_events").select("event_type,session_id,source,campaign").gte("created_at", from).order("id").range(a, b), 100_000),
     (filters.archived
-      ? supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)").not("archived_at", "is", null)
-      : supabase.from("whatsapp_leads").select("id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)").is("archived_at", null)
+      ? supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).not("archived_at", "is", null)
+      : supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).is("archived_at", null)
     ).gte("ultima_interaccion", from).order("ultima_interaccion", { ascending: false }).limit(1000),
     leerTodo<{ conversation_id: string | null; numero: string }>((a, b) => supabase.from("whatsapp_mensajes").select("conversation_id,numero").eq("direccion", "entrante").gte("created_at", from).order("id").range(a, b), 100_000),
     supabase.from("acquisition_campaign_metrics").select("id,platform,campaign,metric_date,impressions,ad_clicks,spend,currency,daily_budget,total_budget,source_type").gte("metric_date", from.slice(0, 10)).order("metric_date", { ascending: false }).limit(5000),
     supabase.from("acquisition_ads_sync_status").select("platform,status,last_success_at,last_attempt_at,last_error_code").in("platform", ["google", "meta", "chatgpt"]),
-    // Id de campaña de la plataforma -> nombre sincronizado (sin filtro de fechas: el alias no caduca).
-    supabase.from("acquisition_campaign_metrics").select("platform,campaign,external_campaign_id").not("external_campaign_id", "is", null).limit(2000),
+    leerAlias(supabase),
   ]);
   if (eventsResult.error || leadsResult.error || messagesResult.error || metricsResult.error) return empty;
-  // Google manda su número de campaña en la URL ({campaignid}) y la API devuelve el nombre: se unen
-  // para que gasto, visitas y leads de una misma campaña caigan en una sola tarjeta.
-  const campaignAlias = new Map<string, string>();
-  ((aliasResult.data ?? []) as Array<{ platform: string; campaign: string; external_campaign_id: string | null }>).forEach((row) => { if (row.external_campaign_id) campaignAlias.set(`${row.platform}::${row.external_campaign_id}`, row.campaign); });
-  const canon = (platform: string | null | undefined, name: string | null | undefined) => name ? (campaignAlias.get(`${platform ?? ""}::${name}`) ?? name) : name;
+  // Gasto, visitas y leads de una misma campaña caen en una sola tarjeta.
+  const canon = nombreCanonico(aliasResult.data);
   const allEvents = (eventsResult.data ?? []).map((e) => ({ ...e, campaign: canon(e.source, e.campaign) }));
   const events = allEvents.filter((e) => (!filters.source || e.source === filters.source) && (!filters.campaign || e.campaign === filters.campaign));
-  const leads: AdminLead[] = (leadsResult.data ?? []).map((row: any) => {
-    const attribution = Array.isArray(row.acquisition_events) ? row.acquisition_events[0] : row.acquisition_events;
-    return { ...row, source: attribution?.source ?? null, medium: attribution?.medium ?? null, campaign: canon(attribution?.source, attribution?.campaign) ?? null };
-  }).filter((lead) => (!filters.source || lead.source === filters.source) && (!filters.campaign || lead.campaign === filters.campaign));
+  const leads = aLeads(leadsResult.data, canon).filter((lead) => (!filters.source || lead.source === filters.source) && (!filters.campaign || lead.campaign === filters.campaign));
   const attributedNumbers = new Set(leads.map((lead) => lead.numero));
   const conversations = new Set((messagesResult.data ?? []).filter((m) => !filters.source && !filters.campaign || attributedNumbers.has(m.numero)).map((m) => m.conversation_id)).size;
   const allMetricRows = (metricsResult.data ?? []).filter((row) => (!filters.source || row.platform === filters.source) && (!filters.campaign || row.campaign === filters.campaign));
@@ -121,9 +132,17 @@ export async function getAcquisitionDashboard(filters: DashboardFilters) {
   };
 }
 
+/** Lista de contactos: solo lee contactos y nombres de campaña (no arma todo el Dashboard). */
 export async function getAdminLeads(filters: DashboardFilters): Promise<AdminLead[]> {
-  const data = await getAcquisitionDashboard(filters);
-  return data.allLeads.filter((lead) => (!filters.stage || lead.stage === filters.stage) && (!filters.lifecycle || lead.lifecycle === filters.lifecycle) && (!filters.human || lead.requiere_humano));
+  const supabase = createServiceClient();
+  if (!supabase) return [];
+  let consulta = supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).gte("ultima_interaccion", since(filters.days));
+  consulta = filters.archived ? consulta.not("archived_at", "is", null) : consulta.is("archived_at", null);
+  if (filters.stage) consulta = consulta.eq("stage", filters.stage);
+  if (filters.lifecycle) consulta = consulta.eq("lifecycle", filters.lifecycle);
+  if (filters.human) consulta = consulta.eq("requiere_humano", true);
+  const [leads, alias] = await Promise.all([consulta.order("ultima_interaccion", { ascending: false }).limit(1000), leerAlias(supabase)]);
+  return aLeads(leads.data, nombreCanonico(alias.data));
 }
 
 export async function getAdminLead(id: string) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 
 import ConectarPorCliente from "./ConectarPorCliente";
@@ -30,7 +30,7 @@ export default function Solicitudes({ id, solicitudes }: { id: string; solicitud
       {x.dato && <code className="rounded bg-white px-1.5">{x.dato}</code>}
       <span className="text-zinc-500">{x.fecha}</span>
       {x.nota && <span className="italic text-zinc-600">«{x.nota}»</span>}
-      <button disabled={ocupado} onClick={() => resolver(x.servicio, "atendida")} className="rounded border border-zinc-300 bg-white px-2 py-0.5 hover:bg-zinc-100 disabled:opacity-40">Atendida</button>
+      <button disabled={ocupado} onClick={() => resolver(x.servicio, "atendida")} className="ad-btn ad-btn-secondary ad-btn-sm">Atendida</button>
       <button disabled={ocupado} onClick={() => resolver(x.servicio, "rechazada")} className="text-red-600 hover:underline disabled:opacity-40">Rechazar</button>
       {(x.servicio === "facturacion" || x.servicio === "telefono") && <ConectarPorCliente id={id} servicio={x.servicio} />}
     </div>)}

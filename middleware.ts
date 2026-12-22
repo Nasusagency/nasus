@@ -96,6 +96,8 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       return NextResponse.redirect(url);
     }
   }
+  // El panel tiene su propia sesión: no espera una consulta a Supabase Auth en cada clic.
+  if (path.startsWith("/admin") || path.startsWith("/api/admin")) return NextResponse.next();
 
   // ── Supabase auth for user-facing protected routes ────────────────────────
   let supabaseResponse = NextResponse.next({ request });

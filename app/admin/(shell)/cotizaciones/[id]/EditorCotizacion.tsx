@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import {
   faltantesParaAprobar, mxn, totalOpcion,
   type ContenidoCotizacion, type Cotizacion, type Opcion, type Punto,
@@ -114,7 +114,7 @@ export function EditorCotizacion({ inicial, enlace, destino, mensajes }: { inici
         <h1 className="text-2xl font-semibold text-zinc-950 break-words">{cot.cliente}</h1>
         <p className="text-xs text-zinc-500">v{cot.version} · {ORIGENES[cot.origen]}{cot.modelo ? ` · redactó ${cot.modelo}` : ""}</p></div>
       <div className="flex flex-wrap items-center gap-2"><Badge tone={e.tone}>{e.label}</Badge>
-        <Link href={`/admin/cotizaciones/${cot.id}/vista`} className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs text-zinc-700">Vista previa</Link></div>
+        <Link href={`/admin/cotizaciones/${cot.id}/vista`} className="ad-btn ad-btn-secondary ad-btn-sm">Vista previa</Link></div>
     </div>
 
     {msg && <InlineMessage tone={msg.tono}>{msg.t}</InlineMessage>}
@@ -132,7 +132,7 @@ export function EditorCotizacion({ inicial, enlace, destino, mensajes }: { inici
       <p className="font-medium">Enlace para el cliente</p>
       <div className="flex flex-wrap gap-2"><input readOnly value={enlace} className={`${campo} mt-0 flex-1 min-w-0`} />
         <Button variant="secondary" onClick={async () => { await navigator.clipboard.writeText(enlace); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }}>{copiado ? "Copiado" : "Copiar"}</Button>
-        <a href={enlace} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-zinc-300 px-4 py-2 text-xs text-zinc-700">Abrir</a></div>
+        <a href={enlace} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-secondary ad-btn-md">Abrir</a></div>
       {cot.estado === "aprobada" && <Button variant="secondary" onClick={() => estado("editar")} disabled={ocupado}>Editar de nuevo</Button>}
     </div>}
 

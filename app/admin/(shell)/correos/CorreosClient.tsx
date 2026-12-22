@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { Badge } from "../_ui/Badge";
 
 interface Plantilla { id: string; slug: string; nombre: string; categoria: "transaccional" | "marketing"; asunto: string; cuerpo: string; activa: boolean }
@@ -66,9 +66,9 @@ function Editor({ p }: { p: Plantilla }) {
     <label className="block">Cuerpo<textarea value={cuerpo} onChange={e => setCuerpo(e.target.value)} rows={9} maxLength={8000} className={campo} /></label>
     {msg && <p className={msg.ok ? "text-emerald-400" : "text-red-400"}>{msg.t}</p>}
     <div className="flex flex-wrap gap-2">
-      <button onClick={guardar} disabled={ocupado || !cambios} className="h-9 rounded-lg bg-[#c4a882] text-black px-4 disabled:opacity-40">Guardar</button>
-      <button onClick={prueba} disabled={ocupado || cambios} title={cambios ? "Guarda primero" : ""} className="h-9 rounded-lg border border-zinc-700 px-4 disabled:opacity-40">Enviar prueba a mí</button>
-      <button onClick={alternar} disabled={ocupado || cambios} className="h-9 rounded-lg border border-zinc-700 px-4 disabled:opacity-40">{p.activa ? "Apagar" : "Activar"}</button>
+      <button onClick={guardar} disabled={ocupado || !cambios} className="ad-btn ad-btn-primary ad-btn-md">Guardar</button>
+      <button onClick={prueba} disabled={ocupado || cambios} title={cambios ? "Guarda primero" : ""} className="ad-btn ad-btn-secondary ad-btn-md">Enviar prueba a mí</button>
+      <button onClick={alternar} disabled={ocupado || cambios} className="ad-btn ad-btn-secondary ad-btn-md">{p.activa ? "Apagar" : "Activar"}</button>
     </div>
   </div>;
 }
@@ -92,7 +92,7 @@ function Nueva() {
     <label className="block">Asunto<input value={f.asunto} onChange={set("asunto")} className={campo} /></label>
     <label className="block">Cuerpo<textarea value={f.cuerpo} onChange={set("cuerpo")} rows={6} className={campo} /></label>
     {msg && <p className="text-red-400">{msg}</p>}
-    <div className="flex gap-2"><button className="h-9 rounded-lg bg-[#c4a882] text-black px-4">Crear (apagada)</button><button type="button" onClick={() => setAbierta(false)} className="h-9 rounded-lg border border-zinc-700 px-4">Cancelar</button></div>
+    <div className="flex gap-2"><button className="ad-btn ad-btn-primary ad-btn-md">Crear (apagada)</button><button type="button" onClick={() => setAbierta(false)} className="ad-btn ad-btn-secondary ad-btn-md">Cancelar</button></div>
   </form>;
 }
 
@@ -113,6 +113,6 @@ function Firma({ inicial }: { inicial: string }) {
     <div><strong className="text-sm text-zinc-200">Firma</strong><p className="text-[10px] text-zinc-600">Se agrega al final de todos los correos. Déjala vacía para no usar firma.</p></div>
     <textarea value={firma} onChange={e => setFirma(e.target.value)} rows={4} maxLength={500} className={campo} />
     {msg && <p className={msg.ok ? "text-emerald-400" : "text-red-400"}>{msg.t}</p>}
-    <button onClick={guardar} disabled={ocupado || firma === inicial} className="h-9 rounded-lg bg-[#c4a882] text-black px-4 disabled:opacity-40">Guardar firma</button>
+    <button onClick={guardar} disabled={ocupado || firma === inicial} className="ad-btn ad-btn-primary ad-btn-md">Guardar firma</button>
   </div>;
 }

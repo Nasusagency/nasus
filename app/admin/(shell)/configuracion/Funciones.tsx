@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 
 export interface FuncionFila { id: string; nombre: string; faltan: string[]; afuera: string; prueba: string; probada: string | null }

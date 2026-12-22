@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { calculateQuote, PRICING_CATEGORIES, type PricingCategory, type PricingProfile, type PricingUnit, type QuoteLineInput } from "@/lib/crm/pricing";
 import { Button } from "../../../_ui/Button";
 import { Badge } from "../../../_ui/Badge";

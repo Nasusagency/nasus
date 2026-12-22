@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 import { Button } from "../_ui/Button";
 import { InlineMessage } from "../_ui/InlineMessage";
@@ -50,7 +50,7 @@ export default function CreateLeadAction() {
     router.refresh();
   }
 
-  if (!open) return <Button variant="primary" size="sm" onClick={() => setOpen(true)}>+ Crear lead</Button>;
+  if (!open) return <Button variant="primary" onClick={() => setOpen(true)}>+ Crear lead</Button>;
 
   return <div className="w-full rounded-xl border border-zinc-300 bg-white p-4 text-xs mb-4">
     <div className="grid sm:grid-cols-2 gap-3">

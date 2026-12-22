@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 import type { ConversationMode } from "@/lib/whatsapp/conversation-policy";
 import { Button, Spinner } from "../../_ui/Button";

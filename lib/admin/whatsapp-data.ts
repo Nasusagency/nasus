@@ -17,7 +17,8 @@ export type WhatsAppInboxFilters = {
 
 export type WhatsAppConversationListItem = ContactInboxItem;
 
-export async function getWhatsAppInbox(filters: WhatsAppInboxFilters): Promise<WhatsAppConversationListItem[]> {
+/** Todas las conversaciones; los filtros se aplican después con `filtrarInbox` (una sola lectura por pantalla). */
+export async function getWhatsAppInbox(): Promise<WhatsAppConversationListItem[]> {
   const supabase = createServiceClient();
   if (!supabase) return [];
   const [messagesResult, statesResult, leadsResult] = await Promise.all([
@@ -25,7 +26,10 @@ export async function getWhatsAppInbox(filters: WhatsAppInboxFilters): Promise<W
     supabase.from("whatsapp_conversations").select("conversation_id,numero,mode,status,last_read_at,updated_at").order("updated_at", { ascending: false }).limit(1000),
     supabase.from("whatsapp_leads").select("numero,nombre_contacto,nombre_empresa,stage,high_intent_detected_at,requiere_humano,acquisition_events(source,campaign)").limit(2000),
   ]);
-  const items = buildContactInbox(messagesResult.data as any[] ?? [], statesResult.data as any[] ?? [], leadsResult.data as any[] ?? []);
+  return buildContactInbox(messagesResult.data as any[] ?? [], statesResult.data as any[] ?? [], leadsResult.data as any[] ?? []);
+}
+
+export function filtrarInbox(items: WhatsAppConversationListItem[], filters: WhatsAppInboxFilters): WhatsAppConversationListItem[] {
   return items.filter(item => {
     if (filters.source && item.source !== filters.source) return false;
     if (filters.campaign && item.campaign !== filters.campaign) return false;
@@ -41,11 +45,10 @@ export async function getWhatsAppInbox(filters: WhatsAppInboxFilters): Promise<W
 export async function getWhatsAppConversation(conversationId: string) {
   const supabase = createServiceClient();
   if (!supabase) return null;
-  const { data: state } = await supabase.from("whatsapp_conversations")
-    .select("conversation_id,numero,mode,status,last_read_at,created_at,updated_at")
-    .eq("conversation_id", conversationId).maybeSingle();
-  const { data: firstMessage } = await supabase.from("whatsapp_mensajes")
-    .select("numero").eq("conversation_id", conversationId).limit(1).maybeSingle();
+  const [{ data: state }, { data: firstMessage }] = await Promise.all([
+    supabase.from("whatsapp_conversations").select("conversation_id,numero,mode,status,last_read_at,created_at,updated_at").eq("conversation_id", conversationId).maybeSingle(),
+    supabase.from("whatsapp_mensajes").select("numero").eq("conversation_id", conversationId).limit(1).maybeSingle(),
+  ]);
   const numero = state?.numero ?? firstMessage?.numero;
   if (!numero) return null;
   const [messages, states, leadResult, requirements] = await Promise.all([
@@ -58,15 +61,14 @@ export async function getWhatsAppConversation(conversationId: string) {
   const allMessages = (messages.data ?? []).reverse();
   const latestConversationId = allMessages.at(-1)?.conversation_id ?? conversationId;
   const latestState = (states.data ?? []).find(item => item.conversation_id === latestConversationId) ?? state;
-  const readAt = new Date().toISOString();
-  await supabase.from("whatsapp_conversations").update({ last_read_at: readAt }).eq("numero", numero);
   const lead: any = leadResult.data;
   const attribution: any = Array.isArray(lead?.acquisition_events) ? lead.acquisition_events[0] : lead?.acquisition_events;
-  // Correos que se le mandaron (solo plantilla y resultado; el contenido no se guarda) y cotizaciones enviadas por correo.
-  const [envios, cotizaciones] = lead ? await Promise.all([
-    supabase.from("email_envios").select("id,plantilla_slug,estado,created_at").eq("contact_id", lead.id).order("created_at", { ascending: true }).limit(200),
-    supabase.from("crm_cotizaciones").select("id,enviada_at,canales_envio").eq("contact_id", lead.id).not("enviada_at", "is", null).limit(50),
-  ]) : [null, null];
+  // Marcar como leído va junto con: correos que se le mandaron (solo plantilla y resultado; el contenido no se guarda) y cotizaciones enviadas por correo.
+  const [, envios, cotizaciones] = await Promise.all([
+    supabase.from("whatsapp_conversations").update({ last_read_at: new Date().toISOString() }).eq("numero", numero),
+    !lead ? null : supabase.from("email_envios").select("id,plantilla_slug,estado,created_at").eq("contact_id", lead.id).order("created_at", { ascending: true }).limit(200),
+    !lead ? null : supabase.from("crm_cotizaciones").select("id,enviada_at,canales_envio").eq("contact_id", lead.id).not("enviada_at", "is", null).limit(50),
+  ]);
   const correos = [
     ...(envios?.data ?? []).map((e) => ({ id: `c-${e.id}`, created_at: e.created_at as string, texto: `Correo «${e.plantilla_slug}» · ${e.estado}` })),
     ...(cotizaciones?.data ?? []).filter((c) => JSON.stringify(c.canales_envio ?? "").includes("correo")).map((c) => ({ id: `q-${c.id}`, created_at: c.enviada_at as string, texto: "Cotización enviada por correo" })),

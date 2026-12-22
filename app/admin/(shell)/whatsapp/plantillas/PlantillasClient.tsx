@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { validarPlantilla, variables, type PlantillaInput } from "@/lib/whatsapp/templates";
 
 type Props = { modo: "borrar"; name: string } | { modo: "crear"; sugerirAviso: boolean; aviso: PlantillaInput };
@@ -95,6 +95,6 @@ function Crear({ sugerirAviso, aviso }: { sugerirAviso: boolean; aviso: Plantill
 
     {errores.length > 0 && <ul className="text-[11px] text-amber-400 list-disc pl-4">{errores.map(e => <li key={e}>{e}</li>)}</ul>}
     {estado && <p className={estado.ok ? "text-emerald-400" : "text-red-400"}>{estado.texto}</p>}
-    <button disabled={enviando || errores.length > 0 || !f.body || !f.name} className="h-10 w-full rounded-lg bg-[#c4a882] text-black disabled:opacity-40">{enviando ? "Enviando…" : "Enviar a revisión de Meta"}</button>
+    <button disabled={enviando || errores.length > 0 || !f.body || !f.name} className="w-full ad-btn ad-btn-primary ad-btn-md">{enviando ? "Enviando…" : "Enviar a revisión de Meta"}</button>
   </form>;
 }

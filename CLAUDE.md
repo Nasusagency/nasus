@@ -359,6 +359,10 @@ Los clientes viven en el CRM (`/admin/leads`). UAG se dio de baja el 21-dic-2026
 
 6b. **Lecturas de más de 1,000 filas:** Supabase (PostgREST) corta cada consulta en 1,000 filas aunque se pida `.limit(20000)`, sin error. Para contar o resumir tablas grandes usar `leerTodo` (`lib/supabase/paginar.ts`, páginas con `.range()` y orden que termine en `id`).
 
+6c. **Servidor junto a la base:** `vercel.json` fija `regions: ["pdx1"]` (Oregón) porque Supabase está en `us-west-2`; en otra región cada consulta cruza el país. En una pantalla, lo que no depende entre sí va en un solo `Promise.all`, y una lista nunca llama a la función que arma un tablero completo.
+
+6d. **Panel admin, botones y carga (`app/admin/(shell)/_ui/`):** botones con `<Button>` o `botonClase()` (clases `ad-btn` en `globals.css`), nunca colores sueltos. El aviso de carga es uno solo (`Carga.tsx`): marca lo que se tocó y muestra la barra en enlaces, filtros (`next/form` con `action`) y todo lo que guarda en `/api/admin`. En componentes del panel, `useRouter` sale de `_ui/router`, no de Next (salvo `EnVivo`). Cada carpeta con subrutas lleva su `loading.tsx`.
+
 7. **Construcción local primero:** Toda la lógica se desarrolla y prueba localmente antes de hacer push. No subir código sin TypeScript limpio (`npx tsc --noEmit` sin errores).
 
 8. **Prompt caching:** Usar `cache_control: { type: "ephemeral" }` en los system prompts de Claude para reducir costos, **verificando primero que el prompt rebase el mínimo cacheable del modelo**. Por debajo del mínimo la marca no da error: simplemente no cachea nada, en silencio.

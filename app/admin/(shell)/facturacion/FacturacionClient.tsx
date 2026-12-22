@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { Badge } from "../_ui/Badge";
 import { aplicaRetencionResico, armarFactura, mensaje, nombreRegimen, type ClienteFila, type EmisorFila, type ProductoFila } from "@/lib/facturacion/armar";
 import { calcularTotales } from "@/lib/facturacion/calculo";
@@ -16,8 +16,8 @@ type Comprobante = {
 };
 
 export const campo = "w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-200";
-export const boton = "h-9 rounded-lg bg-[#c4a882] text-black px-4 text-xs disabled:opacity-40";
-export const secundario = "h-8 rounded-lg border border-zinc-700 px-3 text-xs disabled:opacity-40";
+export const boton = "ad-btn ad-btn-primary ad-btn-md";
+export const secundario = "ad-btn ad-btn-secondary ad-btn-sm";
 export const caja = "rounded-xl border border-zinc-800 p-4 space-y-3 text-xs";
 
 export const FORMAS: Record<string, string> = { "01": "Efectivo", "02": "Cheque nominativo", "03": "Transferencia", "04": "Tarjeta de crédito", "28": "Tarjeta de débito", "31": "Intermediario de pagos", "99": "Por definir" };
@@ -269,7 +269,7 @@ function Factura({ c, todas }: { c: Comprobante; todas: Comprobante[] }) {
       {vivos.length > 0 ? <p className="text-amber-700">Primero cancela sus complementos de pago y notas de crédito.</p> : <>
         <label className="block">Motivo<select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={campo}>{Object.entries(MOTIVOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {motivo === "01" && <label className="block">Folio fiscal (UUID) de la factura que la sustituye<input value={sustituto} onChange={(e) => setSustituto(e.target.value)} className={campo} /></label>}
-        <button onClick={async () => { if (!confirm("¿Cancelar esta factura ante el SAT? No se puede deshacer.")) return; const r = await a.correr({ accion: "cancelar", id: c.id, motivo, uuidSustituto: sustituto || undefined }, "Factura cancelada."); if (r.ok) { setPanel(null); if (r.enProceso) a.setMsg({ ok: true, t: "Cancelación pedida. Falta que el cliente la acepte ante el SAT." }); } }} disabled={a.ocupado} className="h-9 rounded-lg bg-red-500/80 text-white px-4 text-xs disabled:opacity-40">Cancelar ante el SAT</button>
+        <button onClick={async () => { if (!confirm("¿Cancelar esta factura ante el SAT? No se puede deshacer.")) return; const r = await a.correr({ accion: "cancelar", id: c.id, motivo, uuidSustituto: sustituto || undefined }, "Factura cancelada."); if (r.ok) { setPanel(null); if (r.enProceso) a.setMsg({ ok: true, t: "Cancelación pedida. Falta que el cliente la acepte ante el SAT." }); } }} disabled={a.ocupado} className="ad-btn ad-btn-destructive ad-btn-md">Cancelar ante el SAT</button>
         <p className="text-[10px] text-zinc-600">Si el cliente debe aceptarla, queda en proceso hasta que responda.{c.origen === "global" ? " Sus cobros vuelven a la lista para facturarlos aparte o repetir la global." : ""}</p></>}
     </div>}
   </li>;

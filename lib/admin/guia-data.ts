@@ -33,7 +33,7 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
   const supabase = createServiceClient();
   if (!supabase) return null;
   const from = new Date(Date.now() - Math.max(1, Math.min(days, 365)) * 86400000).toISOString();
-  const { data, error } = await leerTodo<GuiaVisita>((desde, hasta) => {
+  const [{ data, error }, pruebas] = await Promise.all([leerTodo<GuiaVisita>((desde, hasta) => {
     let query = supabase.from("laberinto_visitas")
       .select("ts,ruta,estado,origen,tipo_visitante,agente,referencia,referer_host,ip_hash,consulta")
       .gte("ts", from).neq("origen", "indice").order("ts", { ascending: false }).order("id", { ascending: false });
@@ -41,10 +41,10 @@ export async function getGuiaDashboard({ days, tipo }: { days: number; tipo?: st
     else if (tipo === "rastreador_ia") query = query.eq("tipo_visitante", "agente_ia").not("agente", "in", `(${AGENTES_USUARIO.join(",")})`);
     else if (tipo) query = query.eq("tipo_visitante", tipo);
     return query.range(desde, hasta);
-  }, 100_000);
+  }, 100_000), pruebasDesde(from)]);
   if (error) return { error: true as const };
   // Las visitas dentro de una prueba controlada no son orgánicas: se cuentan aparte.
-  const { organicas: rows, dePrueba } = separarPruebas((data ?? []) as GuiaVisita[], await pruebasDesde(from));
+  const { organicas: rows, dePrueba } = separarPruebas((data ?? []) as GuiaVisita[], pruebas);
   const guia = rows.filter((r) => r.origen === "guia");
   return {
     error: false as const,

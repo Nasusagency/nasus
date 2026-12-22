@@ -38,9 +38,9 @@ export default async function ArticulosAdminPage() {
     </div>
 
     <div className="mb-8 flex flex-wrap gap-2 text-xs">
-      <a href={PRS_ABIERTOS} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-zinc-950 px-4 py-2.5 font-medium text-white hover:bg-zinc-800">Revisar y aprobar en GitHub ↗</a>
-      <a href={CARPETA_MUSE} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 font-medium text-zinc-700 hover:border-zinc-400">Carpeta de Muse en Drive ↗</a>
-      <a href="/articulos" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 font-medium text-zinc-700 hover:border-zinc-400">Ver el blog público ↗</a>
+      <a href={PRS_ABIERTOS} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-primary ad-btn-md">Revisar y aprobar en GitHub ↗</a>
+      <a href={CARPETA_MUSE} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-secondary ad-btn-md">Carpeta de Muse en Drive ↗</a>
+      <a href="/articulos" target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-secondary ad-btn-md">Ver el blog público ↗</a>
     </div>
 
     <section className="mb-8">

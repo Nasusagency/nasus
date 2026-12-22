@@ -26,7 +26,7 @@ export default async function PlantillasPage() {
   return <div className="p-4 lg:p-8 max-w-6xl mx-auto font-mono">
     <div className="mb-6"><Link href="/admin/whatsapp" className="text-[10px] text-[#c4a882]">← VOLVER AL INBOX</Link><h1 className="text-2xl font-bold mt-2">Plantillas de WhatsApp</h1>
       <p className="text-xs text-zinc-500 mt-1 max-w-2xl">Mensajes preaprobados por Meta: son la única forma de escribirle a alguien que no te ha escrito en las últimas 24 h. Crear una es gratis; Meta la revisa (minutos a 24 h) y cada envío se cobra según la categoría.</p></div>
-    {error && <div className="mb-6 rounded-xl border border-amber-800 bg-amber-950/40 p-4 text-xs text-amber-200">{error}</div>}
+    {error && <div className="mb-6 rounded-xl border border-amber-800 bg-amber-50 p-4 text-xs text-amber-900">{error}</div>}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section>
         <h2 className="text-sm font-bold mb-3 text-zinc-300">En tu cuenta ({plantillas.length})</h2>

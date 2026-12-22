@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { Button } from "../../../_ui/Button";
 import { InlineMessage } from "../../../_ui/InlineMessage";
 export default function NewQuoteForm({ contacts }: { contacts: Array<{ id: string; name: string }> }) {

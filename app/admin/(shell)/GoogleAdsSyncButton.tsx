@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/app/admin/(shell)/_ui/router";
 import { useState } from "react";
 import { Button } from "./_ui/Button";
 import { InlineMessage } from "./_ui/InlineMessage";
