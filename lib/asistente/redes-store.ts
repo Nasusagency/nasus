@@ -4,7 +4,7 @@ import "server-only";
  * Todo filtrado por espacio_id. Nunca en consola (solo códigos).
  */
 import { createServiceClient } from "@/lib/supabase/service";
-import { claveVault, type CuentaConectada, type RedId } from "./redes";
+import { claveVault, vencimiento, type CuentaConectada, type RedId } from "./redes";
 
 function db() {
   const c = createServiceClient();
@@ -29,7 +29,7 @@ export async function guardarCuentas(espacioId: string, miembroId: string | null
     if (ev) throw new Error("asistente_redes_vault");
     const { error } = await db().from("asistente_redes_cuentas").upsert({
       espacio_id: espacioId, red: c.red, cuenta_id: c.cuentaId, nombre: c.nombre, estado: "conectada", error: null,
-      token_expira_at: c.token.expira ?? null, conectada_por: miembroId, updated_at: new Date().toISOString(),
+      token_expira_at: vencimiento(c.token), conectada_por: miembroId, updated_at: new Date().toISOString(),
     }, { onConflict: "espacio_id,red,cuenta_id" });
     if (error) throw new Error("asistente_redes_guardar");
     n++;
@@ -50,7 +50,7 @@ export async function desconectar(espacioId: string, cuentaRowId: string): Promi
  */
 export async function actualizarToken(espacioId: string, red: RedId, cuentaId: string, token: CuentaConectada["token"]): Promise<void> {
   const fila = () => db().from("asistente_redes_cuentas").select("id").eq("espacio_id", espacioId).eq("red", red).eq("cuenta_id", cuentaId);
-  const { data: hay, error } = await db().from("asistente_redes_cuentas").update({ token_expira_at: token.expira ?? null, estado: "conectada", error: null, updated_at: new Date().toISOString() })
+  const { data: hay, error } = await db().from("asistente_redes_cuentas").update({ token_expira_at: vencimiento(token), estado: "conectada", error: null, updated_at: new Date().toISOString() })
     .eq("espacio_id", espacioId).eq("red", red).eq("cuenta_id", cuentaId).select("id");
   if (error) throw new Error("asistente_redes_guardar");
   if (!(hay ?? []).length) return;

@@ -5,7 +5,7 @@ import "server-only";
  * Errores: solo códigos («<proveedor>_<paso>»).
  */
 import { desafioPkce } from "./redes-estado";
-import { expiraEn, limpiarCuentaId, limpiarNombre, type CuentaConectada, type ProveedorId } from "./redes";
+import { expiraEn, limpiarCuentaId, limpiarNombre, type CuentaConectada, type ProveedorId, type RedId, type TokenRed } from "./redes";
 
 const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
 /** URL fija que se registra en cada app: https://nasus.mx/api/asistente/redes/callback/<proveedor>. */
@@ -61,7 +61,7 @@ export function urlAutorizar(p: ProveedorId, state: string, verificador: string)
     case "google":
       return `https://accounts.google.com/o/oauth2/v2/auth?${qs({ client_id: c.id, redirect_uri, state, response_type: "code", access_type: "offline", prompt: "consent", scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly", ...pkce })}`;
     case "tiktok":
-      return `https://www.tiktok.com/v2/auth/authorize/?${qs({ client_key: c.id, redirect_uri, state, response_type: "code", scope: "user.info.basic,video.upload,video.publish" })}`;
+      return `https://www.tiktok.com/v2/auth/authorize/?${qs({ client_key: c.id, redirect_uri, state, response_type: "code", scope: "user.info.basic,video.upload" })}`;
     case "x":
       return `https://x.com/i/oauth2/authorize?${qs({ client_id: c.id, redirect_uri, state, response_type: "code", scope: "tweet.read tweet.write users.read media.write offline.access", ...pkce })}`;
     case "linkedin":
@@ -154,7 +154,28 @@ export async function canjear(p: ProveedorId, code: string, verificador: string)
       const access = String(t.access_token ?? "");
       const yo = await json(await pedir("https://api.pinterest.com/v5/user_account", bearer(access)), "pinterest_perfil");
       const id = limpiarCuentaId(str(yo.id) ?? str(yo.username));
-      return id ? [{ red: "pinterest", cuentaId: id, nombre: limpiarNombre(yo.username ? `@${yo.username}` : null), token: { access, refresh: str(t.refresh_token), expira: expiraEn(t.expires_in) } }] : [];
+      return id ? [{ red: "pinterest", cuentaId: id, nombre: limpiarNombre(yo.username ? `@${yo.username}` : null), token: { access, refresh: str(t.refresh_token), expira: expiraEn(t.expires_in), caduca: expiraEn(t.refresh_token_expires_in) } }] : [];
     }
   }
+}
+
+const PROVEEDOR_DE: Partial<Record<RedId, ProveedorId>> = { youtube: "google", tiktok: "tiktok", x: "x", pinterest: "pinterest" };
+
+/**
+ * Cambia el permiso de renovación por un token nuevo. En X el de renovación solo sirve una vez: hay que guardar el que
+ * regresa. `vencido` = la red ya no lo acepta y la persona debe volver a conectar; lanza si solo falló la red.
+ */
+export async function renovarAcceso(red: RedId, actual: TokenRed): Promise<TokenRed | "vencido"> {
+  const p = PROVEEDOR_DE[red], c = p ? credenciales(p) : null;
+  if (!p || !c || !actual.refresh) return "vencido";
+  const base = { grant_type: "refresh_token", refresh_token: actual.refresh };
+  const r = p === "google" ? await pedir("https://oauth2.googleapis.com/token", form({ ...base, client_id: c.id, client_secret: c.secret }))
+    : p === "tiktok" ? await pedir("https://open.tiktokapis.com/v2/oauth/token/", form({ ...base, client_key: c.id, client_secret: c.secret }))
+    : p === "x" ? await pedir("https://api.x.com/2/oauth2/token", form({ ...base, client_id: c.id }, c))
+    : await pedir("https://api.pinterest.com/v5/oauth/token", form(base, c));
+  if (!r || r.status >= 500 || r.status === 429) throw new Error(`${p}_renovar_red`);
+  const t = await r.json().catch(() => ({})) as Record<string, unknown>;
+  const access = str(t.access_token);
+  if (!r.ok || !access) return "vencido";
+  return { ...actual, access, refresh: str(t.refresh_token) ?? actual.refresh, expira: expiraEn(t.expires_in), caduca: expiraEn(t.refresh_token_expires_in) ?? actual.caduca ?? null };
 }

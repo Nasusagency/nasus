@@ -3,7 +3,7 @@ import { ADMIN_COOKIE, authorizeGoogleAdsSync } from "@/lib/google-ads/endpoint-
 import { createServiceClient } from "@/lib/supabase/service";
 import { procesarPublicaciones } from "@/lib/asistente/publicaciones-store";
 
-export const maxDuration = 60;
+export const maxDuration = 240;
 
 /**
  * Publicaciones en redes del asistente. Lo llama pg_cron cada 5 min (migración 0065) con

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as store from "@/lib/asistente/store";
 import { accesoApi } from "@/lib/asistente/acceso-api";
 import { puede } from "@/lib/asistente/roles";
-import { cancelar, crearBorrador, programar, sugerirTexto, vigente } from "@/lib/asistente/publicaciones-store";
+import { cancelar, crearBorrador, programar, sugerirTexto, tablerosDe, vigente } from "@/lib/asistente/publicaciones-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -38,8 +38,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
         return NextResponse.json({ texto: r });
       }
       case "programar": {
-        const r = await programar(espacio, id, b.texto, b.cuentas, b.cuando);
+        const r = await programar(espacio, id, b.texto, b.cuentas, b.cuando, b.tableros);
         return r === "ok" ? NextResponse.json({ ok: true }) : NextResponse.json({ error: r }, { status: r === "no_existe" ? 404 : 400 });
+      }
+      case "tableros": {
+        const t = await tablerosDe(espacio, typeof b.cuenta === "string" ? b.cuenta : "").catch(() => null);
+        return t ? NextResponse.json({ tableros: t }) : NextResponse.json({ error: "destinos" }, { status: 400 });
       }
       case "cancelar":
         return await cancelar(espacio.id, id) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "no_existe" }, { status: 404 });

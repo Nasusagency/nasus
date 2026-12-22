@@ -1,25 +1,66 @@
 /**
  * Publicaciones en redes (puro, docs/asistente-redes-sociales.md fase 1B). Sin red ni base.
- * Por ahora publica en Facebook e Instagram (Meta); las demás redes se suman con su propio publicador.
+ * Publicadores: `publicar-meta.ts`, `publicar-threads.ts` y `publicar-otras.ts` (YouTube, TikTok, X, LinkedIn, Pinterest).
  */
 import type { Plan } from "./core";
-import type { RedId } from "./redes";
+import { redInfo, type RedId } from "./redes";
 
 export type TipoMedio = "imagen" | "video";
 export type EstadoPublicacion = "borrador" | "programada" | "publicando" | "publicada" | "parcial" | "error" | "cancelada";
 export type EstadoDestino = "pendiente" | "procesando" | "publicada" | "error";
 
 /** Un destino = una cuenta conectada. `contenedor` es el contenedor de Instagram mientras procesa el video. */
-export interface Destino { cuenta: string; red: RedId; cuenta_id: string; nombre: string | null; estado: EstadoDestino; ref?: string | null; contenedor?: string | null; url?: string | null; error?: string | null; desde?: string | null; intento?: string | null }
+export interface Destino { cuenta: string; red: RedId; cuenta_id: string; nombre: string | null; estado: EstadoDestino; ref?: string | null; contenedor?: string | null; url?: string | null; error?: string | null; desde?: string | null; intento?: string | null; /** Pinterest: tablero elegido (sin él, el primero). */ tablero?: string | null }
 
 /** Redes que ya tienen publicador. */
-export const REDES_PUBLICABLES: RedId[] = ["facebook", "instagram", "threads"];
+export const REDES_PUBLICABLES: RedId[] = ["facebook", "instagram", "threads", "youtube", "tiktok", "x", "linkedin", "pinterest"];
+/** YouTube y TikTok solo aceptan videos. */
+export const aceptaTipo = (red: RedId, tipo: TipoMedio): boolean => tipo === "video" || (red !== "youtube" && red !== "tiktok");
+/**
+ * ¿Este paso puede dejar algo publicado (o subido a la cuenta)? Antes de darlo se guarda la marca `intento`: si la corrida
+ * muere a medias, ese destino queda «incierto» y no se repite.
+ */
+export function pasoPublica(red: RedId, tipo: TipoMedio, estado: EstadoDestino): boolean {
+  if (estado === "procesando") return red !== "tiktok"; // en TikTok solo se consulta
+  return red === "facebook" || red === "youtube" || red === "tiktok" || (red === "pinterest" && tipo === "imagen");
+}
 /** Límite de texto por red (Threads corta en 500). */
 export const LIMITE_TEXTO: Partial<Record<RedId, number>> = { instagram: 2200, threads: 500 };
 /** ¿El texto cabe en todas las redes elegidas? Devuelve la primera que no. */
 export function redSinEspacio(texto: string, redes: RedId[]): RedId | null {
   return redes.find((r) => texto.length > (LIMITE_TEXTO[r] ?? Infinity)) ?? null;
 }
+
+// ── Texto por red ───────────────────────────────────────────────────────────
+
+/** Largo como lo cuenta X: un enlace vale 23 y los emojis o letras de otros alfabetos valen 2. */
+export function largoX(t: string): number {
+  let n = 0;
+  const sin = t.replace(/https?:\/\/\S+/g, () => { n += 23; return ""; });
+  for (const { segment } of new Intl.Segmenter("es", { granularity: "grapheme" }).segment(sin.normalize("NFC"))) {
+    const c = segment.codePointAt(0) ?? 0;
+    n += segment.length === 1 && (c <= 0x10ff || (c >= 0x2000 && c <= 0x200d) || (c >= 0x2010 && c <= 0x201f) || (c >= 0x2032 && c <= 0x2037)) ? 1 : 2;
+  }
+  return n;
+}
+/** El texto que sale en X (280): primero quita hashtags del final y, si no basta, corta en una palabra. */
+export function paraX(texto: string): string {
+  let t = texto.trim();
+  while (largoX(t) > 280 && /\s#[\p{L}\p{N}_]+\s*$/u.test(t)) t = t.replace(/\s+#[\p{L}\p{N}_]+\s*$/u, "");
+  if (largoX(t) <= 280) return t;
+  const palabras = t.split(/(\s+)/);
+  while (palabras.length > 1 && largoX(`${palabras.join("").trimEnd()}…`) > 280) palabras.pop();
+  let r = palabras.join("").trimEnd();
+  while (largoX(`${r}…`) > 280) r = [...r].slice(0, -10).join("");
+  return `${r}…`;
+}
+/** Título (YouTube, Pinterest): la primera línea sin hashtags. */
+export function tituloDe(texto: string, max: number, porOmision: string): string {
+  const l = (texto.split("\n").map((x) => x.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim()).find(Boolean) ?? "") || porOmision;
+  return [...l].length <= max ? l : `${[...l].slice(0, max - 1).join("").trimEnd()}…`;
+}
+/** LinkedIn usa un formato propio: se escapan sus signos, menos los hashtags. */
+export const partesLinkedIn = (texto: string): string => texto.replace(/[\\|{}@[\]()<>*_~]/g, (c) => `\\${c}`).replace(/#(?![\p{L}\p{N}])/gu, "\\#");
 
 /** Publicaciones programadas por mes según el plan. */
 export const PUBLICACIONES_MES: Record<Plan, number> = { basica: 0, pro: 20, promax: 60 };
@@ -114,6 +155,20 @@ export function textoError(codigo: string | null | undefined): string {
   if (/^threads_(190|102)$/.test(c)) return "El permiso de Threads venció. Vuelve a conectarlo en «Tus cuentas».";
   if (/^threads_(10|200)$/.test(c)) return "Threads no dio permiso para publicar. Vuelve a conectarlo y acepta los permisos.";
   if (c === "incierto") return "Se cortó la conexión mientras publicábamos: revisa en la red si salió antes de intentarlo otra vez.";
+  if (c === "pinterest_sin_tablero") return "Crea primero un tablero público en Pinterest.";
+  if (c === "x_402" || c === "x_client-not-enrolled") return "X pide saldo para publicar por esta vía. Escríbenos.";
+  if (c === "youtube_youtubeSignupRequired") return "Esa cuenta de Google no tiene canal de YouTube. Créalo y vuelve a conectarla.";
+  if (c === "youtube_uploadLimitExceeded" || c === "youtube_quotaExceeded" || c === "tiktok_spam_risk_too_many_pending_share") return c.startsWith("tiktok") ? "Tienes 5 videos sin publicar en tu bandeja de TikTok. Publica o borra alguno y vuelve a intentar." : "YouTube llegó a su límite de hoy. Intenta mañana.";
+  const otra = /^(youtube|tiktok|x|linkedin|pinterest)_(.+)$/.exec(c);
+  if (otra) {
+    const n = { youtube: "YouTube", tiktok: "TikTok", x: "X", linkedin: "LinkedIn", pinterest: "Pinterest" }[otra[1]];
+    if (/^(401|vencido|access_token_invalid)$/.test(otra[2])) return `El permiso de ${n} venció. Vuelve a conectarlo en «Tus cuentas».`;
+    if (/^(403|forbidden|insufficientPermissions|scope_not_authorized)$/.test(otra[2])) return `${n} no dio permiso para publicar. Vuelve a conectarlo y acepta los permisos.`;
+    if (otra[2] === "429" || otra[2].startsWith("rate_limit")) return `${n} pidió esperar. Intenta más tarde.`;
+    if (otra[2] === "tiempo") return `${n} tardó demasiado en procesar el archivo.`;
+    if (otra[2] === "proceso") return `${n} no aceptó el archivo. Prueba con un MP4 más corto o más ligero.`;
+    return `${n} rechazó la publicación. Intenta de nuevo o escríbenos.`;
+  }
   if (/^meta_(190|102|463|467)$/.test(c)) return "El permiso de la cuenta venció. Vuelve a conectarla en «Tus cuentas».";
   if (/^meta_(10|200|3|294)$/.test(c)) return "La cuenta no dio permiso para publicar. Vuelve a conectarla y acepta los permisos.";
   if (c === "meta_9" || c === "meta_4" || c === "meta_32" || c === "meta_368") return "La red pidió esperar (límite de publicaciones). Intenta más tarde.";
@@ -169,7 +224,7 @@ export function horaLegible(iso: string, ahora = Date.now()): string {
 
 /** Mensaje con la propuesta. */
 export function textoPropuesta(texto: string, destinos: Pick<Destino, "red" | "nombre">[], cuando: string, ahora = Date.now()): string {
-  const red = (r: RedId) => (r === "facebook" ? "Facebook" : r === "instagram" ? "Instagram" : r === "threads" ? "Threads" : r);
+  const red = (r: RedId) => redInfo(r).nombre;
   const donde = destinos.map((d) => `${red(d.red)}${d.nombre ? ` (${d.nombre})` : ""}`).join(", ");
   return `📣 Te propongo esta publicación:\n\n${texto || "(sin texto)"}\n\nEn: ${donde}\nCuándo: ${horaLegible(cuando, ahora)}\n\nResponde PUBLICAR para programarla, PUBLICAR YA para que salga ahora o DESCARTAR. Para cambiar el texto escribe «TEXTO: tu texto». Otra hora u otras cuentas: tablero → Publicaciones.`;
 }

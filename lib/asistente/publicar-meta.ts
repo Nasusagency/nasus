@@ -9,7 +9,7 @@ import type { Destino, TipoMedio } from "./publicaciones";
 
 const GRAPH = () => `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}`;
 
-export type Paso = { estado: "publicada"; ref: string; url: string | null } | { estado: "procesando"; contenedor: string } | { estado: "error"; error: string };
+export type Paso = { estado: "publicada"; ref: string; url: string | null } | { estado: "procesando"; contenedor: string; /** Ya puede seguir en la misma corrida. */ seguir?: boolean } | { estado: "error"; error: string };
 
 async function graph(ruta: string, token: string, cuerpo?: Record<string, string>): Promise<Record<string, unknown>> {
   const url = `${GRAPH()}/${ruta}`;

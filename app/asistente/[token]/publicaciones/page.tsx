@@ -28,9 +28,9 @@ export default async function Publicaciones({ params, searchParams }: { params: 
   const puedePublicar = puede(t.identidad.rol, "modulos") && !t.soporte;
   const tope = PUBLICACIONES_MES[espacio.plan];
 
-  return <Shell {...t} activo="publicaciones" titulo="Publicaciones" subtitulo={`Sube una foto o un video y elige cuándo sale en Facebook e Instagram. ${usadas} de ${tope} este mes.`}>
+  return <Shell {...t} activo="publicaciones" titulo="Publicaciones" subtitulo={`Sube una foto o un video una vez y elige en qué redes y cuándo sale. ${usadas} de ${tope} este mes.`}>
     {!puedePublicar ? <p className="text-sm text-zinc-400">{t.soporte ? "Vista de soporte: Nasus no publica a nombre del negocio." : "Las publicaciones las programa el dueño o un encargado."}</p>
-      : !publicables.length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Primero conecta tu página de Facebook, tu Instagram o tu Threads. <Link href={`/asistente/${token}/conexiones#redes`} className="text-[#c4a882] underline">Ir a «Tus cuentas»</Link></p>
+      : !publicables.length ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Primero conecta tus redes. <Link href={`/asistente/${token}/conexiones#redes`} className="text-[#c4a882] underline">Ir a «Tus cuentas»</Link></p>
       : usadas >= tope ? <p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">Ya usaste tus {tope} publicaciones de este mes. {espacio.plan === "pro" && <Link href="/asistente/planes" className="text-[#c4a882] underline">Pro Max trae 60</Link>}</p>
       : <Publicar token={token} cuentas={publicables} sugerido={horarioSugerido()} />}
 
@@ -43,7 +43,7 @@ export default async function Publicaciones({ params, searchParams }: { params: 
         {p.texto && <p className="mt-1.5 line-clamp-2 whitespace-pre-line text-zinc-200">{p.texto}</p>}
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{p.destinos.map((d) => <li key={d.cuenta} className="text-zinc-400">
           {redInfo(d.red).icono} {d.nombre ?? redInfo(d.red).nombre}{" "}
-          {d.estado === "publicada" ? (d.url ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-[#c4a882] underline">ver</a> : "✓")
+          {d.estado === "publicada" ? d.red === "tiktok" ? "✓ en tu bandeja de TikTok" : (d.url ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-[#c4a882] underline">ver</a> : "✓")
             : d.estado === "error" ? <span className="text-red-300" title={textoError(d.error)}>✗ {textoError(d.error)}</span>
             : d.estado === "procesando" ? "procesando…" : null}
         </li>)}</ul>

@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { aceptaTipo, largoX, paraX } from "@/lib/asistente/publicaciones";
+import type { RedId } from "@/lib/asistente/redes";
 
-type Cuenta = { id: string; red: string; nombre: string; icono: string };
+type Cuenta = { id: string; red: RedId; nombre: string; icono: string };
 
 const TIPOS = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime";
 const MAX = (mime: string) => mime.startsWith("video/") ? 50 : 8;
@@ -16,6 +18,7 @@ const ERRORES: Record<string, string> = {
   texto: "El texto pasa de 2,200 caracteres o de 30 hashtags.", cuando: "Elige una fecha a partir de ahora y dentro de 60 días.",
   destinos: "Elige al menos una cuenta conectada.", archivo: "No pudimos leer el archivo. Súbelo de nuevo.",
   texto_threads: "Threads acepta hasta 500 caracteres: acorta el texto o quita Threads.",
+  solo_video: "YouTube y TikTok solo aceptan videos: quítalos o sube un video.",
   limite: "Ya pediste muchas sugerencias hoy. Escribe el texto o inténtalo mañana.", no_existe: "Ese borrador ya no existe. Sube el archivo de nuevo.",
 };
 
@@ -37,7 +40,25 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
-  const conThreads = cuentas.some((c) => c.red === "threads" && elegidas.includes(c.id));
+  const [tableros, setTableros] = useState<Record<string, Array<{ id: string; nombre: string }>>>({});
+  const [tablero, setTablero] = useState<Record<string, string>>({});
+  const tipo = vista?.video ? "video" : "imagen";
+  const visibles = cuentas.filter((c) => aceptaTipo(c.red, tipo));
+  const activas = visibles.filter((c) => elegidas.includes(c.id));
+  const con = (r: RedId) => activas.some((c) => c.red === r);
+  const conThreads = con("threads");
+  const pines = id ? activas.filter((c) => c.red === "pinterest" && !tableros[c.id]).map((c) => c.id).join(",") : "";
+
+  // Pinterest necesita saber en qué tablero va el pin.
+  useEffect(() => {
+    if (!pines) return;
+    for (const cuenta of pines.split(",")) fetch(`/api/asistente/${token}/publicaciones`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "tableros", cuenta }) })
+      .then((r) => r.ok ? r.json() : null).then((j: { tableros?: Array<{ id: string; nombre: string }> } | null) => {
+        const l = j?.tableros ?? [];
+        setTableros((x) => ({ ...x, [cuenta]: l }));
+        if (l[0]) setTablero((x) => ({ [cuenta]: l[0].id, ...x }));
+      }).catch(() => undefined);
+  }, [pines, token]);
 
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista.url); }, [vista]);
 
@@ -85,7 +106,7 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
     if (!id) return;
     const fecha = cuando === "ahora" ? "ahora" : cuando === "sugerido" ? sugerido : new Date(otra).toISOString();
     setOcupado("programar"); setError(null);
-    const j = await api({ accion: "programar", id, texto, cuentas: elegidas, cuando: fecha });
+    const j = await api({ accion: "programar", id, texto, cuentas: activas.map((c) => c.id), tableros: tablero, cuando: fecha });
     setOcupado(null);
     if (!j) return;
     setListo(cuando === "ahora" ? "Listo: sale en los próximos minutos. Te avisamos por WhatsApp." : `Listo: sale el ${bonito(fecha)}. Te avisamos por WhatsApp.`);
@@ -121,9 +142,16 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
             <button type="button" onClick={sugerir} disabled={!!ocupado} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200 disabled:opacity-40">{ocupado === "sugerir" ? "Pensando…" : "✨ Sugerir texto"}</button>
           </div>
           <fieldset><legend className="text-xs text-zinc-400">Dónde</legend>
-            <div className="mt-1 flex flex-wrap gap-2">{cuentas.map((c) => <label key={c.id} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${elegidas.includes(c.id) ? "border-[#c4a882]/70 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`}>
+            <div className="mt-1 flex flex-wrap gap-2">{visibles.map((c) => <label key={c.id} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${elegidas.includes(c.id) ? "border-[#c4a882]/70 text-[#f6f3ec]" : "border-white/10 text-zinc-400"}`}>
               <input type="checkbox" checked={elegidas.includes(c.id)} onChange={() => cambiar(c.id)} className="accent-[#c4a882]" />{c.icono} {c.nombre}
             </label>)}</div>
+            {activas.filter((c) => c.red === "pinterest" && (tableros[c.id]?.length ?? 0) > 0).map((c) => <label key={c.id} className="mt-2 flex items-center gap-2 text-xs text-zinc-400">Tablero de {c.nombre}
+              <select value={tablero[c.id] ?? ""} onChange={(e) => setTablero((x) => ({ ...x, [c.id]: e.target.value }))} className="rounded border border-white/10 bg-[#0d0d14] px-2 py-1 text-[#f6f3ec]">{tableros[c.id].map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}</select></label>)}
+            <ul className="mt-2 space-y-1 text-[11px] text-zinc-500">
+              {con("x") && largoX(texto) > 280 && <li>𝕏 acepta 280: ahí saldrá «{paraX(texto)}»</li>}
+              {con("tiktok") && <li>🎵 TikTok: te dejamos el video en tu bandeja y tú lo publicas desde la app.</li>}
+              {con("youtube") && <li>▶️ YouTube: sale público, con la primera línea como título y marcado como «no es para niños».</li>}
+            </ul>
           </fieldset>
           <fieldset><legend className="text-xs text-zinc-400">Cuándo</legend>
             <div className="mt-1 space-y-1.5 text-xs text-zinc-300">
@@ -135,7 +163,7 @@ export default function Publicar({ token, cuentas, sugerido }: { token: string; 
             </div>
           </fieldset>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={programar} disabled={!!ocupado || !elegidas.length} className={boton}>{ocupado === "programar" ? "Programando…" : cuando === "ahora" ? "Publicar ahora" : "Programar"}</button>
+            <button type="button" onClick={programar} disabled={!!ocupado || !activas.length} className={boton}>{ocupado === "programar" ? "Programando…" : cuando === "ahora" ? "Publicar ahora" : "Programar"}</button>
             <button type="button" onClick={descartar} disabled={!!ocupado} className="text-xs text-zinc-500 underline">Descartar</button>
           </div>
           <p className="text-[11px] text-zinc-500">Solo publica lo que tú programas. Eres responsable de tener derechos sobre la foto o el video.</p>

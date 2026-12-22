@@ -15,8 +15,8 @@ export const REDES: RedInfo[] = [
   { id: "instagram", nombre: "Instagram", icono: "📸", proveedor: "meta", desde: "pro", descripcion: "Fotos, carruseles y reels.", requisito: "Tu cuenta debe ser profesional (empresa o creador) y estar ligada a tu página de Facebook." },
   { id: "threads", nombre: "Threads", icono: "🧵", proveedor: "threads", desde: "pro", descripcion: "Textos cortos con foto o video." },
   { id: "youtube", nombre: "YouTube", icono: "▶️", proveedor: "google", desde: "promax", descripcion: "Videos y Shorts de tu canal." },
-  { id: "tiktok", nombre: "TikTok", icono: "🎵", proveedor: "tiktok", desde: "promax", descripcion: "Videos en tu cuenta de TikTok." },
-  { id: "x", nombre: "X (Twitter)", icono: "𝕏", proveedor: "x", desde: "promax", descripcion: "Publicaciones con texto, foto o video." },
+  { id: "tiktok", nombre: "TikTok", icono: "🎵", proveedor: "tiktok", desde: "promax", descripcion: "Te dejamos el video listo en tu TikTok; lo publicas con un toque." },
+  { id: "x", nombre: "X (Twitter)", icono: "𝕏", proveedor: "x", desde: "promax", descripcion: "Fotos y videos con texto." },
   { id: "linkedin", nombre: "LinkedIn", icono: "💼", proveedor: "linkedin", desde: "promax", descripcion: "Publica en tu perfil.", requisito: "Por ahora tu perfil; las páginas de empresa vienen después." },
   { id: "pinterest", nombre: "Pinterest", icono: "📌", proveedor: "pinterest", desde: "promax", descripcion: "Pines en tus tableros." },
 ];
@@ -37,11 +37,14 @@ export const servicioRed = (id: RedId): ServicioRed => `red_${id}`;
 
 /** Lo que regresa cada proveedor al conectar: una o varias cuentas con su token (va directo a Vault). */
 export interface CuentaConectada { red: RedId; cuentaId: string; nombre: string | null; token: TokenRed }
-export interface TokenRed { access: string; refresh?: string | null; expira?: string | null; extra?: Record<string, string> }
+export interface TokenRed { access: string; refresh?: string | null; expira?: string | null; /** Cuándo deja de servir si nadie la renueva (Threads, LinkedIn, Pinterest). */ caduca?: string | null; extra?: Record<string, string> }
 
 export const limpiarCuentaId = (v: unknown) => typeof v === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(v) ? v : null;
 export const limpiarNombre = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || null : null;
 export const claveVault = (espacioId: string, red: RedId, cuentaId: string) => `${espacioId}:${red}:${cuentaId}`;
+
+/** Lo que se guarda como vencimiento de la cuenta: con renovación automática no vence. */
+export const vencimiento = (t: TokenRed): string | null => t.caduca ?? (t.refresh ? null : t.expira ?? null);
 
 /** Fecha ISO a partir de «expira en N segundos». */
 export const expiraEn = (segundos: unknown, ahora = Date.now()) => typeof segundos === "number" && segundos > 0 ? new Date(ahora + segundos * 1000).toISOString() : null;

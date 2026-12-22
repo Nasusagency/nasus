@@ -14,12 +14,14 @@ import { fechaMX, type EspacioPrueba, type Plan } from "./core";
 import { moduloActivo } from "./modulos";
 import { permitido } from "./presupuesto";
 import { gastoMesMxn, mensajesHoyEspacio } from "./esquema-store";
-import { redIncluida, redInfo } from "./redes";
+import { redIncluida, redInfo, type RedId, type TokenRed } from "./redes";
 import { actualizarToken, tokenDe } from "./redes-store";
 import { pasoMeta } from "./publicar-meta";
+import { esOtraRed, pasoOtra, tablerosPinterest } from "./publicar-otras";
+import { renovarAcceso } from "./redes-oauth";
 import { pasoThreads, renovarTokenThreads } from "./publicar-threads";
 import {
-  BORRADORES_MAX, PUBLICACIONES_MES, REDES_PUBLICABLES, SUBIDAS_DIA, SUGERENCIAS_DIA, codigoError, estadoFinal, limpiarTexto, recorteInstagram, validarArchivo, validarCuando,
+  BORRADORES_MAX, MIME, PUBLICACIONES_MES, aceptaTipo, pasoPublica, REDES_PUBLICABLES, SUBIDAS_DIA, SUGERENCIAS_DIA, codigoError, estadoFinal, limpiarTexto, recorteInstagram, validarArchivo, validarCuando,
   horaLegible, horarioSugerido, redSinEspacio, textoPropuesta, type Destino, type EstadoPublicacion, type RespuestaPublicacion, type TipoMedio,
 } from "./publicaciones";
 
@@ -126,10 +128,10 @@ async function normalizarImagen(espacioId: string, id: string, archivo: string, 
   }
 }
 
-export type ResultadoProgramar = "ok" | "no_existe" | "archivo" | "texto" | "texto_threads" | "cuando" | "destinos" | "tope_mes";
+export type ResultadoProgramar = "ok" | "no_existe" | "archivo" | "texto" | "texto_threads" | "cuando" | "destinos" | "solo_video" | "tope_mes";
 
 /** Programa (o publica «ahora»): es el SÍ del dueño o encargado. Solo cuentas conectadas de redes con publicador. */
-export async function programar(e: EspacioMin, id: string, texto: unknown, cuentas: unknown, cuando: unknown): Promise<ResultadoProgramar> {
+export async function programar(e: EspacioMin, id: string, texto: unknown, cuentas: unknown, cuando: unknown, tableros?: unknown): Promise<ResultadoProgramar> {
   const p = await obtener(e.id, id);
   if (!p || p.estado !== "borrador" || !p.archivo) return "no_existe";
   const t = limpiarTexto(texto);
@@ -142,6 +144,7 @@ export async function programar(e: EspacioMin, id: string, texto: unknown, cuent
   const validas = ((filas ?? []) as Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>)
     .filter((c) => REDES_PUBLICABLES.includes(c.red) && redIncluida(e.plan, c.red));
   if (validas.length !== ids.length) return "destinos";
+  if (validas.some((c) => !aceptaTipo(c.red, p.tipo))) return "solo_video";
   if (redSinEspacio(t, validas.map((c) => c.red))) return "texto_threads";
   if (await usadasMes(e.id) >= PUBLICACIONES_MES[e.plan]) return "tope_mes";
 
@@ -152,7 +155,8 @@ export async function programar(e: EspacioMin, id: string, texto: unknown, cuent
     archivo = n;
   } else if (!(await existe(archivo))) return "archivo";
 
-  const destinos: Destino[] = validas.map((c) => ({ cuenta: c.id, red: c.red, cuenta_id: c.cuenta_id, nombre: c.nombre, estado: "pendiente" }));
+  const tablero = (cuenta: string) => { const v = (tableros as Record<string, unknown> | null | undefined)?.[cuenta]; return typeof v === "string" && /^\d{1,30}$/.test(v) ? v : null; };
+  const destinos: Destino[] = validas.map((c) => ({ cuenta: c.id, red: c.red, cuenta_id: c.cuenta_id, nombre: c.nombre, estado: "pendiente", ...(c.red === "pinterest" ? { tablero: tablero(c.id) } : {}) }));
   const { data: hecha, error } = await db().from("asistente_publicaciones").update({ texto: t, destinos, programada_at: fecha, estado: "programada", archivo, updated_at: new Date().toISOString() })
     .eq("espacio_id", e.id).eq("id", p.id).eq("estado", "borrador").select("id");
   if (error) throw new Error("asistente_publicacion_programar");
@@ -218,10 +222,10 @@ const MINUTOS_PROPUESTA = 30;
 const tipoBase = (m: string) => m.split(";")[0].trim().toLowerCase();
 
 /** Cuentas a las que se puede publicar hoy (conectadas, de redes con publicador y del plan). */
-async function cuentasPublicables(e: EspacioMin): Promise<Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>> {
+async function cuentasPublicables(e: EspacioMin, tipo: TipoMedio): Promise<Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>> {
   const { data } = await db().from("asistente_redes_cuentas").select("id,red,cuenta_id,nombre").eq("espacio_id", e.id).eq("estado", "conectada").order("created_at");
   return ((data ?? []) as Array<{ id: string; red: Destino["red"]; cuenta_id: string; nombre: string | null }>)
-    .filter((c) => REDES_PUBLICABLES.includes(c.red) && redIncluida(e.plan, c.red));
+    .filter((c) => REDES_PUBLICABLES.includes(c.red) && redIncluida(e.plan, c.red) && aceptaTipo(c.red, tipo));
 }
 
 /**
@@ -230,8 +234,8 @@ async function cuentasPublicables(e: EspacioMin): Promise<Array<{ id: string; re
  */
 export async function iniciarDesdeWhatsapp(e: EspacioMin, miembroId: string, tipo: TipoMedio, idea: string): Promise<{ id: string } | { mensaje: string }> {
   if (!vigente(e)) return { mensaje: "Tu espacio no está activo ahora mismo. Activa tu membresía para seguir publicando." };
-  const cuentas = await cuentasPublicables(e);
-  if (!cuentas.length) return { mensaje: "Primero conecta tu Facebook, Instagram o Threads en tu tablero → Tus cuentas → Redes sociales." };
+  const cuentas = await cuentasPublicables(e, tipo);
+  if (!cuentas.length) return { mensaje: "Primero conecta tus redes en tu tablero → Tus cuentas → Redes sociales." };
   const cupo = await revisarCupo(e);
   if (cupo === "tope_mes") return { mensaje: `Ya usaste las ${PUBLICACIONES_MES[e.plan]} publicaciones de este mes de tu plan.` };
   if (cupo) return { mensaje: "Tienes muchas publicaciones a medias o ya subiste muchas hoy. Revisa tu tablero → Publicaciones." };
@@ -271,7 +275,7 @@ export async function completarDesdeWhatsapp(id: string, mediaId: string, descar
   const idea = p.texto ?? "";
   const sugerido = await sugerirTexto(e, p.id, idea).catch(() => "fallo" as const);
   const texto = sugerido === "no_existe" || sugerido === "limite" || sugerido === "fallo" ? limpiarTexto(idea) ?? "" : sugerido;
-  const cuentas = await cuentasPublicables(e);
+  const cuentas = await cuentasPublicables(e, p.tipo);
   if (!cuentas.length) return fallar("Ya no veo cuentas conectadas. Revisa tu tablero → Tus cuentas.");
   const cuando = horarioSugerido();
   const destinos: Destino[] = cuentas.map((c) => ({ cuenta: c.id, red: c.red, cuenta_id: c.cuenta_id, nombre: c.nombre, estado: "pendiente" }));
@@ -305,6 +309,7 @@ export async function responderPropuestaWhatsapp(e: EspacioMin, p: Publicacion, 
     ? "Listo, la estoy publicando. En unos minutos te mando los enlaces."
     : `Listo, quedó programada para ${horaLegible(cuando)}. Te aviso cuando salga. Puedes cancelarla en tu tablero → Publicaciones.`;
   if (res === "tope_mes") return `Ya usaste las ${PUBLICACIONES_MES[e.plan]} publicaciones de este mes de tu plan.`;
+  if (res === "solo_video") return "YouTube y TikTok solo aceptan videos. Mándame la foto otra vez y la propongo para tus otras redes.";
   if (res === "texto_threads") return "El texto es muy largo para Threads (máximo 500 caracteres). Mándame uno más corto con «TEXTO: …».";
   if (res === "destinos") return "Una de las cuentas ya no está conectada. Revísala en tu tablero → Tus cuentas y mándame la foto otra vez.";
   if (res === "archivo") return "No pude preparar el archivo. Mándamelo otra vez.";
@@ -329,21 +334,21 @@ async function avisar(espacioId: string, miembroId: string | null, texto: string
 function textoAviso(destinos: Destino[], estado: EstadoPublicacion): { texto: string; corto: string } {
   const ok = destinos.filter((d) => d.estado === "publicada");
   const mal = destinos.filter((d) => d.estado === "error");
-  const linea = (d: Destino) => `• ${redInfo(d.red).nombre}${d.nombre ? ` (${d.nombre})` : ""}${d.url ? `: ${d.url}` : ""}`;
+  const linea = (d: Destino) => d.red === "tiktok" && d.estado === "publicada" ? `• TikTok${d.nombre ? ` (${d.nombre})` : ""}: te dejamos el video en tu bandeja de TikTok. Abre la notificación, pega tu texto y publícalo.` : `• ${redInfo(d.red).nombre}${d.nombre ? ` (${d.nombre})` : ""}${d.url ? `: ${d.url}` : ""}`;
   if (estado === "publicada") return { texto: `✅ Tu publicación ya salió:\n${ok.map(linea).join("\n")}`, corto: "Tu publicación ya salió en tus redes" };
   const partes = [ok.length ? `✅ Salió en:\n${ok.map(linea).join("\n")}` : "", `⚠️ No se pudo en:\n${mal.map(linea).join("\n")}\nRevisa el detalle en tu tablero → Publicaciones.`].filter(Boolean);
   return { texto: partes.join("\n\n"), corto: "Hubo un problema con tu publicación, revisa tu tablero" };
 }
 
 /**
- * Threads: los tokens duran 60 días. Los que vencen en ≤ 7 días se renuevan: cada cuenta se toma con un UPDATE
+ * Permisos que vencen aunque no se usen (Threads, Pinterest y LinkedIn). Los que vencen en ≤ 7 días se renuevan: cada cuenta se toma con un UPDATE
  * condicional (una sola corrida, un intento cada 6 h), con tope de tiempo y solo si el espacio sigue activo.
  * Si ya venció y no se pudo, la cuenta queda «con_error» para que el dueño la vuelva a conectar.
  */
-async function renovarThreads(ahora: number, hasta: number): Promise<void> {
-  const { data } = await db().from("asistente_redes_cuentas").select("espacio_id,cuenta_id,token_expira_at,updated_at").eq("red", "threads").eq("estado", "conectada")
+async function renovarPorVencer(ahora: number, hasta: number): Promise<void> {
+  const { data } = await db().from("asistente_redes_cuentas").select("id,espacio_id,red,cuenta_id,nombre,conectada_por,token_expira_at,updated_at").in("red", ["threads", "pinterest", "linkedin"]).eq("estado", "conectada")
     .lt("token_expira_at", new Date(ahora + 7 * 24 * HORA).toISOString()).lt("updated_at", new Date(ahora - 6 * HORA).toISOString()).limit(5);
-  const filas = (data ?? []) as Array<{ espacio_id: string; cuenta_id: string; token_expira_at: string; updated_at: string }>;
+  const filas = (data ?? []) as Array<{ id: string; espacio_id: string; red: RedId; cuenta_id: string; nombre: string | null; conectada_por: string | null; token_expira_at: string; updated_at: string }>;
   if (!filas.length) return;
   const { data: esps } = await db().from("asistente_espacios").select("id,nombre,plan,modulos,estado,mp_estado,prueba_vence_at,limite_movimientos").in("id", [...new Set(filas.map((f) => f.espacio_id))]);
   const activos = new Set(((esps ?? []) as EspacioMin[]).filter((e) => vigente(e, ahora)).map((e) => e.id));
@@ -351,20 +356,66 @@ async function renovarThreads(ahora: number, hasta: number): Promise<void> {
     if (Date.now() > hasta) break;
     try {
       const { data: tomada } = await db().from("asistente_redes_cuentas").update({ updated_at: new Date().toISOString() })
-        .eq("espacio_id", c.espacio_id).eq("red", "threads").eq("cuenta_id", c.cuenta_id).eq("updated_at", c.updated_at).select("id");
+        .eq("id", c.id).eq("updated_at", c.updated_at).select("id");
       if (!(tomada ?? []).length) continue;
       // Un espacio vencido no renueva: el permiso se deja vencer (menos datos guardados).
       if (!activos.has(c.espacio_id)) continue;
-      const token = await tokenDe(c.espacio_id, "threads", c.cuenta_id);
-      const nuevo = token?.access ? await renovarTokenThreads(token.access) : null;
-      if (nuevo) { await actualizarToken(c.espacio_id, "threads", c.cuenta_id, { ...token, access: nuevo.access, expira: nuevo.expira }); continue; }
+      const token = await tokenDe(c.espacio_id, c.red, c.cuenta_id);
+      // LinkedIn no da renovación automática: solo se avisa cuando vence.
+      const nuevo = !token?.access || c.red === "linkedin" ? null
+        : c.red === "threads" ? await renovarTokenThreads(token.access).then((n) => n && { ...token, ...n })
+        : await renovarAcceso(c.red, token).then((n) => (n === "vencido" ? null : n));
+      if (nuevo) { await actualizarToken(c.espacio_id, c.red, c.cuenta_id, nuevo); continue; }
       if (Date.parse(c.token_expira_at) <= ahora) {
-        await db().from("asistente_redes_cuentas").update({ estado: "con_error", error: "vencido" }).eq("espacio_id", c.espacio_id).eq("red", "threads").eq("cuenta_id", c.cuenta_id);
+        await cuentaConError(c.espacio_id, c.id, "vencido");
+        const red = redInfo(c.red).nombre;
+        await avisar(c.espacio_id, c.conectada_por, `🔗 El permiso de ${red}${c.nombre ? ` (${c.nombre})` : ""} venció. Vuelve a conectarlo en tu tablero → Tus cuentas para seguir publicando ahí.`, `Vuelve a conectar tu ${red}: el permiso venció`);
       }
     } catch (err) {
       console.error("[asistente/redes] renovar", err instanceof Error ? err.message : "error");
     }
   }
+}
+
+const mimeDe = (archivo: string) => Object.entries(MIME).find(([, m]) => archivo.endsWith(`.${m.ext}`))?.[0] ?? "application/octet-stream";
+const cuentaConError = async (espacioId: string, cuenta: string, error: string) => { await db().from("asistente_redes_cuentas").update({ estado: "con_error", error, updated_at: new Date().toISOString() }).eq("id", cuenta).eq("espacio_id", espacioId); };
+
+/**
+ * Token listo para usar. Los de YouTube, TikTok, X y Pinterest duran horas o días y se renuevan aquí. En X la renovación
+ * sirve una sola vez, así que la cuenta se toma con un UPDATE condicional; quien no la toma espera y lee el nuevo.
+ */
+async function tokenVigente(espacioId: string, red: RedId, cuentaId: string): Promise<TokenRed | null | "vencido" | "despues"> {
+  const t = await tokenDe(espacioId, red, cuentaId);
+  const sirve = (x: TokenRed | null) => !!x && (!x.refresh || !x.expira || Date.parse(x.expira) > Date.now() + 10 * 60_000);
+  if (!t || sirve(t)) return t;
+  const fila = await db().from("asistente_redes_cuentas").select("id,updated_at").eq("espacio_id", espacioId).eq("red", red).eq("cuenta_id", cuentaId).maybeSingle();
+  if (!fila.data) return null;
+  const { data: tomada } = await db().from("asistente_redes_cuentas").update({ updated_at: new Date().toISOString() }).eq("id", fila.data.id).eq("updated_at", fila.data.updated_at).select("id");
+  if (!(tomada ?? []).length) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const otro = await tokenDe(espacioId, red, cuentaId);
+    return sirve(otro) ? otro : "despues";
+  }
+  try {
+    // Entre la lectura y la toma pudo renovarla otra corrida: se vuelve a leer.
+    const actual = await tokenDe(espacioId, red, cuentaId);
+    if (!actual || sirve(actual)) return actual;
+    const nuevo = await renovarAcceso(red, actual);
+    if (nuevo === "vencido") return nuevo;
+    await actualizarToken(espacioId, red, cuentaId, nuevo);
+    return nuevo;
+  } catch (err) {
+    console.error("[asistente/redes] renovar", err instanceof Error ? err.message : "error");
+    return "despues";
+  }
+}
+
+/** Tableros de Pinterest de una cuenta del negocio, para elegir dónde va el pin. */
+export async function tablerosDe(e: EspacioMin, cuenta: string): Promise<Array<{ id: string; nombre: string }> | null> {
+  if (!/^[0-9a-f-]{36}$/.test(cuenta)) return null;
+  const { data } = await db().from("asistente_redes_cuentas").select("cuenta_id").eq("espacio_id", e.id).eq("id", cuenta).eq("red", "pinterest").eq("estado", "conectada").maybeSingle();
+  const t = data ? await tokenVigente(e.id, "pinterest", data.cuenta_id as string) : null;
+  return t && typeof t !== "string" ? tablerosPinterest(t.access) : null;
 }
 
 /** Borra archivos del bucket con más de 3 h que ninguna publicación viva usa. */
@@ -410,12 +461,13 @@ export async function procesarPublicaciones(ahora = Date.now()): Promise<{ revis
     const { data: tomada } = await db().from("asistente_publicaciones").update({ procesando_at: iso }).eq("id", f.id).eq("estado", "publicando").eq("procesando_at", f.procesando_at ?? "").select("id");
     if ((tomada ?? []).length) filas.push(f);
   }
-  if (!filas.length) { await renovarThreads(ahora, inicio + 45_000).catch(() => null); return res; }
+  if (!filas.length) { await renovarPorVencer(ahora, inicio + 45_000).catch(() => null); return res; }
 
   const espacios = new Map<string, EspacioMin>();
   const { data: esps } = await db().from("asistente_espacios").select("id,nombre,plan,modulos,estado,mp_estado,prueba_vence_at,limite_movimientos").in("id", [...new Set(filas.map((f) => f.espacio_id))]);
   for (const e of (esps ?? []) as EspacioMin[]) espacios.set(e.id, e);
-  const limite = inicio + 40_000; // maxDuration = 60: lo que no alcance lo retoma la siguiente corrida
+  // maxDuration = 240 y un paso tarda hasta 85 s: nada sigue vivo a los 4 min, cuando otra corrida puede retomarlo.
+  const limite = inicio + 140_000;
 
   for (const p of filas) {
     if (Date.now() > limite) break;
@@ -428,27 +480,35 @@ export async function procesarPublicaciones(ahora = Date.now()): Promise<{ revis
       const { data: f } = await bucket().createSignedUrl(p.archivo, 3600);
       medio = f?.signedUrl ?? null;
     }
+    let bytes: Promise<Buffer | null> | null = null;
+    const leer = async () => { bytes ??= p.archivo ? descargar(p.archivo) : Promise.resolve(null); const b = await bytes; return b && p.archivo ? { bytes: b, mime: mimeDe(p.archivo) } : null; };
     for (const d of destinos) {
       if (d.estado !== "pendiente" && d.estado !== "procesando") continue;
       if (Date.now() > limite) break;
       // Una llamada que pudo publicar y no alcanzó a guardarse: no se repite (evita publicar dos veces).
       if (d.intento) { d.estado = "error"; d.error = "incierto"; d.intento = null; await guardar(); continue; }
       if (!e || !vigente(e, ahora) || !redIncluida(e.plan, d.red)) { d.estado = "error"; d.error = "no_incluido"; await guardar(); continue; }
-      const token = await tokenDe(e.id, d.red, d.cuenta_id);
+      const token = await tokenVigente(e.id, d.red, d.cuenta_id);
+      if (token === "despues") continue; // la red no respondió al renovar: lo intenta la siguiente corrida
+      if (token === "vencido") { d.estado = "error"; d.error = `${d.red}_vencido`; await guardar(); await cuentaConError(e.id, d.cuenta, "vencido"); continue; }
       if (!token?.access) { d.estado = "error"; d.error = "sin_token"; await guardar(); continue; }
-      // Facebook publica en una llamada; Instagram y Threads publican al terminar de procesar (paso «procesando»).
-      const puedePublicar = d.red === "facebook" || d.estado === "procesando";
-      if (puedePublicar) { d.intento = iso; const { error } = await guardar(); if (error) break; }
-      const paso = d.red === "threads"
-        ? await pasoThreads(d, token.access, p.tipo, medio, p.texto ?? "")
-        : await pasoMeta(d, token.access, p.tipo, medio, p.texto ?? "");
-      d.intento = null;
-      if (paso.estado === "publicada") { d.estado = "publicada"; d.ref = paso.ref; d.url = paso.url; d.contenedor = null; }
-      else if (paso.estado === "procesando") { d.estado = "procesando"; d.contenedor = paso.contenedor; d.desde = d.desde ?? iso; }
-      else { d.estado = "error"; d.error = codigoError(paso.error); }
-      await guardar();
+      // Hasta dos pasos por corrida: subir una foto y publicarla (`seguir`). Los videos esperan a que la red los procese.
+      let guardado = true;
+      for (let i = 0; i < 2; i++) {
+        if (pasoPublica(d.red, p.tipo, d.estado)) { d.intento = iso; if ((await guardar()).error) { guardado = false; break; } }
+        const paso = d.red === "threads" ? await pasoThreads(d, token.access, p.tipo, medio, p.texto ?? "")
+          : esOtraRed(d.red) ? await pasoOtra({ d, token: token.access, tipo: p.tipo, texto: p.texto ?? "", medio, leer })
+          : await pasoMeta(d, token.access, p.tipo, medio, p.texto ?? "");
+        d.intento = null;
+        if (paso.estado === "publicada") { d.estado = "publicada"; d.ref = paso.ref; d.url = paso.url; d.contenedor = null; }
+        else if (paso.estado === "procesando") { d.estado = "procesando"; d.contenedor = paso.contenedor; d.desde = d.desde ?? iso; }
+        else { d.estado = "error"; d.error = codigoError(paso.error); }
+        await guardar();
+        if (paso.estado !== "procesando" || !paso.seguir || Date.now() > limite) break;
+      }
+      if (!guardado) break;
       // Un token de página que ya no sirve marca la cuenta para que el dueño la vuelva a conectar.
-      if (d.estado === "error" && /^(meta_(190|102|463|467|10|200)|threads_(190|102|10|200))$/.test(d.error ?? "")) {
+      if (d.estado === "error" && /^(meta_(190|102|463|467|10|200)|threads_(190|102|10|200)|(youtube|tiktok|x|linkedin|pinterest)_(401|access_token_invalid|scope_not_authorized))$/.test(d.error ?? "")) {
         await db().from("asistente_redes_cuentas").update({ estado: "con_error", error: d.error, updated_at: iso }).eq("id", d.cuenta).eq("espacio_id", p.espacio_id);
       }
     }
@@ -463,7 +523,7 @@ export async function procesarPublicaciones(ahora = Date.now()): Promise<{ revis
     const a = textoAviso(destinos, final);
     await avisar(p.espacio_id, p.creada_por, a.texto, a.corto);
   }
-  // Renovar tokens de Threads al final, con lo que quede de tiempo.
-  await renovarThreads(ahora, inicio + 50_000).catch(() => null);
+  // Renovar permisos al final, con lo que quede de tiempo.
+  await renovarPorVencer(ahora, inicio + 150_000).catch(() => null);
   return res;
 }
