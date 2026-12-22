@@ -6,7 +6,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import { enviarYGuardar } from "@/lib/whatsapp/entrega-store";
 import { ensureConversation, saveMessage } from "@/lib/whatsapp/store";
 import {
-  elegirArticulo, esAcuse, esDeOtraRuta, esSalir, masReciente, nombraTema, pideNoticiero, SESION_CORTA_MS, SESION_MS, TEXTO_BAJA_FALLO, TEXTO_SALIDA, TEXTO_SOLO_TEXTO, TEXTO_YA_FUERA,
+  elegirArticulo, nombraNota, esAcuse, esDeOtraRuta, esSalir, masReciente, nombraTema, pideNoticiero, SESION_CORTA_MS, SESION_MS, TEXTO_BAJA_FALLO, TEXTO_SALIDA, TEXTO_SOLO_TEXTO, TEXTO_YA_FUERA,
   textoNota, textoRespuesta, traeMas,
 } from "./core";
 import { pasosDe, pedirIa } from "./ia";
@@ -36,8 +36,13 @@ export interface Entrada {
 export async function atenderNoticiero(m: Entrada): Promise<boolean> {
   let contestado = false;
   try {
-    const pide = m.text ? pideNoticiero(m.text) : null, salir = !!m.text && esSalir(m.text);
+    const salir = !!m.text && esSalir(m.text);
     const [s, ajustes] = await Promise.all([store.suscriptorDe(m.from), store.leerAjustes()]);
+    const enSesion = !!s && s.estado === "activo" && !!s.sesion_hasta && Date.parse(s.sesion_hasta) > Date.now();
+    const articulos = m.text ? listarArticulos() : [];
+    // «mirofish» a secas, sin decir «noticia», también es pedir esa nota; ya en plática, es una pregunta sobre ella.
+    const pide = !m.text ? null : pideNoticiero(m.text)
+      ?? (!enSesion && !salir && !esDeOtraRuta(m.text) && nombraNota(m.text, articulos) ? "generico" as const : null);
     // Quien ya está en la lista siempre puede salir, aunque el noticiero esté apagado o una persona tenga el hilo.
     if (!s && (!ajustes.activo || !pide)) return false;
 
@@ -61,7 +66,6 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
     }
     if (!ajustes.activo) return false;
 
-    const enSesion = !!s && s.estado === "activo" && !!s.sesion_hasta && Date.parse(s.sesion_hasta) > Date.now();
     if (!pide && !enSesion) return false;
     if (m.text && esDeOtraRuta(m.text)) return false;
     if (await m.enManos()) return false;
@@ -77,7 +81,7 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
     }
     if (!pide && esAcuse(m.text)) { if (especial) return false; await guardar(); return true; }
 
-    const articulos = listarArticulos(), reciente = masReciente(articulos);
+    const reciente = masReciente(articulos);
     if (!reciente) return false;
     const nombrada = elegirArticulo(m.text, articulos);
     const previa = articulos.find((a) => a.slug === s?.ultima_nota);
