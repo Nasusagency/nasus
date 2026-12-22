@@ -94,6 +94,17 @@ export function masReciente(articulos: Articulo[]): Articulo | null {
 
 /** La nota que nombra el mensaje: por enlace, título, palabra clave o parecido del título. Null si no se puede saber. */
 export function elegirArticulo(texto: string, articulos: Articulo[]): Articulo | null {
+  const segura = nombraNota(texto, articulos);
+  if (segura) return segura;
+  const pedidas = palabras(texto);
+  const puntos = articulos.map((a) => { const suyas = new Set(palabras(`${a.titulo} ${a.palabraClave}`)); return { a, n: pedidas.filter((p) => suyas.has(p)).length }; }).filter((x) => x.n >= 2);
+  const tope = Math.max(0, ...puntos.map((x) => x.n));
+  const empatados = puntos.filter((x) => x.n === tope);
+  return empatados.length === 1 ? empatados[0].a : null;
+}
+
+/** La nota que nombra sin lugar a duda: su enlace, su título o una de sus palabras clave («mirofish»). */
+export function nombraNota(texto: string, articulos: Articulo[]): Articulo | null {
   const t = normalizar(texto);
   const url = /nasus\.mx\/articulos\/([a-z0-9-]+)/.exec(t)?.[1];
   if (url) { const a = articulos.find((x) => x.slug === url); if (a) return a; }
@@ -106,12 +117,7 @@ export function elegirArticulo(texto: string, articulos: Articulo[]): Articulo |
     if (!mejor.length || clave.length > mejor[0].largo) mejor = [{ a, largo: clave.length }];
     else if (clave.length === mejor[0].largo) mejor.push({ a, largo: clave.length });
   }
-  if (mejor.length) return masReciente(mejor.map((m) => m.a));
-  const pedidas = palabras(texto);
-  const puntos = articulos.map((a) => { const suyas = new Set(palabras(`${a.titulo} ${a.palabraClave}`)); return { a, n: pedidas.filter((p) => suyas.has(p)).length }; }).filter((x) => x.n >= 2);
-  const tope = Math.max(0, ...puntos.map((x) => x.n));
-  const empatados = puntos.filter((x) => x.n === tope);
-  return empatados.length === 1 ? empatados[0].a : null;
+  return masReciente(mejor.map((m) => m.a));
 }
 
 /** ¿Nombra un tema? (para que la IA busque cuál es, en vez de mandar la de hoy) */

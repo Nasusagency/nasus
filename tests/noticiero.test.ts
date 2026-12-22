@@ -48,6 +48,12 @@ test("noticiero: qué nota toca", () => {
   assert.equal(n.notaDelDia(todos, new Set(), "2026-12-30"), null, "lo viejo no se manda");
 });
 
+test("noticiero: la palabra con la que se anunció basta para saber qué nota es", () => {
+  const todos = listarArticulos();
+  for (const t of ["mirofish", "info de MiroFish", "Quiero saber más de mirofish"]) assert.match(n.nombraNota(t, todos)?.slug ?? "", /^mirofish/, t);
+  for (const t of ["hola", "quiero un agente de WhatsApp para mi empresa", "cuánto cuesta una página web"]) assert.equal(n.nombraNota(t, todos), null, t);
+});
+
 test("noticiero: cada enlace de publicación regresa a su nota", () => {
   const todos = listarArticulos();
   for (const a of todos) {
