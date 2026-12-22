@@ -65,6 +65,7 @@ export function autorMensaje(m: { direccion: string; sender_type?: string | null
     case "consola": return "Consola admin";
     case "ventas": return "IA de ventas";
     case "cotizador": return "Cotización";
+    case "noticiero": return "Noticiero";
   }
   return m.sender_type === "human" ? `Humano${m.admin_actor ? ` · ${m.admin_actor}` : ""}` : "IA";
 }

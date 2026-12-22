@@ -18,6 +18,7 @@ const NAV = [
   { href: "/admin/correos", label: "Correos", icon: "✉" },
   { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
   { href: "/admin/articulos", label: "Artículos", icon: "✎" },
+  { href: "/admin/noticiero", label: "Noticiero", icon: "☀" },
   { href: "/admin/laberinto", label: "Laberinto", icon: "⌗" },
   { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
   { href: "/admin/consumo", label: "Consumo IA", icon: "◍" },

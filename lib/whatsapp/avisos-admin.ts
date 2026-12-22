@@ -20,7 +20,7 @@ import { sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/whatsapp/client";
 import { normalizePhoneNumber } from "@/lib/whatsapp/groq-allowlist";
 import { tituloTurno, type EstadoEspacio } from "@/lib/whatsapp/identidad";
 import { enviarYGuardar } from "@/lib/whatsapp/entrega-store";
-import { ensureConversation, resolveConversationId } from "@/lib/whatsapp/store";
+import { ensureConversation, resolveConversationId, SIN_NOTICIERO } from "@/lib/whatsapp/store";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 
 export type MotivoAviso = "nuevo_contacto" | "sin_respuesta" | "pidio_asesor" | "alta_intencion";
@@ -197,7 +197,7 @@ export async function esPrimerMensaje(conversationId: string): Promise<boolean> 
   const db = createServiceClient();
   if (!db) return false;
   const { count, error } = await db.from("whatsapp_mensajes").select("id", { count: "exact", head: true })
-    .eq("conversation_id", conversationId).eq("direccion", "entrante");
+    .eq("conversation_id", conversationId).eq("direccion", "entrante").or(SIN_NOTICIERO);
   if (error) { logError("esPrimerMensaje", error); return false; }
   return (count ?? 0) <= 1;
 }

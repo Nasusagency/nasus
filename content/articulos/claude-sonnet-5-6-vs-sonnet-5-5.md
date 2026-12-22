@@ -6,6 +6,11 @@ tipo: noticia
 tema: inteligencia-artificial
 palabra_clave: "Claude Sonnet 5.6 vs Sonnet 5.5"
 modelo: muse
+claves: ["sonnet 5.6", "sonnet"]
+pasos:
+  - "Si pagas Opus para lo de diario, repite tres tareas en Sonnet 5.6: cuesta la mitad por token."
+  - "Dale un documento con errores que ya conozcas y cuenta cuántos encuentra antes de confiarle otros."
+  - "Si tu sistema lo usa, pide que fijen el nivel de esfuerzo: cambió de alto a medio."
 fuentes:
   - titulo: "Anthropic: anuncio de Claude Opus 5.6 y Sonnet 5.6"
     url: https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6

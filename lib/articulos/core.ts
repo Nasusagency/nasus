@@ -34,6 +34,10 @@ export type Articulo = {
   /** Portada propia: /portadas/<slug>.jpg. Vacío = se dibuja una según el tema. */
   imagen: string;
   imagenAlt: string;
+  /** Noticiero por WhatsApp: hasta 3 acciones para aplicar la nota (lib/noticiero). Vacío = las arma la IA con el texto. */
+  pasos: string[];
+  /** Palabras con las que se anuncia en redes («opus 5.6»): así el noticiero sabe qué nota pide la persona. */
+  claves: string[];
   cuerpo: string;
 };
 
@@ -41,6 +45,8 @@ export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const texto = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+/** Lista de textos sin vacíos, o null si no lo es. */
+const lista = (v: unknown): string[] | null => (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x.trim()) ? v.map((x: string) => x.replace(/\s+/g, " ").trim()) : null);
 /** YAML convierte 2026-12-21 en Date; se devuelve siempre yyyy-mm-dd o "" si no es una fecha real. */
 function fechaIso(v: unknown): string {
   const s = v instanceof Date ? (Number.isNaN(v.getTime()) ? "" : v.toISOString().slice(0, 10)) : texto(v);
@@ -107,6 +113,10 @@ export function revisarArticulo(slug: string, raw: string): Revision {
   const imagenOk = data.imagen !== undefined && data.imagen === `/portadas/${slug}.jpg` && imagenAlt !== "";
   if (data.imagen !== undefined && !imagenOk) errores.push("imagen inválida (debe ser /portadas/<slug>.jpg y llevar imagen_alt)");
 
+  const pasos = lista(data.pasos), claves = lista(data.claves);
+  if (data.pasos !== undefined && (!pasos || pasos.length > 3 || pasos.some((p) => p.length > 220 || /https?:|www\./i.test(p)))) errores.push("pasos inválidos (1 a 3 textos de hasta 220 caracteres, sin enlaces)");
+  if (data.claves !== undefined && (!claves || claves.length > 8 || claves.some((c) => c.length < 3 || c.length > 40))) errores.push("claves inválidas (1 a 8, de 3 a 40 caracteres)");
+
   const cuerpo = content.trim();
   if (!cuerpo) errores.push("sin texto");
   if (/<\/?[a-z][^>]*>/i.test(cuerpo)) errores.push("trae HTML");
@@ -121,6 +131,7 @@ export function revisarArticulo(slug: string, raw: string): Revision {
       slug, tipo, tema: temaOk, titulo, descripcion, fecha, actualizado, fuentes,
       palabraClave: texto(data.palabra_clave), modelo: texto(data.modelo), cuerpo,
       imagen: imagenOk ? `/portadas/${slug}.jpg` : "", imagenAlt: imagenOk ? imagenAlt : "",
+      pasos: (pasos ?? []).slice(0, 3), claves: (claves ?? []).slice(0, 8),
     },
   };
 }

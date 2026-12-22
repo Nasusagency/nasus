@@ -26,6 +26,8 @@ import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber }
 import { createMasterAgentRepository } from "@/lib/whatsapp/master-agent";
 import { asistenteActivo, esDelAsistente, estadoEspacioDe, manejarAsistente } from "@/lib/asistente/agente";
 import { esCampanaAsistente } from "@/lib/asistente/giro";
+import { atenderNoticiero } from "@/lib/noticiero/atender";
+import { bajaPorNumero } from "@/lib/noticiero/store";
 import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
 import { procesarLlamadasNegocio } from "@/lib/asistente/llamadas-negocio";
@@ -179,6 +181,8 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
 
       for (const msg of value.messages) {
         if (!msg?.id || !msg.from) continue;
+        // Reaccionar con un emoji a un mensaje no es escribir: nadie contesta.
+        if (msg.type === "reaction") continue;
 
         // En una imagen el texto útil es el pie de foto, si lo trae.
         const esImagen = msg.type === "image";
@@ -242,6 +246,24 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   const idDelAnuncio = () => mensaje.adReferral
     ? (referralId ??= recordMetaAdReferral(mensaje.adReferral).catch(() => null))
     : Promise.resolve(null);
+
+  // Noticiero: quien pide la noticia que vio en redes, y lo que siga hablando de ella. Va antes que ventas y que el
+  // Assistant; lo que abre una prueba, viene de un botón o anuncio, o ya es plática de venta no entra aquí.
+  if (!(text && isOptOutMessage(text)) && !(isMasterAdmin && sinPrefijoConsola(text) !== null)) {
+    const conv = await resolveConversationId(from);
+    const atendido = await atenderNoticiero({
+      from, text, messageId, conversationId: conv, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime,
+      conMedia: !!(mediaId || audioId || mensaje.video || mensaje.documento),
+      especial: async () => isMasterAdmin || esDelAsistente(from).catch(() => true),
+      enManos: async () => !isMasterAdmin && !shouldAutoRespond(await getConversationMode(conv, from)),
+      libre: async () => {
+        if (tokenAttributionId || mensaje.adReferral) return false;
+        const [cliente, historia, lead] = await Promise.all([getCliente(from).catch(() => true), tieneHistorial(conv), esLeadDeAgencia(from)]);
+        return !cliente && !historia && !lead;
+      },
+    });
+    if (atendido) return;
+  }
 
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
   // escribe la palabra de alta. Apagado por defecto (ASISTENTE_ACTIVO); si no lo atiende,
@@ -377,6 +399,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       const numero = normalizePhoneNumber(from);
       const lead = await createServiceClient()?.from("whatsapp_leads").select("id").in("numero", buildLookupCandidates(numero)).limit(1).maybeSingle();
       await revokeConsent({ contactId: lead?.data?.id ?? null, channel: "whatsapp", address: numero, source: "whatsapp" });
+      await bajaPorNumero(from); // también lo saca del noticiero
       await responder(conversationId, from, RESPUESTA_BAJA);
     } catch (err) {
       logError("opt_out", err);

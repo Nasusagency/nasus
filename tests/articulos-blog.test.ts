@@ -12,7 +12,7 @@ import { articuloSlugFromPath } from "@/lib/guia/log";
 
 const md = (extra = "", cuerpo = "Texto.", base = 'titulo: "T"\ndescripcion: "D"\nfecha: 2026-12-21\ntema: whatsapp\nestado: publicado') => `---\n${base}\n${extra}\n---\n\n${cuerpo}\n`;
 const FUENTE = 'fuentes:\n  - titulo: "F"\n    url: https://example.com/a';
-const art = (slug: string, x: Partial<Articulo> = {}): Articulo => ({ slug, tipo: "articulo", tema: "whatsapp", titulo: slug, descripcion: "d", fecha: "2026-12-01", actualizado: "", fuentes: [], palabraClave: "", modelo: "", imagen: "", imagenAlt: "", cuerpo: "x", ...x });
+const art = (slug: string, x: Partial<Articulo> = {}): Articulo => ({ slug, tipo: "articulo", tema: "whatsapp", titulo: slug, descripcion: "d", fecha: "2026-12-01", actualizado: "", fuentes: [], palabraClave: "", modelo: "", imagen: "", imagenAlt: "", pasos: [], claves: [], cuerpo: "x", ...x });
 
 test("artículo normal: se publica y toma los valores", () => {
   const r = revisarArticulo("a-b", md());

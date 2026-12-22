@@ -11,6 +11,7 @@ recordatorios no llevan ofertas.
 | `asistente_recordatorio` | Utilidad | `ASISTENTE_RECORDATORIO_TEMPLATE` | Un recordatorio programado vence fuera de la ventana de 24 h |
 | `asistente_seguimiento_2d` | Marketing | `ASISTENTE_SEGUIMIENTO_TEMPLATE` | 2 días después de cancelar, solo con permiso |
 | `asistente_reactivar_15d` | Marketing | `ASISTENTE_REACTIVAR_TEMPLATE` | 15 días después de cancelar, solo con permiso |
+| `noticiero_diario` | Marketing | — (fija en `lib/noticiero/core.ts`) | Resumen diario del noticiero a quien no ha escrito en 24 h. Se pide desde `/admin/noticiero` |
 
 ## 1. `asistente_aviso_prueba` (Utilidad)
 **Cuerpo:**

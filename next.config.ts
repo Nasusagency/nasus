@@ -14,10 +14,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // El panel /admin/articulos lee content/articulos/ del disco en tiempo de ejecución:
+  // El panel de artículos y el noticiero (webhook, envío diario, su panel) leen content/articulos/ en tiempo de ejecución:
   // sin esto Vercel no incluye esos archivos en la función.
   outputFileTracingIncludes: {
     "/admin/articulos": ["./content/articulos/**/*"],
+    "/admin/noticiero": ["./content/articulos/**/*"],
+    "/api/whatsapp/webhook": ["./content/articulos/**/*"],
+    "/api/internal/noticiero": ["./content/articulos/**/*"],
   },
   /**
    * nasus.mx es el dominio principal; nasus.lat redirige conservando la ruta y la

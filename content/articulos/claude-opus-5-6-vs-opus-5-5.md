@@ -6,6 +6,11 @@ tipo: noticia
 tema: inteligencia-artificial
 palabra_clave: "Opus 5.6 vs Opus 5.5"
 modelo: claude
+claves: ["opus 5.6", "opus"]
+pasos:
+  - "Dale un trabajo largo tuyo, como revisar un contrato, y compáralo con lo que haces hoy."
+  - "Si tienes un sistema conectado, junta 20 casos reales y pide que los corran en los dos modelos."
+  - "Antes de cambiar, revisa si aceptas que los datos se guarden 30 días y empieza por algo de bajo riesgo."
 fuentes:
   - titulo: "Anthropic: anuncio de Claude Opus 5.6 y Sonnet 5.6"
     url: https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6

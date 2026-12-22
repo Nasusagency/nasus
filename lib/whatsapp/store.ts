@@ -186,11 +186,14 @@ export async function getHistorial(
   }
 }
 
-/** ¿La conversación ya tiene mensajes? Falla cerrado: si no se puede leer, responde que sí. */
+/** Filtro de PostgREST: con `neq` a secas se perderían también las filas sin autor. */
+export const SIN_NOTICIERO = "admin_actor.is.null,admin_actor.neq.noticiero";
+
+/** ¿La conversación ya tiene mensajes (sin contar los del noticiero, que no son plática de venta)? Falla cerrado: si no se puede leer, responde que sí. */
 export async function tieneHistorial(conversationId: string): Promise<boolean> {
   const supabase = createServiceClient();
   if (!supabase) return true;
-  const { count, error } = await supabase.from(TABLA_MENSAJES).select("id", { count: "exact", head: true }).eq("conversation_id", conversationId);
+  const { count, error } = await supabase.from(TABLA_MENSAJES).select("id", { count: "exact", head: true }).eq("conversation_id", conversationId).or(SIN_NOTICIERO);
   return error ? true : (count ?? 0) > 0;
 }
 
