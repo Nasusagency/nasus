@@ -45,6 +45,8 @@ const nextConfig: NextConfig = {
         destination: "/?utm_source=facebook&utm_medium=bio",
         permanent: false,
       },
+      // El simulador público vive en la entrada de Nasus Assistant.
+      { source: "/simulador", destination: "/asistente", permanent: false },
       // La guía vivió un día bajo /guia/...; ahora las páginas están en la raíz.
       { source: "/investigacion/laberinto-de-agentes", destination: "/investigacion/laberinto-de-nasus", permanent: true },
       { source: "/guia/precios-y-tiempos/:rest*", destination: "/precios/:rest*", permanent: true },

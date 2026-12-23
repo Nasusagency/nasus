@@ -146,6 +146,14 @@ export async function enviarCorreoCrm(input: EnvioInput): Promise<ResultadoEnvio
   }
 }
 
+/** ¿Está encendida esa plantilla? (para no ofrecer en la página un correo que no va a salir) */
+export async function plantillaActiva(slug: string): Promise<boolean> {
+  const db = process.env.RESEND_API_KEY ? createServiceClient() : null;
+  if (!db) return false;
+  const { data } = await db.from("email_plantillas").select("activa").eq("slug", slug).maybeSingle();
+  return data?.activa === true;
+}
+
 /** Firma editable desde /admin/correos (tabla email_ajustes). Vacía = sin firma; si falla la lectura, la de siempre. */
 export async function obtenerFirma(): Promise<string> {
   const db = createServiceClient();

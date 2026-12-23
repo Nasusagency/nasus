@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import poblacion from "@/lib/simulador/datos/poblacion-mx.json";
 import {
   PUBLICO_TODOS, ESQUEMA_DOS, codigoEnTexto, codigoNuevo, compararPareado, contar, describirPersona, frenos, interes, leerInterpretacion, leerVoto, limpiarEntrada, limpiarPublico, mejorGrupo, mensajeDos, mensajeUna, muestra, porSuerte,
-  textoEntrada, textoPublico, textoWhatsapp, wilson, type Persona, type Poblacion, type Voto,
+  textoEntrada, textoPublico, porGrupo, wilson, type Persona, type Poblacion, type Voto,
 } from "@/lib/simulador/core";
 import { ajustarPesos, confianza, evaluar, leerLector, mensajeLector, mezclar, probPanel, promediarOrdenes, type Fila } from "@/lib/simulador/prueba";
 import { PARES } from "@/lib/simulador/prueba-store";
-import { esIntencionPrueba, giroDePalabraAlta } from "@/lib/asistente/giro";
+import { esIntencionPrueba } from "@/lib/asistente/giro";
+import { textoWhatsappPerfil } from "@/lib/asistente/perfil";
 import { esDeOtraRuta } from "@/lib/noticiero/core";
 
 const P = poblacion as Poblacion;
@@ -84,6 +85,14 @@ test("el grupo que destaca exige una diferencia clara", () => {
   assert.equal(mejorGrupo(gente, gente.map((p: Persona) => voto(p.hombre ? "no" : "compra")))?.grupo, "mujeres");
 });
 
+test("desglose por grupo: cada quien cuenta una vez por característica", () => {
+  const gente = muestra(P, PUBLICO_TODOS, 100, "d"), v = gente.map((_, i) => (i === 0 ? null : voto(i % 3 ? "compra" : "tal_vez")));
+  const g = porGrupo(gente, v), n = (x: string) => g.find((y) => y.grupo === x)!;
+  assert.equal(n("mujeres").n + n("hombres").n, 99);
+  assert.equal(n("mujeres").si + n("hombres").si, 66);
+  assert.equal(n("ciudades").duda + n("localidades chicas").duda, 33);
+});
+
 test("interés por similitud: lo parecido a «sí lo compro» da cerca de 5", () => {
   const ejes = [0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((k) => (k === i ? 1 : 0)));
   assert.equal(interes(ejes[4], [ejes]), 5);
@@ -94,14 +103,12 @@ test("interés por similitud: lo parecido a «sí lo compro» da cerca de 5", ()
 test("el código pasa del simulador a la prueba de Nasus Assistant", () => {
   const codigo = codigoNuevo(new Uint8Array([0, 30, 7, 200, 99, 5, 250, 17]));
   assert.match(codigo, /^[A-Z2-9]{8}$/);
-  const t = textoWhatsapp(codigo);
+  const t = textoWhatsappPerfil({ codigo, negocio: "Frutería a domicilio" });
   assert.equal(codigoEnTexto(t), codigo);
   assert.ok(esIntencionPrueba(t) && esDeOtraRuta(t));
-  assert.equal(giroDePalabraAlta(t), "pedidos");
-  assert.equal(giroDePalabraAlta(textoWhatsapp(codigo, true)), "citas");
   assert.equal(codigoEnTexto(`${t}\u200b\u200c\u2060\u200d`), codigo, "el ID invisible del clic no estorba");
   assert.equal(codigoEnTexto("hice una simulación gratis"), null);
-  assert.equal(codigoEnTexto(textoWhatsapp(null)), null);
+  assert.equal(codigoEnTexto(textoWhatsappPerfil({ codigo: null })), null);
 });
 
 // ── Prueba de acierto ───────────────────────────────────────────────────────
@@ -151,7 +158,7 @@ test("evaluar: el ajuste ignora lo que estorba y el examen no lo toca", () => {
 });
 
 test("nada promete ventas ni aciertos sin comprobar, y la base queda cerrada", () => {
-  const publico = ["app/simulador/page.tsx", "app/simulador/Simulador.tsx", "lib/asistente/manual.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
+  const publico = ["app/simulador/Simulador.tsx", "app/asistente/Experiencia.tsx", "app/asistente/TuAsistente.tsx", "app/asistente/Estudio.tsx", "app/asistente/page.tsx", "app/asistente/simulador/page.tsx", "lib/simulador/correo.ts", "lib/asistente/perfil.ts", "lib/asistente/manual.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
   assert.doesNotMatch(publico, /predictor|\d+ ?% de acierto|acertamos/i);
   assert.match(publico, /no garantiza ventas/);
   const sql = readFileSync("supabase/migrations/0100_simulador.sql", "utf8");

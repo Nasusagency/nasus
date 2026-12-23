@@ -8,6 +8,7 @@ import { ESCENA_MANUAL, ESCENA_PLAN, RECORRIDO } from "@/lib/asistente/escenas";
 import { MANUAL, MANUAL_RUTA } from "@/lib/asistente/manual";
 import { precioMensual } from "@/lib/asistente/suscripcion";
 import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
+import { SIMULACIONES_MES } from "@/lib/simulador/planes";
 import { MIEMBROS_POR_PLAN } from "@/lib/asistente/core";
 
 export const metadata: Metadata = {
@@ -115,6 +116,12 @@ export default async function PlanesAsistente() {
             </table>
           </div>
           {algoPronto && <p className="mt-2 text-xs text-zinc-500">«Pronto»: ya está construido y se enciende en cuanto quede su conexión externa. Se agrega a tu plan sin costo extra.</p>}
+        </section>
+
+        <section className="mt-12 flex flex-col gap-4 rounded-3xl bg-[#0d0d14] p-6 text-[#f6f3ec] sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className={`${display} text-lg font-bold`}>¿No sabes si se va a vender? Pregúntales antes.</h2>
+            <p className="mt-1 max-w-xl text-sm text-zinc-300">Los tres planes traen el simulador: 200 personas simuladas opinan de tu producto, tu precio o dos versiones ({SIMULACIONES_MES.basica}, {SIMULACIONES_MES.pro} y {SIMULACIONES_MES.promax} al mes).</p></div>
+          <Link href="/asistente/simulador" className="mi-press shrink-0 rounded-xl border border-[#00f2ff]/60 px-4 py-3 text-center text-sm font-semibold text-[#00f2ff]">Cómo funciona</Link>
         </section>
 
         <section className="mt-12 rounded-3xl bg-[#0d0d14] p-6 text-[#f6f3ec]">

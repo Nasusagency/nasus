@@ -255,6 +255,18 @@ export function resumenExtra(campos: CampoDef[], objeto: string, extra: Record<s
     .map((c) => `${c.nombre}: ${mostrarValor(c, extra[c.clave])}`).join(" · ");
 }
 
+/** Primer campo de tipo fecha de los productos («Caduca»), si el negocio tiene uno. */
+export const campoFecha = (e: EsquemaNegocio) => camposActivos(e.campos, "productos").find((c) => c.tipo === "fecha") ?? null;
+
+/** «¿Qué se me caduca?»: lo que tiene fecha y todavía queda, de lo más próximo a lo más lejano. */
+export function formatearPorFecha(filas: Array<{ producto: { nombre: string; unidad: string; extra?: Record<string, unknown> | null }; stock: number }>, campo: CampoDef, hoy: string): string {
+  const dias = (f: string) => Math.round((Date.parse(`${f}T12:00:00Z`) - Date.parse(`${hoy}T12:00:00Z`)) / 86_400_000);
+  const con = filas.flatMap((f) => { const v = f.producto.extra?.[campo.clave]; return typeof v === "string" && f.stock > 0 && !Number.isNaN(Date.parse(v)) ? [{ ...f, fecha: v, d: dias(v) }] : []; }).sort((a, b) => a.d - b.d);
+  if (!con.length) return `Todavía no tengo fechas de «${campo.nombre}» en lo que te queda. Dímelas al registrar, por ejemplo: «Entraron 20 cajas de mango, caducan el viernes».`;
+  const cuando = (d: number) => (d < 0 ? `hace ${-d} ${d === -1 ? "día" : "días"}` : d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`);
+  return `⏳ ${campo.nombre}, de lo más próximo a lo más lejano:\n${con.slice(0, 15).map((f) => `${f.d <= 2 ? "⚠️" : "•"} ${f.producto.nombre}: ${mostrarValor(campo, f.fecha)} (${cuando(f.d)}), ${f.stock < 0 ? 0 : new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(f.stock)} ${f.producto.unidad}`).join("\n")}${con.length > 15 ? `\ny ${con.length - 15} más en tu tablero.` : ""}`;
+}
+
 /** Lo que la IA necesita saber de los campos y tablas propias del negocio (vacío si no hay). */
 export function promptCamposPropios(esquema: EsquemaNegocio): string {
   const desc = (c: CampoDef) => `${c.clave} «${c.nombre}» (${c.tipo}${c.opciones.length ? `: ${c.opciones.join(", ")}` : ""})`;
@@ -262,7 +274,7 @@ export function promptCamposPropios(esquema: EsquemaNegocio): string {
   const mov = camposActivos(esquema.campos, "movimientos");
   const prod = camposActivos(esquema.campos, "productos");
   if (mov.length) partes.push(`Campos propios de cada movimiento: ${mov.map(desc).join("; ")}. Si el mensaje los menciona, ponlos en "extra" de ese movimiento con su clave. No los inventes ni los pidas si no los dicen.`);
-  if (prod.length) partes.push(`Campos propios de cada producto: ${prod.map(desc).join("; ")}. Para guardarlos usa datos_producto.`);
+  if (prod.length) partes.push(`Campos propios de cada producto: ${prod.map(desc).join("; ")}. Para guardarlos usa datos_producto; las fechas van como AAAA-MM-DD.`);
   const tablas = esquema.objetos.filter((o) => !o.archivado);
   if (tablas.length) {
     partes.push(`Tablas propias del negocio (usa registrar_en_tabla para guardar y consultar_tabla para buscar):\n${tablas.map((o) => `- ${o.clave} «${o.nombre}»: ${camposActivos(esquema.campos, `o:${o.clave}`).map(desc).join("; ") || "sin campos"}`).join("\n")}`);

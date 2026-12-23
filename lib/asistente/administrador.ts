@@ -22,6 +22,11 @@ Administración (solo el dueño):
 
 export const TOOLS_ADMIN: LLMToolDefinition[] = [
   {
+    name: "conocer_negocio",
+    description: "El dueño cuenta de qué es su negocio o qué vende («tengo una frutería», «soy dentista», «vendo ropa por Instagram»), sin pedir otra cosa. Pasa lo que dijo tal cual: el sistema se acomoda a ese giro.",
+    input_schema: { type: "object", properties: { descripcion: { type: "string" } }, required: ["descripcion"], additionalProperties: false },
+  },
+  {
     name: "personalizar",
     description: "El dueño pide cambiar la estructura de su sistema (campos, tablas). Pasa su pedido completo.",
     input_schema: { type: "object", properties: { pedido: { type: "string" } }, required: ["pedido"], additionalProperties: false },
@@ -49,6 +54,11 @@ export const TOOLS_ADMIN: LLMToolDefinition[] = [
 
 /** Herramientas de datos propios: se ofrecen solo si el negocio ya tiene esas tablas o campos. */
 export const TOOLS_DATOS: LLMToolDefinition[] = [
+  {
+    name: "consultar_fechas",
+    description: "Qué productos caducan o vencen y cuáles vender primero.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
   {
     name: "registrar_en_tabla",
     description: "Guarda un registro en una tabla propia del negocio.",
@@ -81,11 +91,12 @@ const POR_MODULO: Partial<Record<ModuloId, string[]>> = {
  * Herramientas que ve la IA: solo las de módulos encendidos (lo apagado no se ofrece ni gasta tokens),
  * más las comunes, y las de administración si escribe el dueño.
  */
-export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: { tablas?: boolean; camposProducto?: boolean } = {}): LLMToolDefinition[] {
+export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: { tablas?: boolean; camposProducto?: boolean; fechaProducto?: boolean } = {}): LLMToolDefinition[] {
   const permitidas = new Set<string>(["agregar_miembro", "deshacer_ultimo", "responder"]);
   for (const m of activos) for (const n of POR_MODULO[m] ?? []) permitidas.add(n);
   if (datos.tablas) { permitidas.add("registrar_en_tabla"); permitidas.add("consultar_tabla"); }
   if (datos.camposProducto && activos.includes("inventario")) permitidas.add("datos_producto");
+  if (datos.fechaProducto && activos.includes("inventario")) permitidas.add("consultar_fechas");
   // Artículos: solo el dueño (cuestan Sonnet y publican a nombre del negocio).
   if (esDueno && activos.includes("seo")) permitidas.add("pedir_articulo");
   if (esDueno && activos.includes("automatizaciones")) for (const t of TOOLS_AUTOMATIZACIONES) permitidas.add(t.name);

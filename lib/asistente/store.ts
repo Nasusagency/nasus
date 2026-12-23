@@ -14,7 +14,7 @@ import type { Contacto, TipoContacto } from "./directorio";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; pago_proveedor?: ProveedorPago | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; pago_proveedor?: ProveedorPago | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null; perfil?: unknown }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "encargado" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -27,7 +27,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,pago_proveedor,reactivado_at,tablero_clave_hash,giro,modulos";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,pago_proveedor,reactivado_at,tablero_clave_hash,giro,modulos,perfil";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -99,10 +99,10 @@ export async function borrarAlta(numero: string): Promise<void> {
   await db().from("asistente_altas").delete().eq("numero", numero);
 }
 
-export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null; giro?: Giro | null }): Promise<Espacio> {
+export async function crearEspacio(input: { nombre: string; sector: string | null; queRegistrar: string | null; numero: string; alta?: Alta | null; giro?: Giro | null; plan?: Plan }): Promise<Espacio> {
   const alta = input.alta ?? null;
   const espacio = ok(
-    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS, plan: alta?.plan ?? "basica", giro: input.giro ?? alta?.giro ?? null,
+    await db().from("asistente_espacios").insert({ nombre: input.nombre.slice(0, 120), sector: input.sector?.slice(0, 200) ?? null, que_registrar: input.queRegistrar?.slice(0, 500) ?? null, limite_movimientos: PRUEBA_MOVIMIENTOS, plan: alta?.plan ?? input.plan ?? "basica", giro: input.giro ?? alta?.giro ?? null,
       registro_origen: alta?.acepto_privacidad_at ? "web" : "whatsapp", atribucion: alta?.atribucion ?? null, pago_ref: alta?.pago_ref ?? null, mp_preapproval_id: alta?.mp_preapproval_id ?? null, pago_proveedor: alta?.pago_proveedor ?? "mercadopago", mp_estado: alta?.mp_estado ?? null }).select(COLS_ESPACIO).single(),
     "asistente_espacio_escritura",
   ) as Espacio;

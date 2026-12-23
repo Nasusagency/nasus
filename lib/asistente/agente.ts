@@ -22,7 +22,7 @@ import {
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
-  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBienvenidaSimulacion, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
+  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
@@ -32,13 +32,16 @@ import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./me
 import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
 import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tiposPermitidos } from "./importar-store";
 import type { Espacio, Miembro } from "./store";
-import { codigoEnTexto } from "@/lib/simulador/core";
+import { codigoEnTexto, limpiarEntrada } from "@/lib/simulador/core";
 import { ligarSimulacion, simulacionSuelta, type Simulacion } from "@/lib/simulador/store";
 import { QUE_REGISTRAR_GIRO, esIntencionPrueba, giroDePalabraAlta, type Giro } from "./giro";
-import { nombreEmpresaSiVacio } from "./crm";
+import { nombreEmpresaSiVacio, sincronizarLead } from "./crm";
+import { giroDe, leerPerfil, planDeTexto, promptPerfil, textoBienvenidaPerfil } from "./perfil";
+import { aplicarPerfil, perfilar } from "./perfil-ia";
 import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
 import { modulosActivos, moduloActivo, esModuloId, incluido, MODULOS } from "./modulos";
 import { permitido, presupuestoMxn } from "./presupuesto";
+import type { PlanId } from "./planes";
 import { puede } from "./roles";
 import * as publicaciones from "./publicaciones-store";
 import * as anunciosWa from "./anuncios-whatsapp";
@@ -49,7 +52,7 @@ import { dispararPropuesta } from "./publicaciones-disparo";
 import * as esquemaStore from "./esquema-store";
 import { listarLeads } from "./leads-store";
 import { formatearLeads } from "./leads";
-import { buscarObjeto, camposActivos, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
+import { buscarObjeto, campoFecha, camposActivos, formatearPorFecha, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
 
 /**
  * Nasus Assistant · Básica. El webhook de WhatsApp le pasa primero cada mensaje:
@@ -373,10 +376,14 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
   // «demo …» (la palabra de siempre) o un alta ya abierta: como antes. Lo nuevo (el texto prellenado aunque lo
   // editen, o cualquier texto desde un botón del Assistant) solo en el primer contacto: nunca a un prospecto o
   // cliente de la agencia ni a un admin que ya habla con el 1602 (el miembro del asistente ya no vuelve al bot de ventas).
-  const explicita = /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
+  // Viene de contar su negocio en la página: el código lo dio el servidor, así que es tan claro como «demo …».
+  const codigo = codigoEnTexto(text);
+  const sim = codigo ? await simulacionSuelta(codigo).catch(() => null) : null;
+  const explicita = !!sim || /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
   const nueva = !explicita && (esIntencionPrueba(text) || (!alta && !!text && !!desdeAsistente && (await desdeAsistente().catch(() => false))));
   const permitida = explicita || !!alta || (nueva && !!primerContacto && (await primerContacto().catch(() => false)));
   if ((explicita || nueva) && permitida) {
+    if (sim) return empezarConSimulacion(responder, numero, alta, sim, planDeTexto(text), atribucion);
     const giro = giroTexto ?? alta?.giro ?? null;
     if (alta?.paso === 2 && alta.nombre) { // registro web: ya sabemos el negocio
       if (giro) return darBienvenida(responder, numero, alta, alta.nombre, QUE_REGISTRAR_GIRO[giro], giro);
@@ -387,12 +394,8 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
     else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
     // Sin preguntas antes: la prueba arranca ya y lo primero es usarlo. El nombre se pone después.
     const fresca = await store.getAlta(numero);
-    // Viene del simulador: ya sabemos qué vende. Su producto entra al inventario y la simulación queda en su tablero.
-    const codigo = codigoEnTexto(text);
-    const sim = codigo ? await simulacionSuelta(codigo).catch(() => null) : null;
-    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: sim ? `${sim.resultado.nombre} (${sim.resultado.categoria})` : giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
+    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
     await store.borrarAlta(numero);
-    if (sim && await traerSimulacion(espacio.id, sim)) await responder(textoBienvenidaSimulacion(sim.resultado.nombre, sim.entrada.a.precio));
     await responder(textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
     return true;
   }
@@ -411,6 +414,35 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
   }
   const detalle = text.trim().slice(0, 500);
   return darBienvenida(responder, numero, alta, alta.nombre || "Mi negocio", detalle, alta.giro);
+}
+
+/**
+ * Contó su negocio en la página: la prueba empieza ya acomodada a él (perfil, campos, su producto con precio y la
+ * simulación en el tablero) y en el plan que escogió. Si algo de eso falla, la prueba empieza igual.
+ */
+async function empezarConSimulacion(responder: (t: string) => Promise<unknown>, numero: string, alta: store.Alta | null, sim: Simulacion, planTexto: PlanId, atribucion?: ResolverAtribucion): Promise<true> {
+  if (!alta) await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null);
+  const fresca = await store.getAlta(numero);
+  const perfil = leerPerfil(sim.resultado.perfil), nombre = fresca?.nombre || NOMBRE_PROVISIONAL;
+  const giro = perfil ? giroDe(perfil) : sim.resultado.esCita ? "citas" as const : "pedidos" as const;
+  const espacio = await store.crearEspacio({ nombre, sector: perfil?.negocio ?? `${sim.resultado.nombre} (${sim.resultado.categoria})`, queRegistrar: QUE_REGISTRAR_GIRO[giro], numero, alta: fresca, giro, plan: planTexto });
+  await store.borrarAlta(numero);
+  const precio = sim.entrada.a.precio;
+  const [producto, hechos] = await Promise.all([
+    traerSimulacion(espacio.id, sim),
+    perfil ? aplicarPerfil(espacio.id, numero, perfil, espacio.plan) : Promise.resolve([]),
+  ]);
+  const enlace = enlaceTablero(espacio.token);
+  await responder(perfil
+    ? textoBienvenidaPerfil(perfil, { producto: producto ? sim.resultado.nombre : null, precio, hechos, plan: espacio.plan, venceISO: espacio.prueba_vence_at, limite: espacio.limite_movimientos, enlace })
+    : textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlace, giro));
+  // Pro y Pro Max los configura el equipo con la persona. Quien se registró con plan en la web ya se avisó allá.
+  if (espacio.plan !== "basica" && !fresca?.plan) {
+    const plan = espacio.plan === "pro" ? "Pro" : "Pro Max";
+    const lead = await sincronizarLead({ numero, ciclo: "prueba", origen: "assistant_whatsapp", espacioId: espacio.id, plan: espacio.plan, interes: espacio.plan });
+    if (lead) await avisarAdmin(`Empezó su prueba de Nasus Assistant ${plan}: ${perfil?.negocio ?? "sin perfil"} (+${numero}). Contáctalo para configurarlo.`, { motivo: `Assistant ${plan}`, contacto: `${perfil?.negocio ?? "Sin nombre"} +${numero}`, enlace: `${sitio()}/admin/leads/${lead}` }).catch(() => {});
+  }
+  return true;
 }
 
 /** Liga la simulación al negocio nuevo y crea el producto con su precio. false si algo falló: la prueba empieza igual. */
@@ -435,7 +467,7 @@ async function darBienvenida(responder: (t: string) => Promise<unknown>, numero:
 type Uso = [gastoMxn: number, mensajesHoy: number] | null;
 
 /** Qué herramientas de datos propios tiene sentido ofrecer según lo que ya creó el negocio. */
-const datosDe = (e: EsquemaNegocio) => ({ tablas: e.objetos.some((o) => !o.archivado), camposProducto: camposActivos(e.campos, "productos").length > 0 });
+const datosDe = (e: EsquemaNegocio) => ({ tablas: e.objetos.some((o) => !o.archivado), camposProducto: camposActivos(e.campos, "productos").length > 0, fechaProducto: !!campoFecha(e) });
 
 async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso, avisarNasus?: AvisarNasus): Promise<string> {
   const esDueno = miembro.rol === "dueno";
@@ -443,7 +475,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     store.listarProductos(espacio.id),
     esquemaStore.cargarEsquema(espacio.id).catch((): EsquemaNegocio => ({ objetos: [], campos: [] })),
   ]);
-  const propios = promptCamposPropios(esquema);
+  const propios = promptCamposPropios(esquema), perfil = leerPerfil(espacio.perfil);
   const activos = modulosActivos(espacio.plan, espacio.modulos);
   const lista = productos.length ? productos.slice(0, 120).map((p) => `${p.nombre} (${p.unidad})`).join(", ") : "ninguno todavía";
   const previos = store.contextoVigente(miembro);
@@ -462,6 +494,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
       ...(esDueno && activos.includes("automatizaciones") ? [{ type: "text" as const, text: PROMPT_AUTOMATIZACIONES }] : []),
       { type: "text", text: `Negocio: ${espacio.nombre}. Ahora es ${ahoraMXTexto()}. Productos existentes: ${lista}.` },
+      ...(perfil ? [{ type: "text" as const, text: promptPerfil(perfil) }] : []),
       ...(propios ? [{ type: "text" as const, text: propios }] : []),
     ],
     messages: [
@@ -545,6 +578,17 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       await store.guardarExtraProducto(espacio.id, producto, datos);
       return `🏷️ ${producto.nombre}: ${resumenExtra(esquema.campos, "productos", datos)}`;
     }
+    case "conocer_negocio": {
+      const dicho = limpiarEntrada({ producto: typeof entrada.descripcion === "string" ? entrada.descripcion.slice(0, 160) : "", detalle: entrada.descripcion });
+      if (!dicho) return "¿De qué es tu negocio? Por ejemplo: «tengo una frutería a domicilio».";
+      if (uso && !permitido(espacio.plan, uso[0], uso[1], "accesorio")) return "Ya anoté de qué es tu negocio. Escríbeme lo que entra, lo que vendes o quién te debe.";
+      const perfil = await perfilar(dicho, "asistente_perfil", { espacioId: espacio.id });
+      if (!perfil) return "Cuéntame un poco más: qué vendes o qué servicio das.";
+      // La estructura se agrega sola solo la primera vez, cuando todavía no hay nada propio que mover.
+      const nuevo = !leerPerfil(espacio.perfil) && !esquema.campos.length && !esquema.objetos.length;
+      const hechos = await aplicarPerfil(espacio.id, miembro.numero, nuevo ? perfil : { ...perfil, campos: [], tabla: null }, espacio.plan);
+      return `Listo, me acomodé a tu negocio: *${perfil.negocio}*.${hechos.length ? `\n${hechos.map((h) => `• Te agregué ${h}`).join("\n")}\nSi no lo quieres, escribe DESHACER CAMBIO.` : ""}\n\nPrueba con:\n${perfil.frases.map((f) => `• «${f}»`).join("\n")}`;
+    }
     case "personalizar": {
       const pedido = typeof entrada.pedido === "string" ? entrada.pedido.trim() : "";
       if (!pedido) return "¿Qué quieres cambiar? Por ejemplo: «agrega código de cliente a mis ventas».";
@@ -593,6 +637,12 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
         if (!filas.length) return `No tengo registrado «${filtro}». Dime cuánto tienes, por ejemplo: «Tengo 20 kg de ${filtro}».`;
       }
       return formatearStock(filas, filtro || undefined);
+    }
+    case "consultar_fechas": {
+      const campo = campoFecha(esquema);
+      if (!campo) return "";
+      const [productos, movs] = await Promise.all([store.listarProductos(espacio.id), store.listarMovimientos(espacio.id)]);
+      return formatearPorFecha(calcularStock(productos, movs), campo, fechaMX());
     }
     case "consultar_deudas": {
       const [movs, pagos] = await Promise.all([store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);

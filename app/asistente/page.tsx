@@ -6,13 +6,19 @@ import { metodosPago, precioMensual } from "@/lib/asistente/suscripcion";
 import { confirmarRegresoStripe } from "@/lib/asistente/stripe";
 import { esIdStripe } from "@/lib/asistente/stripe-core";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
+import { plantillaActiva } from "@/lib/email/send";
+import { PERSONAS_PUBLICO, PUBLICO_TODOS, muestra } from "@/lib/simulador/core";
+import { POBLACION } from "@/lib/simulador/motor";
 import { PRECIO_BASICA_DEFAULT, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
-  title: "Nasus Assistant · Lo que entra, lo que sale y quién te debe",
-  description: "Escríbele a tu asistente lo que entra y lo que sale. Lo anota, te dice cuánto queda y quién te debe. Prueba gratis 5 días.",
+  title: "Nasus Assistant · Tu negocio por WhatsApp, a tu medida",
+  description: "Cuenta tu negocio o tu idea: 100 personas simuladas te dicen si te comprarían y ves el asistente que lo lleva por WhatsApp. Prueba gratis 5 días.",
   alternates: { canonical: "/asistente" },
 };
+
+/** La multitud del inicio: siempre la misma, se escoge una vez por servidor. */
+const GENTE = muestra(POBLACION, PUBLICO_TODOS, PERSONAS_PUBLICO, "portada");
 
 export default async function Asistente({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
@@ -27,5 +33,7 @@ export default async function Asistente({ searchParams }: { searchParams: Promis
     const ip = ipDe(await headers());
     after(async () => { if (await permitirUso("stripe-regreso", ip, 20, 3_600_000)) await confirmarRegresoStripe(sesion); });
   }
-  return <Experiencia planInicial={planQ} registroInicial={registroInicial} metodos={{ basica: metodosPago("basica"), pro: metodosPago("pro"), promax: metodosPago("promax") }} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio || registroInicial} />;
+  // Sin la plantilla encendida no se piden datos: nunca se ofrece un correo que no va a salir.
+  const correoListo = await plantillaActiva("simulador_resultados").catch(() => false);
+  return <Experiencia gente={GENTE} correoListo={correoListo} planInicial={planQ} registroInicial={registroInicial} metodos={{ basica: metodosPago("basica"), pro: metodosPago("pro"), promax: metodosPago("promax") }} precioBasica={precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT)} tarjetaOk={q.tarjeta === "ok"} deAnuncio={deAnuncio || registroInicial} />;
 }

@@ -6,9 +6,11 @@ import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import poblacionMx from "./datos/poblacion-mx.json";
 import {
   ANCLAS, ESQUEMA_DOS, ESQUEMA_INTERPRETE, ESQUEMA_RESUMEN, ESQUEMA_UNA, PROMPT_INTERPRETE, PROMPT_PERSONA, PROMPT_RESUMEN,
-  contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, porSuerte, textoEntrada, textoPublico,
+  contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, porGrupo, porSuerte, textoEntrada, textoPublico,
   type Conteos, type Entrada, type Freno, type Interpretacion, type Persona, type Poblacion, type Publico, type Resumen, type Voto,
 } from "./core";
+
+import type { Etapa, Perfil, Sugerencia } from "@/lib/asistente/perfil";
 
 /** Motor del simulador: una llamada corta a Haiku por persona, muchas a la vez. Nunca escribe en consola lo que se simuló. */
 export const POBLACION = poblacionMx as Poblacion;
@@ -93,6 +95,10 @@ export interface Resultado {
   /** Solo con dos opciones: quién ganó, o «empate» si la diferencia pudo ser suerte. */
   gana?: "a" | "b" | "empate";
   frases: Array<{ d: Voto["d"]; pienso: string }>;
+  /** Desglose por edad, sexo, ingreso y lugar, para el estudio completo. */
+  grupos?: ReturnType<typeof porGrupo>;
+  /** Solo en /asistente: el negocio que contó, en qué va y el plan que le toca. */
+  perfil?: Perfil | null; etapa?: Etapa; plan?: Sugerencia | null;
 }
 
 export type Suceso =
@@ -143,12 +149,12 @@ export async function simular(p: {
       p.b ? Promise.resolve(null) : interesPromedio(votos, gasto),
     ]);
     const a = conteos.a ?? 0, b = conteos.b ?? 0;
-    const frases = (["compra", "a", "b", "tal_vez", "no", "ninguna"] as const).flatMap((d) => votos.filter((v): v is Voto => v?.d === d && !!v.pienso).slice(0, 3).map((v) => ({ d: v.d, pienso: v.pienso })));
+    const frases = (["compra", "a", "b", "tal_vez", "no", "ninguna"] as const).flatMap((d) => votos.filter((v): v is Voto => v?.d === d && !!v.pienso).slice(0, 6).map((v) => ({ d: v.d, pienso: v.pienso })));
     return {
       ok: true, interpretacion: inter, votos,
       resultado: {
         nombre: inter.nombre, categoria: inter.categoria, publico: inter.publico, publicoTexto: textoPublico(inter.publico), hoy: inter.hoy, esCita: inter.esCita,
-        personas: conteos.total, conteos, frenos: frenos(votos), grupo: mejorGrupo(personas, votos), interes: prom, resumen: json ? leerResumen(json) : null, frases,
+        personas: conteos.total, conteos, frenos: frenos(votos), grupo: mejorGrupo(personas, votos), grupos: porGrupo(personas, votos), interes: prom, resumen: json ? leerResumen(json) : null, frases,
         ...(p.b ? { gana: porSuerte(a, b) < 0.05 ? (a > b ? "a" as const : "b" as const) : "empate" as const } : {}),
       },
     };

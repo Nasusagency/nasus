@@ -1,5 +1,6 @@
 import { calcularSaldos, calcularStock, fmtCantidad, fmtMonto } from "@/lib/asistente/core";
 import * as store from "@/lib/asistente/store";
+import { leerPerfil } from "@/lib/asistente/perfil";
 import { moduloActivo } from "@/lib/asistente/modulos";
 import { agruparConversaciones } from "@/lib/asistente/whatsapp-propio";
 import { cuentaDe, listarMensajes } from "@/lib/asistente/whatsapp-propio-store";
@@ -23,6 +24,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
   const t = await abrirTablero(params, searchParams);
   if ("candado" in t) return t.candado;
   const { token, espacio } = t;
+  const frases = leerPerfil(espacio.perfil)?.frases;
   const on = (id: Parameters<typeof moduloActivo>[2]) => moduloActivo(espacio.plan, espacio.modulos, id);
   const conInventario = on("inventario"), conCobros = on("cobros"), conRecordatorios = on("recordatorios"), conWhatsapp = on("whatsapp_propio");
 
@@ -62,7 +64,7 @@ export default async function Inicio({ params, searchParams }: { params: Promise
       {sinResponder != null && <Tarjeta etiqueta="WhatsApp sin responder" valor={sinResponder} href={`${base}/whatsapp`} alerta={sinResponder > 0} />}
     </div>
 
-    {conInventario && !productos.length && !movs.length && <Arranque t={t} titulo="Empieza aquí: trae lo que ya tienes" ejemplo="Tengo 200 kg de azúcar y 48 refrescos" />}
+    {conInventario && !productos.length && !movs.length && <Arranque t={t} titulo="Empieza aquí: trae lo que ya tienes" ejemplo={frases?.[0] ?? "Tengo 200 kg de azúcar y 48 refrescos"} />}
 
     {conInventario && <Seccion titulo="Últimos movimientos">
       {movs.length === 0 ? <Vacio>Todavía no hay movimientos. Escríbele a tu asistente, por ejemplo: «Vendí 3 cajas de refresco a Don Juan en $450».</Vacio>
@@ -74,10 +76,12 @@ export default async function Inicio({ params, searchParams }: { params: Promise
 
     <Seccion titulo="Pídeselo a tu asistente" nota="Por WhatsApp o con el botón de ayuda, abajo a la derecha.">
       <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2">
-        {conInventario && <li className="rounded-lg border border-white/10 p-3">«Me llegaron 20 kg de azúcar»</li>}
-        {conInventario && <li className="rounded-lg border border-white/10 p-3">«¿Qué me falta?»</li>}
-        {conCobros && <li className="rounded-lg border border-white/10 p-3">«¿Quién me debe?»</li>}
-        {conRecordatorios && <li className="rounded-lg border border-white/10 p-3">«Recuérdame cobrarle a Don Juan el viernes»</li>}
+        {frases ? frases.map((f) => <li key={f} className="rounded-lg border border-white/10 p-3">«{f}»</li>) : <>
+          {conInventario && <li className="rounded-lg border border-white/10 p-3">«Me llegaron 20 kg de azúcar»</li>}
+          {conInventario && <li className="rounded-lg border border-white/10 p-3">«¿Qué me falta?»</li>}
+          {conCobros && <li className="rounded-lg border border-white/10 p-3">«¿Quién me debe?»</li>}
+          {conRecordatorios && <li className="rounded-lg border border-white/10 p-3">«Recuérdame cobrarle a Don Juan el viernes»</li>}
+        </>}
         <li className="rounded-lg border border-white/10 p-3">«Agrega a Juan 33 1234 5678» (para tu equipo)</li>
         <li className="rounded-lg border border-white/10 p-3">DESHACER anula lo último que registraste</li>
         <li className="rounded-lg border border-white/10 p-3">📎 Mándale tu Excel o CSV y lo carga solo</li>

@@ -5,6 +5,8 @@ import { CONSENT_TEXT } from "@/lib/crm/consent-text";
 import BarraLanzamiento from "./BarraLanzamiento";
 import { DETALLE_PLANES_PATH, PLANES, PRONTO, mxn, PRECIO_PRO, PRECIO_PROMAX, PRECIO_LISTA, descuentoLanzamiento, type PlanId } from "@/lib/asistente/planes";
 import { useTip } from "./tips";
+import CampoWhatsapp from "./_ui/CampoWhatsapp";
+import { numeroValido, type Telefono } from "@/lib/asistente/telefono-campo";
 import ElegirPago, { NOMBRE_PAGO, type Metodo } from "./_ui/Pagos";
 import { reportGoogleAdsRegistroConversion } from "@/lib/google-ads/conversions";
 import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
@@ -22,39 +24,12 @@ const campo = "w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 t
 const etiqueta = "mb-1 block text-xs uppercase tracking-widest text-[#94702f]";
 const boton = "w-full rounded-lg bg-[#0d0d14] px-4 py-3 text-center font-semibold text-[#f6f3ec] disabled:opacity-40";
 
-/** Lada + bandera. México primero; el resto, los países donde más se usa WhatsApp para vender. */
-const LADAS: Array<[string, string, string]> = [
-  ["52", "🇲🇽", "México"], ["1", "🇺🇸", "EE. UU. / Canadá"], ["57", "🇨🇴", "Colombia"], ["502", "🇬🇹", "Guatemala"], ["503", "🇸🇻", "El Salvador"],
-  ["504", "🇭🇳", "Honduras"], ["505", "🇳🇮", "Nicaragua"], ["506", "🇨🇷", "Costa Rica"], ["507", "🇵🇦", "Panamá"], ["51", "🇵🇪", "Perú"],
-  ["56", "🇨🇱", "Chile"], ["54", "🇦🇷", "Argentina"], ["593", "🇪🇨", "Ecuador"], ["58", "🇻🇪", "Venezuela"], ["591", "🇧🇴", "Bolivia"],
-  ["595", "🇵🇾", "Paraguay"], ["598", "🇺🇾", "Uruguay"], ["34", "🇪🇸", "España"],
-];
-
-/** Solo dígitos; si pegan el número con la lada incluida, se la quitamos. */
-function limpiarNumero(valor: string, lada: string): string {
-  let d = valor.replace(/\D/g, "");
-  if (lada === "52" && d.length > 10) d = d.replace(/^521?(?=\d{10}$)/, "");
-  else if (d.length > 10 && d.startsWith(lada)) d = d.slice(lada.length);
-  return d.slice(0, lada === "52" ? 10 : 12);
-}
-/** Se acomoda solo: 33 1234 5678 en Guadalajara, CDMX y Monterrey; 222 123 4567 en el resto. */
-function formatearNumero(d: string, lada: string): string {
-  const grupos = lada === "52" && /^(33|55|81)/.test(d) ? [2, 4, 4] : d.length <= 10 ? [3, 3, 4] : [3, 3, 3, 3];
-  const out: string[] = [];
-  let i = 0;
-  for (const g of grupos) { if (i >= d.length) break; out.push(d.slice(i, i + g)); i += g; }
-  if (i < d.length) out.push(d.slice(i));
-  return out.join(" ");
-}
-const numeroValido = (d: string, lada: string) => (lada === "52" ? d.length === 10 : d.length >= 7 && d.length <= 12);
-
 /** Registro: 1) plan, 2) datos, 3) directo al pago (Stripe; o PayPal / Mercado Pago si lo eligió). El botón de avanzar siempre se ve. */
-export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro, planInicial = null }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null; planInicial?: PlanId | null }) {
-  const WA = enlaceWhatsappAlta(giro);
+export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro, whatsapp, contacto = null, planInicial = null }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null; whatsapp?: string; contacto?: { tel: Telefono; correo: string } | null; planInicial?: PlanId | null }) {
+  const WA = whatsapp ?? enlaceWhatsappAlta(giro);
   const [plan, setPlan] = useState<PlanId>(planInicial ?? "basica");
-  const [lada, setLada] = useState("52");
-  const [digitos, setDigitos] = useState("");
-  const [correo, setCorreo] = useState("");
+  const [tel, setTel] = useState<Telefono>(contacto?.tel ?? { lada: "52", digitos: "" });
+  const [correo, setCorreo] = useState(contacto?.correo ?? "");
   const [negocio, setNegocio] = useState("");
   const [marketing, setMarketing] = useState(false);
   const [acepto, setAcepto] = useState(false);
@@ -69,7 +44,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
   const pideTarjeta = pagoCon !== null;
   const elegido = PLANES.find((p) => p.id === plan)!;
   const correoOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo.trim());
-  const listoParaEnviar = acepto && numeroValido(digitos, lada) && (pagoCon !== "mercadopago" || correoOk) && !enviando;
+  const listoParaEnviar = acepto && numeroValido(tel) && (pagoCon !== "mercadopago" || correoOk) && !enviando;
 
   async function registrar(e: React.FormEvent) {
     e.preventDefault();
@@ -83,7 +58,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
     if (document.referrer) atribucion.referrer = document.referrer;
     const tt = datosTikTok(); // mismo event_id para el pixel y la Events API
     try {
-      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${lada}${digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro, tt, proveedor: pagoCon }) });
+      const res = await fetch("/api/asistente/registro", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ numero: `+${tel.lada}${tel.digitos}`, acepto, correo: correo.trim(), atribucion, negocio, marketing, plan, giro, tt, proveedor: pagoCon }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         trackAsistentePaso("registrado", { plan, tarjeta: data.tarjeta ? "si" : "no" });
@@ -160,13 +135,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-3 text-sm">
               <p className="text-zinc-600">Plan <b>{elegido.nombre}</b> · 5 días gratis. {pideTarjeta ? `Después ${mxn(precios[plan])} al mes; cancelas cuando quieras.` : elegido.conEquipo ? "Te contactamos durante tu prueba para configurarlo contigo." : "Hasta 50 movimientos."}{" "}
                 <button type="button" onClick={() => setFase({ t: "plan" })} className="underline">Cambiar</button></p>
-              <div><span className={etiqueta}>Tu WhatsApp</span>
-                <div className="flex gap-2">
-                  <select value={lada} onChange={(e) => { setLada(e.target.value); setDigitos((d) => limpiarNumero(d, e.target.value)); }} aria-label="Lada del país" className="w-[6.5rem] shrink-0 rounded-lg border border-[#0d0d14]/25 bg-white px-2 py-3 text-base focus:border-[#007f89] focus:outline-none">
-                    {LADAS.map(([c, f, n]) => <option key={`${c}-${n}`} value={c}>{f} +{c}</option>)}
-                  </select>
-                  <input value={formatearNumero(digitos, lada)} onChange={(e) => setDigitos(limpiarNumero(e.target.value, lada))} inputMode="tel" autoComplete="tel-national" placeholder={lada === "52" ? "33 1234 5678" : "Tu número"} aria-label="Número de WhatsApp" className={`${campo} min-w-0 flex-1`} />
-                </div></div>
+              <CampoWhatsapp valor={tel} onCambiar={setTel} etiqueta={etiqueta} campo={campo} />
               {disponibles.length > 1 && (
                 <div><span className={etiqueta}>Cómo quieres pagar</span>
                   <ElegirPago metodos={disponibles} elegido={pagoCon!} onElegir={setMetodo} /></div>

@@ -275,6 +275,14 @@ export function mejorGrupo(personas: Persona[], votos: Array<Voto | null>): { gr
   return mejor && { grupo: mejor.grupo, dentro: mejor.dentro, fuera: mejor.fuera };
 }
 
+/** Cuántos comprarían, dudan o no quieren en cada grupo (con dos versiones: A, ninguna, B). Sin conclusiones: solo conteos. */
+export function porGrupo(personas: Persona[], votos: Array<Voto | null>): Array<{ grupo: string; n: number; si: number; duda: number }> {
+  return GRUPOS.map(([grupo, es]) => {
+    const suyos = votos.filter((v, i): v is Voto => !!v && es(personas[i]));
+    return { grupo, n: suyos.length, si: suyos.filter((v) => v.d === "compra" || v.d === "a").length, duda: suyos.filter((v) => v.d === "tal_vez" || v.d === "ninguna").length };
+  });
+}
+
 /** La misma gente con otro precio o texto: cuántos se animaron, cuántos se bajaron y si el cambio es de verdad. */
 export function compararPareado(antes: Array<Voto | null>, despues: Array<Voto | null>): { suben: number; bajan: number; claro: boolean } {
   const v = (x: Voto) => (x.d === "compra" ? 2 : x.d === "tal_vez" ? 1 : 0);
@@ -339,4 +347,3 @@ const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const codigoNuevo = (bytes: Uint8Array) => Array.from(bytes.slice(0, 8), (b) => LETRAS[b % LETRAS.length]).join("");
 /** «…simulación K7Q2MXAB» → K7Q2MXAB. */
 export const codigoEnTexto = (t: string) => /\bsimulaci[oó]n\s*:?\s*([A-HJKMNP-Z2-9]{8})\b/i.exec(t)?.[1].toUpperCase() ?? null;
-export const textoWhatsapp = (codigo: string | null, esCita = false) => `Hola, quiero probar Nasus Assistant 5 días gratis para ${esCita ? "mis citas" : "mis pedidos y ventas"}.${codigo ? ` Ya probé mi producto, simulación ${codigo}` : ""}`;

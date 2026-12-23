@@ -70,8 +70,8 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
   },
   "nasus-assistant/prueba-gratis": {
     blocks: [
-      "Cualquier plan empieza con una prueba gratis de 5 días. El registro se hace en nasus.mx/asistente: se elige qué se quiere llevar (inventario, pedidos y ventas o citas), el plan y se deja el número de WhatsApp.",
-      `Después se abre el WhatsApp de Nasus (${WA}) con un mensaje listo para enviar, y el asistente pregunta lo que necesita para empezar.`,
+      "Cualquier plan empieza con una prueba gratis de 5 días. El registro se hace en nasus.mx/asistente: se cuenta de qué es el negocio y la página muestra lo que el asistente llevaría de ese negocio y el plan que le conviene. También se puede abrir WhatsApp directo.",
+      `Después se abre el WhatsApp de Nasus (${WA}) con un mensaje listo para enviar, y la prueba empieza con ese primer mensaje.`,
       REGLAS,
     ],
     related: ["nasus-assistant/planes-y-precios", "nasus-assistant/datos-y-privacidad"],

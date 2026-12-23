@@ -24,6 +24,9 @@ export interface DatosLead {
   plan?: string | null;
   /** Pro o Pro Max elegido: el equipo debe contactar (requiere humano, etapa qualified). */
   interes?: "pro" | "promax" | null;
+  /** Dejó sus datos en /asistente para recibir su estudio: correo y lo que contó de su negocio. */
+  correo?: string | null;
+  simulacion?: { codigo: string; negocio: string; producto: string; precio: number | null; etapa: string | null; plan_sugerido: string | null; compran: number; de: number } | null;
 }
 
 /** Crea o actualiza el lead del número y registra el cambio de ciclo. Devuelve el id del lead o null. */
@@ -34,7 +37,7 @@ export async function sincronizarLead(d: DatosLead): Promise<string | null> {
     const db = createServiceClient();
     if (!db) return null;
     const now = new Date().toISOString();
-    const { data: ex } = await db.from("whatsapp_leads").select("id,lifecycle,nombre_empresa,datos_estructurados").in("numero", buildLookupCandidates(d.numero)).limit(1).maybeSingle();
+    const { data: ex } = await db.from("whatsapp_leads").select("id,lifecycle,nombre_empresa,resumen,datos_estructurados").in("numero", buildLookupCandidates(d.numero)).limit(1).maybeSingle();
     const prev = ((ex?.datos_estructurados as Record<string, unknown> | null) ?? {});
     const prevA = (prev.asistente as Record<string, unknown> | undefined) ?? {};
     const asistente = {
@@ -42,13 +45,19 @@ export async function sincronizarLead(d: DatosLead): Promise<string | null> {
       ...(d.espacioId ? { espacio_id: d.espacioId } : {}), ...(d.plan ? { plan: d.plan } : {}), ...(d.interes ? { plan_interes: d.interes } : {}),
       ...(d.sitioWeb ? { sitio_web: d.sitioWeb } : {}),
       ...(d.atribucion && !prevA.atribucion ? { atribucion: d.atribucion } : {}),
+      ...(d.simulacion ? { simulacion: d.simulacion } : {}),
     };
+    // El correo que ya tenía el contacto manda: un registro de la web nunca lo cambia.
+    const correo = d.correo && !prev.email ? { email: d.correo } : {};
+    const s = d.simulacion;
+    const resumen = s ? `Probó su idea en /asistente: ${s.negocio} («${s.producto}»${s.precio === null ? "" : ` a $${s.precio}`}). ${s.compran} de ${s.de} personas simuladas lo comprarían.${s.plan_sugerido ? ` Plan sugerido: ${s.plan_sugerido}.` : ""}` : null;
     let id: string | null = ex?.id ?? null;
     if (ex) {
       const clienteAgencia = ex.lifecycle === "client" && !prevA.estado;
       const noBajar = d.ciclo === "registrado" && ex.lifecycle !== "lead";
-      const cambios: Record<string, unknown> = { datos_estructurados: { ...prev, asistente }, ultima_interaccion: now, updated_at: now };
+      const cambios: Record<string, unknown> = { datos_estructurados: { ...prev, ...correo, asistente }, ultima_interaccion: now, updated_at: now };
       if (!clienteAgencia && !noBajar) cambios.lifecycle = LIFECYCLE[d.ciclo];
+      if (!ex.resumen && resumen) cambios.resumen = resumen;
       if (!ex.nombre_empresa && d.empresa) cambios.nombre_empresa = d.empresa.slice(0, 120);
       if (d.interes) { cambios.stage = "qualified"; cambios.requiere_humano = true; cambios.razon_handoff = `Nasus Assistant ${d.interes === "pro" ? "Pro" : "Pro Max"}`; }
       if (d.ciclo === "cliente" && !clienteAgencia) { cambios.converted_at = now; cambios.converted_by = "system"; }
@@ -57,8 +66,8 @@ export async function sincronizarLead(d: DatosLead): Promise<string | null> {
     } else {
       const { data: nuevo, error } = await db.from("whatsapp_leads").insert({
         numero: d.numero, nombre_empresa: d.empresa?.slice(0, 120) ?? null, stage: "opportunity", lifecycle: LIFECYCLE[d.ciclo],
-        origin_source: d.origen, resumen: "Se registró para probar Nasus Assistant.",
-        ...(d.interes ? { stage: "qualified", requiere_humano: true, razon_handoff: `Nasus Assistant ${d.interes === "pro" ? "Pro" : "Pro Max"}` } : {}), datos_estructurados: { asistente },
+        origin_source: d.origen, resumen: resumen ?? "Se registró para probar Nasus Assistant.",
+        ...(d.interes ? { stage: "qualified", requiere_humano: true, razon_handoff: `Nasus Assistant ${d.interes === "pro" ? "Pro" : "Pro Max"}` } : {}), datos_estructurados: { ...correo, asistente },
         ultima_interaccion: now, updated_at: now,
         ...(d.ciclo === "cliente" ? { converted_at: now, converted_by: "system" } : {}),
       }).select("id").single();

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { calcularStock, fmtCantidad, fmtMonto } from "@/lib/asistente/core";
+import { leerPerfil } from "@/lib/asistente/perfil";
 import * as store from "@/lib/asistente/store";
 import { cargarEsquema } from "@/lib/asistente/esquema-store";
 import { camposActivos, mostrarValor, type EsquemaNegocio } from "@/lib/asistente/esquema";
@@ -36,7 +37,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
 
   return <Shell {...t} activo="inventario" titulo="Inventario" subtitulo={`${stock.length} ${stock.length === 1 ? "producto" : "productos"}`}
     acciones={stock.length > 0 ? <BarraDatos t={t} hoja="inventario" sugerido="productos" /> : undefined}>
-    {stock.length === 0 && <Arranque t={t} titulo="Carga tu inventario" ejemplo="Tengo 200 kg de azúcar y 48 refrescos" sugerido="productos" />}
+    {stock.length === 0 && <Arranque t={t} titulo="Carga tu inventario" ejemplo={leerPerfil(espacio.perfil)?.frases[0] ?? "Tengo 200 kg de azúcar y 48 refrescos"} sugerido="productos" />}
     <Seccion titulo="Existencias">
       {stock.length === 0 ? <Vacio>Aún no hay productos.</Vacio> : <Tabla cabeza={<><Th>Producto</Th><Th derecha>Hay</Th><Th>Unidad</Th>{colsProd.map((c) => <Th key={c.clave}>{c.nombre}</Th>)}<Th /></>}>
         {stock.map((f) => <tr key={f.producto.id} className="border-t border-white/5">

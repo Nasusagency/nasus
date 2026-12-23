@@ -1,9 +1,11 @@
 import { after } from "next/server";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
+import { esEtapa, sugerirPlan } from "@/lib/asistente/perfil";
+import { perfilar } from "@/lib/asistente/perfil-ia";
 import { PERSONAS_PUBLICO, limpiarEntrada } from "@/lib/simulador/core";
 import { MENSAJE_ERROR, esSemilla, flujo, mismoOrigen } from "@/lib/simulador/flujo";
 import { simular } from "@/lib/simulador/motor";
-import { borrarSueltas, guardarSimulacion, publicoPrevio } from "@/lib/simulador/store";
+import { borrarSueltas, guardarSimulacion, publicoPrevio, simulacionSuelta } from "@/lib/simulador/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,21 +16,33 @@ const DIA = 86_400_000;
 const topeDia = () => { const n = Number(process.env.SIMULADOR_DIA); return Number.isInteger(n) && n >= 0 ? n : 300; };
 const no = (mensaje: string, status: number) => Response.json({ mensaje }, { status });
 
-/** Simulador público (`/simulador`). Sin cuenta: 6 al día por red. Solo llamadas desde el propio sitio. */
+/**
+ * Entrada de /asistente: la persona cuenta su negocio, 100 personas simuladas opinan y sale el perfil con el plan que le
+ * toca. Sin cuenta: 6 simulaciones al día por red. Sin cupo, el perfil sale igual (cuesta una sola llamada). Solo desde el
+ * propio sitio.
+ */
 export async function POST(req: Request) {
   if (!mismoOrigen(req)) return no("No disponible.", 403);
   const b = await req.json().catch(() => null) as Record<string, unknown> | null;
   const entrada = limpiarEntrada(b);
-  if (!entrada) return no("Escribe qué vendes y, si quieres, su precio en pesos.", 400);
-  if (!(await permitirUso("simulador", ipDe(req.headers), 6, DIA))) return no("Ya usaste tus simulaciones de hoy. Mañana tienes más, o sigue en Nasus Assistant.", 429);
-  if (!(await permitirUso("simulador-total", "todos", topeDia(), DIA))) return no("Hoy se acabaron las simulaciones gratis. Vuelve mañana.", 429);
+  if (!entrada) return no("Escribe de qué es tu negocio y, si quieres, su precio en pesos.", 400);
+  const etapa = esEtapa(b?.etapa) ? b.etapa : "vendo", ip = ipDe(req.headers);
+  if (!(await permitirUso("simulador-perfil", ip, 15, DIA)) || !(await permitirUso("simulador-perfil-total", "todos", topeDia() * 4, DIA))) return no("Ya probaste varias veces hoy. Sigue directo en WhatsApp.", 429);
+  const cupo = (await permitirUso("simulador", ip, 6, DIA)) && (await permitirUso("simulador-total", "todos", topeDia(), DIA));
   after(async () => { if (await permitirUso("simulador-limpieza", "todos", 1, DIA)) await borrarSueltas().catch(() => {}); });
   const semilla = esSemilla(b?.semilla) ? b.semilla : crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   return flujo(req.signal, async (emitir, cortar) => {
     const previa = await publicoPrevio(b?.anterior, entrada, null);
-    const r = await simular({ entrada, previa, n: PERSONAS_PUBLICO, semilla, feature: "simulador_publico", emitir, cortar });
+    const antes = previa ? (await simulacionSuelta(b!.anterior as string).catch(() => null))?.resultado.perfil : null;
+    const pidePerfil = antes ? Promise.resolve(antes) : perfilar(entrada, "asistente_perfil_web", { cortar });
+    if (!cupo) {
+      const perfil = await pidePerfil;
+      return emitir(perfil ? { t: "sin_simulacion", perfil, plan: sugerirPlan(perfil, etapa), etapa } : { t: "error", mensaje: MENSAJE_ERROR.no_valida });
+    }
+    const [r, perfil] = await Promise.all([simular({ entrada, previa, n: PERSONAS_PUBLICO, semilla, feature: "simulador_publico", emitir, cortar }), pidePerfil]);
     if (!r.ok) return emitir({ t: "error", mensaje: MENSAJE_ERROR[r.error] });
-    const codigo = await guardarSimulacion({ origen: "publico", a: entrada, b: null, resultado: r.resultado });
-    emitir({ t: "fin", codigo, semilla, resultado: r.resultado });
+    const resultado = { ...r.resultado, etapa, perfil, plan: perfil ? sugerirPlan(perfil, etapa) : null };
+    const codigo = await guardarSimulacion({ origen: "publico", a: entrada, b: null, resultado });
+    emitir({ t: "fin", codigo, semilla, resultado });
   });
 }

@@ -149,7 +149,7 @@ export const MANUAL: Apartado[] = [
         "Con dos versiones solo hay ganador si la diferencia es clara. Si no, te dice que es un empate.",
         "Cada plan trae un número de simulaciones al mes; las que te quedan se ven en la pantalla.",
       ] },
-      { tipo: "consejo", texto: "Es una orientación para encontrar objeciones y comparar, no un pronóstico de ventas. Lo que diga la gente real siempre manda." },
+      { tipo: "consejo", texto: "Es una orientación para encontrar objeciones y comparar, no un pronóstico de ventas. Lo que diga la gente real siempre manda. El método completo está en nasus.mx/asistente/simulador." },
     ],
   },
   {

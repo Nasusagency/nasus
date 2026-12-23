@@ -38,6 +38,12 @@ export async function simulacionSuelta(codigo: string): Promise<Simulacion | nul
   return (data as Simulacion | null) ?? null;
 }
 
+/** La simulación de la página con ese código, esté ligada o no (para mandar su estudio). */
+export async function simulacionPublica(codigo: string): Promise<Simulacion | null> {
+  const { data } = await db().from("simulaciones").select(COLS).eq("codigo", codigo).eq("origen", "publico").maybeSingle();
+  return (data as Simulacion | null) ?? null;
+}
+
 /**
  * El público con el que ya se simuló esta misma idea: al cambiar solo el precio debe opinar exactamente la misma gente.
  * null si el código no es de quien pregunta o si cambió algo más que el precio.

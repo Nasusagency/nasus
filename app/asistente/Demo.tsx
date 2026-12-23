@@ -25,10 +25,10 @@ const num = (n: number) => new Intl.NumberFormat("es-MX", { maximumFractionDigit
 const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 
 /** Demo inmediata: sin registro. El estado vive aquí y viaja en cada mensaje; el servidor no guarda nada. Se remonta (key) al cambiar de giro. */
-export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: Giro }) {
-  const guion = GUION[giro];
+export default function Demo({ onProbar, giro, negocio, frases, producto }: { onProbar: () => void; giro: Giro; negocio?: string; frases?: string[]; producto?: string | null }) {
+  const guion = negocio && frases?.length ? { hola: `Hola 👋 Soy el asistente de tu negocio: ${negocio}. Escríbeme como a un empleado o toca una opción:`, sugerencias: frases } : GUION[giro];
   const [mensajes, setMensajes] = useState<Mensaje[]>([{ r: "a", t: guion.hola }]);
-  const [estado, setEstado] = useState<DemoEstado>(estadoVacio());
+  const [estado, setEstado] = useState<DemoEstado>(() => ({ ...estadoVacio(), productos: producto ? [{ nombre: producto.slice(0, 80), unidad: giro === "citas" ? "servicio" : "pza", stock: 0 }] : [] }));
   const [texto, setTexto] = useState("");
   const [cargando, setCargando] = useState(false);
   const [enviados, setEnviados] = useState(0);
@@ -44,7 +44,7 @@ export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: G
     setMensajes((m) => [...m, { r: "u", t: mensaje }]);
     setCargando(true);
     try {
-      const res = await fetch("/api/asistente/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mensaje, estado, giro }) });
+      const res = await fetch("/api/asistente/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mensaje, estado, giro, negocio }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.respuesta) {
         setMensajes((m) => [...m, { r: "a", t: data.respuesta }]);
@@ -69,7 +69,7 @@ export default function Demo({ onProbar, giro }: { onProbar: () => void; giro: G
 
   const invitar = enviados >= 2 && !bloqueo;
   const resumen = [
-    ...estado.productos.map((p) => `${p.nombre}: ${num(p.stock)} ${p.unidad}`),
+    ...(enviados ? estado.productos : []).map((p) => `${p.nombre}: ${num(p.stock)} ${p.unidad}`),
     ...estado.deudas.map((d) => `${d.contraparte} debe ${pesos(d.saldo)}`),
     ...(estado.citas.length ? [`📅 ${estado.citas.length} ${estado.citas.length === 1 ? "cita" : "citas"}`] : []),
   ];

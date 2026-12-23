@@ -20,16 +20,17 @@ const permitir = async (ip: string): Promise<boolean> =>
 export async function POST(req: NextRequest) {
   if (process.env.ASISTENTE_DEMO_WEB !== "true") return NextResponse.json({ error: "demo_apagada" }, { status: 503 });
 
-  let cuerpo: { mensaje?: unknown; estado?: unknown; giro?: unknown };
+  let cuerpo: { mensaje?: unknown; estado?: unknown; giro?: unknown; negocio?: unknown };
   try { cuerpo = await req.json(); } catch { return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 }); }
   const mensaje = typeof cuerpo.mensaje === "string" ? cuerpo.mensaje.trim().slice(0, MAX_CHARS) : "";
   if (!mensaje) return NextResponse.json({ error: "mensaje_vacio" }, { status: 400 });
+  const negocio = typeof cuerpo.negocio === "string" ? cuerpo.negocio.replace(/[^\p{L}\p{N} ,.&-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
   const estado = sanearEstado(cuerpo.estado);
   if (estado.n >= DEMO_MAX_MENSAJES * 3) return NextResponse.json({ error: "limite_demo" }, { status: 429 });
   if (!(await permitir(ipDe(req.headers)))) return NextResponse.json({ error: "limite" }, { status: 429 });
 
   try {
-    const r = await responderDemo(mensaje, estado, esGiro(cuerpo.giro) ? cuerpo.giro : "inventario");
+    const r = await responderDemo(mensaje, estado, esGiro(cuerpo.giro) ? cuerpo.giro : "inventario", negocio);
     return NextResponse.json({ respuesta: r.respuesta, estado: r.estado });
   } catch (err) {
     console.error("[asistente/demo]", err instanceof Error ? err.message : "error");

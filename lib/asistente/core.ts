@@ -309,15 +309,7 @@ export function textoBienvenidaRapida(venceISO: string, limite: number, enlace: 
     ...EJEMPLOS_GIRO[g].slice(1, 4),
     "",
     `Hasta ${limite} movimientos en la prueba. Si me equivoco, escribe DESHACER. Tu tablero (Excel y PDF): ${enlace}`,
-    "¿Cómo se llama tu negocio? Cuando quieras escríbeme «Mi negocio se llama …».",
-  ].join("\n");
-}
-
-/** Primer mensaje para quien llega del simulador: lo que ya probó, ya está listo para venderse. */
-export function textoBienvenidaSimulacion(producto: string, precio: number | null): string {
-  return [
-    `¡Hola! Ya sé qué vendes: *${producto}*${precio === null ? "" : ` a $${precio.toLocaleString("es-MX")}`}. Lo puse en tu inventario y tu simulación quedó guardada en tu tablero.`,
-    `Ahora sí, a venderlo. Cuando vendas uno, escríbeme «vendí 1 ${producto}» y yo llevo la cuenta.`,
+    "¿De qué es tu negocio? Dímelo como quieras («tengo una frutería», «soy dentista») y me acomodo a él. Y para ponerle nombre: «Mi negocio se llama …».",
   ].join("\n");
 }
 
