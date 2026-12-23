@@ -143,6 +143,6 @@ export const REGLAS_EN = [
   "Cancel whenever you want by messaging the assistant. No calls and no minimum term.",
   "What you recorded is kept if you cancel, and you can restart your trial once.",
   "Promotional prices apply to sign-ups within their dates. If you join at a promotional price, you keep it while you stay active.",
-  "Pro and Pro Max are set up with you: we contact you during your trial, and they are charged once they are ready.",
+  "We set up Pro and Pro Max with you during your trial. If you register your payment, the first charge happens when the 5 days end; if you start without a card, you pay when you decide to stay.",
   "Anything marked “coming soon” is not available yet. We will tell you when it is.",
 ];

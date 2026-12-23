@@ -63,7 +63,7 @@ export const GUIA_CONTENT: Record<string, GuiaContent> = {
       "Nasus Assistant tiene tres planes. Precios en pesos mexicanos al mes, IVA incluido:",
       PLANES.map((p) => `${p.nombre} (${mxn(PRECIO[p.id])} al mes): ${p.para.charAt(0).toLowerCase()}${p.para.slice(1)}. ${p.personas}; ${p.soporte.charAt(0).toLowerCase()}${p.soporte.slice(1)}.`),
       ...PLANES.flatMap((p): (string | string[])[] => [`${p.nombre} incluye:`, p.incluye, ...(p.proximamente.length ? [`${p.nombre}, funciones que se encienden conforme queda lista su conexión externa (qué está disponible hoy: nasus.mx/asistente/planes):`, p.proximamente.map((x) => x.texto)] : [])]),
-      "Básica se contrata sola, con tarjeta, desde nasus.mx/asistente. Pro y Pro Max se configuran con el equipo de Nasus durante la prueba y se cobran una vez que quedan listos.",
+      "Los tres planes se pueden contratar desde nasus.mx/asistente con 5 días de prueba. Pro y Pro Max además se configuran con el equipo de Nasus durante esa prueba. Con pago registrado, el primer cobro sale al terminar los 5 días; sin tarjeta, se paga al decidir quedarse.",
       "El detalle completo de los planes está en nasus.mx/asistente/planes.",
     ],
     related: ["nasus-assistant/prueba-gratis", "precios"],

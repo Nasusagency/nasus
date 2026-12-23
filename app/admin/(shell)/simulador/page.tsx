@@ -2,6 +2,8 @@ import { NOMBRE_CONFIANZA, NOMBRE_METODO, type Acierto, type Confianza, type Met
 import { PARES, ultimaPrueba } from "@/lib/simulador/prueba-store";
 import { EmptyState } from "../_ui/EmptyState";
 import Correr from "./Correr";
+import Revision from "./Revision";
+import { ultimaRevision } from "@/lib/simulador/revision-store";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +22,17 @@ function Renglon({ nombre, a, fuerte }: { nombre: string; a: Acierto; fuerte?: b
 }
 
 export default async function PruebaSimulador() {
-  const ultima = await ultimaPrueba().catch(() => undefined);
+  const [ultima, revision] = await Promise.all([ultimaPrueba().catch(() => undefined), ultimaRevision().catch(() => ({ corridos: [], cuando: null }))]);
   if (ultima === undefined) return <EmptyState title="No se pudo leer la prueba" description="Revisa que la migración 0100_simulador esté aplicada." />;
   const p = ultima?.prueba, r = p?.resultado;
   return <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
     <header>
-      <h1 className="text-xl font-semibold text-zinc-100">Simulador: prueba de acierto</h1>
+      <h1 className="text-xl font-semibold text-zinc-100">Simulador</h1>
+      <p className="mt-1 text-sm text-zinc-400">Revisión rápida: ofertas de las que ya sabemos qué debe salir. Córrela cada vez que cambie el motor.</p>
+    </header>
+    <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"><Revision inicial={revision.corridos} cuando={revision.cuando} /></section>
+    <header className="pt-4">
+      <h2 className="text-lg font-semibold text-zinc-100">Prueba de acierto</h2>
       <p className="mt-1 text-sm text-zinc-400">400 experimentos reales de titulares con un ganador conocido. El motor dice quién gana sin ver la respuesta: 200 sirven para ajustarlo y los otros 200 son el examen. Más 40 pares idénticos, donde lo correcto es decir «no sé».</p>
     </header>
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">

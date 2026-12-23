@@ -6,7 +6,7 @@ import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import poblacionMx from "./datos/poblacion-mx.json";
 import {
   ANCLAS, ESQUEMA_DOS, ESQUEMA_INTERPRETE, ESQUEMA_RESUMEN, ESQUEMA_UNA, PROMPT_INTERPRETE, PROMPT_PERSONA, PROMPT_RESUMEN,
-  contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, porGrupo, porSuerte, textoEntrada, textoPublico,
+  contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, publicoPosible, porGrupo, porSuerte, textoEntrada, textoPublico,
   type Conteos, type Entrada, type Freno, type Interpretacion, type Persona, type Poblacion, type Publico, type Resumen, type Voto,
 } from "./core";
 
@@ -90,7 +90,7 @@ async function interesPromedio(votos: Array<Voto | null>, gasto: Gasto): Promise
 }
 
 export interface Resultado {
-  nombre: string; categoria: string; publico: Publico; publicoTexto: string; hoy: string; esCita: boolean;
+  nombre: string; categoria: string; publico: Publico; publicoTexto: string; quienes?: string; hoy: string; esCita: boolean;
   personas: number; conteos: Conteos; frenos: Array<{ freno: Freno; n: number }>; grupo: ReturnType<typeof mejorGrupo>; interes: number | null; resumen: Resumen | null;
   /** Solo con dos opciones: quién ganó, o «empate» si la diferencia pudo ser suerte. */
   gana?: "a" | "b" | "empate";
@@ -124,15 +124,17 @@ export async function simular(p: {
     if (!inter) return { ok: false, error: p.cortar?.aborted ? "cortada" : "ia" };
     if (!inter.valida) return { ok: false, error: "no_valida" };
 
-    const personas = muestra(POBLACION, inter.publico, p.n, p.semilla);
-    p.emitir?.({ t: "publico", nombre: inter.nombre, categoria: inter.categoria, texto: textoPublico(inter.publico), personas });
+    // El público que sí se pudo juntar: es el que se le dice a la persona.
+    const { publico } = publicoPosible(POBLACION, inter.publico, p.n), quienes = inter.quienes;
+    const personas = muestra(POBLACION, publico, p.n, p.semilla), publicoTexto = [textoPublico(publico), quienes].filter(Boolean).join(", ");
+    p.emitir?.({ t: "publico", nombre: inter.nombre, categoria: inter.categoria, texto: publicoTexto, personas });
     const votos: Array<Voto | null> = Array(personas.length).fill(null);
     let fallos = 0;
     await enParalelo(personas, async (persona, i) => {
       if (fallos > 15) return; // la IA está caída: no se gasta en el resto
       const alReves = i % 2 === 1;
       const json = await pedirJson({
-        system: PROMPT_PERSONA, user: p.b ? mensajeDos(persona, p.entrada, p.b, inter.hoy, alReves) : mensajeUna(persona, p.entrada, inter.hoy),
+        system: PROMPT_PERSONA, user: p.b ? mensajeDos(persona, p.entrada, p.b, inter.hoy, alReves, quienes) : mensajeUna(persona, p.entrada, inter.hoy, quienes),
         schema: p.b ? ESQUEMA_DOS : ESQUEMA_UNA, gasto, cortar: p.cortar,
       });
       const v = json ? leerVoto(json, p.b ? "dos" : "una", alReves) : null;
@@ -153,7 +155,7 @@ export async function simular(p: {
     return {
       ok: true, interpretacion: inter, votos,
       resultado: {
-        nombre: inter.nombre, categoria: inter.categoria, publico: inter.publico, publicoTexto: textoPublico(inter.publico), hoy: inter.hoy, esCita: inter.esCita,
+        nombre: inter.nombre, categoria: inter.categoria, publico, publicoTexto, quienes, hoy: inter.hoy, esCita: inter.esCita,
         personas: conteos.total, conteos, frenos: frenos(votos), grupo: mejorGrupo(personas, votos), grupos: porGrupo(personas, votos), interes: prom, resumen: json ? leerResumen(json) : null, frases,
         ...(p.b ? { gana: porSuerte(a, b) < 0.05 ? (a > b ? "a" as const : "b" as const) : "empate" as const } : {}),
       },

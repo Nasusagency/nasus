@@ -1,6 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
-import { codigoNuevo, type Entrada, type Interpretacion } from "./core";
+import { codigoNuevo, limpiarPublico, type Entrada, type Interpretacion } from "./core";
 import type { Resultado } from "./motor";
 import type { Lanzamiento, ResultadoLanzamiento } from "@/lib/asistente/lanzamiento";
 import type { ResultadoClientes } from "@/lib/asistente/opinion-simulador";
@@ -57,8 +57,8 @@ export async function publicoPrevio(codigo: unknown, entrada: Entrada, espacioId
     const { data } = await (espacioId ? q.eq("espacio_id", espacioId) : q.is("espacio_id", null)).maybeSingle();
     const s = data as Simulacion | null, a = s?.entrada.a;
     if (!s || s.entrada.b || !a || a.producto !== entrada.producto || a.detalle !== entrada.detalle || a.para !== entrada.para) return null;
-    const { nombre, categoria, publico, hoy, esCita } = s.resultado;
-    return { valida: true, nombre, categoria, publico, hoy, esCita };
+    const { nombre, categoria, publico, quienes, hoy, esCita } = s.resultado;
+    return { valida: true, nombre, categoria, publico: limpiarPublico(publico), quienes: quienes ?? "", hoy, esCita };
   } catch { return null; }
 }
 

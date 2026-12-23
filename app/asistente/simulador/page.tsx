@@ -69,13 +69,14 @@ export default function MetodoSimulador() {
           <Barras titulo="Edad" datos={EDADES} />
           <Barras titulo="Ingreso del hogar al mes, en pesos" datos={INGRESOS} nota="Suma de todos los que aportan en la casa." />
         </div>
-        <p>Cuando cuentas tu negocio, la IA solo decide <b>a quién se le vende</b>: rango de edad, sexo, nivel de ingreso y si es de ciudad. El código filtra a esos adultos y sortea a {PERSONAS_PUBLICO}. Si el filtro deja a muy pocos, se abre en vez de repetir a los mismos.</p>
+        <p>Cuando cuentas tu negocio, la IA solo decide <b>a quién se le vende</b>: rango de edad, sexo, nivel de ingreso, si es de ciudad y, si vendes en un lugar, de qué estado. También dice a quién le puede servir: a una frutería le contesta gente que ya compra fruta, no cualquiera. El código filtra a esos adultos y sortea a {PERSONAS_PUBLICO}. Si el filtro deja a muy pocos, se abre en vez de repetir a los mismos, y el resultado dice a quién se le preguntó.</p>
       </Parte>
 
       <Parte id="decision" titulo="La decisión: cada quien contesta por su lado">
         <p>Se hace una consulta a la IA <b>por persona</b>. Ninguna sabe qué dijeron las demás: si opinaran en grupo, terminarían copiándose. Esto es lo que recibe una de ellas:</p>
-        <blockquote className="border-l-2 border-[#c4a882] pl-4 text-sm leading-7 text-[#f6f3ec]">{describirPersona(EJEMPLO)}</blockquote>
-        <p>Primero escribe lo que piensa y después decide: lo compra, tal vez o no, y qué la frenó. Pedirle que piense antes evita respuestas al vuelo. También se le dice con qué resuelve hoy la gente lo mismo, porque nadie compra comparando contra nada.</p>
+        <blockquote className="border-l-2 border-[#c4a882] pl-4 text-sm leading-7 text-[#f6f3ec]">{describirPersona(EJEMPLO, "que compran fruta cada semana para su casa")}</blockquote>
+        <p>Primero escribe lo que piensa y después dice qué tan probable es que lo compre la próxima vez que le haga falta, en cinco pasos: de «seguro que sí» a «seguro que no». «Seguro» y «probablemente sí» cuentan como «lo compran». También dice qué la frenó. Pedirle que piense antes evita respuestas al vuelo. También se le dice con qué resuelve hoy la gente lo mismo, porque nadie compra comparando contra nada.</p>
+        <p>Qué tanto pesa el precio en su casa <b>lo calcula el código</b>, comparándolo con lo que entra al mes: menos del 1 % es un gasto chico; arriba del 12 %, uno muy grande. Los cortes son un supuesto nuestro.</p>
         <p>Si comparas dos versiones, <b>la mitad las ve en un orden y la mitad en el otro</b>. Así no gana la primera solo por ir primero.</p>
       </Parte>
 
@@ -105,8 +106,9 @@ export default function MetodoSimulador() {
       <Parte id="limites" titulo="Lo que no hace">
         <ul className="max-w-2xl space-y-3">
           <li><b>No calcula ventas.</b> «34 de 100 lo comprarían» no significa que venderás 34: falta que te encuentren, te crean y tengan dinero ese día.</li>
+          <li><b>No dice cuántos hay.</b> Le preguntamos a gente a la que le puede servir. Si tu producto es para calvos, contestan calvos: el resultado no dice cuántos calvos te van a encontrar.</li>
           <li><b>El carácter es un supuesto nuestro.</b> La encuesta no pregunta si alguien cuida cada peso o desconfía de los anuncios. Lo repartimos al azar para que no contesten todos igual.</li>
-          <li><b>La IA suele ser más amable que la gente.</b> Por eso sirve más para comparar («¿a $250 o a $320?») que para creerle un número suelto.</li>
+          <li><b>La IA no mide bien el entusiasmo.</b> A veces es más amable que la gente y a veces más dura. Por eso sirve más para comparar («¿a $250 o a $320?») que para creerle un número suelto.</li>
           <li><b>No conoce tu colonia</b> ni a tu competencia de la esquina.</li>
           <li><b>El examen mide clics de Estados Unidos, de 2013 a 2015.</b> Es una prueba pública grande, no la ideal. Por eso también pedimos resultados de México.</li>
         </ul>

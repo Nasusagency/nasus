@@ -215,7 +215,7 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
           <Cuentas cuenta={[r.conteos.compra ?? 0, r.conteos.tal_vez ?? 0, r.conteos.no ?? 0]} />
           <p className="sr-only">Lo comprarían {r.conteos.compra ?? 0}, tal vez {r.conteos.tal_vez ?? 0}, no {r.conteos.no ?? 0}.</p></div>
         <Platica oferta={oferta} mensajes={dichos(corrida)} className="mx-auto mt-3 min-h-0 w-full max-w-xl flex-1" />
-        <p className="mt-2 shrink-0 text-center text-[11px] leading-snug text-zinc-500">{r.personas} personas simuladas. Orienta, no garantiza ventas.</p>
+        <p className="mt-2 shrink-0 text-center text-[11px] leading-snug text-zinc-500">{r.personas} {r.publicoTexto.charAt(0).toLowerCase() + r.publicoTexto.slice(1)}. Simuladas con IA: orienta, no garantiza ventas.</p>
       </>}
 
       {pantalla === "detalle" && r && corrida && <div className="pb-2">

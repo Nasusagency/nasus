@@ -1,7 +1,7 @@
 /**
  * Planes de Nasus Assistant: única fuente para la pantalla de registro, la página de detalle y los mensajes.
  * Precios en MXN al mes, IVA incluido. Los tres planes se pueden pagar en línea (Mercado Pago, PayPal o Stripe); Pro y Pro Max además se configuran con el equipo,
- * por eso no cobran solos: se contacta a la persona durante su prueba.
+ * por eso se contacta a la persona durante su prueba. Con pago registrado, el primer cobro sale solo al terminar los 5 días.
  */
 export type PlanId = "basica" | "pro" | "promax";
 
@@ -71,7 +71,7 @@ export interface PlanInfo {
   proximamente: Pendiente[];
   soporte: string;
   personas: string;
-  /** true: lo configura el equipo contigo (no hay cobro automático). */
+  /** true: lo configura el equipo contigo. */
   conEquipo: boolean;
 }
 
@@ -228,6 +228,6 @@ export const REGLAS = [
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",
   "Los precios de promoción valen para registros dentro de sus fechas. Si entras con un precio de promoción, lo conservas mientras sigas activo.",
-  "Pro y Pro Max se configuran contigo: te contactamos durante tu prueba y se cobran una vez que quedan listos.",
+  "Pro y Pro Max los configuramos contigo durante tu prueba. Si registras tu pago, el primer cobro sale al terminar los 5 días; si empiezas sin tarjeta, pagas cuando decidas quedarte.",
   "Lo marcado como «llega pronto» todavía no está disponible: te avisamos cuando lo esté.",
 ];
