@@ -51,7 +51,12 @@ test("noticiero: qué nota toca", () => {
 test("noticiero: la palabra con la que se anunció basta para saber qué nota es", () => {
   const todos = listarArticulos();
   for (const t of ["mirofish", "info de MiroFish", "Quiero saber más de mirofish"]) assert.match(n.nombraNota(t, todos)?.slug ?? "", /^mirofish/, t);
-  for (const t of ["hola", "quiero un agente de WhatsApp para mi empresa", "cuánto cuesta una página web"]) assert.equal(n.nombraNota(t, todos), null, t);
+  for (const t of ["hola", "quiero un agente de WhatsApp para mi empresa", "cuánto cuesta una página web", "necesito mi página en dos idiomas", "busco una traducción"]) assert.equal(n.nombraNota(t, todos), null, t);
+  for (const t of ["quiero saber más de Anthropic", "info del Model 8", "Por qué frenaron el modelo 8?"]) assert.match(n.nombraNota(t, todos)?.slug ?? "", /^anthropic-freno/, t);
+  for (const t of ["live translate", "quiero saber más de Gemini", "info del traductor en vivo"]) assert.match(n.nombraNota(t, todos)?.slug ?? "", /^gemini-live/, t);
+  // El anuncio de una nota la entrega; el de otra cosa sigue en ventas o en el Assistant.
+  assert.match(n.nombraNota("Miles de clientes falsos prueban tu idea. MiroFish, gratis.", todos)?.slug ?? "", /^mirofish/);
+  for (const t of ["Nasus Assistant: tu negocio, en un mensaje. Prueba 5 días gratis", "WhatsApp Assistant para empresas"]) assert.equal(n.nombraNota(t, todos), null, t);
 });
 
 test("noticiero: cada enlace de publicación regresa a su nota", () => {

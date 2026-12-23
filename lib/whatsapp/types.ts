@@ -91,6 +91,7 @@ export interface AdReferral {
   sourceType: string | null;
   sourceUrl: string | null;
   headline: string | null;
+  body: string | null;
   ctwaClid: string | null;
 }
 
