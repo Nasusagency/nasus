@@ -5,6 +5,11 @@ fecha: 2026-12-22
 tema: whatsapp
 palabra_clave: "qué datos guarda un asistente de negocio por WhatsApp"
 modelo: claude
+claves: ["que datos guarda", "datos y privacidad", "privacidad del asistente"]
+pasos:
+  - "Pregúntale a tu proveedor por escrito tres cosas: qué guarda, quién puede leerlo y cómo lo borra si cancelas."
+  - "Revisa hoy quién tiene acceso a tu tablero o a tu WhatsApp del negocio y quita a quien ya no trabaja contigo."
+  - "Desde esta semana anota lo mínimo de cada cliente: nombre y monto bastan, el motivo del atraso no hace falta."
 estado: publicado
 ---
 
@@ -52,7 +57,17 @@ Pídelas por escrito, o busca la respuesta en su aviso de privacidad:
 
 Una respuesta como "todo está encriptado" no contesta ninguna de estas preguntas. El cifrado protege la información en el camino o donde se almacena, pero no dice quién tiene permiso de abrirla.
 
-En el caso de Nasus Assistant, publicamos una página de [datos y privacidad](/nasus-assistant/datos-y-privacidad) y otra con respuestas generales sobre [seguridad y datos](/preguntas-frecuentes/seguridad-y-datos). Aplícales la misma lista.
+### Lo que contesta Nasus Assistant
+
+Para no pedirte algo que no hacemos, esto dice nuestro aviso:
+
+- **Se guarda:** el número de cada miembro, el nombre del negocio, productos, movimientos, cobros y la conversación con el asistente.
+- **No se guarda:** el audio de las notas de voz ni las fotos. Se usan para entender el mensaje y queda solo lo que se registró.
+- **Quién puede leer la conversación:** alguien del equipo de Nasus, para dar soporte.
+- **A quién se envía para interpretarla:** a Anthropic, y los audios a OpenAI.
+- **Si cancelas:** lo registrado se conserva. Para pedir que se borre, escribe a contacto@nasus.mx.
+
+El detalle está en [datos y privacidad](/nasus-assistant/datos-y-privacidad), en [seguridad y datos](/preguntas-frecuentes/seguridad-y-datos) y en el [aviso completo](/privacidad#asistente).
 
 ## Lo que depende de ti
 

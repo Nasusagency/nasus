@@ -6,7 +6,7 @@ tipo: noticia
 tema: inteligencia-artificial
 palabra_clave: "Gemini Helium"
 modelo: muse
-claves: ["gemini helium", "helium", "gemini"]
+claves: ["gemini helium", "helium"]
 pasos:
   - "Elige una tarea repetitiva, como clasificar correos, y prueba 20 casos reales en la app de Gemini sin datos sensibles."
   - "Cuenta cuántos salen bien a la primera y cuánto tardas en corregir el resto: ese tiempo también es costo."
@@ -50,7 +50,7 @@ Estas cifras las publicó el fabricante y comparan contra Gemini Hydrogen. Son u
 | Lectura de contextos muy largos (GraphWalks) | 86.8 % | 58.5 % |
 | Ataques con instrucciones ocultas que tuvieron éxito | 1.3 % | 3.7 % |
 
-En la última fila, menos es mejor. Mide si alguien puede engañar al modelo escondiendo órdenes en un correo o una página que debe leer. El riesgo baja, pero no llega a cero: un sistema conectado a tus datos sigue necesitando permisos limitados.
+Los 55 puntos se midieron con un nivel de razonamiento muy alto (`xhigh`), que gasta más tokens que el ajuste normal. En la última fila, menos es mejor. Mide si alguien puede engañar al modelo escondiendo órdenes en un correo o una página que debe leer. El riesgo baja, pero no llega a cero: un sistema conectado a tus datos sigue necesitando permisos limitados.
 
 Google también reporta 52.0 % en AutomationBench 1.5, una prueba de procesos de negocio. Dicho de otra forma, casi la mitad quedó sin resolver. Para automatizar un proceso completo todavía hacen falta reglas, validaciones y una persona que atienda las excepciones. Lo explicamos en [flujos de trabajo](/automatizacion/flujos-de-trabajo).
 
