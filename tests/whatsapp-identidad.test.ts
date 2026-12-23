@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { adminVaAConsola, autorMensaje, claveEnTexto, esSaludo, ocultarSecretos, sinPrefijoConsola, tituloTurno } from "@/lib/whatsapp/identidad";
+import { adminVaAConsola, autorMensaje, claveEnTexto, esSaludo, ocultarSecretos, sinPrefijoConsola, tituloInicio } from "@/lib/whatsapp/identidad";
 import { atenderConsola, SALUDO_CONSOLA } from "@/lib/whatsapp/consola";
 import { esNumeroAdmin } from "@/lib/whatsapp/avisos-admin";
 import { runMasterAgent, type MasterAgentRepository } from "@/lib/whatsapp/master-agent";
@@ -34,12 +34,15 @@ test("un número del equipo nunca genera avisos de sí mismo", () => {
   assert.equal(src.match(/await conversacionDeAdmin\(db/g)?.length, 2, "al abrir y al recordar");
 });
 
-test("se avisa cada mensaje de prospectos y pruebas, no de clientes activos", () => {
-  assert.match(tituloTurno({ quien: "ventas", espacio: null, primero: true })!, /Nuevo mensaje/);
-  assert.match(tituloTurno({ quien: "ventas", espacio: null, primero: false })!, /Ventas/);
-  assert.match(tituloTurno({ quien: "asistente", espacio: "prueba", primero: false })!, /en prueba/);
-  assert.match(tituloTurno({ quien: "asistente", espacio: "vencido", primero: false })!, /terminada/);
-  assert.equal(tituloTurno({ quien: "asistente", espacio: "activo", primero: true }), null);
+test("un solo aviso al empezar la conversación: prospectos, pruebas y anuncios; clientes activos no", () => {
+  assert.equal(tituloInicio("ventas", null), "Nueva conversación");
+  assert.match(tituloInicio("noticiero", null)!, /anuncio/);
+  assert.match(tituloInicio("asistente", "prueba")!, /en prueba/);
+  assert.match(tituloInicio("asistente", "vencido")!, /terminó/);
+  assert.equal(tituloInicio("asistente", "activo"), null);
+  const w = readFileSync("app/api/whatsapp/webhook/route.ts", "utf8");
+  assert.match(w, /avisarVentas = async \(\) => \{ if \(primero\)/);
+  assert.match(w, /!avisado && await esPrimerMensaje\(convId\)/);
 });
 
 test("la contraseña y el enlace de un solo uso no quedan en el historial", () => {

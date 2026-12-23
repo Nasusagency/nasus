@@ -32,13 +32,14 @@ export const esSaludo = (t: string): boolean =>
   /^(hola+|holi|buenas|buen dia|buenos dias|buenas tardes|buenas noches|que tal|hey|hi|hello|menu|ayuda)$/.test(
     t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim());
 
-/** Qué se avisa de cada mensaje. Un cliente que ya paga usa su asistente en privado: solo se avisa si pide a Nasus. */
-export function tituloTurno(p: { quien: "ventas" | "asistente"; espacio: EstadoEspacio | null; primero: boolean }): string | null {
-  if (p.quien === "ventas") return p.primero ? "🔔 *Nuevo mensaje · Ventas*" : "💬 *Ventas*";
-  if (p.espacio === "activo") return null;
-  if (p.espacio === "vencido") return "⌛ *Assistant · prueba terminada*";
-  if (p.espacio === "prueba") return p.primero ? "🧪 *Nueva prueba de Nasus Assistant*" : "🧪 *Assistant · en prueba*";
-  return "📝 *Assistant · registrándose*";
+/** Título del único aviso al empezar una conversación. Un cliente que ya paga usa su asistente en privado: no se avisa. */
+export function tituloInicio(quien: "ventas" | "asistente" | "noticiero", espacio: EstadoEspacio | null): string | null {
+  if (quien === "ventas") return "Nueva conversación";
+  if (quien === "noticiero") return "Nueva conversación · llegó por el anuncio de una nota";
+  if (espacio === "activo") return null;
+  if (espacio === "vencido") return "Nueva conversación · su prueba del Assistant terminó";
+  if (espacio === "prueba") return "Nueva conversación · en prueba del Assistant";
+  return "Nueva conversación · registrándose en el Assistant";
 }
 
 /** Quita lo que no debe quedar en el historial ni en avisos: la contraseña del tablero y el enlace de un solo uso. */

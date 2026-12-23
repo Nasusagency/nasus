@@ -52,7 +52,7 @@ import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { createServiceClient } from "@/lib/supabase/service";
 import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
-import { altaIntencionDesde, avisarTurno, esPrimerMensaje, marcarPideHumano, registrarAviso } from "@/lib/whatsapp/avisos-admin";
+import { altaIntencionDesde, avisarInicio, esPrimerMensaje, marcarPideHumano, registrarAviso } from "@/lib/whatsapp/avisos-admin";
 import { avisarRespuestaCotizacion } from "@/lib/cotizaciones/envio";
 import { extraerEventosLlamada } from "@/lib/whatsapp/llamadas-core";
 import { procesarEventosLlamada } from "@/lib/whatsapp/llamadas";
@@ -270,7 +270,10 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     });
     if (atendido) {
       // El clic del anuncio también cuenta en Adquisición (clientes y admins, no: como en ventas).
-      if (ad && !isMasterAdmin && !(await getCliente(from).catch(() => true))) await idDelAnuncio();
+      if (ad && !isMasterAdmin && !(await getCliente(from).catch(() => true))) {
+        await idDelAnuncio();
+        await avisarInicio({ conversationId: conv, nombre: profileName, quien: "noticiero" });
+      }
       return;
     }
   }
@@ -345,9 +348,9 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         const motivo = pidioNasus as "pidio_asesor" | "alta_intencion" | null;
         if (motivo) await marcarPideHumano(from, motivo);
         const avisado = motivo ? await registrarAviso(convId, motivo) : false;
-        if (!avisado) {
-          const estado = await estadoEspacioDe(from).catch(() => "activo" as const); // si no se sabe, no se reenvía nada
-          await avisarTurno({ conversationId: convId, numero: from, quien: "asistente", espacio: estado, dijo: text ? ocultarSecretos(text, clave) : mediaId ? "📷 (foto)" : audioId ? "🎤 (audio)" : "(archivo)", respuesta: respuestas.join("\n\n"), primero: await esPrimerMensaje(convId) });
+        if (!avisado && await esPrimerMensaje(convId)) {
+          const espacio = await estadoEspacioDe(from).catch(() => "activo" as const); // si no se sabe, no se avisa
+          await avisarInicio({ conversationId: convId, nombre: profileName, quien: "asistente", espacio });
         }
         return;
       }
@@ -440,9 +443,9 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     return;
   }
 
-  // Mientras sea prospecto se avisa cada mensaje junto con lo que contestó la IA (abajo, `avisarTurno`).
+  // Al admin le llega un solo aviso, al empezar la conversación; lo demás se ve en el inbox.
   const primero = await esPrimerMensaje(conversationId);
-  const avisarVentas = (respuesta: string) => avisarTurno({ conversationId, numero: from, quien: "ventas", espacio: null, primero, respuesta, dijo: text || (mediaId ? "📷 (foto)" : audioId ? "🎤 (audio)" : "(sin texto)") });
+  const avisarVentas = async () => { if (primero) await avisarInicio({ conversationId, nombre: profileName, quien: "ventas" }); };
 
   // El límite solo frena la respuesta AUTOMÁTICA (y su costo de IA). El mensaje ya
   // quedó guardado arriba y, si una persona tomó la conversación, ni siquiera se
@@ -450,7 +453,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   // límite se deja de responder en silencio para no alimentar un bucle.
   if (!(await checkRateLimit(from, cliente !== null))) {
     console.warn("[whatsapp/webhook] límite por número alcanzado");
-    if (primero) await avisarVentas("");
+    await avisarVentas();
     return;
   }
 
@@ -461,7 +464,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     // Sin texto ni imagen no hay nada que interpretar (audio, sticker, etc.).
     if (!text && !mediaId) {
       await responder(conversationId, from, RESPUESTA_NO_TEXTO);
-      await avisarVentas(RESPUESTA_NO_TEXTO);
+      await avisarVentas();
       return;
     }
 
@@ -478,7 +481,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
         if (!("exito" in persisted) || persisted.exito !== true) {
           console.error(`[whatsapp] ${maskPhoneNumber(from)} advisor_escalation_blocked lead_persistence_failed`);
           await responder(conversationId, from, RESPUESTA_ERROR);
-          await avisarVentas(RESPUESTA_ERROR);
+          await avisarVentas();
           return;
         }
       }
@@ -547,7 +550,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     });
 
     await responder(conversationId, from, respuesta);
-    if (!(altaIntencion && await registrarAviso(conversationId, "alta_intencion"))) await avisarVentas(respuesta);
+    if (!(altaIntencion && await registrarAviso(conversationId, "alta_intencion"))) await avisarVentas();
     // El tool de Groq ya creó/actualizó el lead. La asociación es best-effort:
     // una atribución ausente o una migración pendiente nunca rompe el webhook.
     if (attributionId && !cliente) {
@@ -558,7 +561,7 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     logError("error procesando mensaje", err);
     try {
       await responder(conversationId, from, RESPUESTA_ERROR);
-      await avisarVentas(RESPUESTA_ERROR);
+      await avisarVentas();
     } catch {
       // Si tampoco se puede enviar, no queda nada por hacer.
     }
