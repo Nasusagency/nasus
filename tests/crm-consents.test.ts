@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { isOptOutMessage, latestPerChannel } from "@/lib/crm/consents";
-import { CONSENT_TEXT } from "@/lib/crm/consent-text";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { isOptOutMessage, latestPerChannel, sinBajas } from "@/lib/crm/consents";
+import { CONSENT_ESTUDIO, CONSENT_TEXT } from "@/lib/crm/consent-text";
 
 describe("permisos de contacto", () => {
   test("BAJA solo cuenta como mensaje completo", () => {
@@ -20,9 +21,17 @@ describe("permisos de contacto", () => {
     assert.equal(state.find((s) => s.channel === "email")?.status, "granted");
   });
 
+  test("pedir otra cosa no revive un permiso retirado; si no se puede leer, no se da ninguno", async () => {
+    const base = (r: { data: unknown; error: unknown }) => ({ from: () => ({ select: () => ({ eq: () => ({ in: async () => r }) }) }) }) as unknown as SupabaseClient;
+    const pide = [{ channel: "email" as const, address: "a@b.mx" }, { channel: "whatsapp" as const, address: "523300000000" }];
+    assert.deepEqual(await sinBajas(pide, base({ data: [{ channel: "email", address: "a@b.mx" }], error: null })), [pide[1]]);
+    assert.deepEqual(await sinBajas(pide, base({ data: [], error: null })), pide);
+    assert.deepEqual(await sinBajas(pide, base({ data: null, error: { code: "x" } })), []);
+  });
+
   test("los textos de permiso mencionan el canal y la baja", () => {
     assert.match(CONSENT_TEXT.whatsapp, /WhatsApp/);
     assert.match(CONSENT_TEXT.email, /correo/);
-    for (const text of Object.values(CONSENT_TEXT)) assert.match(text, /baja/);
+    for (const text of [...Object.values(CONSENT_TEXT), CONSENT_ESTUDIO]) assert.match(text, /baja/);
   });
 });

@@ -6,7 +6,8 @@ import { textoWhatsappPerfil } from "@/lib/asistente/perfil";
 import { WA_ASISTENTE_NUMERO } from "@/lib/asistente/giro";
 import { PRECIO_BASICA_DEFAULT, PRECIO_PRO, PRECIO_PROMAX, precioBasicaHoy } from "@/lib/asistente/planes";
 import { precioMensual } from "@/lib/asistente/suscripcion";
-import { recordConsents } from "@/lib/crm/consents";
+import { CONSENT_ESTUDIO } from "@/lib/crm/consent-text";
+import { recordConsents, sinBajas } from "@/lib/crm/consents";
 import { EMAIL_RE } from "@/lib/email/core";
 import { enviarCorreoCrm } from "@/lib/email/send";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
@@ -21,7 +22,7 @@ const DIA = 86_400_000;
 const no = (mensaje: string, status: number) => NextResponse.json({ mensaje }, { status });
 
 /**
- * «Mándame el estudio completo»: guarda a la persona como lead, sus permisos (solo si marcó las casillas) y le manda el
+ * «Mándame el estudio completo»: guarda a la persona como lead, sus permisos y le manda el
  * correo. No le escribe por WhatsApp. Los topes por correo y número evitan usarlo para llenar el buzón de alguien más.
  */
 export async function POST(req: Request) {
@@ -44,8 +45,11 @@ export async function POST(req: Request) {
     numero, ciclo: "registrado", origen: "assistant_web", atribucion, correo,
     simulacion: { codigo, negocio: r.perfil?.negocio ?? r.nombre, producto: r.nombre, precio: sim.entrada.a.precio, etapa: r.etapa ?? null, plan_sugerido: r.plan?.id ?? null, compran: r.conteos.compra ?? 0, de: r.conteos.total },
   });
-  const permisos = [...(b.novedadesCorreo === true ? [{ channel: "email" as const, address: correo }] : []), ...(b.novedadesWhatsapp === true ? [{ channel: "whatsapp" as const, address: numero }] : [])];
-  if (lead && permisos.length) await recordConsents({ contactId: lead, grants: permisos, source: "web_form", campaign: atribucion?.campaign ?? null });
+  // Mandarlo es aceptar (CONSENT_ESTUDIO, a la vista junto al botón). Quien ya se dio de baja sigue de baja.
+  if (lead && b.novedades === true) {
+    const permisos = await sinBajas([{ channel: "email", address: correo }, { channel: "whatsapp", address: numero }]);
+    await recordConsents({ contactId: lead, grants: permisos, source: "web_form", campaign: atribucion?.campaign ?? null, texto: CONSENT_ESTUDIO });
+  }
 
   const plan = r.plan?.id ?? "basica", sitio = (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
   const precio = { basica: precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT), pro: PRECIO_PRO, promax: PRECIO_PROMAX }[plan];

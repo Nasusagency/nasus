@@ -17,7 +17,7 @@ export interface ConsentGrant {
  * false si no pudo guardar, para que quien llama decida qué hacer.
  */
 export async function recordConsents(
-  input: { contactId: string | null; grants: ConsentGrant[]; source: ConsentSource; campaign?: string | null },
+  input: { contactId: string | null; grants: ConsentGrant[]; source: ConsentSource; campaign?: string | null; /** Lo que vio la persona, si no fue la casilla de siempre. */ texto?: string },
   client: SupabaseClient | null = createServiceClient(),
 ): Promise<boolean> {
   if (!client || input.grants.length === 0) return input.grants.length === 0;
@@ -27,12 +27,20 @@ export async function recordConsents(
     status: "granted",
     address: grant.address,
     source: input.source,
-    consent_text: CONSENT_TEXT[grant.channel],
+    consent_text: input.texto ?? CONSENT_TEXT[grant.channel],
     campaign: input.campaign ?? null,
   }));
   const { error } = await client.from("crm_consents").insert(rows);
   if (error) console.error(`[CRM] consent_insert_failed code=${error.code}`);
   return !error;
+}
+
+/** Quita los destinos que ya se dieron de baja: pedir otra cosa no revive un permiso retirado. Si no se puede leer, no se da ninguno. */
+export async function sinBajas(grants: ConsentGrant[], client: SupabaseClient | null = createServiceClient()): Promise<ConsentGrant[]> {
+  if (!client || grants.length === 0) return [];
+  const { data, error } = await client.from("crm_consent_status").select("channel,address").eq("status", "revoked").in("address", grants.map((g) => g.address));
+  if (error || !data) return [];
+  return grants.filter((g) => !data.some((d) => d.channel === g.channel && d.address === g.address));
 }
 
 /** Palabras que retiran el permiso de WhatsApp cuando son TODO el mensaje (sin acentos, minúsculas). */
