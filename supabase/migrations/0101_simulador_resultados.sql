@@ -4,7 +4,7 @@ insert into public.email_plantillas (slug, nombre, categoria, asunto, cuerpo, ac
   'simulador_resultados',
   'Simulador · estudio completo',
   'transaccional',
-  'Tu estudio: lo que dijeron 100 personas de {{empresa}}',
+  'Tu estudio: 100 personas simuladas opinan de {{empresa}}',
   E'Hola:\n\nAquí está el estudio completo que pediste en nasus.mx.',
   false
 ) on conflict (slug) do nothing;
