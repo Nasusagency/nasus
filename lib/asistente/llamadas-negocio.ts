@@ -2,16 +2,19 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import {
-  ESTADOS_ABIERTOS, TIMBRE_MAX_MS, sdpValido, siguienteEstado, type EstadoLlamada, type EventoLlamada,
+  ESTADOS_ABIERTOS, TIMBRE_MAX_MS, cuerpoTranscripcion, sdpValido, siguienteEstado, type EstadoLlamada, type EventoLlamada,
 } from "@/lib/whatsapp/llamadas-core";
 import { GRAPH_VERSION_TP, textoLlamada, type LlamadasCliente } from "./whatsapp-propio";
+import { descargarTranscripcion } from "@/lib/whatsapp/transcripcion";
+import { analizaOpinion, analizarLlamada, transcribeLlamadas } from "./opinion-store";
 import { cuentaDe, enlaceBandeja, leerToken } from "./whatsapp-propio-store";
 
 /**
  * Llamadas por WhatsApp con el número del propio negocio (módulo «whatsapp_propio», Pro).
  * Mismo motor que las del 1602 (`lib/whatsapp/llamadas.ts`): señalización por Graph API con el token del negocio
  * (Vault) y webhook `calls`; el audio va por WebRTC entre el navegador de quien contesta y Meta. Aquí solo pasan
- * los SDP (se borran al cerrar). Sin transcripción en v1. Todo filtrado por espacio_id; nunca en consola números
+ * los SDP (se borran al cerrar). Con «Opinión de clientes» (Pro Max) y solo si el dueño lo enciende, Meta avisa en voz alta
+ * y transcribe; el texto se analiza y no se guarda. Todo filtrado por espacio_id; nunca en consola números
  * ni SDP: solo códigos.
  */
 
@@ -141,6 +144,23 @@ export async function obtener(espacioId: string, id: string): Promise<LlamadaNeg
   return data as LlamadaNegocio | null;
 }
 
+/** Transcripción de Meta: solo con el módulo vigente y encendida por el dueño. Si algo falla, la llamada sigue sin ella. */
+async function transcripcion(espacioId: string): Promise<{ transcription?: ReturnType<typeof cuerpoTranscripcion> }> {
+  try {
+    if (!(await transcribeLlamadas(espacioId)) || !(await analizaOpinion(espacioId))) return {};
+    const { data } = await db().from("asistente_espacios").select("nombre").eq("id", espacioId).maybeSingle();
+    return { transcription: cuerpoTranscripcion(true, `mejorar la atención de ${String(data?.nombre ?? "este negocio").replace(/[\r\n<>]/g, " ").slice(0, 80)}`) };
+  } catch { return {}; }
+}
+
+/** La transcripción se analiza y se olvida: solo queda la lectura (cómo quedó el cliente y de qué habló). */
+async function leerTranscripcion(espacioId: string, pnid: string, ev: Extract<EventoLlamada, { tipo: "transcripcion" }>): Promise<void> {
+  const [ll, enciende, vigente] = await Promise.all([porCallId(espacioId, ev.callId), transcribeLlamadas(espacioId), analizaOpinion(espacioId)]);
+  if (!ll || !enciende || !vigente) return;
+  const texto = await descargarTranscripcion(ev, await leerToken(pnid) ?? undefined, "Negocio");
+  if (texto) await analizarLlamada(espacioId, { texto, ocurrio: ll.conectada_at ?? ll.created_at, cliente: ll.contacto, callId: ll.id });
+}
+
 /** Saliente: el navegador manda su oferta SDP; Meta responde por webhook. */
 export async function iniciar(espacioId: string, contacto: string, sdp: unknown, miembroId: string | null): Promise<Resultado<LlamadaNegocio>> {
   if (!/^\d{8,15}$/.test(contacto) || !sdpValido(sdp)) return { ok: false, status: 400, error: "Datos inválidos." };
@@ -163,7 +183,7 @@ export async function iniciar(espacioId: string, contacto: string, sdp: unknown,
 
   const r = await graph(cr.pnid, cr.token, "calls", {
     messaging_product: "whatsapp", to: contacto, action: "connect",
-    session: { sdp_type: "offer", sdp }, biz_opaque_callback_data: fila.id,
+    session: { sdp_type: "offer", sdp }, ...(await transcripcion(espacioId)), biz_opaque_callback_data: fila.id,
   });
   const callId = (r.json.calls as { id?: string }[] | undefined)?.[0]?.id;
   if (!r.ok || !callId) {
@@ -199,6 +219,7 @@ export async function contestar(espacioId: string, id: string, paso: "preaceptar
   if (!token) return { ok: false, status: 409, error: "Hay que reconectar tu WhatsApp." };
   const r = await graph(ll.phone_number_id, token, "calls", {
     messaging_product: "whatsapp", call_id: ll.call_id, action: paso === "preaceptar" ? "pre_accept" : "accept", session: { sdp_type: "answer", sdp },
+    ...(paso === "aceptar" ? await transcripcion(espacioId) : {}),
   });
   if (!r.ok) {
     if (paso === "aceptar") await actualizar(id, { estado: "fallida", error: r.code ? `meta_${r.code}` : "meta_sin_respuesta" });
@@ -270,7 +291,7 @@ async function avisarPerdida(espacioId: string): Promise<void> {
 }
 
 async function aplicar(espacioId: string, pnid: string, ev: EventoLlamada): Promise<void> {
-  if (ev.tipo === "transcripcion") return; // v1 sin transcripción
+  if (ev.tipo === "transcripcion") return leerTranscripcion(espacioId, pnid, ev);
   if (ev.tipo === "connect" && ev.direccion === "entrante") {
     if (await porCallId(espacioId, ev.callId)) return;
     // Tope contra spam: máx. 5 llamadas entrantes por contacto cada hora (las demás ni se guardan).

@@ -35,9 +35,9 @@ export const TIMBRE_MAX_MS = 90_000;
  */
 export const PROPOSITO_TRANSCRIPCION = "dar seguimiento a tu solicitud con Nasus Agency";
 
-export function cuerpoTranscripcion(transcribir: boolean) {
+export function cuerpoTranscripcion(transcribir: boolean, proposito = PROPOSITO_TRANSCRIPCION) {
   return transcribir
-    ? { status: "ENABLED", purpose: PROPOSITO_TRANSCRIPCION, announcement_language: "es" }
+    ? { status: "ENABLED", purpose: proposito.slice(0, 250), announcement_language: "es" }
     : { status: "DISABLED" };
 }
 
@@ -117,7 +117,7 @@ export function siguienteEstado(actual: EstadoLlamada, ev: EventoLlamada): Estad
  * Documento de transcripción de Meta → «Nasus: …\nCliente: …». Canal 0 = negocio,
  * canal 1 = contacto. Si no hay segmentos, usa `transcript.text` con sus etiquetas.
  */
-export function textoTranscripcion(doc: unknown): string {
+export function textoTranscripcion(doc: unknown, negocio = "Nasus"): string {
   const t = obj(obj(doc).transcript);
   const segs = Array.isArray(t.segments) ? t.segments as unknown[] : [];
   const lineas: string[] = [];
@@ -125,13 +125,13 @@ export function textoTranscripcion(doc: unknown): string {
     const so = obj(s);
     const texto = str(so.text)?.trim();
     if (!texto) continue;
-    const quien = so.channel === 0 || so.speaker === "Business" ? "Nasus" : "Cliente";
+    const quien = so.channel === 0 || so.speaker === "Business" ? negocio : "Cliente";
     const ultima = lineas[lineas.length - 1];
     if (ultima?.startsWith(`${quien}: `)) lineas[lineas.length - 1] = `${ultima} ${texto}`;
     else lineas.push(`${quien}: ${texto}`);
   }
   if (lineas.length) return lineas.join("\n");
-  return (str(t.text) ?? "").replace(/\[Business\]\s*/g, "\nNasus: ").replace(/\[Customer\]\s*/g, "\nCliente: ").trim();
+  return (str(t.text) ?? "").replace(/\[Business\]\s*/g, `\n${negocio}: `).replace(/\[Customer\]\s*/g, "\nCliente: ").trim();
 }
 
 /** Error de Meta → mensaje para la persona. 138006 = el contacto no ha dado permiso de llamada. */

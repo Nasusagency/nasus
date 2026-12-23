@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { codigoNuevo, type Entrada, type Interpretacion } from "./core";
 import type { Resultado } from "./motor";
+import type { ResultadoClientes } from "@/lib/asistente/opinion-simulador";
 
 /** Simulaciones guardadas (migración 0100). Las de la página pública que nadie ligó a un negocio se borran a los 30 días. */
 const DIAS_SUELTAS = 30;
@@ -51,7 +52,7 @@ export async function simulacionPublica(codigo: string): Promise<Simulacion | nu
 export async function publicoPrevio(codigo: unknown, entrada: Entrada, espacioId: string | null): Promise<Interpretacion | null> {
   if (typeof codigo !== "string" || !/^[A-Z2-9]{8}$/.test(codigo)) return null;
   try {
-    const q = db().from("simulaciones").select(COLS).eq("codigo", codigo);
+    const q = db().from("simulaciones").select(COLS).eq("codigo", codigo).neq("origen", "clientes");
     const { data } = await (espacioId ? q.eq("espacio_id", espacioId) : q.is("espacio_id", null)).maybeSingle();
     const s = data as Simulacion | null, a = s?.entrada.a;
     if (!s || s.entrada.b || !a || a.producto !== entrada.producto || a.detalle !== entrada.detalle || a.para !== entrada.para) return null;
@@ -67,15 +68,28 @@ export async function ligarSimulacion(codigo: string, espacioId: string): Promis
 }
 
 export async function listarSimulaciones(espacioId: string, limite = 20): Promise<Simulacion[]> {
-  const { data, error } = await db().from("simulaciones").select(COLS).eq("espacio_id", espacioId).order("created_at", { ascending: false }).limit(limite);
+  const { data, error } = await db().from("simulaciones").select(COLS).eq("espacio_id", espacioId).neq("origen", "clientes").order("created_at", { ascending: false }).limit(limite);
   if (error) throw new Error("simulador_lectura");
   return (data ?? []) as Simulacion[];
+}
+
+/** Simulación con los propios clientes del negocio (`opinion-simulador.ts`): cuenta para el mismo cupo del mes. */
+export interface SimulacionClientes { id: string; entrada: { mensaje: string }; resultado: ResultadoClientes; real: string | null; created_at: string }
+export async function guardarSimulacionClientes(espacioId: string, mensaje: string, resultado: ResultadoClientes): Promise<void> {
+  const codigo = codigoNuevo(crypto.getRandomValues(new Uint8Array(8)));
+  const { error } = await db().from("simulaciones").insert({ codigo, origen: "clientes", espacio_id: espacioId, entrada: { mensaje }, resultado });
+  if (error) console.error("[simulador] guardar", error.code);
+}
+export async function listarSimulacionesClientes(espacioId: string, limite = 10): Promise<SimulacionClientes[]> {
+  const { data, error } = await db().from("simulaciones").select("id,entrada,resultado,real,created_at").eq("espacio_id", espacioId).eq("origen", "clientes").order("created_at", { ascending: false }).limit(limite);
+  if (error) throw new Error("simulador_lectura");
+  return (data ?? []) as SimulacionClientes[];
 }
 
 /** Cuántas lleva este mes el negocio (las que trajo de la página pública no cuentan). */
 export async function simulacionesMes(espacioId: string, ahora = new Date()): Promise<number> {
   const inicio = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1, 6)).toISOString();
-  const { count, error } = await db().from("simulaciones").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).eq("origen", "tablero").gte("created_at", inicio);
+  const { count, error } = await db().from("simulaciones").select("id", { count: "exact", head: true }).eq("espacio_id", espacioId).in("origen", ["tablero", "clientes"]).gte("created_at", inicio);
   if (error) throw new Error("simulador_lectura");
   return count ?? 0;
 }

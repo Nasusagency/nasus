@@ -4,7 +4,7 @@
  * El dueño pide en lenguaje normal; Opus diseña el cambio; el código lo valida; el dueño confirma.
  */
 import type { LLMToolDefinition } from "@/lib/llm/provider";
-import { TOOL_NASUS, TOOLS, TOOLS_ANUNCIOS, TOOLS_ARTICULOS, TOOLS_AUTOMATIZACIONES, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_LEADS, TOOLS_PEDIDOS, TOOLS_RECORDATORIOS } from "./herramientas";
+import { TOOL_NASUS, TOOLS, TOOLS_ANUNCIOS, TOOLS_ARTICULOS, TOOLS_AUTOMATIZACIONES, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_LEADS, TOOLS_OPINION, TOOLS_PEDIDOS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { MODULOS, type ModuloId } from "./modulos";
 import { OBJETOS_BASE, TIPOS_CAMPO, type Cambio, type EsquemaNegocio, type TipoCampo } from "./esquema";
 
@@ -91,16 +91,18 @@ const POR_MODULO: Partial<Record<ModuloId, string[]>> = {
  * Herramientas que ve la IA: solo las de módulos encendidos (lo apagado no se ofrece ni gasta tokens),
  * más las comunes, y las de administración si escribe el dueño.
  */
-export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: { tablas?: boolean; camposProducto?: boolean; fechaProducto?: boolean } = {}): LLMToolDefinition[] {
+export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: { tablas?: boolean; camposProducto?: boolean; fechaProducto?: boolean; opinion?: boolean } = {}): LLMToolDefinition[] {
   const permitidas = new Set<string>(["agregar_miembro", "deshacer_ultimo", "responder"]);
   for (const m of activos) for (const n of POR_MODULO[m] ?? []) permitidas.add(n);
   if (datos.tablas) { permitidas.add("registrar_en_tabla"); permitidas.add("consultar_tabla"); }
   if (datos.camposProducto && activos.includes("inventario")) permitidas.add("datos_producto");
   if (datos.fechaProducto && activos.includes("inventario")) permitidas.add("consultar_fechas");
+  // Opinión de clientes: dueño o encargado, igual que en el tablero.
+  if (datos.opinion && activos.includes("opinion")) for (const t of TOOLS_OPINION) permitidas.add(t.name);
   // Artículos: solo el dueño (cuestan Sonnet y publican a nombre del negocio).
   if (esDueno && activos.includes("seo")) permitidas.add("pedir_articulo");
   if (esDueno && activos.includes("automatizaciones")) for (const t of TOOLS_AUTOMATIZACIONES) permitidas.add(t.name);
-  const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DIRECTORIO, ...TOOLS_INVENTARIO_AVANZADO, ...TOOLS_ANUNCIOS, ...TOOLS_LEADS, ...TOOLS_PEDIDOS, ...TOOLS_ARTICULOS, ...TOOLS_AUTOMATIZACIONES, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
+  const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DIRECTORIO, ...TOOLS_INVENTARIO_AVANZADO, ...TOOLS_ANUNCIOS, ...TOOLS_LEADS, ...TOOLS_OPINION, ...TOOLS_PEDIDOS, ...TOOLS_ARTICULOS, ...TOOLS_AUTOMATIZACIONES, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
   return esDueno ? [...base, TOOL_NASUS, ...TOOLS_ADMIN] : [...base, TOOL_NASUS];
 }
 

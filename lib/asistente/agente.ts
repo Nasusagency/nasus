@@ -3,7 +3,7 @@ import { ACCESO_MINUTOS, cerrarSesiones, crearEnlaceAcceso } from "./sesion";
 
 import { callLLM, createGroqCallBudget, CLAUDE_HAIKU_MODEL } from "@/lib/llm/provider";
 import type { LLMContentBlock, LLMToolUseBlock } from "@/lib/llm/provider";
-import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO, PROMPT_LEADS, PROMPT_PEDIDOS } from "./herramientas";
+import { PROMPT_AGENTE, PROMPT_ANUNCIOS, PROMPT_ARTICULOS, PROMPT_AUTOMATIZACIONES, PROMPT_DIRECTORIO, PROMPT_INVENTARIO_AVANZADO, PROMPT_LEADS, PROMPT_OPINION, PROMPT_PEDIDOS } from "./herramientas";
 import { elegirPedido, formatearPedidos, MENSAJES_PEDIDO, NOMBRE_ESTADO, ordenarPedidos, restaPedido, resumenLineas, validarPedido } from "./pedidos";
 import { cambiarPedido, crearPedido, listarPedidos } from "./pedidos-store";
 import { MENSAJES_CAJA } from "./caja";
@@ -51,6 +51,8 @@ import { ideaDelPie, pidePublicar, respuestaPublicacion } from "./publicaciones"
 import { dispararPropuesta } from "./publicaciones-disparo";
 import * as esquemaStore from "./esquema-store";
 import { listarLeads } from "./leads-store";
+import { armarTablero, formatearOpinion } from "./opinion";
+import { listarOpiniones } from "./opinion-store";
 import { formatearLeads } from "./leads";
 import { buscarObjeto, campoFecha, camposActivos, formatearPorFecha, limpiarExtra, promptCamposPropios, resumenExtra, type EsquemaNegocio } from "./esquema";
 
@@ -490,6 +492,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...(activos.includes("inventario_avanzado") ? [{ type: "text" as const, text: PROMPT_INVENTARIO_AVANZADO }] : []),
       ...(activos.includes("anuncios") ? [{ type: "text" as const, text: PROMPT_ANUNCIOS }] : []),
       ...(activos.includes("leads") ? [{ type: "text" as const, text: PROMPT_LEADS }] : []),
+      ...(miembro.rol !== "equipo" && activos.includes("opinion") ? [{ type: "text" as const, text: PROMPT_OPINION }] : []),
       ...(activos.includes("caja") ? [{ type: "text" as const, text: PROMPT_PEDIDOS }] : []),
       ...(esDueno && activos.includes("seo") ? [{ type: "text" as const, text: PROMPT_ARTICULOS }] : []),
       ...(esDueno && activos.includes("automatizaciones") ? [{ type: "text" as const, text: PROMPT_AUTOMATIZACIONES }] : []),
@@ -501,7 +504,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
       ...previos.map((t) => ({ role: (t.r === "u" ? "user" : "assistant") as "user" | "assistant", content: t.t })),
       { role: "user", content: text.slice(0, 1500) },
     ],
-    tools: herramientasPara(activos, esDueno, datosDe(esquema)),
+    tools: herramientasPara(activos, esDueno, { ...datosDe(esquema), opinion: miembro.rol !== "equipo" }),
     tool_choice: { type: "required" },
     feature: "asistente_inventario",
     cliente: espacio.id,
@@ -534,7 +537,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
   // aquí se vuelve a comprobar.
   const activos = modulosActivos(espacio.plan, espacio.modulos);
   const esDueno = miembro.rol === "dueno";
-  if (!herramientasPara(activos, esDueno, datosDe(esquema)).some((t) => t.name === llamada.name)) return "";
+  if (!herramientasPara(activos, esDueno, { ...datosDe(esquema), opinion: miembro.rol !== "equipo" }).some((t) => t.name === llamada.name)) return "";
   switch (llamada.name) {
     case "hablar_con_nasus": {
       const tipo = entrada.tipo === "cotizar" ? "cotizar" as const : "persona" as const;
@@ -696,6 +699,10 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       if (!moduloActivo(espacio.plan, espacio.modulos, "leads")) return "Leads de tu web no está encendido.";
       const leads = await listarLeads(espacio.id, 200);
       return formatearLeads(entrada.solo_nuevos === true ? leads.filter((l) => l.estado === "nuevo") : leads, enlaceTablero(espacio.token));
+    }
+    case "consultar_opinion": {
+      const dias = entrada.dias === 7 || entrada.dias === 90 ? entrada.dias : 30;
+      return formatearOpinion(armarTablero(await listarOpiniones(espacio.id, dias * 2), dias), `${enlaceTablero(espacio.token)}/opinion`);
     }
     case "consultar_anuncios": {
       const dias = entrada.dias === 7 ? 7 : DIAS_ANUNCIOS;

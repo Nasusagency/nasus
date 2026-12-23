@@ -230,6 +230,19 @@ export const TOOLS_LEADS: LLMToolDefinition[] = [
   },
 ];
 
+/** Solo con el módulo «opinion» (Pro Max), para el dueño o un encargado. */
+export const PROMPT_OPINION = `
+Opinión de sus clientes:
+- «¿Cómo ven mis clientes el negocio?», «¿están contentos?», «¿de qué se quejan?», «¿por qué no me compran?»: consultar_opinion (dias 7, 30 o 90; 30 si no dice).`;
+
+export const TOOLS_OPINION: LLMToolDefinition[] = [
+  {
+    name: "consultar_opinion",
+    description: "Cómo se sienten los clientes del negocio según sus chats y llamadas: contentos, molestos, de qué hablan y qué los frena para comprar.",
+    input_schema: { type: "object", properties: { dias: { type: "integer", enum: [7, 30, 90] } }, required: [], additionalProperties: false },
+  },
+];
+
 /** Solo con el módulo «seo» (Pro Max) y solo para el dueño. */
 export const PROMPT_ARTICULOS = `
 Artículos para su sitio (solo el dueño):

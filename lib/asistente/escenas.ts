@@ -7,12 +7,12 @@ export const ESCENA_PLAN: Record<PlanId, Dibujo> = { basica: "tienda", pro: "cha
 
 export const ESCENA_SECCION: Record<SeccionId, Dibujo> = {
   inicio: "tienda", caja: "ticket", facturas: "hoja", inventario: "caja", cobros: "moneda", clientes: "personas", telefono: "telefono", leads: "ventana", correos: "sobre",
-  recordatorios: "campana", whatsapp: "chat", anuncios: "blanco", articulos: "hoja", automatizaciones: "engrane", publicaciones: "foto", tablas: "hoja", simulador: "personas", conexiones: "enlace", ajustes: "chip",
+  recordatorios: "campana", whatsapp: "chat", anuncios: "blanco", articulos: "hoja", automatizaciones: "engrane", publicaciones: "foto", tablas: "hoja", simulador: "personas", opinion: "chats", conexiones: "enlace", ajustes: "chip",
 };
 
 /** Por apartado del manual (`MANUAL[].id`). */
 export const ESCENA_MANUAL: Record<string, Dibujo> = {
-  "que-es": "rayo", empezar: "tienda", escribir: "chat", importar: "hoja", caja: "ticket", facturas: "hoja", inventario: "caja", cobros: "moneda", recordatorios: "campana", simulador: "personas", personalizar: "chip",
+  "que-es": "rayo", empezar: "tienda", escribir: "chat", importar: "hoja", caja: "ticket", facturas: "hoja", inventario: "caja", cobros: "moneda", recordatorios: "campana", simulador: "personas", opinion: "chats", personalizar: "chip",
   clientes: "personas", reorden: "grafica", telefono: "telefono", whatsapp: "chats", voz: "voz", leads: "ventana", correos: "sobre", anuncios: "megafono", publicaciones: "foto", articulos: "ventana",
   automatizaciones: "engrane", cuentas: "enlace", equipo: "personas", seguridad: "candado", membresia: "credencial",
 };

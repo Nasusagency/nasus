@@ -5,9 +5,10 @@ import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
 import { procesarInteraccion, registrarTranscripcion } from "@/lib/crm/interacciones";
 import {
-  cuerpoTranscripcion, enmascarar, mensajeErrorMeta, sdpValido, siguienteEstado, textoTranscripcion,
+  cuerpoTranscripcion, enmascarar, mensajeErrorMeta, sdpValido, siguienteEstado,
   ESTADOS_ABIERTOS, TIMBRE_MAX_MS, type EventoLlamada, type Llamada,
 } from "./llamadas-core";
+import { descargarTranscripcion } from "./transcripcion";
 
 /**
  * Llamadas por WhatsApp desde el 1602 (Calling API de Meta, señalización por Graph API +
@@ -205,33 +206,10 @@ async function porCallId(callId: string, intentos = 1): Promise<Llamada | null> 
   return null;
 }
 
-async function descargarTranscripcion(ev: Extract<EventoLlamada, { tipo: "transcripcion" }>): Promise<string | null> {
-  const token = process.env.WHATSAPP_TOKEN;
-  if (!token) return null;
-  const auth = { authorization: `Bearer ${token}` };
-  const bajar = async (url: string) => {
-    const res = await fetch(url, { headers: auth, signal: AbortSignal.timeout(20_000) });
-    return res.ok ? await res.json().catch(() => null) : null;
-  };
-  try {
-    let doc = ev.url && /^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|whatsapp)\.(com|net)\//i.test(ev.url) ? await bajar(ev.url) : null;
-    if (!doc && ev.documentoId) {
-      const meta = await fetch(`https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}/${encodeURIComponent(ev.documentoId)}`, { headers: auth, signal: AbortSignal.timeout(15_000) });
-      const url = meta.ok ? ((await meta.json().catch(() => ({}))) as { url?: string }).url : undefined;
-      if (url) doc = await bajar(url);
-    }
-    if (!doc) { console.error("[llamadas] transcripcion_descarga_fallo"); return null; }
-    return textoTranscripcion(doc).slice(0, 150_000);
-  } catch {
-    console.error("[llamadas] transcripcion_descarga_red");
-    return null;
-  }
-}
-
 async function guardarTranscripcion(ev: Extract<EventoLlamada, { tipo: "transcripcion" }>): Promise<void> {
   const ll = await porCallId(ev.callId);
   const numero = ll?.numero ?? ev.numero;
-  const texto = await descargarTranscripcion(ev);
+  const texto = await descargarTranscripcion(ev, process.env.WHATSAPP_TOKEN);
   if (!texto) return;
   const contactId = ll?.contact_id ?? (numero ? (await leadPorNumero(numero))?.id ?? null : null);
   const ref = `wa_call:${ev.callId}`;
