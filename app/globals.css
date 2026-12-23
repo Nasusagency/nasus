@@ -829,6 +829,17 @@ body {
   background: linear-gradient(110deg, transparent 35%, var(--mi-brillo, rgba(255, 255, 255, 0.55)) 50%, transparent 65%);
   transform: translateX(-120%);
 }
+/* Tecla: botón con canto que se hunde al tocarlo. */
+.mi-tecla {
+  --canto: #007f89; background: #00f2ff; color: #050508; box-shadow: 0 6px 0 var(--canto);
+  transition: transform 0.14s cubic-bezier(.23, 1, .32, 1), box-shadow 0.14s cubic-bezier(.23, 1, .32, 1);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.mi-tecla--papel { --canto: #c4a882; background: #f6f3ec; color: #0d0d14; }
+.mi-tecla--noche { --canto: #000; background: #1a1a26; color: #f6f3ec; }
+@media (hover: hover) and (pointer: fine) { .mi-tecla:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 0 var(--canto); } }
+.mi-tecla:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 0 0 var(--canto); transition-duration: 0.05s; }
+.mi-tecla:disabled { opacity: 0.45; }
 .mi-flecha { display: inline-block; transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1); }
 .mi-cta:hover .mi-flecha, .mi-cta:focus-visible .mi-flecha { transform: translateX(4px); }
 /* Palomita de «listo» encima del botón de cobrar: aparece y se va sola (key = la venta). */

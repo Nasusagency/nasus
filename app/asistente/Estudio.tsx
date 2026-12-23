@@ -43,9 +43,9 @@ export default function Estudio({ codigo, onListo }: { codigo: string; onListo: 
     <p className="mt-1 text-sm text-zinc-300">{estado === "enviado" ? <>Llega a <b className="text-[#f6f3ec]">{correo.trim()}</b> en un momento. Si no lo ves, busca en no deseados.</> : "Tu resultado sigue en esta pantalla y puedes seguir en WhatsApp."}</p>
   </section>;
 
-  return <form onSubmit={enviar} className="rounded-2xl bg-[#f6f3ec] p-5 text-[#0d0d14] shadow-[6px_6px_0_#c4a882] sm:p-6">
+  return <form onSubmit={enviar} data-larga="" className="rounded-2xl bg-[#f6f3ec] p-4 text-[#0d0d14] shadow-[6px_6px_0_#c4a882] sm:p-6">
     <h2 className="font-[family-name:var(--font-display)] text-xl font-bold leading-tight sm:text-2xl">¿Te mando el estudio completo?</h2>
-    <p className="mt-1 text-sm text-zinc-700">Grupo por grupo, con el margen de error, más opiniones y qué hacer con ellas.</p>
+    <p className="as-corto mt-1 text-sm text-zinc-700">Grupo por grupo, con el margen de error, más opiniones y qué hacer con ellas.</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <CampoWhatsapp valor={tel} onCambiar={setTel} etiqueta={etiqueta} campo={campo} />
       <label className="block"><span className={etiqueta}>Tu correo</span>
@@ -57,6 +57,6 @@ export default function Estudio({ codigo, onListo }: { codigo: string; onListo: 
       <label className="flex items-start gap-2"><input type="checkbox" checked={porWhatsapp} onChange={(e) => setPorWhatsapp(e.target.checked)} className={casilla} /><span>{CONSENT_TEXT.whatsapp} (opcional)</span></label>
     </div>
     {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
-    <button disabled={estado === "enviando"} className="mi-cta mi-press mt-4 w-full rounded-xl bg-[#0d0d14] px-6 py-3.5 font-bold text-[#f6f3ec] disabled:opacity-50 sm:w-auto [--mi-brillo:rgba(0,242,255,.35)]">{estado === "enviando" ? "Mandando…" : "Mandarme el estudio"}</button>
+    <button disabled={estado === "enviando"} className="mi-tecla mi-cta mb-1.5 mt-4 w-full rounded-xl px-6 py-3.5 font-bold sm:w-auto">{estado === "enviando" ? "Mandando…" : "Mandarme el estudio"}</button>
   </form>;
 }

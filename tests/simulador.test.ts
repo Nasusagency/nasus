@@ -158,7 +158,7 @@ test("evaluar: el ajuste ignora lo que estorba y el examen no lo toca", () => {
 });
 
 test("nada promete ventas ni aciertos sin comprobar, y la base queda cerrada", () => {
-  const publico = ["app/simulador/Simulador.tsx", "app/asistente/Experiencia.tsx", "app/asistente/TuAsistente.tsx", "app/asistente/Estudio.tsx", "app/asistente/page.tsx", "app/asistente/simulador/page.tsx", "lib/simulador/correo.ts", "lib/asistente/perfil.ts", "lib/asistente/manual.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
+  const publico = ["app/simulador/Simulador.tsx", "app/simulador/piezas.tsx", "app/asistente/Recorrido.tsx", "app/asistente/Experiencia.tsx", "app/asistente/TuAsistente.tsx", "app/asistente/Estudio.tsx", "app/asistente/page.tsx", "app/asistente/simulador/page.tsx", "lib/simulador/correo.ts", "lib/asistente/perfil.ts", "lib/asistente/manual.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
   assert.doesNotMatch(publico, /predictor|\d+ ?% de acierto|acertamos/i);
   assert.match(publico, /no garantiza ventas/);
   const sql = readFileSync("supabase/migrations/0100_simulador.sql", "utf8");
