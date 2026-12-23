@@ -3,9 +3,9 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Persona, Voto } from "@/lib/simulador/core";
 import { pesos } from "@/lib/simulador/core";
-import { Escenario } from "./escenario";
+import { Escenario, type Forma } from "./escenario";
 
-export interface MandoMultitud { poner: (p: Persona[], dos?: boolean) => void; decidir: (i: number, grupo: number, voto: Voto) => void }
+export interface MandoMultitud { /** `espera`: siguen de ociosos (se cambian de lugar, saludan) en vez de hacerse para atrás. */ poner: (p: Persona[], dos?: boolean, espera?: boolean) => void; decidir: (i: number, grupo: number, voto: Voto) => void; acto: (m: "multitud" | "desfile" | Forma) => void; ola: (derecha?: boolean) => void; tecla: () => void; fiesta: () => void }
 type Globo = { id: number; x: number; y: number; texto: string; borde: string };
 
 const BORDE: Record<Voto["d"], string> = { compra: "border-[#00f2ff]/70", a: "border-[#00f2ff]/70", tal_vez: "border-[#c4a882]/70", b: "border-[#c4a882]/70", no: "border-white/20", ninguna: "border-white/20" };
@@ -30,7 +30,7 @@ export default function Multitud({ inicial, mando, className = "" }: { inicial: 
   }, []);
 
   useImperativeHandle(mando, () => ({
-    poner(p, dos = false) { gente.current = p; votos.current = new Map(); setGlobos([]); setFicha(null); esc.current?.poner(p, false, dos); },
+    poner(p, dos = false, espera = false) { gente.current = p; votos.current = new Map(); setGlobos([]); setFicha(null); esc.current?.poner(p, espera, dos); },
     decidir(i, grupo, voto) {
       votos.current.set(i, voto);
       esc.current?.decidir(i, grupo);
@@ -43,6 +43,8 @@ export default function Multitud({ inicial, mando, className = "" }: { inicial: 
       const g: Globo = { id: i, x: Math.min(ancho - mitad - 4, Math.max(mitad + 4, c.x)), y: Math.max(64, c.y), texto: voto.pienso, borde: BORDE[voto.d] };
       setGlobos((v) => [...v.filter((x) => Math.abs(x.x - g.x) > 150), g].slice(ancho < 640 ? -1 : -3));
     },
+    acto: (m) => { setFicha(null); setGlobos([]); esc.current?.elegir(-1); esc.current?.acto(m); },
+    ola: (d) => esc.current?.ola(d), tecla: () => esc.current?.tecla(), fiesta: () => esc.current?.fiesta(),
   }), []);
 
   // Los globos se van solos cuando ya nadie habla.
