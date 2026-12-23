@@ -135,6 +135,24 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
+    id: "simulador", grupo: "crecer", titulo: "Simulador de ideas", icono: "🔮", secciones: ["simulador"],
+    resumen: "Prueba un producto, un precio o dos versiones con 200 personas simuladas antes de gastar.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "Elige uno de tus productos o escribe una idea nueva con su precio.",
+        "Si quieres comparar, agrega la versión B: otro precio, otro texto u otro producto.",
+        "Toca «Simular». Cada persona decide por separado y al final ves quién compraría, qué los frena y qué cambiar.",
+        "Cuando lo pruebes de verdad, anota qué pasó: así sabes qué tanto le atina con tu negocio.",
+      ] },
+      { tipo: "lista", items: [
+        "La edad, el ingreso, los estudios y el lugar de cada persona salen de la encuesta de hogares 2024 del INEGI. Su forma de decidir la simula la IA.",
+        "Con dos versiones solo hay ganador si la diferencia es clara. Si no, te dice que es un empate.",
+        "Cada plan trae un número de simulaciones al mes; las que te quedan se ven en la pantalla.",
+      ] },
+      { tipo: "consejo", texto: "Es una orientación para encontrar objeciones y comparar, no un pronóstico de ventas. Lo que diga la gente real siempre manda." },
+    ],
+  },
+  {
     id: "facturas", grupo: "dia", titulo: "Facturas a tus clientes", icono: "🧾", depende: "factura", secciones: ["facturas"],
     resumen: "Conecta tu cuenta de Facturama una vez y tus ventas de la Caja se facturan casi solas.",
     bloques: [

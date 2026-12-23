@@ -6,7 +6,7 @@
  */
 import type { Plan } from "./core";
 
-export type ModuloId = "caja" | "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones" | "leads" | "correos" | "redes";
+export type ModuloId = "caja" | "inventario" | "cobros" | "recordatorios" | "directorio" | "inventario_avanzado" | "whatsapp_propio" | "anuncios" | "seo" | "automatizaciones" | "leads" | "correos" | "redes" | "simulador";
 
 export interface ModuloInfo { id: ModuloId; nombre: string; descripcion: string; desde: Plan }
 
@@ -15,6 +15,7 @@ export const MODULOS: ModuloInfo[] = [
   { id: "inventario", nombre: "Inventario", descripcion: "Entradas, salidas y existencias", desde: "basica" },
   { id: "cobros", nombre: "Cobros y fiado", descripcion: "Quién te debe y pagos", desde: "basica" },
   { id: "recordatorios", nombre: "Recordatorios", descripcion: "Te avisa por WhatsApp lo que le pidas", desde: "basica" },
+  { id: "simulador", nombre: "Simulador", descripcion: "Prueba una idea, un precio o dos versiones con 200 personas simuladas antes de gastar", desde: "basica" },
   { id: "directorio", nombre: "Clientes y proveedores", descripcion: "Ficha de cada uno con lo que compra o vende", desde: "pro" },
   { id: "inventario_avanzado", nombre: "Inventario avanzado", descripcion: "SKU, costos, órdenes de compra y pedidos", desde: "pro" },
   { id: "whatsapp_propio", nombre: "Tu WhatsApp", descripcion: "Tu número con bandeja y asistente que atiende", desde: "pro" },

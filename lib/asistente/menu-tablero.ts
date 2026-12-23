@@ -7,7 +7,7 @@ import type { Plan } from "./core";
 import { incluido, moduloActivo, MODULOS, type ModuloId } from "./modulos";
 import { puedeVer, type Rol } from "./roles";
 
-export type SeccionId = "inicio" | "caja" | "facturas" | "inventario" | "cobros" | "clientes" | "telefono" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "publicaciones" | "tablas" | "conexiones" | "ajustes";
+export type SeccionId = "inicio" | "caja" | "facturas" | "inventario" | "cobros" | "clientes" | "telefono" | "leads" | "correos" | "recordatorios" | "whatsapp" | "anuncios" | "articulos" | "automatizaciones" | "publicaciones" | "tablas" | "simulador" | "conexiones" | "ajustes";
 
 export interface Seccion { id: SeccionId; ruta: string; nombre: string; icono: string; modulo: ModuloId | null }
 
@@ -19,6 +19,7 @@ export const SECCIONES: Seccion[] = [
   { id: "cobros", ruta: "cobros", nombre: "Cobros y fiado", icono: "💰", modulo: "cobros" },
   { id: "clientes", ruta: "clientes", nombre: "Clientes y proveedores", icono: "📇", modulo: "directorio" },
   { id: "telefono", ruta: "telefono", nombre: "Llamadas", icono: "☎️", modulo: "directorio" },
+  { id: "simulador", ruta: "simulador", nombre: "Simulador", icono: "🔮", modulo: "simulador" },
   { id: "leads", ruta: "leads", nombre: "Leads de tu web", icono: "📥", modulo: "leads" },
   { id: "correos", ruta: "correos", nombre: "Correos", icono: "✉️", modulo: "correos" },
   { id: "recordatorios", ruta: "recordatorios", nombre: "Recordatorios", icono: "⏰", modulo: "recordatorios" },

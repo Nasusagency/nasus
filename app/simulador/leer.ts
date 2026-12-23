@@ -1,0 +1,32 @@
+import type { Decision, Freno, Persona } from "@/lib/simulador/core";
+import type { Resultado } from "@/lib/simulador/motor";
+
+export type Renglon =
+  | { t: "publico"; nombre: string; categoria: string; texto: string; personas: Persona[] }
+  | { t: "voto"; i: number; d: Decision; m: string; f: Freno }
+  | { t: "resumiendo" }
+  | { t: "fin"; codigo: string | null; semilla: string; resultado: Resultado }
+  | { t: "error"; mensaje: string };
+
+const FALLO = "Se cortó la conexión. Intenta otra vez.";
+
+/** Lee la respuesta en vivo, renglón por renglón. */
+export async function leerFlujo(url: string, cuerpo: unknown, alLlegar: (r: Renglon) => void, senal: AbortSignal): Promise<void> {
+  let cerrado = false;
+  const dar = (r: Renglon) => { if (r.t === "fin" || r.t === "error") cerrado = true; alLlegar(r); };
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: senal });
+    if (!res.ok || !res.body) { const j = await res.json().catch(() => null) as { mensaje?: string } | null; return dar({ t: "error", mensaje: j?.mensaje ?? FALLO }); }
+    const lector = res.body.getReader(), dec = new TextDecoder();
+    let resto = "";
+    for (;;) {
+      const { done, value } = await lector.read();
+      resto += dec.decode(value, { stream: !done });
+      const partes = resto.split("\n");
+      resto = partes.pop() ?? "";
+      for (const p of partes) if (p) dar(JSON.parse(p) as Renglon);
+      if (done) break;
+    }
+    if (!cerrado && !senal.aborted) dar({ t: "error", mensaje: FALLO });
+  } catch { if (!senal.aborted && !cerrado) dar({ t: "error", mensaje: FALLO }); }
+}

@@ -313,6 +313,14 @@ export function textoBienvenidaRapida(venceISO: string, limite: number, enlace: 
   ].join("\n");
 }
 
+/** Primer mensaje para quien llega del simulador: lo que ya probó, ya está listo para venderse. */
+export function textoBienvenidaSimulacion(producto: string, precio: number | null): string {
+  return [
+    `¡Hola! Ya sé qué vendes: *${producto}*${precio === null ? "" : ` a $${precio.toLocaleString("es-MX")}`}. Lo puse en tu inventario y tu simulación quedó guardada en tu tablero.`,
+    `Ahora sí, a venderlo. Cuando vendas uno, escríbeme «vendí 1 ${producto}» y yo llevo la cuenta.`,
+  ].join("\n");
+}
+
 /**
  * «Mi negocio se llama Abarrotes Lupita» → «Abarrotes Lupita». Las formas cortas («Se llama …», «Nombre: …»)
  * solo cuentan mientras el negocio tiene el nombre provisional: si no, pueden ser respuesta a otra pregunta.

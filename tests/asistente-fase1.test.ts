@@ -5,7 +5,7 @@ import { presupuestoMxn, estadoPresupuesto, permitido, MENSAJES_DIA_ESPACIO } fr
 import { claveDe, validarCambio, inverso, validarValor, MAX_OBJETOS, type EsquemaNegocio } from "@/lib/asistente/esquema";
 
 test("módulos: cada plan trae los suyos y una preferencia no enciende lo que el plan no incluye", () => {
-  assert.deepEqual(modulosActivos("basica", {}), ["caja", "inventario", "cobros", "recordatorios"]);
+  assert.deepEqual(modulosActivos("basica", {}), ["caja", "inventario", "cobros", "recordatorios", "simulador"]);
   assert.ok(modulosActivos("pro", null).includes("whatsapp_propio"));
   assert.ok(!modulosActivos("pro", {}).includes("anuncios"));
   assert.ok(modulosActivos("promax", {}).includes("seo"));

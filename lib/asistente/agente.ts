@@ -22,7 +22,7 @@ import {
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
   calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
-  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
+  recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBienvenidaSimulacion, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
@@ -32,6 +32,8 @@ import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./me
 import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
 import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tiposPermitidos } from "./importar-store";
 import type { Espacio, Miembro } from "./store";
+import { codigoEnTexto } from "@/lib/simulador/core";
+import { ligarSimulacion, simulacionSuelta, type Simulacion } from "@/lib/simulador/store";
 import { QUE_REGISTRAR_GIRO, esIntencionPrueba, giroDePalabraAlta, type Giro } from "./giro";
 import { nombreEmpresaSiVacio } from "./crm";
 import { PROMPT_ADMIN, TEXTO_TABLAS_PRO, cambioPermitidoEnPlan, limitePersonalizarSemana, textoTopeSemana, esConfirmacion, esDeshacerCambio, herramientasPara, textoConfirmar, textoPersonalizacion } from "./administrador";
@@ -385,8 +387,12 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
     else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
     // Sin preguntas antes: la prueba arranca ya y lo primero es usarlo. El nombre se pone después.
     const fresca = await store.getAlta(numero);
-    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
+    // Viene del simulador: ya sabemos qué vende. Su producto entra al inventario y la simulación queda en su tablero.
+    const codigo = codigoEnTexto(text);
+    const sim = codigo ? await simulacionSuelta(codigo).catch(() => null) : null;
+    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: sim ? `${sim.resultado.nombre} (${sim.resultado.categoria})` : giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
     await store.borrarAlta(numero);
+    if (sim && await traerSimulacion(espacio.id, sim)) await responder(textoBienvenidaSimulacion(sim.resultado.nombre, sim.entrada.a.precio));
     await responder(textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
     return true;
   }
@@ -405,6 +411,16 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
   }
   const detalle = text.trim().slice(0, 500);
   return darBienvenida(responder, numero, alta, alta.nombre || "Mi negocio", detalle, alta.giro);
+}
+
+/** Liga la simulación al negocio nuevo y crea el producto con su precio. false si algo falló: la prueba empieza igual. */
+async function traerSimulacion(espacioId: string, sim: Simulacion): Promise<boolean> {
+  try {
+    if (!(await ligarSimulacion(sim.codigo, espacioId))) return false;
+    const producto = await store.productoPorNombre(espacioId, sim.resultado.nombre, sim.resultado.esCita ? "servicio" : "pieza");
+    if (sim.entrada.a.precio !== null) await store.guardarDatosBaseProducto(espacioId, producto.id, { precio: sim.entrada.a.precio });
+    return true;
+  } catch { console.error("[asistente] traer_simulacion"); return false; }
 }
 
 async function darBienvenida(responder: (t: string) => Promise<unknown>, numero: string, alta: store.Alta, nombre: string, queRegistrar: string, giro: Giro | null): Promise<true> {

@@ -1,0 +1,2805 @@
+{
+"fuente": "Upworthy Research Archive (Matias, Munger, Le Quere y Ebersole, 2021), CC BY 4.0. Pares con ganador claro tomados de github.com/youssef-khazal/ab-test-reliability.",
+"pares": [
+{
+"id": "5393dee67b672ad26c00001a",
+"a": "They Did An Internet Study To See How Women Are Treated. You Will Totally Believe What Happens Next.",
+"b": "They Did A Study To See Which Gender Was Treated Worse On The Internet. Surprise! Just Kidding.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5176afd502e6d4000200f626",
+"a": "Disney Tried Selling A Sexist T-Shirt And All They Got Was Mocked By The Internet",
+"b": "Everyone Needs A Hero. Why Does It Matter What Gender They Are?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54132d55d24061810100009b",
+"a": "Imagine A Future Where NYC's Apple Store Was Turned Into An Orchard (Apples Still Included)",
+"b": "What If Hidden Inside Some Of All The City's Skyscrapers There Was A Delectable Secret?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53c5d5d5845a35d0e2000047",
+"a": "Don’t Worry, The Girl Yelling Into Her Hat Is Totally Cool. She’s Just Doing Her Thing.",
+"b": "People Around Becca Didn’t Know What To Make Of Her, Which Is Pretty Much Everyone’s Fault But Hers",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54496dc06f0fb38fef0000bf",
+"a": "If This Sorta Thing Doesn't Make You Worry About Local Politics, I Really Don't Know What Will",
+"b": "A Corroded Pipe Caused The Explosion In This Town. Now Corroded Rules Could Cause Another Disaster.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5148df5478ec540002003e47",
+"a": "If You Call It \"Flip-Flopping\" One More Time, Carl Sagan Is Gonna Be Pissed",
+"b": "Want To Hear A Genius Ruin Politics And Religion In 5 Sentences?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f77e9a690b0f22e200001a",
+"a": "Youth On Youth Crime Is Real — But Not As Real As You Think",
+"b": "He Said Teenage Predators Were Loose In America, But This White Guy Was The Predator All Along",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "549caeaf3730350024080000",
+"a": "Kids These Days Are Used To Hearing A School Announcement You’d Find Alarming",
+"b": "The Kids In This Video Look Used To School Lockdowns. That’s What Gets Me.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54da9766366238001a010000",
+"a": "Your Destiny Is Yours. If You've Decided An Abortion Is Right For You, Here's What You Need To Know.",
+"b": "It's Pretty Jacked Up That They Can Make You Do This In Order To Have An Abortion",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "543fea7322450c6feb000063",
+"a": "He Didn't Look Like A Fisherman. So How Did He Get His Hook Down Her Throat?",
+"b": "He Asked Why She Just Laid There Like A Dead Fish. So She Told Him.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54038563f978311775000008",
+"a": "That Time This Guy's Body Lied To Him Because Of Science And Agonizing Pain. Your's Does It Too.",
+"b": "Do Not Do What He Did. It Will Hurt. A Lot. But Hey, Watch What He Did, Because Science.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51436089220cb800020009b8",
+"a": "Do You Know What PINK Smoke Over The Vatican Means?",
+"b": "I Know Nothing About Choosing Popes, But I Know I Like This",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5331f7ac00d2eaf3490000b0",
+"a": "The Fearless Funny Woman Who Can't Stop Shaking",
+"b": "Gorgeous Woman Shakes Her Body On Stage ... And Crowd Goes Wild",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "52fe49f22b7b0aaba6000023",
+"a": "The Hearts They're Holding Look Cute, But What's Written On Them Is Deadly",
+"b": "These Kids Have A Message On Those Hearts For You, America",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5409fbda2f301bda4b000002",
+"a": "A Veteran. A Dog. What More Do I Need To Say?",
+"b": "How 1 Sweet Black Lab Changed A Man's Life For The Better",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5418662d93f6334c2c000067",
+"a": "‘Why I Think The World Should End’",
+"b": "At First, What He’s Describing Is A Little … Depressing. But Then, He Brings It Home. With Love.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "52f475e17f31320932000013",
+"a": "This French Film Features Topless Woman, But Not For The Usual Reason",
+"b": "A French Film Showing Men What Being A Woman Feels Like — Kinda Nails It",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "542ef761ae917f24c100001f",
+"a": "I Always Thought Of Shy People As Kinda Cute, I Had No Idea Of The Torment They Really Go Through",
+"b": "Now I Understand Why Some People Are Too Afraid To Leave Their Homes",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54d9945e35386400285d0000",
+"a": "If You're Wondering How It Feels To Be A Famous Black Person In White Hot Hollywood, Watch This",
+"b": "A Satirical Look At What It's Like To Be A Black Filmmaker. It Gets Weird.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53fd0b577861f02488000064",
+"a": "A Newer, More Nervy Twist To The Ice Bucket Challenge. First Up ... Matt Damon.",
+"b": "The Ice Bucket Challenge Posed A Problem For Matt Damon. Here's How He Fixed It.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "540f6007c1e56f5f72000004",
+"a": "Bullies Who Hide Behind The Screen Are Confronted By Kids Who Aren't Afraid To Show Their Face",
+"b": "Victims Of Online Bullies Are Speaking Up. These Are Some Brave Kids.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "543c42541ec29ea4c1000003",
+"a": "Rock Legend Glen Campbell Wrote A Song About Alzheimer's So You Won't Forget What He Soon Will",
+"b": "Glen Campbell's Final Song Of His Life Might Just Break Your Heart",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5418535693f633e484000059",
+"a": "Does What This Map Shows Us About Single Adults And Married Adults In America Matter That Much?",
+"b": "For Your Information, There Are More Single Adults Than Married In America Now. QUESTION: Does It Matter?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54d83580383834001a600000",
+"a": "Brooke Axtell. You May Not Know Her, But You May Know Someone Who Needs To Hear Her Grammy Speech.",
+"b": "One Moment At The Grammys Stood Out. An Abuse Survivor Took The Stage And Everyone Noticed.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53ec4ce2441a0bedf6000008",
+"a": "A Bride Was Told She Couldn't Buy A Wedding Dress Because Of Who She Was",
+"b": "Wedding Belle Blues: A Perfect Example Of Why We Have Anti-discrimination Laws",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54b0534b3663330012b10000",
+"a": "How To Get Away With Annoying Your Parents, With Your Host, Neil DeGrasse Tyson",
+"b": "A 6-Year-Old Asks ​Neil DeGrasse Tyson An Adorable Question. He Gives Her An Awesome Answer.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5411f3a61d072e4e8700000d",
+"a": "The U.S. Is A Great Place To Invent Things, And He Says That's The Answer To Climate Change",
+"b": "A Bullying Person Calls Him A Bully But He's Sticking To The Facts",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54de3d9e3438320028620000",
+"a": "6 real quotes from 'Fifty Shades' that could make you rethink how you feel about it",
+"b": "I've got 6 reasons why I think 'Fifty Shades' isn't a swell message, even if you kinda liked it",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5454266daf4800429700001c",
+"a": "It Got 1 Woman Through College And Let Another Sleep Till 2:00 PM, But That's Just The Small Stuff",
+"b": "They Made A Music Video For Birth Control, And It’s Just The Right Amount Of Weird And Amazing",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "52fbad529c0cf103d4000036",
+"a": "If You Think Poor People Use Welfare, Wait Till You See What These Guys Do With It",
+"b": "Poor People Aren't The Only Ones Dependent Upon Welfare. Other People Use It. Other People = You.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "553797fb6162340024250100",
+"a": "He shows how the news talks about black people by talking about white people instead",
+"b": "Chris Hayes shines a spotlight crime and puts news outlets on blast at the same time",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51436073220cb8000200079b",
+"a": "Mark Zuckerberg Wants To Hire You. You Just Have To Learn This One Thing.",
+"b": "How Kids Can Convince Their Parents That They Should Spend More Time In Front Of The Computer",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53f37ee311fdbfa3d3000041",
+"a": "Outsmarting This Billion Dollar Industry Might Get You A Big Kiss From Your Best Friend",
+"b": "If You Support These Companies, You're One Sick Puppy.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54074f571795dbdd2700000f",
+"a": "Glenn Beck Opens Up About The Time He Came Close To Attempting Suicide, And It's Incredibly Moving",
+"b": "Glenn Beck Asks A Woman A Strange Question. I Had To Hold Back Tears At Her Response.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "542ad11b8de8ac18ae000026",
+"a": "A Lot Of Crazy Things Have Happened In Our Government. One Of The Craziest Was In 1919.",
+"b": "Lots Of Crazy Things Happen In Our Government. This One Was Weekend-At-Bernie's Crazy.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "534991e6325be97185000058",
+"a": "He's Been Hiding In Plain Sight For 18 Years Because We're Too Uncomfortable To Accept Him",
+"b": "He Hasn't Seen His Mother In 18 Years. Because Our Laws Are Awful.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "538f3c83ca747255b7000051",
+"a": "If You've Never Checked Your Facebook Privacy Settings, This Couple Might Convince You To",
+"b": "You Wouldn't Leave Your Front Door Unlocked, So Why's Your Online Profile Wide Open?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51b0d73539cbdbe57100b051",
+"a": "Best Explanation Of Religion I Have Ever Heard, And I'm Practically An Atheist",
+"b": "I Don't Usually Drink Religion, But When I Do, I'll Have What This Bishop Is Having.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "540913c7f7094b87a4000046",
+"a": "It's Called The Ostrich Effect — And It's Real.",
+"b": "They'd Rather Pay $10 And Watch Their Own Blood Get Poured Down The Drain Than Know The Truth",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "536a717f4e2f5a3164000003",
+"a": "Why Happy And Secure People Aren't Very Good Consumers",
+"b": "Advertising Seems Harmless ... Until You See It For What It Really Is",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "542841a38fc0ca365800000d",
+"a": "Ever Wonder How Your Life Might Look Like If Your Gender Didn't Matter? Here's A Before And After.",
+"b": "How Your Gender Might Be Affecting More Of Your Life Choices That You Realize",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54899e373863370021660000",
+"a": "This Comedian Says He's Stopped Trying To Get Laughs. He'll Explain Why He Still Has A Career.",
+"b": "The Moment This Comedian Stopped Getting Laughs, His Life Changed Forever",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53664263d5854bb12f000039",
+"a": "Go Ahead And Turn Off The Sound. You Won’t Need It For This Teacher’s Lesson.",
+"b": "What Can We Gain By Losing Our Hearing?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53987eab73acb6aa9b00002b",
+"a": "A Tattooed Veteran And Others Help Us Remember Not To Be So Judgmental",
+"b": "What It Looks Like When We Judge People At First Glance",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54329c55ae87131ef1000021",
+"a": "The History Of Life Is The History Of... Beer?",
+"b": "He Spent His Days Collecting Bones. After 1 Or 2 Beers, It Hit Him.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53472011d14c32ca65000003",
+"a": "'To All The Boys Who May One Day Date My Daughter...'",
+"b": "Being A Dad Is Hard Enough With All The Irrational Fears That Roll Around His Head. He Does Anyways.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51ab5b82825a1393c9002389",
+"a": "There's A Good Reason This Guy Talked Back To His Teacher, Walked Out, And Got An F",
+"b": "This Guy May Curse A Lot, But You Would Too If You Knew This Much About Barbie Dolls",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5485c2dc3831610018220000",
+"a": "Sure Baby Blankets Are Nice, As Long As You Don’t Put Them On Your Baby",
+"b": "How To Easily Avoid Every New Parent’s Worst Nightmare",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "52f3da779b3088f3d1000034",
+"a": "Wonder What Makes A Guy A Real Man? I Found The Answer.",
+"b": "Just In Case You Need Help Figuring Out Whether A Dude Is A Real Man, Here's A Handy Chart",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "545acd98d5a7dabff500001f",
+"a": "The U.S. Is The Only Country In The World That Does This To 13-Year-Olds. Hint: It's Not Good.",
+"b": "A Gripping Talk About Criminal Injustice Gets A Standing Ovation — From Me AND The Audience",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53b5c3efc9b3e5de19000080",
+"a": "She Risked The Rage Of Her Town, Her Family And Her Father To Be A True Christian",
+"b": "She Grew Up Overhearing Her Racist Dad. After Hearing Her Truth, I Don’t Think She Was Listening.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5302671ca18b124be6000001",
+"a": "Hey 1959: Have You Tried Not Being Hateful To The Black Child Who Will One Day Become An Astronaut?",
+"b": "The Hateful Librarian Wouldn't Let This Kid Check Out Books Because Of His Skin. That Backfired.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54131660d240611197000084",
+"a": "James Brown's Powerful Speech From Last Night Is Already Making Waves",
+"b": "This Problem Is Much Bigger Than Football. And It's Time To Do Something About It.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "535e6b45786e4fe2ce000057",
+"a": "Some Adorable Reasons Why Love Is Love, And Family Is Family",
+"b": "Kids Of Gay Parents Tell Us Some Secrets – And They’re Adorable.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53755dbfc64d9641e400000a",
+"a": "A Sweet Little Girl Reads A Sweet Story About How Her Two Dads Met And Created A Family",
+"b": "Want To Expand Your Child's Book Collection? Here's A Lovely Story About How A Family Came To Be.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54768bfb3763310024030000",
+"a": "Jon Stewart Adds 1 More Thing To List Of Innocent Things Black People Do That Look Suspicious",
+"b": "Our Police Need To Be Able To Take Criticism Without Resorting To Playground Revenge",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "532a08a5027e12a09700001c",
+"a": "It Looks Like It's From Toys R' Us But It's So Much More Useful Than Any Toy",
+"b": "Toddlers Operating Motorized Vehicles? Ummm ... Yes, Please.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "52f90c108febda5bd1000003",
+"a": "We’ve Come A Long Way In The 5 Years Since This Guy Won An Oscar, But There’s Still Work To Do",
+"b": "When Those Who We Look Up To Can Be Honest With The World, Things Definitely Get Better",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "540f1407440dd6db1300003c",
+"a": "U.S. Vets Are Returning With Brain Injuries And Getting Scammed. John Oliver Is Not Amused.",
+"b": "Press Play. Within 4 Minutes You'll Understand Why Almost Everyone You Know Is Drowning In Debt.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "546b6968f731989c4e00002e",
+"a": "He Took His Camera To A Village Where Prostitution Is A Way Of Life. Here's What He Found.",
+"b": "A Village Where No One Is Stopping (Or Helping) Prostitutes: Riveting Photos And Details",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "543523bba264320234000013",
+"a": "You Might Be Tempted To Hate The Guy In The Sunglasses—Until You Realize Who He Is",
+"b": "Don’t Hate Sunglasses Guy. He’s Cool. I’m Sure You’ll Agree When You Understand Who He Is.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "533efa260fe83743e8000021",
+"a": "I’ll Say It: Part Of Being A Man IS TAKING TIME OFF FOR YOUR FAMILY. Ahem.",
+"b": "A Guy Who Took Time Off With His Wife And New Baby Responds To The Sports Announcers Who Hate That",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53220144a7576ba8c0000003",
+"a": "Are There Just Some People Who Shouldn’t Go To College?",
+"b": "College Grads Earn More Money Than Others. But Who Can Afford School in The First Place?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53c99264f35685c38e000093",
+"a": "She Was Married At 13, But It Was A Different Day That Changed Her Life",
+"b": "See The Program That's Changing The Way Child Bride's Think About Their Futures",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53e8adae44fc919df5000011",
+"a": "This Is One Of The Most Hilarious Feminist Statements I've Seen In Quite Some Time",
+"b": "Well This Is ONE Way To Make Sure Other Country Singers Know About Your Country Debut",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53b184b3cc5d199bcd000018",
+"a": "Is That A Livable Wage In Your State Or Are You Just Living On The Edge Of Despair?",
+"b": "Here’s A Map. If Your State Is Colored Green, Folks Are Doing Better Than If It's Colored Pink.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53fa5cc5cc8076c5fe000015",
+"a": "A Beautiful, Haunting Poem That Could Change The Way You Look At Your Whole Existence",
+"b": "A Beautiful Reason You'd Might Risk Your Life For People Whose You Don't Know",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53d646f61300e681f0000024",
+"a": "If You Ever Want To See Into The Matrix, Change Your Twitter Profile Photo To A Black Woman",
+"b": "She Changed Her Profile Photo From A Black Woman To A White Man And Basically Broke The Internet",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "514a64052cf8c70002001771",
+"a": "Thank Goodness B.P. Cleaned Up Their Oil Spill. Now These Lovely Birds Can … Keep Dying?",
+"b": "I Don't Like Being Lied To. Neither Did This Documentary Crew.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5363c77105938f6046000079",
+"a": "These Two Stars Are Married And Have A Child. So What's So Immoral About What They're Doing?",
+"b": "Is There A Correlation Between Beyonce's Sexy, Sexy Music And Teen Pregnancy?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "533a0be75987fff13300003e",
+"a": "'I'm Going To Make This The Sexist Video I Can' Says The Science Doctor",
+"b": "Do I Have Your Permission To Show You This Video About The Part Of Sex That's Often Overlooked?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "514b5f8c557d62000200040a",
+"a": "Why Bono's Solid Effort To Be Nerdy At TED Fails Miserably",
+"b": "Why Is This Rockstar Calling Himself An 'Insufferable Little Jumped-Up Jesus'?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51c1163d16012663bc000854",
+"a": "This Politician Proves That Money In Politics Is (Quite Literally) A Dirty Business",
+"b": "SCANDAL: Politician Goes To Strip Club And... Well, I Was Definitely Not Expecting That.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "544eda4edaec6caf63000004",
+"a": "1 Kid Alone Can't End Hunger. But This Girl Is Sure Gonna Try To Make A Dent.",
+"b": "She Brought Home Something Too Tiny To Matter, But What She's Done Since Then Is Incredible",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "551d82ac653336002c310000",
+"a": "Lenny Bruce: Trail blazer, stream-of-consciousness comedian, and a 'favorite' of the cops.",
+"b": "The huge price one comedian paid so that George Carlin, Richard Pryor, and others could make it big.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5386cc08f36fc7d5e5000021",
+"a": "This Is Exactly What Parents Sign Up To Do, Even When They Don't Expect Things To Go This Way",
+"b": "Here Is A Story That Could Have Had A Very Different Ending If This Child's Parents Were Different",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5398cd2073acb6d87c0000ae",
+"a": "Why Are We Cheating On Recycling? Recycling Loves Us And Wants Us To Be Happy.",
+"b": "The Recycling Mistake Millions Of People Make Every Day",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53a378a3e0d23f2b4300002b",
+"a": "This 2.2 Million-Year-Old Child Fossil Made A Lot Of Scientists Very, Very Upset",
+"b": "Who Killed This Child? And Given That It Was 2 Million Years Ago, Why Do They Care So Much?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "541c5e287bc1effbe5000004",
+"a": "Feel Like Just Giving Up? These Are The 8 Gifs You Need In Your Life Right Now.",
+"b": "Show These Gifs To Anyone Who Tells You That It Might Be Time To Give Up On Your Dreams",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "532b9b502fa99ea9b3000061",
+"a": "An Activist Tells Us The Difference Between Being Vilified And REALLY Being Vilified",
+"b": "Ever Heard Of The Word Cisgendered? If You Haven't, Then You're Probably Cisgendered.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5306f4cb998a8a8e9c000006",
+"a": "A Little Boy Becomes A Hero Just 'Cause Of What His Mama And Papa Gave Him",
+"b": "These Teachers Show The Hilarious Result When They Try To Americanize A Mexican Child's Name",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5473a01ed1d9c60be1000034",
+"a": "She Told The Internet What A They Did When They Passed Her On The Street. The Response Wasn't Good.",
+"b": "3 Guys Did Something Gross When They Passed Her So She Posted It Online. The Response Wasn't Good.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "546d63e226714c0538000032",
+"a": "In 2011, An Awful, Destructive Thing Happened To Them. One Woman Got Lucky. So She Helped Others.",
+"b": "She Found Other People's Incredibly Personal Photos. And She Posted Them All Over Facebook.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5376308bc64d96dcf4000032",
+"a": "These Women Are Redefining Beauty By Being Strong, Vulnerable, Fearless, And... Simply Themselves",
+"b": "A Photograph Sparked Mothers To Show Us What Their Post-Baby Bodies Really Look Like",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "518aac2750ae380015003136",
+"a": "Straight People: We're Just Born This Way!",
+"b": "Watch These Straight People Answer A Question Gay People Have Been Asked For Years",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5197d2231f3cf85a3b0059c4",
+"a": "These Homophobic Signs Just Got Pretty Gay",
+"b": "Step 1: Put Down The Sign. Step 2: Apply Cold Water To Burn.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "543643a5bc4879e38d00001a",
+"a": "Here's How Pimps Trick Underage Girls Into Becoming Sex Slaves",
+"b": "Very Bad Things Happen To Children All Over The World. Very Bad Things Happen To Them In The U.S.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "544f30b064ab568e76000024",
+"a": "I Really Wanted To Understand What The Doctor Was Saying, But Was Distracted By This Guy’s Sweater",
+"b": "He Felt Really Hot. The Doctor Said It Wasn't Ebola Or Swine Flu, But It Was …",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "535f27fb20efd9f79d000030",
+"a": "We Rarely Think Of Kids As Actual Future Adults Until They Make An Argument Like This",
+"b": "We Hardly Ever Think Of Kids As Actual Future Adults Until They Start Considering Our Future Like So",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "517ed3076e4735000203420e",
+"a": "A Congressman Taking Money From A Defense Contractor Tried To Shame A 4-Star General. Didn't Work.",
+"b": "A Congressman Decided To Insult A 4-Star General And Then Tried To Walk Out. HAHAHA.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53e8c7571fdb204023000028",
+"a": "Screw The Predatory Lending Guy, I Want To Know Who This Lady Is That Just Shut Him All The Way Down",
+"b": "Have You Heard About The 100% Legal Way To Become A Loan Shark In America?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53cd7fc584139332e5000003",
+"a": "When She Finishes Undressing, She Reveals A Powerful Truth About Being Different",
+"b": "Letting Go Is What Got Her Here. Revealing Her Body Is Just One Small Part Of It.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53bd491796b7e78b8b00002b",
+"a": "Wages For Restaurant Workers Have Stayed The Same Or Gone Down, But CEO Pay Has Gone The Other Way",
+"b": "The Number 721 And What It Means To Restaurant CEOs",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "545cf9573b61d0487a000026",
+"a": "Have You Ever Wondered What Is Going On Inside That Kid's Head? Why Can't She Focus?",
+"b": "If You've Ever Wondered What It's Like To Have ADD ... Here's The General Idea",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "542d76a1d3047bfea700002c",
+"a": "I Love Jennifer Aniston's Fantastically Feminist Response To The Boring Marriage And Babies Question",
+"b": "How Gloria Steinem Helped Jennifer Aniston Find Her Feminist Answer To The Boring Babies Question",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "537d38f46e33db6c0b000065",
+"a": "A Beautiful Open Letter To Emily, Who From The Age Of 11, Wasn't Sure Where She Belonged",
+"b": "Emily's 11th Birthday Was The First Time She Said She Didn't Want To Live. She Left On Ethan's 21st.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53397c9709ccd48b49000041",
+"a": "Lorde Found A Photoshopped Photo Of Herself And Decided To Tweet The Untouched Real One Next To It",
+"b": "What If All Celebrities Tweets Photos Of Themselves Without Photoshop, Like Singer Lorde Did Here?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5476559f376265001bc70000",
+"a": "Personally, I Think The 'Melting Pot' Is Wonderful. And I'm Not Talking About The Restaurant.",
+"b": "The Real Immigration 'Problem' Is That Most People Have No Idea What They're Talking About",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "537d13056e33db6c0b000040",
+"a": "When She Turned The Tables On This Reporter, It Got Hella Awkward And Proved A Serious Point",
+"b": "How In The World Have 'Journalists' Been Getting Away With These Kind Of Crap Questions?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53d277bee5eafd0cd400004a",
+"a": "If Even One Innocent Person Is Executed By A Failed System, Isn’t It Time To Change Something?",
+"b": "Something That Civilized Countries Have Done Away With But The Good Ol’ U.S. Of A? Nah…",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "535fb34f20efd9acae000033",
+"a": "A Comedian Tears Apart A Classic Anti-Gay Argument In A Hilarious 3 Minute Rant",
+"b": "Watch A Comedian Go On The Offensive In Defense Of Gay Rights",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5502efdc66393900181b0000",
+"a": "Their life-changing injuries are identical. But their compensation couldn't be more different.",
+"b": "Could you support your family if you were injured on the job? Depends where you live.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51507a830e206d000200e9d9",
+"a": "Watch This Before You Have Another ‘What's Up With Kids These Days?!’ Moment",
+"b": "Uh-Oh, Here’s A Rap Song Aimed Directly At The Kids!",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "536ba7ce4e2f5a316400008e",
+"a": "The Money The NFL Is Saving On Taxes Is Enough To Fill A Football Field",
+"b": "Churches, Organized Crime, And The NFL Are Pretty Similar When It Comes To One Thing",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53cea4e8cd24bad1cb000009",
+"a": "2 Nerd Guys Shut Down The Fake Geek Girl Myth With The Kind Of Logic Vulcans Would Be Proud Of",
+"b": "There Are Dudes Out There Who Think Girls Are Only Pretending To Like Comics To Be Cool. Seriously?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "548f97533834330024170000",
+"a": "She Told Her Boss She Had HIV. I Wish More Employers Reacted The Way Hers Did.",
+"b": "She's Fighting The Stigma Around HIV — And An Unusual Place Is Helping Her",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54b8392635663600220e0000",
+"a": "18 Childhood Photos Of Celebs Who Were Bullied. If Only They Knew How It'd Get Better.",
+"b": "18 Extraordinary People Who Overcame Bullying And Achieved Greatness",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53482882be4154f1fb000027",
+"a": "A Dad's Caveman Brain Isn't Very Helpful To His Daughter. Until He Says That Last Part.",
+"b": "Pretty Much All Dads Think This. They Are Usually Smart Enough Not To Say It In Public.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5433f922b2454b6a5c00001e",
+"a": "Is Your Stomach Grumbling? Interesting, Theirs Are Too. All 16 Million Of 'Em.",
+"b": "It Looks Like Notebook Paper Because This Is The Reality For Millions Of Every Day Kids",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "540542e11b0282f09800001f",
+"a": "Bless Their Hearts, This Shoe Company Just Really Stepped In It. Apparently Their Shoes Will Help You 'Husband-Hunt.'",
+"b": "One Ad Campaign Manages To Insult Single Women, Men, And Moms All At Once. With Shoes.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51ba68ce112e93f2c9003535",
+"a": "We Use This Word So Often We Probably Don't Realize We're Saying It. Who Knew It Could Hurt So Much?",
+"b": "Sometimes Simple Words Hurt Feelings, But There's Far More At Stake For Kids Like This",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54b324093164630024000000",
+"a": "How An Old School Kind Of Birth Control Is Making It's Way Back Into The Bedroom",
+"b": "An Old School Way Of Having Sex That's Kinda Making A Come-Back",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "536a7841c02b171740000003",
+"a": "Fed Up With Money In Politics? You're Going To Love This One.",
+"b": "Sleazy Billionaires Trying To Buy US Elections Are About To Get A Taste Of Their Own Medicine",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "544aa2ab37d2887fae000056",
+"a": "The Brotherhood Of Sleeping Car Porters: A Concise History, And A Not-So-Concise One If You Wish",
+"b": "This History Of A Certain Method Of Railroad Travel Made Me A Little Uncomfortable",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5491a5e03736360021600000",
+"a": "Meatless Monday Could Save 1.4 BILLION Animals A Year. I'm Not Joking.",
+"b": "Guess How Many Animals Would Be Saved If You Joined Meatless Monday? Millions? Nope, Guess Again.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53bf0849f8df068d8a000056",
+"a": "The Type Of Conversation You Wish You’d See But Won’t  On The Real Housewives Of Atlanta",
+"b": "What’s Ratchet? And Why Does The Word Need To Die Like Right Now?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51c22e463ff4e3249f00a145",
+"a": "A Fatal Disease and A Deadly Virus Battle It Out To -- Save One Girl’s Life?",
+"b": "The Only Time You'll Want To Hear 'Serial Killer' And '6-Year-Old Girl' In The Same Story",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54448fe601f23fa9a7000003",
+"a": "Here's What You Need To Know About A Campaign To Turn Something Really Important Into A Pretty Color",
+"b": "A Bunch Of Gross Facts About A Really Pretty Color Are Going To Make You Flip",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "530fe1b3e45ad16eb900006f",
+"a": "Dr. Priscilla Shows The Undeniable Power Of Ugandans Helping Ugandans",
+"b": "What Is Obstetric Fistula And Why Are So Many Women Suffering From It Worldwide?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51c21365b92af8c93c008a59",
+"a": "Every Day, People Spend 16 Minutes Doing This Thing They Think Is Good For The Planet. It Ain't.",
+"b": "How To Save The Planet While You’re Waiting For That Whopper And Fries",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "537b7616bd2aa4b6cb000078",
+"a": "You Know How Some Guys Will Do Anything For Sex? Just Wait Until You Hear This.",
+"b": "This Transformation Story Questions What Many Believe To Be The 'Goal' Of Manhood",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54ac5c623137330015170000",
+"a": "A Boy Said She Was Too Ugly To Touch. She Believed It For 10 Years. Here's What She Has To Say Now.",
+"b": "10 Women Had Trouble Liking Their Own Bodies. Hear 1 Thing That Makes Them Feel Beautiful Now.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "542d7be2d3047b6049000048",
+"a": "I Take A Drug Created 20 Years Ago. It's Nearly Free. Here's Why Drug Companies Don’t Like That.",
+"b": "‘Evergreening’ — Sounds Like Something Good For The World, Right?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54b01e223663330024890000",
+"a": "Meet The Tattoo Artist Changing Lives With Camouflage",
+"b": "If You Can't Believe This Woman Has A Face Full Of Tattoos, It's Because She's That Good",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f4b4d270e3378a5e000032",
+"a": "A Celebrity Plays The President, But The Story Is All About Her",
+"b": "She Says ‘Fuck You’ To The President, And The Look On His Face? Priceless.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f3678356f73713a8000026",
+"a": "Here Are 10 Images. By The Time I Reached The 3rd One, I Was Crying. By The 10th, I Was Furious.",
+"b": "Sad. Angry. Outraged. That's We Should All Feel When We Look At 10 Simple But Powerful Images.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54762a713261310024930000",
+"a": "It Looks Like He's Just Swimming Around, But Then We Zoom Out And My Breath Leaves My Body Forever",
+"b": "You Can See By The Look On His Face That He's Got A Secret. And Boy, Does He Ever.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54b032fe333236001ea10000",
+"a": "Banned From The Front Row At Oprah Because They Had The Wrong Eye Color. Really.",
+"b": "They Were Confused And Frustrated That Having The Wrong Eye Color Kept Them From Oprah's Front Row",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54092d1b7f3a4fa75900004c",
+"a": "He Looks Like A Football Player. But That's Not Why Kids Treat Him Like A Movie Star.",
+"b": "I Really Hope The Parents Of These People Get To See What They Said Here. They'd Probably Cry.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "548626603831610024480000",
+"a": "A Dude Talks About Being A Dude And Why Said Dudeness Worried His Parents",
+"b": "When He Came Out To His Boss, He Didn't Expect The Question That Came Next",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51436071220cb80002000787",
+"a": "Here's 2012's Most Trusted Media Outlet. And Least Trusted Media Outlet. (They're The Same.)",
+"b": "Fox News Haters Will Love This Poll Result. So Will Fox News.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53b1a99a46dab08753000033",
+"a": "Why Do Women Apologize More Than Men?",
+"b": "Watch How This Shampoo Ad Tackles A Sensitive Gender Stereotype In Just 60 Seconds",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "52f507dbcdb45f601500001a",
+"a": "She Wants To Be Treated Like Any Other Widow. But One Letter On Her ID Is Making It Impossible.",
+"b": "Last I Checked, We Don't Treat Veterans This Way, Regardless Of What Gender They Are",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "545bdcaed5a7dab11f0000a9",
+"a": "Bad Luck Was All He Had Job-Hunting Until He Dropped One Single Letter In His Name. Not Cool.",
+"b": "One Little Letter In His Name Turned Out To Be The Secret Reason For All His Bad Luck",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5497800436333500241e0000",
+"a": "She Dressed Up Like A Psychic And Told Them What They Wanted To Hear. Guess What They Believed?",
+"b": "8 People Came In To Talk To Her About Her Supernatural Power. (It Was Fake.)",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "530b9afcb768515dfa000029",
+"a": "Wait, So Teachers Don’t Get To Play And Sing All Day?",
+"b": "There Are Some Things You Shouldn’t Say To Teachers. Here Are 12 Of The Most Important.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5394c3a57b672aa2f2000037",
+"a": "If Asians Said The Stuff White People Say, It Would Sound As Ridiculous As It Actually Is",
+"b": "How Do White People Manage To Eat With Forks? And Other Big Mysteries.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51b0aa16bca4fd4abd002527",
+"a": "If I Were A Lesbian Going To A Macklemore Concert, This Is How I Would Propose To My Girlfriend",
+"b": "2 Lesbians Went To A Macklemore Concert And This Is What They Got",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51436095220cb80002000a36",
+"a": "Well, That's Pretty Damning Evidence Of Voter Discrimination",
+"b": "Black And Hispanic Voters Had To Wait HOW Much Longer To Vote?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "530ce70a63a0077b3500002d",
+"a": "How One Church Serves Up Compassion and Community With Its Spaghetti",
+"b": "The Shocking Thing? This Is Totally And Completely Normal And American, And Actually Not Shocking At All.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "543b55c6b47833584a000034",
+"a": "Surfing Is Awesome. Surfing In These Waves? Way Less Than Awesome.",
+"b": "One Of The Grossest Surf Videos I've Ever Seen For Sure",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f548f1ba722b505e000029",
+"a": "Living With HIV Is Better Than Dying From It. But For How Long?",
+"b": "HIV-Positive People Are Living Longer Than Ever. And There's A Big Problem With That.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53081d84dbb5668926000003",
+"a": "Just Because You Aren't Born Here Doesn't Mean You Can't Be More American Than Apple Pie",
+"b": "This Guy Made A Video Recommendation For His Star Student To Get Into College. She's Not Getting In.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53c96b38f35685f82b000068",
+"a": "White People Wonder If He Knows He’s White. Black People Feel Have Mixed Feelings. He Calls It Art.",
+"b": "He Had A Bad Experience With A Certain Group Of People When He Was Young, Which Explains A Lot",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "538dfdcaecc764ab72000055",
+"a": "Oh Snap. The Government Just Got Put On Notice... By A Middle-Schooler.",
+"b": "I Was Busy Making Fart Jokes And Getting Into Food Fights At His Age. He's Fighting For Our Rights.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5143606a220cb800020005ce",
+"a": "Soledad O'Brien Clashes With Anti-Gay Interview Guest",
+"b": "CNN's Best Journalist In Action. By The Way, They're Getting Rid Of Her.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "531f0aed4c90ea5ac0000030",
+"a": "Zach Galifianakis - 0. President Obama - ALL THE POINTS.",
+"b": "Don't Try To Burn The President Like That. You Will Lose. Hilariously.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54358f0d9f4800b2bb000052",
+"a": "She Tells Us The Most Important Thing She Learned In College. It Made Me Laugh...And Wince.",
+"b": "Do You Want A College With Lots Of Diversity? Winchester Is *Perfect* For You.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51b106243e89fcd91c002235",
+"a": "The Truth About The Life Of This Lil' Guy Is Cold-Blooded",
+"b": "Imagine The Most Graphic Horror Movie You've Ever Seen… This Is Worse.  And It's Real.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5458da6604bb8e70ec000010",
+"a": "A Bunch Of People Out There Are *Not* Washing Their Hands, And This Is Why",
+"b": "It's Such An Easy Way To Keep Kids Alive, You've Probably Already Done It For Yourself Today",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5305491004bd961d39000001",
+"a": "When You Give Rich Business People Tax Breaks All In The Name Of 'Jobs,' What Actually Happens?",
+"b": "Watch The Tax Rates For The Wealthy Go Down, And The Inequality Go Up",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "545a44b4288e40ce4d000047",
+"a": "He Was The First One To Go To College In His Family. Here’s How He Made It.",
+"b": "How One Kid Helped His Mom Made It Out Of Poverty By Selling Some Things …",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5189e8b1010e7a18670026f2",
+"a": "This Corporation Just Bought The Rights To Your DNA. Seriously.",
+"b": "Your Body Was Just Patented By A Corporation. You. Your Specific Body. I'm Not Joking.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f4fce8812ae25e49000005",
+"a": "When An American Gets Sick, It’s An All-Out Crisis. Otherwise, It’s Just Business As Usual.",
+"b": "First He Went To The Hospital. Then He Felt The Worst Pain Of His Life. Then Things Got Weird.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54469b64271246b99500004e",
+"a": "School Kids Have To Trust Their Teachers, But I’m Thinking These Kids Didn’t. And They Were Right.",
+"b": "The Most Devastating Weapon In War Comes After The Violence Ends. It’s Called ‘Education.’",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54330e8e4ad3219b6f00000f",
+"a": "There's Something We Start Doing To Babies When They're Born That Can Mess Them Up For Life",
+"b": "I'm Having A Hard Time Writing This Headline, And It's Got To Do With What This Video Blogger Says",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "546a7b8a5b606a9b73000016",
+"a": "A Guy Went In For A Good Night Kiss And It Resulted In A Punch To The Face. Here's What He Did.",
+"b": "How Hate Turned Into A 'Love Is Louder' Movement. All It Took Was A Punch In The Face.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54285ce48fc0ca138e00000e",
+"a": "Ever Wonder How Life Might Look Like If Gender Didn't Matter? Here's A Before And After.",
+"b": "It's 1 Of The 1st Ways People Put You In A Box. Here's Why You Should Totally Break That Box.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5366682dd5854bb12f00005d",
+"a": "Are Latin Women Destined To Play Maids On \"Law And Order\" Forever?",
+"b": "A Comedian Points Out All The Things Wrong With Hollywood Stereotypes In 3 Minutes",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5409ddeaf7094b725b000092",
+"a": "It's Called The Ostrich Effect — And It's Real",
+"b": "It's The Ostrich Effect — Do You Behave This Way?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5406113cb38b994a4400003e",
+"a": "She May Not Have Broken Up The Beatles But She Did Break The Rules Of What Women Were Allowed To Say",
+"b": "That One Time Yoko Ono Almost Got Stabbed In The Head",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "534d5c6e3ea6631f27000041",
+"a": "How The Hell Are We Gonna Prevent Pedophilia If We Are Too Afraid To Even Talk About What Causes It?",
+"b": "This 19-Year-Old Pedophile Has Never Gone Near A Child. And He Needs You To Hear His Story.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5363c95e05938f09a30000ba",
+"a": "Do Actions Really Speak Louder Than Words? Maybe Not, If You’re A Bigoted Billionaire.",
+"b": "Most People Who Are Mad About Donald Sterling Probably Don't Even Know The Worst Of It",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "547f48fa3663630018480000",
+"a": "He Managed To Get A Projector Into The Ebola Ward. Guess What Movie He Played For The Patients?",
+"b": "He Got A Projector To Bring Patients Some Joy. Reading This Will Be A Bright Spot In Your Day.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5421c902ac419135f9000075",
+"a": "I Didn’t Think You Could Study Global Warming AND The Bible—Which Proves I Was Completely Ignorant",
+"b": "They Thought That Because She’s A Christian, They’d Get The Answer They Wanted. Not So Much.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5330f51aef6f6bd11f000006",
+"a": "If Any Animal Is Going To Handle My Funeral, It Had Better Be An Elephant",
+"b": "A Video About Funding Park Rangers To Defend Elephants From Poachers Before They Go Extinct",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "548d9f786536610012150000",
+"a": "You Know Those Local News Clips That Make You Crack Up? This Is Not One Of Them.",
+"b": "You'll Be Delighted When You See Who They Honored On Veterans Day",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "540f4cda5bae541dab00001a",
+"a": "She Had No Problem Revealing Something On Her Dating Profile That Most Are Embarrassed To Admit",
+"b": "Put A Nun, Boxer And Plant Worshipper On Tape. What Do They All Talk About? Sex Of Course.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53da4db145ba39bd630000dc",
+"a": "A Crime That Can Put These Men Behind Bars For Decades Is Most Certainly Not A Crime",
+"b": "A Documentary About The Struggle Of LGBT People In Iran Exposes Both Injustice And Hope",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51993cfd393fbe0016001bb5",
+"a": "This Is The Worst Thing I Have Ever Heard A Child Say",
+"b": "Woah, I Didn't Realize Self-hate Got Started Before Kindergarden!?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5437e889a1f0b47b77000030",
+"a": "America's Generations Are More Different Than Ever Before And Why That Makes The Future Brighter",
+"b": "What An 81 Year Old Guy Thinks About Who You Marry Has To Do With The America Of 2050",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "539f643c3f94b4b21b000063",
+"a": "An 83 Year Old Movie Shows Exactly What To Say To Anyone Who Tells You How To Live Your Life",
+"b": "Typical 83 Year Old Hollywood Movies, Always Playing The Feminism Card",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5450f3f5370a8cb38000006e",
+"a": "It Broke Her Heart Seeing Her Daughter's Facebook Page, Asking For Someone To Please Be Her Friend",
+"b": "After Seeing Her Daughter Plead For Friends Online, She Couldn't Hold Back Her Tears",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53dac82ace6a426216000023",
+"a": "She Was In Love. He Was A Dream Dog. Then The Trouble Started.",
+"b": "10 Years Ago She Fell In Love. He Was Sweet, Kind, And Gorgeous. Then Things Went Terribly Wrong.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54ebbc75656261000c210000",
+"a": "How to get some actual diversity in the Oscars",
+"b": "If you don't think the Oscars have a race problem, you should read this. Same if you do.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5352739469484718b9000084",
+"a": "4 Years Later: Tourist Spots Are Fairly Clean, But Places Like This Are Kept Secret.",
+"b": "Generations Of Fishermen Built A Way Of Life In This Part Of The Bayou. Big Oil Killed It.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5326bd4f8d6f20e18f00001e",
+"a": "There's More To Life Than Being Really, Really, Ridiculously Good Looking",
+"b": "Feel Ugly Today? Stop Beating Yourself Up and Listen To These Four Songs",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5314d5bad167d19bfd00001c",
+"a": "America Just Spent $1.5 Trillion On A Jet That Doesn't Work. $1.5 Trillion. TRILLION. With A T!",
+"b": "Why Are We Wasting $1.5 Trillion Of Taxpayer Money On A Jet That Doesn't Even Work?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54497598777afcc083000005",
+"a": "I Would Not Have Been Able To Stay Calm If I Received This Phone Call. But I Would Have Listened.",
+"b": "Yes, We're Just Ordinary People...With A Major Decision To Make",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "51c737cc43aed4b42900053c",
+"a": "One Of These Hosts Is Professional. Hint: It Isn't The Three Who Are Currently Hosting This Show",
+"b": "This Comedian Shows These Real Journalists That They Never Should Have Underestimated Him",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54889a0e3138610024090000",
+"a": "Oceans May Need These Astounding Animals As Much As They Need The Oceans",
+"b": "Something Alive Is Moving About Half Of The Water In The Oceans",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "542b49c513a52e02b2000040",
+"a": "8 Fashion Models Who Care About A Lot More Than Just The Way They Look",
+"b": "8 Supermodels Who I'm Glad Shared These Not-So-Superficial Truths",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "550c305b626364000c410000",
+"a": "Monica Lewinsky: 'You *can* survive shame and public humiliation.'",
+"b": "This is the most important 20 seconds of Monica Lewinsky's TED Talk.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "545e706681f41f35d500001f",
+"a": "Have You Ever Considered That Climate Change Is A Reason Some People Literally Murder Other People?",
+"b": "This Is One Of The Worst Disappearing Acts I've Seen. There's Nothing Magic About It.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5303d8eecc5d4150f2000019",
+"a": "Wolves Reintroduced To A National Park Do What They Do Best (They Kill), But Also Save A River",
+"b": "If You Thought The Wolves On Game Of Thrones Were Cool, Wait Till You See What These Ones Do",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5402b8cd744b45adb7000001",
+"a": "This Is What Happens When Straight Couples Go To Gay Weddings. Well, This Specific Couple, Anyways.",
+"b": "A Straight Family Boards Up Their House And Prepares For The Worst After Gay Marriage Is Legalized",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "549882603633350021890000",
+"a": "The Obama Family Speaks Out About Racism. One Guy Goes On CNN To Explain Why It Matters.",
+"b": "The Obamas Said Something Kinda Controversial, And A New York Times Columnist Has A Great Response",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "5437e100236bc7f701000024",
+"a": "A 17 Year Old Wants People To Know That Being Gay Isn't A Choice, Here's How She's Telling Them",
+"b": "A 17 Year Old Was Tired Of Hearing That Being Gay Is A Choice, So She Responded With This Skit",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53d276c7337218c11300004d",
+"a": "Very Disgusting Not-Sexy Things Are Happening On Brazil’s Beaches",
+"b": "What’s More Valuable Than Weapons Or Drugs In The Brazilian Economy?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54234ee2fc77add01700000f",
+"a": "There's A Big Difference In The Way This Celebrity Gets Treated By The Cops Than Many Of Us",
+"b": "An Actor Explains The One Thing He Does When He Gets Pulled Over That Wouldn't Occur To Most Of Us",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53976d1e7e590beb5000007b",
+"a": "When She Found Out That A Poor Mom Sold Her Baby, She Decided To Change Things A Little At A Time",
+"b": "What It Looks Like When You Decide To Change Just A Tiny Part Of The World",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53a8ea50f98fb2657b00003c",
+"a": "If You Care About A Bunch Of Girls Staying In School, Look To The Toilet",
+"b": "A Bunch Of Girls In India Could Stay In School, But First... Where's The Toilet?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "551548713239320024910000",
+"a": "This 4th grader isn't just complaining about testing. She actually wants more tests.",
+"b": "When this little girl lays the smack down on the school board, the adults can't get enough.",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53f3d11711fdbfd004000068",
+"a": "The Haters Are Already Complaining About The Ice Bucket Challenge, But Here's Why It Matters So Much",
+"b": "The Last Ice Bucket Challenge You Might See — And Probably The Most Touching",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "51b76d43b991c3ba19000447",
+"a": "A Bus Full Of Rude British Complainers Won't Let Facts Stop Their Angry Rant",
+"b": "These British People Want To Stop Giving Out Foreign Aid",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5177335dd5ad4e0002005cf6",
+"a": "Say What You Will About The NRA, They Sure Do Pay Their Employ- Er, I Mean, Senators Well",
+"b": "Guess How Much Money The Senators Who Voted Against Background Checks Got From The NRA?",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "54756cf23261310018250000",
+"a": "He Tattooed \"Property Of\" Permanently On Her Body. But Now She Knows That Nothing Lasts Forever.",
+"b": "Ever Heard Of A Tattoo Scholarship? It's Probably Not What You Think And It Just Might Make You Cry.",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "53d83a73a324d2475500001a",
+"a": "She Starts As A Dressy Blonde. The Last 4 Minutes Is Her Saying ‘F*ck That’ In Spectacular Fashion.",
+"b": "Why Settle On 'Lady Like' When You Can Be Whatever Badass Version Of Yourself You Want To Be?",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "54087bfd39002cce91000001",
+"a": "The Daily Show Explains Why Cat-Calling Female Senators Is A Bad Idea",
+"b": "How To Respond To A Fox News Commentator Who Thinks Cat-Calling Women Can Be Classy",
+"gana": "b",
+"grupo": "ajuste"
+},
+{
+"id": "53976bccb1a132c5e900008a",
+"a": "An Adorable Live Cam Of Baby Animals Went Horribly Wrong, And It’s All Our Fault",
+"b": "A Cute Baby Animal Video That’s Actually Important To The Fate Of Humanity",
+"gana": "a",
+"grupo": "ajuste"
+},
+{
+"id": "5306c2eedc85754849000001",
+"a": "If Everyone Left Their Car Keys At Home Once In A While, Would The World Be A Better Place?",
+"b": "Want To Live A Healthier Life? Here's Some Facts For Your Consideration.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54f8b9c13831360018e90000",
+"a": "I asked a black ladyfriend if this was for real. She realized she had no idea how oblivious I was.",
+"b": "Whenever I think I understand my privilege, something reminds me how wrong I am.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "52fa45e4dd4a2ee644000036",
+"a": "A NSFW Comedy Sketch That Could Improve Your Sex Life",
+"b": "Too Many Women Don’t Enjoy Sex. Maybe It’s Because Their Partners Never Took This Class?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f5f61b73269e19c2000049",
+"a": "3 Of The Scariest Words Doctors Ever Have To Hear",
+"b": "Yo Doctors — There's Something This Guy Really, Really Wants To Talk To You About",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53c193daf69982a565000006",
+"a": "If It's An Art, Shell Might Be Considered The Picasso Of Pollution. And No One Could Ever Hide That.",
+"b": "These 2 Minutes All Have Only Lego Folk Still, Motionless. By The End I'm Moved To A Pulsing Rage.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5419a9facf63876fb9000071",
+"a": "You Know That Last Scene From Grease? These People Just Took That And Made It Even Better.",
+"b": "Promoting Medical Marijuana Legalization Requires Creativity. And Hilarious Song And Dance.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "547f25286538650018280000",
+"a": "They’ll Eventually Take All Of Our Jobs, But Will These Help Them?",
+"b": "Turns Out, Your Kid Using An iPad Or Android Is NOT A Good Idea. Here’s Why.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5400f5b75c3603b87a0000ab",
+"a": "As Soon As She Escaped, She Came Right Back. But Then Did Something Extraordinary.",
+"b": "She Tried To Escape The Boogie Down Bronx And Then Boogied Right Back In To Be Awesome",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "539782feb1a132d8c500008f",
+"a": "We Know That Just 3 Minutes Is Bad. So What Happens If Its 10 Hours A Day?",
+"b": "One Size Advertising?  No, It Does Not Fit All.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "539260ddaf25ee34e400001e",
+"a": "When A Dude Says To Her That Maybe She's Asking For It, She Has A Pretty Perfect Response",
+"b": "He Said She Was Asking For It. She Responded Appropriately. With Showmanship.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "546e009a9ad54ec65b00004b",
+"a": "The 3 Of Them Needed To See It In Person, And The Fact That It Was Beautiful Made It Even Worse",
+"b": "He Sat Them Down And Told Them About An Imminent Death — Which Is Why They Came To Australia",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54510e3cf93c2617f5000004",
+"a": "How Could Anyone Confuse Don Draper And Obama? One Word: Halloween.",
+"b": "Here's What It's Like To Be A Person Of Color On Halloween",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "51b7cf31ac05f91e9a0049e7",
+"a": "I Agree With This Superstar, Love Watching These Two Brothers Bond Over Disability",
+"b": "You Know The Name Of One Of These Athletes But The Other Two Are The Ones You Should Remember",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53293f985696645a4200001b",
+"a": "EXPERIMENT: Stick A Gay Person And An Anti-Gay Straight Person In A Room And Tell Them To Hug",
+"b": "Look Out. The Gays Are Coming. To Hug You Platonically. If You Are Cool With That.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53220fb929045029ff000010",
+"a": "If Al Gore Is Batman, This Doctor Is One Of Many Robins",
+"b": "Al Gore Told This Woman Something So Disturbing She Changed Her Whole Life",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5143607f220cb80002000968",
+"a": "The Google Maps Version Of Journalism. It's Pretty Awesome.",
+"b": "The Google Maps Revelation That Is Blowing My Mind",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5368f4bdb1caf19372000049",
+"a": "It's Spring, And I Just Love The Sound Of Autism Funding In The Air!",
+"b": "An 8-Year-Old Takes Down A Grammy Winner In A Musical Showdown, And Yet Everyone Wins",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53c3bb9ce274f995aa000029",
+"a": "In 2 Minutes These LEGO People Manage To Drill A Point Home, Even Though They're All Frozen Still",
+"b": "These 2 Minutes Of LEGO People Frozen In Motion Drilled Right Into My Heart. And Struck Anger, Too.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53b1b65dcc5d19585c000036",
+"a": "How And Why We Use 'Sorry' Fuels Gender Stereotypes, And This Shampoo Ad Calls It Out",
+"b": "'Sorry' Is Not Always A Bad Word, But When We’re Saying It For No Good Reason, It’s Time To Rethink",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54b2ca5f3265350015240000",
+"a": "A Clever Teacher's Prank On The Kids In The Back Row Turned Into A Lesson For The Whole Class",
+"b": "Why Would A Teacher Tell His Students To Crumple Their Paper And Toss It Out? For 1 Big Life Lesson",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5398737573acb62fca000031",
+"a": "A Model Who Thinks She’s Not Portrayed In The Media?  I’ve Got To Hear This One.",
+"b": "She Never Saw Models Who Looked Like Her So She Changed It ... By Becoming One Herself.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "533a6351a0c400e723000025",
+"a": "Their Salesman Smiles Can Sell You Any Cookie, But Today They Want To Sell You Something Else",
+"b": "The Girl Scouts Don't Just Want You To Buy Their Cookies Anymore, They Have New Demands",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f3cca90eea919132000056",
+"a": "Brain Not Good Worky? The Problem May Go Way Backer Than Thought You.",
+"b": "The Scary Truth About What Messing With A Little Kid’s Head Really Does",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5422c97ca7d2afb242000088",
+"a": "Make Sure No One Is Around You When You Watch This Video, Because You'll Probably Scream The F-Word",
+"b": "3 Minutes That'll Make You Think, 'Oh, We're Screwed.' But Actually, We're Not. (If We Get Serious.)",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53c6e5c229d067099600007e",
+"a": "These Simple Words and Images Have Me Totally Rethinking How I Talk Around Boys",
+"b": "How Many Guys Had These Labels Projected Onto Them Growing Up? I'm Guessing All Of Them.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5451405bd380d82269000011",
+"a": "There Are Good Reasons Why People Don't Wanna Have Kids, But After Seeing This I Can't Think Of One",
+"b": "An Incredible Dad Thanks His Father, But Kinda Not In The Way I Was Expecting",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53974385b1a13254ea000036",
+"a": "Here's How To Make Your Study Abroad Trip Sound Really Obnoxious",
+"b": "It's Really Cool That You Studied Abroad. But The Way You Talk About Your Trip? Not So Cool.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54053a8b1b0282f098000015",
+"a": "An Explanation of Bisexuality So Complete I Almost Thought I Was Bi Myself",
+"b": "One Man Explains Why He Cares More About The Person And Less About The Plumbing (His Words Not Mine)",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "531e1226ba8f04e5a9000004",
+"a": "A Senator Does Not Allow An ‘Expert’ To Derail This Conversation About Walmart",
+"b": "Remember The Walton Family? No, Not The One On The Mountain...",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53f678d739f3d4a0ee00002f",
+"a": "When People Grow Up Ashamed Of Being Gay, Beautiful Love Stories Like This Happen",
+"b": "2 Beautiful Men Had A Love Affair In 1969 And The Last 10 Seconds Will Break Your Heart",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53626e4929b7afae41000079",
+"a": "The American Prison System: What ‘Jacking The Taxpayers’ Looks Like.",
+"b": "Does It Make Any Sense When Judges Are In Tears Because They Disagree With Sentencing?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53fe140bcad9c4c82900002a",
+"a": "A Mom Got Tired Of People Telling Her That Her Son Couldn’t Wear Pink, So Here’s What She Did",
+"b": "She Wants Everyone To Know That She's A Proud Mother Of A Boy, So She Dresses Him In Pink",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "533c6b545fafced32d000034",
+"a": "The Most Honest Energy Company Ad I Have Ever Laid My Eyes On. Also The Crudest.",
+"b": "An Energy Company Stabs You In The Front Because It's Way Less Work Than In The Back",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53ac6986227389e514000027",
+"a": "Some Call Her Action That Night 'Brave', But She Just Thinks It Was Naive",
+"b": "In The Beginning She Just Wanted A Good Grade. But Now She's Running A Company And Changing Lives.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "539896f1326359664000006b",
+"a": "Her Body Type Is So Ignored In The Magazines That We Don’t Even Notice It’s Missing? Ah, Now I See.",
+"b": "She Never Saw Models Who Looked Like Her So She Changed It ... By Becoming One Herself.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5405ee48b38b9955fc000009",
+"a": "Here's The Perfect Music Video To Watch The Next Time You Hear The Earth Is Doomed",
+"b": "Not Sure How They Remain So Cheery As They Sing About Such A Tough Subject. Oh Yeah, Auto-Tune.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54b3f04d656666001b200000",
+"a": "She Thought She Knew A Better Way To Make Porn. So She Did.",
+"b": "She Went From Being A Gender Studies Major To Being A Feminist *Adult* Filmmaker. Here's Why.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "539617cbc3e4e88214000017",
+"a": "The Fascinatingly Bad-Ass Tale Of How One Guy's Mom Got His Motorcycle",
+"b": "Why Do Hipsters Love Old-Timey Stuff So Much? One Hipster Found Out.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5387517aa0dfdeb632000005",
+"a": "A Mom And An Adopted Son Share Some Secrets, And Their Lives Are So Much Richer Because Of It",
+"b": "She Carried A Secret Around For Years. Her Adopted Son Found Out And Loved Her Even More For It.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54713890ce8533a31d000004",
+"a": "I Could Almost Feel The Puppy's Heart Fall, As She Watched The Other Dog Get Caught",
+"b": "Seeing What A Scared Puppy Forced Herself To Do, Pretty Much Melted My Heart",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5304ae8f7e065fb9cd00001d",
+"a": "These Are Photos Of What Death Row Inmates Requested As Their Last Meal",
+"b": "What Would Your Last Meal On Earth Be?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54b7df3a65656200164e0000",
+"a": "His Son Was Only 2 When They Said He Was Autistic. All He Could Feel Was Hurt And Shame.",
+"b": "His Son Was Only 2 Years Old When He Started To Feel Ashamed And Cheated",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54090a2d844567c68b000040",
+"a": "Here's A Funny, Sad, Funny Look At Trying To Get A Movie Made These Days",
+"b": "Here's The Depressing And Hilarious Reason We'll Never Have A Great Superheroine Movie",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "55008ffb6632300019260000",
+"a": "In 10 years, there’ll be no elephants or rhinos in the wild. These drones are flying to the rescue.",
+"b": "When these drones zoom in over elephants and rhinos, they stop horrible things from happening.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5361328def549743ff00001a",
+"a": "The Future Of The Internets Is In Your Hands? Better Fix This Stuff Then.",
+"b": "When It Takes A Little Kid To Show You That You Should Value Your Privacy, It's Time To Do Something",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "540dbecac15417e0a000002e",
+"a": "Brad Pitt, Barack Obama, And Bill Gates Have All Done It. So Why Can't The Rest Of Us?",
+"b": "I Thought Pot Was Illegal For A Good Reason. Turns Out It’s Actually Illegal For The Worst Reason.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "548fab3338343300180e0000",
+"a": "The Science Of Spanking: What Happens To Spanked Kids When They Grow Up",
+"b": "Why Spanking Your Kid Might Not Be The Best Thing To Do If You Want Them To Succeed At Life",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5342c05fdf3e0ef2c400001d",
+"a": "Watch A Guy Get Excited About Election Reform He Made And Then Panic After He Realizes They're Awful",
+"b": "He Made An App To Change The World, Only To Realize That It Makes Things Worse. So Much Worse.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "51b0f4a83e89fcd91c000f56",
+"a": "Watch A Kid At A Dinner Table Accidentally Destroy One Of His Mother's Lifelong Beliefs",
+"b": "Watch An Adorable Kid's Accidental And Profound Argument For Vegetarianism",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5484be47313962001b080000",
+"a": "A Lot Of Them Have Been Saying God Hates Them. God Probably Has Another Idea About That.",
+"b": "A Gorgeous Blonde, Blue Eyed Freshman Sits Next To Him In Church. Things Don't Go The Way He'd Like.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53ebc7a2ffb15fdabe00002e",
+"a": "Sex! Now That I Have Your Attention Let's Have A Laugh About It",
+"b": "Get Ready To Be Shocked At What Kids Thought Sex Was Before Someone Explained It To Them",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "544a881b01814845e100005f",
+"a": "Imagine People Assuming Your Kid Isn't Yours Because Of Skin Tone. Would You Handle It This Well?",
+"b": "A Mom Came Up With The Perfect Reply When People Asked If Her Baby Was Hers",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52f9153f1230289238000007",
+"a": "Meet A Woman Who Walks On Metal Beams All Day",
+"b": "Normally, Few Women Work Here. If More People Saw Her Story, That Might Change.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54865f313831610018ac0000",
+"a": "When Two Famous Singers Came Out As Gay — And 10 Other Great Things That Happened In 2014 Country",
+"b": "2014: The Year Gay Men And Feminists Won Country",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54aafa4d62336500240e0000",
+"a": "It's Easy To Understand The Feelings You'll Probably Feel About Poverty, Even Without Words",
+"b": "Poverty Is Easy To Emotionally Actualize With 1 Minute And No Words",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54245418b3a4c3cbbe000069",
+"a": "What He Saw Freaked Him Out So Much That He Ended Up Filming His Shoes.",
+"b": "It Was So Upsetting And Felt So Private That He Couldn't Film Anything But His Shoes. Or The Vista.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "539887f973acb6f3d2000054",
+"a": "His Hilarious Rant About Diamonds And Colonialism Is Totally NSFHC (Not Safe For History Class)",
+"b": "A Comedian Saw The Largest Diamond In The World And Got Furious. Historically Furious.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54ca5f14383132000c070000",
+"a": "It's Hard To Understand What You Can't See, So NASA Created A Movie To Open Our Eyes.",
+"b": "We Couldn't See The Cause Of Climate Change. Until Now.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "544943266f0fb3b3ce00008f",
+"a": "If These 10 Photos Offend You, You Better Check Those Priorities, Especially About The Future.",
+"b": "It Can Be One Of The Hardest Things We Do As Young Mothers, And She's Out To Make It Normal",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5409aa56844567ca60000061",
+"a": "A Famous Woman Has An Amazing Reflection On Why We Do This To Each Other",
+"b": "This Famous And Recently Humiliated Woman Has An Amazing Reflection On Why We Do This To Each Other",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "549ae7786335660018720000",
+"a": "She Tries Playing The Video Game Using A Female Avatar. What Happens Next Is Way Too Realistic.",
+"b": "She Tries To Play A Video Game Using A Female Character. It's Funny, But Not Ha-Ha Funny.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "534596bd689411ecc5000013",
+"a": "When You Hear Someone Say 'Americans Are Lazy,' Smack Them With A Printout Of This Right Here",
+"b": "I’m Just Gonna Go Ahead And Say It: Americans Are Overworked!",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "533c09da5fafce9875000010",
+"a": "OkCupid Responds To Hate With Love, And Browsers",
+"b": "That One Time When A Dating Site Took On A Bigoted CEO – And Won",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5372d7898986ad6065000004",
+"a": "Got 20 Bucks, A Little Time, And A Lot Of Compassion For People? Here's Something Worth Doing.",
+"b": "Whenever I See Someone Who Is Homeless, I Wonder How I Can Help. Well, I Just Found A Great Idea.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53516b28c826970ef700002f",
+"a": "Why The Definition Of 'Success' Could Use A Few More Letter Zzzzzzzz's",
+"b": "A Woman Who Seemed To Have It All Found Something Big Missing In Her Recipe For Success",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5155ac9c4afc72000200195b",
+"a": "Congressman 'Accidentally' Uses Horrific Racial Slur And Hasn't Resigned. YET.",
+"b": "Congressman Says Something Awful Enough To Actually 'Apologize' For",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53a4b6b68439ba59a9000012",
+"a": "Explaining The Situation In Iraq In Under 5 Minutes",
+"b": "Learning About Iraq And Syria The Internet Way — 5 Minutes At A Time",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53f3f5a770e337672700000a",
+"a": "Something Humans Do That Makes A Dog Want To Bite Them",
+"b": "The Scandalous Way Some Pet Stores Are Making A Profit",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "532b367e027e12ae310000c0",
+"a": "25 Really Engaging Images About Minimum Wage",
+"b": "25 Really Interesting Things About The Minimum Wage",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "538e4405ca74725401000003",
+"a": "Love Can Be A Battlefield But It Shouldn't Feel Like War",
+"b": "It Took A Second For Her To Fall In Love. It Took 2 Years For Her to Stand Back Up.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5449006ab8fbabf5e4000041",
+"a": "It's The 1 Dog Video You Should Watch On The Internet Today.",
+"b": "Do Dogs Help Kids Learn? They Studied It, And The Results Are In.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5347299268065a3f26000007",
+"a": "Capitalism Is Dying. It’ll Probably Go To Hell. But Something A Lot Better Is Taking Its Place.",
+"b": "How Democracy And Capitalism Can Be Combined For The Greatest Good Of The Country",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53486f94325be9718500001d",
+"a": "Google Has A Funny Way Of Erasing All Of The Moments In Women's History With Just 11 Letters",
+"b": "With Just 11 Letters The Progress Women Have Made Can Be Forgotten",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "550333976639390024340000",
+"a": "How are we doing at that whole equality thing? New report shows it's a mixed bag.",
+"b": "Marry an older man. Not just grandma's advice, in some countries, it's the law.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54037b9d9454ff31d6000004",
+"a": "He's In A Lot Of Pain. So You Better Learn What He Has To Teach You. It's The Least You Can Do.",
+"b": "Do Not Do What He Did. It Will Hurt. A Lot. But Hey, Watch What He Did. Because Science.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "534d91157ac0835be0000034",
+"a": "The Most Honest And Awful Corporate Ad I Have Ever Laid My Eyes On. No, They Aren't Drunk. I Swear.",
+"b": "Is This A Coal Company Or Your Ex?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "52d5c0f13ab3f8322200000c",
+"a": "Citizen Journalism In 2013: \"It's General Panic. We Are On The Ground, Doing Our Reporting.\"",
+"b": "Here's A 5 Minute Video That'll Make You Rethink Our Entire News Media Circus",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52fdacad3b13682ed0000011",
+"a": "This Guy Was Shocked At The Amount Of Food His College Cafeteria Threw Away. So He Did Something.",
+"b": "Here's How A College Student Turned Over 200,000 Pounds Of 'Waste' Into Something Life-Sustaining",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51812b3ec0bfaa00020152fb",
+"a": "TELL NO ONE: We Have An Exclusive Page From The Most Inspiring Book Coming Out This Year",
+"b": "3 Words I Wish I'd Heard When My Boyfriend Cheated On Me",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53a05b35539d25c570000027",
+"a": "This Book Could Save Your Life. I'm Serious. Biologically. With Science And Stuff.",
+"b": "Usually, Pouring Water All Over A Book Ruins It. In This Case, It Could Save Your Life.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53a054adc05df85532000029",
+"a": "She's Hard Set On Following Her Dreams, And Won't Be Slowed Down By Society's Scornful Stereotypes",
+"b": "This 14-Year-Old Girl's Already Got Colleges Chasing After Her, All Thanks To Her Unexpected Hobby",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "514793b50f6dcb0002002a03",
+"a": "The 1 Thing That Actually Deserves The Death Penalty",
+"b": "This Beautiful Video Wants To End Something Horrible",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53a0955d539d252f5000005e",
+"a": "Guys, If A Girl Says She's A Lesbian Do You Know The Best Way To Hit On Her?",
+"b": "Dudes, It’s OK To Hit On A Lesbian. If She Says ‘I’m Not Into Men’ Don’t Get Your Feelings Hurt, OK?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "542062809d99f11428000079",
+"a": "It's Like Title IX For Nerds",
+"b": "Grownups Are Doing A Pretty Awful Job At Gender Equality. Can Some Tweenage Wizards Do Better?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53c81592d52a7be12600004d",
+"a": "What's Behind The Door Scares The Heck Out Of Him. Now He's Inviting You To Walk In With Him.",
+"b": "So Many People Watching Will Say 'Wow, That Happened To Me Once But I Had No Clue What It Was'",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "546fab8892f391ed31000074",
+"a": "Why Africa’s Health Is Not As F****D As You Thought",
+"b": "This Map Of Where The Ebola Virus Is In Africa Puts Things Into Perspective For Me",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "530e8b5306692af5bc000047",
+"a": "Going Viral: Humiliating Girls Who Allow Themselves To Be Caught On Hidden Camera",
+"b": "Who’s Responsible For The Online Sexual Harassment Of Teen Girls — Guy, Other Girls, Or Facebook?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "515241a2f71f840002002159",
+"a": "Did The Supreme Court Just Legalize Gay Marriage? Well... Sort Of.",
+"b": "The Supreme Court Did What They're Paid To Do. Talk About Stuff. Here's The Abbreviated Version.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "537b99b2e51c4082dc000019",
+"a": "Just Because You Can't See It Doesn't Mean It Isn't Hitting You Where You Live",
+"b": "You're Surrounded By It, You Breathe It, You Depend On It. And It's Racist?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "546bc58a100ab552ba000044",
+"a": "People Think She's Drunk All The Time. But This Famous Musician's Got A Much More Interesting Story.",
+"b": "Her Greatest Fear Is Public Speaking. So Why Live Life In The Spotlight?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53b47956d963e131f800009b",
+"a": "For Women Who’ve Had Mastectomies, The Monokini Is Nothing Short Of Revolutionary",
+"b": "Some Swimwear Plays Peekaboo. A Monokini Shows What These Women Don’t Want To Hide.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5408af587f3a4ff78900000a",
+"a": "Would You Pay In Order to NOT Know Something? Turns Out You Wouldn't Be Alone.",
+"b": "It's Called The Ostrich Effect — And It's Real.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52fdd5ed34bc86e11a000012",
+"a": "If You Think Only Poor People Are On Welfare, Wait Till You See What These Guys Do With It",
+"b": "Everything You Wanted To Know About How Welfare Really Works But Were Afraid To Ask",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53ea0c7b32249515be000013",
+"a": "This Starts With Her Breaking The Law And Ends With All Of Us In Awe",
+"b": "The Story Of How One Artist Went From Breaking Locks To Do Graffiti To Showing In Museums",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53d1ce7a337218c113000018",
+"a": "The Moment Before A Horrible Car Crash, The Kid's Dad Asked The Other Driver For Help. He Declined.",
+"b": "Watch This Terrible Accident Happen In Slow Motion And Remember It Next Time You're Tempted To Speed",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51b7cdb84176603230004a09",
+"a": "A Stranger Helps A Blind Man But You’ll Never Guess What Happens Next",
+"b": "What If Everyone Reshaped The Words They Say and Though?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5193dbc5e6b2926976005341",
+"a": "When His Dad Beat His Mom, He Was Powerless To Stop Him. He's Not Powerless Now.",
+"b": "A Starship Captain. A Superhero. A Knight. Before All That, He Was A Scared Little Boy.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54517b815166a1f1dd000006",
+"a": "See Why We Have Absolutely Ridiculous Standards When It Comes To Sports In 30 Seconds",
+"b": "The First 2 Seconds Made Me Gasp. The Other 28? Holy Crap.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f3889756f73732f5000042",
+"a": "A 14-Year-Old Kid In Ferguson Says More With A Marker And A Piece Of Paper Than All The Media Did",
+"b": "1 Really Important Reason Why Ferguson Doesn't Trust The Police That You Might Not Have Considered",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51c2342134f816762b000576",
+"a": "Parents Make INCREDIBLE Leap Of Faith, Their Love Might Change Your View Of Family",
+"b": "Meet A Family With 9 Adopted Kids Whose Love Will Leave You Speechless",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "541092b3c81cc7fe4a000001",
+"a": "For Some, It’s Sex In Any City. For Them It's Sexless In The City.",
+"b": "For Some, It’s No Sex Before Marriage. For Them, It’s No Sex Until …",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5458d5ecb8328ae31a000017",
+"a": "A Mother Finally Says What She Really Thinks About Her Child. Her Daughter's Reaction? Priceless.",
+"b": "A Mother Reveals How She Really Feels About Her Daughter. It's Just What Her Kid Needed.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "543720d7236bc7f701000003",
+"a": "A 17 Year Old Was Tired Of Hearing That Being Gay Is A Choice, So She Made This Video In Response",
+"b": "What This 17 Year Old Wants People To Stop Expecting And Start Accepting ... About Her",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53638c9a05938f548e000058",
+"a": "Stats On The Foster Care System That Leave The Question: Is It Really Enough?",
+"b": "What 3 Out Of 10 Homeless Adults Today Had In Common As Kids",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "544148225c55ba8e9d000054",
+"a": "This Is What It Looks Like When Female Super Heroes Get To Dress Themselves",
+"b": "This Super Hero SideKick Has Some Issues With The Uniform And It's Way Past Time We Talk About It",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53c49ccdef45eb86d7000025",
+"a": "If You Have Ever Seen Porn, It's Really Important You Watch This. Even If You Haven't, Watch This.",
+"b": "If You Like The Internet, It's Really Important You Watch This. If You Hate It, I'd Still Watch This.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "544523cbac84eafab1000042",
+"a": "The Smiles On These Sick Kids Are Precious But \"Bless Your Heart\" Isn't What They're Looking For",
+"b": "This Kid's Skin Falls Off If He Moves Wrong. So The Fact That He Cracks Jokes Is Kind Of Impressive.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5342ec43d25c4d7751000005",
+"a": "A Group Of People Who You've Never Heard Of Sent An Urgent Message To A Dude You Have",
+"b": "The People Of Yasuní Are Too Busy Trying To Save It, So They Sent Out An Oscar-Winning Messenger",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53627d6329b7aff5850000b7",
+"a": "Americans Love To Make It Rain... On The Prison Industry",
+"b": "Commit A Felony In America And You'll See Just How Much The Country Cares About You",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f79d8815ec7d2736000036",
+"a": "Are The Youth Of America Evolving Into Killing Machines?",
+"b": "This Smug Fuckface Is A Big Reason Cops Are Shooting So Many Black Kids These Days",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54206f2402c5bfd9c8000017",
+"a": "Violence Against Women, By The Numbers",
+"b": "Women Wrote Important Words And Numbers On Their Bodies So We Can All Understand How Dangerous It Is",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53908045aa2af376fb00008a",
+"a": "Do You Think You Could Use A Tax Break Of This Size?",
+"b": "What Happens When CEOs Get Huge Bonuses At Companies Like Walmart? Umm … Not What You’d Expect.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54060f2a6003490f5300001f",
+"a": "The Perfect Response To 'She Shouldn't Have Had Nude Pics If She Didn't Want Them In Out In Public'",
+"b": "An Allusion That Makes It Clear Who's Fault It Is That People Can Look At Naked Celebrity Pictures",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5319e653234dde252300002e",
+"a": "Hear A Congressman's Powerful Words Questioning The Rights Of Our Governments",
+"b": "One Congressman Hits The Gay Marriage Debate On The Head With A Moving Statement",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "541e07e088aa4b11ac000016",
+"a": "Oh, So *That's* What Pure, Unadulterated Inspiration Sounds Like",
+"b": "I Almost Stopped Watching This Video. But *Holy Crap*, Am I Glad I Didn't.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5522e927323639002c260000",
+"a": "These onesies really put the patriarcy in perspective",
+"b": "When one employee saw these baby clothes, he almost lost his cool. Thankfully the store listened.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "534f1f0505df53a1ef000040",
+"a": "Ever Get Kind Of Bored Of Facebook? Probably Because It's Been Awhile Since It's Saved Your Life.",
+"b": "Saudi Arabia Is Trying Their Damndest To Keep Videos Like This From Showing Up On Facebook",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52ec0988cab44d43cf000001",
+"a": "An Open Letter To Men Who Think They Know More About What's Best For This Woman Than This Woman...",
+"b": "Dear Senator, Have You Tried NOT Taking Away Women's Rights? That Might Be Healthier.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53737f57fb6c39daad000028",
+"a": "Do We Really Need To Tell People It's Not Okay To Dress Up As Racial Stereotypes? (Yes, Yes We Do.)",
+"b": "It's Not Okay To Dress Up As Other Races. I Know You Know That, But See How Many Others Don't.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53c7d8c54273de3f67000018",
+"a": "Walmart: Save Money. By Living Poorer.",
+"b": "The Guts Of Pretty All Conversations I Have With People Who Shop At Walmart",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52ea7ad01c7a5b971b000055",
+"a": "How Lobbyists Are Trying To Kill The Internet",
+"b": "Something Absolutely Terrible Just Happened To The Internet. Here's Why.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "533335b8c3a942959300001b",
+"a": "3 Non-White Actresses Show Up To An Audition. I Think We Know Where This Is Going.",
+"b": "Don’t Miss This Pitch-Perfect, Bitingly Funny Parody Of Lorde’s ‘Royals’",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "541368e70690037426000032",
+"a": "People Are Dying Because They’re Not Doing Something Most 1-Year-Olds Can Do",
+"b": "There's Something You Can Do For 30 Minutes A Day That Can Literally Save Your Life",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53a8b2967bb5bcf6eb00003a",
+"a": "A Country Just Said That They Might Let The Least-Qualified Company Ruin Their Most Beautiful Wonder",
+"b": "Australia May Let A Company With A Past Of Bribing And Chemical Dumping Ruin The Great Barrier Reef",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53c9aebaf35685f82b0000ab",
+"a": "A Cartoon Explains The Real Reason Waiters In The US Still Make Just $2 An Hour",
+"b": "The Most Obnoxious Cartoon Villain Since Shredder And Krang Is Real",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "545c377974bfe7a777000003",
+"a": "Here Are Some Adjectives Of Things In This Children's Book: Neighs, Yays, Hays, Sprays, Rays, And G-",
+"b": "Once Upon A Time, There Was A Prince, A Knight, And A Princess. Guess Which Two End Up Together.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f6c1283887042eaf000069",
+"a": "Some People Say Gay Marriage Ruins Straight Marriage. Said People Tend To Overreact When It Happens.",
+"b": "This Straight Couple Knows What Happens To Married Couples After Accidentally Attending Gay Weddings",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53a9c4617bb5bcf6eb0000ed",
+"a": "He Stopped Her At A Train Station And Told Her She Was Beautiful. That's When The Nightmare Began.",
+"b": "He Stopped Her At A Train Station And Told Her She Was Beautiful. Then She Became A Slave To Love.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5398e7f5d5d9007273000026",
+"a": "People Who Make Money Off Of Poor Folks Who Have Almost Nothing Should Be Sent To Jail Themselves",
+"b": "Probation Companies Making Money Off Of People Just Trying To Pay Their Ticket. Yeah, Sounds Fair …",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "544e5e67478aff3b0900001b",
+"a": "We Spend The Day Checking Our Phones, Why Not End The Day With A 'Selfie' That Matters?",
+"b": "Here's A New Take On The Selfie That Isn't Embarrassing And Could End Up Saving Lives",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5148c60378ec5400020020d9",
+"a": "These Soldiers Served Their Country. Then THIS Happened?",
+"b": "The US Should Be Absolutely Ashamed Of What It's Doing To Their Brave Vets",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "534d61457ac083ea70000001",
+"a": "Wow. Energy Companies Really Hate Us. A Lot.  And When I Say A Lot, I Mean Like Way A Lot.",
+"b": "The Most Honest And Awful Corporate Ad I Have Ever Laid My Eyes On. No, They Aren't Drunk. I Swear.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "534cc94c5d4dbef2f4000067",
+"a": "Is This Funny? Yes. Is It Disturbing? A Little. Does She Talk About Killing Your Grandkids. Um...",
+"b": "The Most Honest And Awful Corporate Ad I Have Ever Laid My Eyes On. No, They Aren't Drunk. I Swear.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "51436089220cb800020009b7",
+"a": "Learning About The Government Is Too Depressing For Kids, Even When It Looks Like This",
+"b": "The Schoolhouse Rock Parody That Is Equal Parts Painfully Accurate And Funny",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52e208fb2e96fea86e000007",
+"a": "She Has Experienced So Much Hate Because Of Who She Married. You'd Think He Was A Monster.",
+"b": "The Words People Have Spoken To Her Are Incredibly Cruel. The Change We Need Is Big.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53909423aa2af346aa0000bd",
+"a": "I Thought Id Be Better At This, But I Guess We've All Been Trained To Lose At This Game",
+"b": "Two Simple Cartoons, One Exceedingly Important Statement On How We Treat Women",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "537ba0c3e51c4076bd00001a",
+"a": "Despite What Some Economists Say, Manufactured Self-Loathing Will Not Revitalize Our Job Sector",
+"b": "Just A Couple Of Women Sitting On Stairs Breaking Down Everything That’s Wrong With The Media",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "543d4032dd6e02768a000024",
+"a": "Her Compulsion Might Sound Strange To You ... Or You Might Understand It Completely",
+"b": "She Can't Stop Pulling Out Her Hair. Listen To Her Explain What It's Like.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5453f2abcce0063cda000005",
+"a": "It Takes A Few Seconds To Get Used To This Kid's Voice. That's When You Notice His Words.",
+"b": "Who Is This Kid? Why Does He Sound So Weird? And How'd He Get To Be So Awesome?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "546fa6610f6b590c6600006e",
+"a": "This coming out with take you 15 seconds to read and it'll probably make your day.",
+"b": "A 13-Year-Old Came Out To His Best Bro And The Response Gave Me All The Feels",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f3f9d244df83a761000004",
+"a": "If Only The Internet Could Provide Cures As Easily As It Diagnoses Illness",
+"b": "Take A Little Tension, Add A Little Ignorance, And Boom: We’re Scared Of A Disease We’ll Never Get",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54637ff47f3f05495100003c",
+"a": "The Real Reason So Many People Don't Eat Healthy Food -- And What 1 Woman Is Doing To Change That",
+"b": "There's A Desert In Her City -- And In Yours, Too. But What Kind?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5345c3b4689411178b00002e",
+"a": "'They Say I Might Grow Out Of It, But Why Would I Want To Grow Out Of My Skin?'",
+"b": "He's Tired Of Being Called A Circus Freak, So He'd Prefer Everyone Know What Makes Him Tick",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "534eb20dfcf40f8485000075",
+"a": "The Most Honest And Awful Corporate Ad I Have Ever Laid My Eyes On. No, They Aren't Drunk. I Swear.",
+"b": "The Most Honest Energy Company Ad I Have Ever Laid My Eyes On",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5432bbcb0e6600a1cf000029",
+"a": "Raven Symone Doesn't Want To Be Called African-American Anymore. But It's For A Pretty Great Reason.",
+"b": "A Former Child Actress Shares A Pretty Controversial Opinion About Labels",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51b7c5e1ac05f91e9a0041aa",
+"a": "Why Is This Artist Telling You To Throw Away Your Phone? And So Beautifully?",
+"b": "SPOTTED! Soul Man In An Army Helmet Telling You How To Find Humanity In Your Digital Life",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "52fd321fa0678d993500004b",
+"a": "If You Think Woman Can Be Blamed For Harassment That Occurs To Them, Watch These 60 Seconds",
+"b": "Men: You May Never Be In A Woman's Body, But This Film Puts You There For 65 Seconds",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5398d0353263597b790000c5",
+"a": "People Often Eat Unhealthy Foods Because They Have To, Not Because They Want To",
+"b": "Teaching Kids To Eat Healthy Now Will Pay Off SO MUCH In The Future",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53ec14306a2eb5ea8d000056",
+"a": "If We Love Mother Earth So Much, Why Do We Have To Try So Hard To Change Her Beautiful Face?",
+"b": "In Just A Matter Of Seconds, See What We've Done To Our Environment In 30 Years",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5150ca9b6261cf00020036c7",
+"a": "Would You Sacrifice This Much For Your Kid's Education?",
+"b": "Should A Parent Listen To Their Kid In This Situation?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54399c0927f4aac14b000015",
+"a": "By The Time I Got To The 2nd Scene, I Felt Sick To My Stomach. After The 4th...",
+"b": "They Can't Speak Up For Themselves, But I'm Here. I'm Convinced.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "542303c6a369ff59380000d2",
+"a": "Make Sure No One Is Around You When You Watch This Video, Because You'll Probably Scream The F-Word",
+"b": "They Gave Him Fancy Graphics And Powerful Music. But With What He's Saying, I Didn't Even Notice.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5456930c3448682f5f00001e",
+"a": "She Needed To OWN Who She Was, But This Has Nothing To Do With The Oprah Winfrey Network",
+"b": "She’s ‘Legally Obligated’ To Let You Know You’ll Be A Lesbian After Hearing Her. I Like This Woman.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53c97636785a666ad6000069",
+"a": "Some Have Built Robots, Been Figure Skaters. Some Have Degrees. Now, They’re Homeless.",
+"b": "They Scribbled Their Lives Onto Cardboard Pieces So That Fewer People Would Judge. Did It Work?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53e71aeff6e455a577000006",
+"a": "A TV Host Asked About What He Was Wearing. His Answer Showed How Awesome (Some) Celebrities Can Be.",
+"b": "What's Better Than A Celeb Talking About Something Important? One Who Knows What He's Talking About.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5442ed44f6da8d2c30000003",
+"a": "The Part About The Tinker Bell Wand Will Hook You — Even If You Didn't Want To Listen At First",
+"b": "If You Stop Listening To Her In The First 12 Seconds, You're Proving Her Point",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "52fc7c02ac78726c2600001f",
+"a": "Dear, Coke And Pepsi: You Can Do Better. Here's How.",
+"b": "Raise Your Hand If You Want Coke And Pepsi To Be A Little More Green",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "543988425d9123ebf5000014",
+"a": "4 Scenes To Show To Anyone Who Won't Speak Up For Those Who Can't Speak",
+"b": "By The Time I Got To The 2nd Scene, I Felt Sick To My Stomach. After The 4th...",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53f8173f96980fe7e1000009",
+"a": "A Disease You've Probably Never Heard Of Is Killing Kids. Not Your Kids. But Someone Else's Kids.",
+"b": "Remember Collecting Money For UNICEF On Halloween? This Is Like That, Only With Impressive Data.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5449fbf8018148f78c00001b",
+"a": "Russell Brand Jumps Into The Zellweger Face Debate And Ends It. Thank You.",
+"b": "Media Doesn't Get That Time Has An Impact On Matter and Therefore Faces, So Russell Brand Explains",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54adf0a86465370024530000",
+"a": "Here’s The Best Thing About Ignorance",
+"b": "While We Argue About Things We Can’t Know, There’s This Other Thing That Really Counts",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5420a35c1afbe83d40000050",
+"a": "Why Some People Are Making A Community Issue Over The Old 'Three Armed Prank'",
+"b": "A Guy Thought It'd Be Funny To Assault Women On The Street And This Guy Made It An Even Larger Issue",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "542c3ac034120fc76500003e",
+"a": "Jennifer Aniston Is A Celebrity. And A Feminist. And Would Like Everyone To GTFO Of Her Uterus.",
+"b": "Jennifer Aniston Gives A Fantastically Feminist Response To The Boring Marriage And Babies Question",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54b94a4e3536310024990000",
+"a": "A World-Famous Singer Gets On Stage And Furiously Defends Her Fans. And The Crowd Goes Wild.",
+"b": "They Arrested 5 Men At Her Show For Being Gay. Here's Her Furious, NSFW Response.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5342b02edf3e0e1d32000008",
+"a": "If You Could Press A Button And Murder Ever Mosquito, Would You? Because That's Kinda Possible.",
+"b": "Half Of All Human Deaths Since The Stone Age Can Be Linked To ... Mosquitoes?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "52e91d409bfd2e1334000003",
+"a": "They Dumped 7,000 Pounds Of Trash On A Beach To Make A Point",
+"b": "A Company Does Something Really Puzzling On A Beach In Chicago, And I Think They Made Their Point",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "538e2a2eecc7641556000081",
+"a": "Things You Can Buy: Cars. Gizmos. Politicians. Laws. Wait, What?",
+"b": "I'm No Supreme Court Expert, But I Kinda Think You Shouldn't Be Able To Pay For This?",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "542a1a625f782829eb00009e",
+"a": "They Ask These Couples A Question That's Usually None Of Our Business. But Then They Show The Video.",
+"b": "A Beautiful Take On Why We Should Look Forward To Tomorrow. Feelings Everywhere.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54f727263135360019600000",
+"a": "Are you or someone you love suffering from PTSD? Here's an ok place to start.",
+"b": "Her character is strong, but she is suffering from a disease that people in her world don't get.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53515259694847a49000001b",
+"a": "Life Is Complicated. Let A Hit From The 90s Break It Down For Ya.",
+"b": "Come For The Life Advice, Stay For The 90s Dance Music Beat.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "5449c36637d288999200000d",
+"a": "They Left Los Angeles And Sailed For 7 Days To Find An Island Of Garbage.",
+"b": "They Left Los Angeles And Sailed For 7 Days To Find An Island Of Garbage. Here’s What They Found.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "531f57774c90ea2414000069",
+"a": "A 1.5 Minute Joke About 2 People With 8 Bottles Of Apple Juice That Ends Up Meaning Much More",
+"b": "A 2 Minute Laugh Riot With A Meaningful Twist At The End",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54987ed33633350012760000",
+"a": "What Kim Kardashian Did Versus What Angelina Jolie Did In 2014 (And More)",
+"b": "An Outrageous Year In Review For 50% Of The World’s Population",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "533018f1ca31060a0500002c",
+"a": "They May Think \"God Hates Fags\" — But The Counter Protest Has A Lot Better Ring To It",
+"b": "The Founder Of Westboro Baptist Church Had His Death Protested In An Awesome Way",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "541c4f3bcbd9da987a000072",
+"a": "If You Believe In True Love You'll Get Why He's Fighting For His Marriage, After His Spouse Died",
+"b": "2 Vets Spend 45 Years Together, After 1 Dies The Other Is Told Their Marriage Is A Fake",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "51436081220cb80002000982",
+"a": "Something Tells Me This Kid Is Going To Grow Up To Be An Environmentalist",
+"b": "This Showed Up In A Park Ranger's Mailbox And My Heart Melted",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54d9ad83353864001a5a0000",
+"a": "Technology Can't Help His Disease, But It Helped Him As A person",
+"b": "He Said Some Things Using His Eyes That He'd Not Said In Years. His Wife Finally Got To Hear Him.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "547fa105373665001e030000",
+"a": "Her 5 Tips For How To Be A Good Teammate Are So Dead On. I've Done #3 Wrong So Many Times.",
+"b": "If You've Ever Been White, It'd Be Great If You Watched This",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53e0cd3c6fceaf976c00002f",
+"a": "People Should Know About This Awful Thing That Is Happening, But Most Of Us Are Simply Unaware",
+"b": "Bomb Trains: The Crude Gamble Of Oil By Rail",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51b9fdd3bbb4a25e900008f7",
+"a": "Move Over, Mean Girls. Today's Tweens And Teens Want To Help. (And That's Pretty Fetch.)",
+"b": "Want To Know How Adolescent Girls Are The Most Powerful Catalyst For Change On Earth? Watch This.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5399c6118bc01033fc000008",
+"a": "When A Friend Is Depressed There Are Better Things To Say Than 'Snap Out Of It'",
+"b": "Sometimes When A Friend Is Depressed, You Want To Say 'Snap Out Of It' But This Is Better",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "545d7bf6aac866e3db00000a",
+"a": "She Took A Photo Of Herself In Public And Couldn't Help But Notice How People Where Checking Her Out",
+"b": "She Feels Fine About Her Appearance But The People Around Her Have A Questionable Gaze",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "51c8c5d2f09469a5ec002c58",
+"a": "This Teenaged Girl Just Took High School Science Fairs To A WHOLE New Level",
+"b": "Let's See If I Can Describe This Genius Inventor To You Using 3 Words: Focused, Skilled, & Teenaged.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "53a1cf740a0cb833fa000072",
+"a": "Think You Hit Your Prime In Your 20’s? Don't Be So Sure.",
+"b": "You Might Wanna Ask Yourself These 3 Questions Every Year On Your Birthday",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5367bda621525a2933000084",
+"a": "How Bullets United These HIV Positive Women And Gave Them Fair Wage Jobs",
+"b": "10 Women + 42 Bullets + 14 Hours = Something Beautiful",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "545cfc7b74bfe7a777000041",
+"a": "Newsflash: Pointing At Someone Is Not The Same As A Gang Sign",
+"b": "These 4 Tweets Tell You All You Need To Know About 'Gang Signs'",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53c464d876a1349c95000049",
+"a": "If You Like Porn, It's Really Important You Watch This. If You Hate Porn, You Should Still Watch.",
+"b": "The Most Important Educational Video About America That Includes A Creepy Old Guy In A Robe Ever",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54ac35443462640012760000",
+"a": "What Would Make Someone Try To Destroy All Traces Of A King? Was It Something She Did?",
+"b": "She Ruled Egypt Long Before Cleopatra, And There’s A Reason You Haven’t Heard Of Her",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5197d09a1f3cf85a3b0058e7",
+"a": "BOOM: How You Hope to Have Any Question Answered, Every Time.",
+"b": "Best Way To Answer A Question. Hands Down.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53407e346c9daff43d000007",
+"a": "She Gives The Bully A Few Seconds. Then Stops Him Cold.",
+"b": "So You’re Not A Bully? Congrats. But That May Still Not Be Enough.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "538e630aff49febbbe00000c",
+"a": "He Saw Something Awful. Then He Decided He Wanted His Legacy To Be Generosity. So He Took Action",
+"b": "What Would You Do If Someone Offered To Sell A Baby To You For Fifty Bucks? This Guy Took Pictures.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54c801f63333390019350000",
+"a": "They Accepted Her Because She ‘Talked White,’ But Now She's Serving Up Some Realness",
+"b": "They Liked Her Because She ‘Talked White.’ I Bet They Didn’t See This Coming.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "5447f85f0b628cbddb00007f",
+"a": "He Only Intended To Spend One Night On The Street. Then Someone Gave Him Leftovers.",
+"b": "A Dude Lives On The Street But Doesn’t Wanna Be Called Homeless. I *Totally* Get It.",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54334515d2cea7dfb7000004",
+"a": "Being Sexy Is Correlated To How Much You Play And A Super Sciencey Video Explains How",
+"b": "Having Mad Game Is Correlated To How Much You Play And A Super Sciencey Video Explains How",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "519a642cc6c583001201b6bf",
+"a": "Just Because You Are Going To Die Doesn't Mean You Can't Live",
+"b": "This Kid Just Died. What He Left Behind Is Wonderful.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54493a7eb8fbab6b00000069",
+"a": "The Facts About Ebola Are So Much More Interesting Than The Panic About Ebola",
+"b": "The Facts About Ebola Are So Much More Important Than The Panic About Ebola",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "54580907ce7a29e17800006b",
+"a": "A Mother Finally Says What She Really Thinks About Her Child. Her Daughter's Reaction? Priceless.",
+"b": "Imagine How Many Things Go Unnoticed In *Your* Family. Are You Ready To Care?",
+"gana": "a",
+"grupo": "examen"
+},
+{
+"id": "535dbfe6786e4f845f000017",
+"a": "Here's An Heirloom This Guy Would Prefer To Pass On. And He's Encouraging Other Men To Do The Same.",
+"b": "It Takes A Lot Of Guts To Admit To Treating Women Like This. And Damn, This Guy Nailed His Apology.",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "53bef3e2f8df064c3e00004a",
+"a": "What Would Abraham Lincoln Think Of Labor Unions?",
+"b": "One Quote From Abraham Lincoln Might Just Surprise You, But It’s Real",
+"gana": "b",
+"grupo": "examen"
+},
+{
+"id": "54c7cc0231333700160a0000",
+"a": "When Doctors Autopsied A Star Athlete, They Found What The NFL Hoped They Wouldn't",
+"b": "When An NFL Hall Of Famer Died At 50 In 2002, His Autopsy Started A Movement",
+"gana": "a",
+"grupo": "examen"
+}
+]
+}
