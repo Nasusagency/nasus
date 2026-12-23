@@ -130,7 +130,7 @@
       "/atencion-y-ventas/paso-a-humano",
       "/atencion-y-ventas/calificacion-de-leads"
     ],
-    "hecho": false,
+    "hecho": true,
     "tema": "whatsapp"
   },
   {
