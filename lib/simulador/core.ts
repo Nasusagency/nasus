@@ -117,7 +117,7 @@ export function limpiarPublico(v: unknown): Publico {
   return { edadMin, edadMax, sexo: uno(o.sexo, ["todos", "mujeres", "hombres"] as const), nivel: uno(o.nivel, ["todos", "bajo", "medio", "alto"] as const), lugar: uno(o.lugar, ["todos", "ciudad", "pueblo"] as const) };
 }
 
-export const pesos = (n: number) => `$${n.toLocaleString("es-MX", { maximumFractionDigits: 2 })}`;
+export const pesos = (n: number) => `$${n.toLocaleString("es-MX", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 export function textoPublico(p: Publico): string {
   const quien = p.sexo === "mujeres" ? "Mujeres" : p.sexo === "hombres" ? "Hombres" : "Personas";

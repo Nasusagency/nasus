@@ -1,31 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
-import Escena from "@/app/_ui/Escena";
 import { incluidoEn, textoLleva, type Perfil, type Sugerencia } from "@/lib/asistente/perfil";
 import { PLANES, PRECIO_LISTA, descuentoLanzamiento, mxn, type PlanId } from "@/lib/asistente/planes";
 
 const display = "font-[family-name:var(--font-display)]";
-const nombrePlan = (id: PlanId) => PLANES.find((p) => p.id === id)?.nombre;
-
-/** Lo que Nasus Assistant lleva de ESTE negocio: se toca cada cosa para saber qué hace. */
-export function LoQueLleva({ perfil, plan }: { perfil: Perfil; plan: PlanId }) {
-  const [viendo, setViendo] = useState(perfil.lleva[0]);
-  const t = viendo ? textoLleva(viendo, perfil) : null;
-  return <div>
-    <div role="group" aria-label="Lo que lleva" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-      {perfil.lleva.map((l) => { const x = textoLleva(l, perfil), si = incluidoEn(l, plan); return <button key={l} type="button" aria-pressed={viendo === l} onClick={() => setViendo(l)}
-        className={`group mi-press flex min-h-16 items-center gap-2.5 rounded-xl border p-2 text-left transition-colors sm:p-3 ${viendo === l ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12 bg-white/[.03]"}`}>
-        <Escena dibujo={x.dibujo} clave={`lleva-${l}`} className={`h-11 w-11 shrink-0 rounded-lg sm:h-14 sm:w-14 ${si ? "" : "opacity-50"}`} />
-        <span className={`${display} min-w-0 text-[13px] font-bold leading-tight sm:text-base`}>{x.nombre}</span>
-      </button>; })}
-    </div>
-    {t && <p key={viendo} role="status" className="as-entra mt-3 min-h-[3.75rem] rounded-xl border-l-4 border-[#00f2ff] bg-white/[.04] px-4 py-3 text-sm leading-snug text-zinc-200">{t.detalle}{viendo && !incluidoEn(viendo, plan) && <span className="text-[#c4a882]"> Desde {nombrePlan(t.desde)}.</span>}</p>}
-    {perfil.campos.length > 0 && <p className="mt-2 text-xs text-zinc-400">Con tus propias columnas: <b className="text-[#f6f3ec]">{perfil.campos.map((c) => c.nombre).join(" y ")}</b>.</p>}
-  </div>;
-}
 
 /** El plan que le toca, con sus razones, y el botón a WhatsApp con su negocio ya cargado. */
 export function PlanSugerido({ perfil, sugerencia, precios, plan, onPlan, onWhatsapp, onPagar }: {

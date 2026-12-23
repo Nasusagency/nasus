@@ -28,7 +28,7 @@ export type ResultadoPlatica = keyof typeof RESULTADOS;
 
 export interface Opinion {
   id: string; fuente: Fuente; cliente: string; ref: string; mensajes: number; es_cliente: boolean; sentimiento: Sentimiento; temas: Tema[]; freno: FrenoCliente;
-  resultado: ResultadoPlatica; producto: string | null; atencion: boolean; atendida_at: string | null; resumen: string; frase: string | null; ficha: string; ocurrio_at: string;
+  resultado: ResultadoPlatica; producto: string | null; /** Lo que pidió y el negocio no tiene (sabor, talla, servicio…). */ pide: string | null; atencion: boolean; atendida_at: string | null; resumen: string; frase: string | null; ficha: string; ocurrio_at: string;
 }
 
 const DIA_MS = 86_400_000;
@@ -161,6 +161,7 @@ Devuelve:
 - freno: lo que le impidió comprar o la hizo dudar. ninguno si compró o no hubo duda.
 - resultado: compro solo si quedó claro que compró, apartó o agendó.
 - producto: el producto o servicio del que hablaron, en máximo 5 palabras, o "" si ninguno.
+- pide: lo que pidió o preguntó y el negocio NO tiene o no ofrece (otro sabor, tamaño, modelo, servicio, horario o forma de entrega), en máximo 6 palabras y empezando por el producto: «chocolate con avellana». "" si no pidió nada que falte.
 - atencion: true si alguien del negocio debería escribirle ya: quedó molesta, con un problema sin resolver o preguntó algo importante y nadie le contestó.
 - resumen: qué quería y en qué quedó, en máximo 25 palabras, sin nombres ni datos personales.
 - frase: las palabras EXACTAS de la persona que mejor muestran cómo se siente, copiadas tal cual, máximo 20 palabras. "" si no hay ninguna.
@@ -170,13 +171,13 @@ export const ESQUEMA_LECTURA = {
   type: "object", additionalProperties: false,
   properties: {
     es_cliente: { type: "boolean" }, sentimiento: { type: "string", enum: SENTIMIENTOS }, temas: { type: "array", items: { type: "string", enum: enumDe(TEMAS) } },
-    freno: { type: "string", enum: enumDe(FRENOS) }, resultado: { type: "string", enum: enumDe(RESULTADOS) }, producto: { type: "string" }, atencion: { type: "boolean" },
+    freno: { type: "string", enum: enumDe(FRENOS) }, resultado: { type: "string", enum: enumDe(RESULTADOS) }, producto: { type: "string" }, pide: { type: "string" }, atencion: { type: "boolean" },
     resumen: { type: "string" }, frase: { type: "string" }, ficha: { type: "string" },
   },
-  required: ["es_cliente", "sentimiento", "temas", "freno", "resultado", "producto", "atencion", "resumen", "frase", "ficha"],
+  required: ["es_cliente", "sentimiento", "temas", "freno", "resultado", "producto", "pide", "atencion", "resumen", "frase", "ficha"],
 } as const;
 
-export type Lectura = Pick<Opinion, "es_cliente" | "sentimiento" | "temas" | "freno" | "resultado" | "producto" | "atencion" | "resumen" | "frase" | "ficha">;
+export type Lectura = Pick<Opinion, "es_cliente" | "sentimiento" | "temas" | "freno" | "resultado" | "producto" | "pide" | "atencion" | "resumen" | "frase" | "ficha">;
 
 /** Valida la lectura. `dichoCliente` = lo que escribió la persona: una frase que no esté ahí se descarta (la IA no inventa citas). */
 export function leerLectura(json: string, dichoCliente: string, nombres: string[] = [], productos: string[] = []): Lectura | null {
@@ -194,7 +195,7 @@ export function leerLectura(json: string, dichoCliente: string, nombres: string[
     return {
       es_cliente: o.es_cliente, sentimiento: o.sentimiento as Sentimiento,
       temas: [...new Set((Array.isArray(o.temas) ? o.temas : []).filter((t): t is Tema => typeof t === "string" && Object.hasOwn(TEMAS, t)))].slice(0, 3),
-      freno: uno(o.freno, FRENOS, "ninguno"), resultado: uno(o.resultado, RESULTADOS, "otro"), producto: (del ?? p).slice(0, 60) || null,
+      freno: uno(o.freno, FRENOS, "ninguno"), resultado: uno(o.resultado, RESULTADOS, "otro"), producto: (del ?? p).slice(0, 60) || null, pide: texto(o.pide, 60) || null,
       atencion: o.es_cliente && o.atencion === true, resumen: texto(o.resumen, 220), frase: literal ? texto(cruda, 180) || null : null, ficha: texto(o.ficha, 420),
     };
   } catch { return null; }
@@ -220,9 +221,26 @@ export interface Tablero {
   dias: number; ahora: Cuenta; antes: Cuenta; bien: "sube" | "baja" | null; mal: "sube" | "baja" | null;
   semanas: Array<Cuenta & { desde: string }>;
   gusta: Array<{ tema: Tema; n: number }>; molesta: Array<{ tema: Tema; n: number }>; frenos: Array<{ freno: FrenoCliente; n: number }>;
-  productos: Array<{ producto: string } & Cuenta>; atencion: Opinion[]; frases: Opinion[]; clientes: number;
+  productos: Array<{ producto: string } & Cuenta>; atencion: Opinion[]; frases: Opinion[]; clientes: number; piden: Pedido[];
 }
 const contarPor = <K extends string>(xs: K[]): Array<[K, number]> => { const m = new Map<K, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+
+const VACIAS = new Set("de del la las el los un una unos unas con sin y o en para por al a que mas otro otra tipo tamano sabor".split(" "));
+/** Palabras que dicen de qué se trata, sin plural ni acentos: «chocolates de avellanas» y «chocolate con avellana» son lo mismo. */
+export const palabrasClave = (t: string) => [...new Set(normalizar(t).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 1 && !VACIAS.has(w)).map((w) => { const una = w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w; return una.length > 4 && una.endsWith("e") ? una.slice(0, -1) : una; }))];
+export interface Pedido { nombre: string; clientes: number; ultimo: string }
+/** Junta lo mismo dicho de otra forma y cuenta CLIENTES distintos, no mensajes. Sin IA: siempre da lo mismo. */
+export function agruparPedidos(filas: Opinion[]): Pedido[] {
+  const grupos: Array<{ claves: string[]; nombres: string[]; clientes: Set<string>; ultimo: string }> = [];
+  for (const f of filas) {
+    const claves = f.pide ? palabrasClave(f.pide) : [];
+    if (!claves.length) continue;
+    const g = grupos.find((x) => { const comunes = claves.filter((c) => x.claves.includes(c)).length, menor = Math.min(claves.length, x.claves.length); return comunes === menor && (menor >= 2 || claves.length === x.claves.length); });
+    if (g) { g.nombres.push(f.pide!); g.clientes.add(f.cliente); if (f.ocurrio_at > g.ultimo) g.ultimo = f.ocurrio_at; }
+    else grupos.push({ claves, nombres: [f.pide!], clientes: new Set([f.cliente]), ultimo: f.ocurrio_at });
+  }
+  return grupos.map((g) => ({ nombre: contarPor(g.nombres)[0][0], clientes: g.clientes.size, ultimo: g.ultimo })).sort((a, b) => b.clientes - a.clientes || b.ultimo.localeCompare(a.ultimo)).slice(0, 12);
+}
 
 /** Todo lo que enseña la pantalla. `filas` puede traer más de lo pedido: aquí se corta. */
 export function armarTablero(filas: Opinion[], dias: number, ahora = Date.now()): Tablero {
@@ -242,7 +260,7 @@ export function armarTablero(filas: Opinion[], dias: number, ahora = Date.now())
     productos: [...porProducto.values()].map((fs) => ({ producto: fs[0].producto!, ...contar(fs) })).sort((x, y) => y.total - x.total).slice(0, 8),
     atencion: [...suyas].filter((f) => f.atencion && !f.atendida_at && t(f) >= ahora - 30 * DIA_MS).sort((x, y) => t(y) - t(x)).slice(0, 20),
     frases: [...reciente.filter((f) => f.frase && f.sentimiento === "negativo").slice(0, 4), ...reciente.filter((f) => f.frase && f.sentimiento === "positivo").slice(0, 4)],
-    clientes: new Set(act.map((f) => f.cliente)).size,
+    clientes: new Set(act.map((f) => f.cliente)).size, piden: agruparPedidos(act),
   };
 }
 
@@ -256,6 +274,7 @@ export function formatearOpinion(t: Tablero, enlace: string): string {
   if (t.molesta.length) r.push(`Lo que molesta: ${t.molesta.slice(0, 3).map((x) => `${TEMAS[x.tema].toLowerCase()} (${x.n})`).join(", ")}`);
   if (t.gusta.length) r.push(`Lo que gusta: ${t.gusta.slice(0, 3).map((x) => `${TEMAS[x.tema].toLowerCase()} (${x.n})`).join(", ")}`);
   if (t.frenos.length) r.push(`Por qué no compran: ${t.frenos.slice(0, 3).map((x) => `${FRENOS[x.freno].toLowerCase()} (${x.n})`).join(", ")}`);
+  if (t.piden.length) r.push(`Te piden y no tienes: ${t.piden.slice(0, 3).map((x) => `${x.nombre} (${x.clientes})`).join(", ")}`);
   if (t.atencion.length) r.push(`⚠️ ${t.atencion.length === 1 ? "1 cliente espera" : `${t.atencion.length} clientes esperan`} que alguien le${t.atencion.length === 1 ? "" : "s"} escriba.`);
   return `${r.join("\n")}\n\nDetalle: ${enlace}`;
 }

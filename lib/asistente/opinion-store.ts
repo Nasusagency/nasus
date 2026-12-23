@@ -39,7 +39,7 @@ export const opinionVigente = (e: EspacioOpinion, ahora = Date.now()) =>
 /** Leer pláticas es accesorio: se detiene antes de tocar lo que el dueño necesita sí o sí. */
 export const hayPresupuesto = async (e: EspacioOpinion) => estadoPresupuesto(e.plan, await gastoMesMxn(e.id).catch(() => Infinity)) === "normal";
 
-const COLS = "id,fuente,cliente,ref,mensajes,es_cliente,sentimiento,temas,freno,resultado,producto,atencion,atendida_at,resumen,frase,ficha,ocurrio_at";
+const COLS = "id,fuente,cliente,ref,mensajes,es_cliente,sentimiento,temas,freno,resultado,producto,pide,atencion,atendida_at,resumen,frase,ficha,ocurrio_at";
 export async function listarOpiniones(espacioId: string, dias: number): Promise<Opinion[]> {
   const desde = new Date(Date.now() - dias * DIA_MS).toISOString();
   const { data, error } = await leerTodo<Opinion>((a, b) => db().from("asistente_opiniones").select(COLS).eq("espacio_id", espacioId).gte("ocurrio_at", desde).order("ocurrio_at", { ascending: false }).order("id").range(a, b), 20_000);

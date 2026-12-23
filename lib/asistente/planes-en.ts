@@ -61,6 +61,7 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
     bloques: [
       { titulo: "Measure", items: [
         "Customer opinion: upload your chats or call transcripts and see who left happy or upset, what holds them back and who to write to",
+        "Launch study: before releasing something new, see how many customers already asked for it, who sells it in Mexico and for how much (with the source), how people would reply and what you would earn on each one",
         "Simulate how people modeled on your own customers would reply before you announce something new",
         "Report on your Google and Meta ads: spend, clicks and, when there are any, results and cost per result, on WhatsApp, dashboard, Excel and PDF",
       ] },
@@ -98,6 +99,7 @@ export const FUNCIONES_EN: Record<string, string> = {
   "Inventario, faltantes, fiado y recordatorios": "Stock, shortages, customer credit and reminders",
   "Márgenes y qué pedir a qué proveedor": "Margins, and what to reorder from whom",
   "Clientes y proveedores": "Customers and suppliers",
+  "Estudio de lanzamiento: tus mensajes, el mercado y tu ganancia": "Launch study: your messages, the market and your margin",
   "Opinión de clientes: chats y llamadas que subes": "Customer opinion from the chats and calls you upload",
   "Simulación con tus propios clientes": "Simulation with your own customers",
   "Lectura diaria del WhatsApp de tu negocio": "Daily reading of your business WhatsApp",

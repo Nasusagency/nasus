@@ -28,6 +28,13 @@ const LLEVA_IDS = Object.keys(LLEVA) as LlevaId[];
 
 export const ETAPAS = { idea: "Es una idea", vendo: "Ya vendo", equipo: "Somos varios", anuncios: "Ya pago anuncios" } as const;
 export type Etapa = keyof typeof ETAPAS;
+/** Si contó que son varios o que ya paga anuncios, se nota en lo que escribió: no hace falta otra pregunta. */
+export function etapaDe(base: Etapa, texto: string): Etapa {
+  if (base !== "vendo") return base;
+  const t = texto.toLowerCase();
+  if (/\b(anuncios?|publicidad|pauta|ads)\b/.test(t) && !/\b(no|sin|nunca|ni)\b[^.,;]{0,24}\b(anuncios?|publicidad|pauta|ads)\b/.test(t)) return "anuncios";
+  return /\bsomos (varios|varias|dos|tres|cuatro|cinco|seis|\d+)\b|\b(mis|con|tengo|\d+) (empleados|empleadas|vendedores|vendedoras|colaboradores|trabajadores|sucursales)\b|\bmi equipo\b/.test(t) ? "equipo" : base;
+}
 export const esEtapa = (v: unknown): v is Etapa => typeof v === "string" && Object.hasOwn(ETAPAS, v);
 
 type TipoPerfil = Extract<TipoCampo, "texto" | "numero" | "dinero" | "fecha" | "telefono">;

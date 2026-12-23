@@ -11,7 +11,7 @@ type Globo = { id: number; x: number; y: number; texto: string; borde: string };
 const BORDE: Record<Voto["d"], string> = { compra: "border-[#00f2ff]/70", a: "border-[#00f2ff]/70", tal_vez: "border-[#c4a882]/70", b: "border-[#c4a882]/70", no: "border-white/20", ninguna: "border-white/20" };
 
 /** Canvas con la gente, los globos con lo que van pensando y la ficha de quien toques. Lo mismo se dice en texto abajo. */
-export default function Multitud({ inicial, mando, className = "" }: { inicial: Persona[]; mando: Ref<MandoMultitud>; className?: string }) {
+export default function Multitud({ inicial, mando, mudo = false, className = "" }: { inicial: Persona[]; mando: Ref<MandoMultitud>; /** Sin globos: lo que dicen ya se lee en el chat. */ mudo?: boolean; className?: string }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   const caja = useRef<HTMLDivElement>(null);
   const esc = useRef<Escenario | null>(null);
@@ -56,7 +56,7 @@ export default function Multitud({ inicial, mando, className = "" }: { inicial: 
       onPointerMove={(e) => { if (e.pointerType === "mouse") esc.current?.mover(...punto(e)); }} onPointerLeave={() => esc.current?.salir()}
       onClick={(e) => { const [x, y] = punto(e as unknown as React.PointerEvent); const i = esc.current?.en(x, y) ?? -1; esc.current?.elegir(i); setGlobos([]); setFicha(i >= 0 && gente.current[i] ? { p: gente.current[i], v: votos.current.get(i) ?? null } : null); }} />
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      {globos.map((g) => <p key={g.id} style={{ left: g.x, top: g.y }} className={`sim-globo absolute w-max max-w-[min(236px,calc(100%-16px))] rounded-lg border bg-[#0d0d14]/95 px-3 py-2 text-[11px] leading-snug text-[#f6f3ec] shadow-lg ${g.borde}`}>{g.texto}</p>)}
+      {!mudo && globos.map((g) => <p key={g.id} style={{ left: g.x, top: g.y }} className={`sim-globo absolute w-max max-w-[min(236px,calc(100%-16px))] rounded-lg border bg-[#0d0d14]/95 px-3 py-2 text-[11px] leading-snug text-[#f6f3ec] shadow-lg ${g.borde}`}>{g.texto}</p>)}
     </div>
     {ficha && <div role="status" className="sim-sube absolute left-1/2 top-2 z-10 w-[min(340px,calc(100%-24px))] -translate-x-1/2 rounded-xl border border-[#c4a882]/60 bg-[#0d0d14]/95 p-3 text-xs leading-relaxed text-zinc-300 shadow-2xl">
       <button type="button" aria-label="Cerrar ficha" onClick={() => { esc.current?.elegir(-1); setFicha(null); }} className="absolute right-1 top-1 grid h-9 w-9 place-items-center text-zinc-400 hover:text-white">✕</button>

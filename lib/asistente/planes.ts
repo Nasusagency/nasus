@@ -139,10 +139,11 @@ const BASE: PlanBase[] = [
   },
   {
     id: "promax", nombre: "Pro Max", para: "Tu negocio consiguiendo clientes",
-    resumen: ["Todo lo de Pro, hasta 20 personas", "Qué sienten tus clientes y cómo contestarían a algo nuevo", "Reporte de anuncios, artículos para Google y automatizaciones"],
+    resumen: ["Todo lo de Pro, hasta 20 personas", "Qué sienten y piden tus clientes, y si conviene lanzar algo nuevo", "Reporte de anuncios, artículos para Google y automatizaciones"],
     bloques: [
       { titulo: "Mide", items: [
         "Opinión de clientes: sube tus chats o llamadas transcritas y ve quién quedó contento o molesto, qué los frena y a quién escribirle",
+        "Estudio de lanzamiento: antes de sacar un producto nuevo ves cuántos clientes ya te lo pidieron, quién lo vende en México y a cuánto (con la fuente), cómo contestarían y cuánto te deja",
         "Simula cómo contestarían personas hechas a partir de tus propios clientes antes de anunciarles algo nuevo",
         "Reporte de tus anuncios de Google y Meta: gasto, clics y, si los hay, resultados y costo por resultado, en tu WhatsApp, tablero, Excel y PDF",
       ] },
@@ -193,6 +194,7 @@ export const COMPARATIVA: FilaComparativa[] = [
   fila("Atiende", "Publicaciones en Facebook, Instagram y Threads", "pro", "redes"),
   fila("Atiende", "Llamadas por teléfono desde la ficha", "pro", "telefono"),
   fila("Entiende", "Opinión de clientes: chats y llamadas que subes", "promax"),
+  fila("Entiende", "Estudio de lanzamiento: tus mensajes, el mercado y tu ganancia", "promax"),
   fila("Entiende", "Simulación con tus propios clientes", "promax"),
   fila("Entiende", "Lectura diaria del WhatsApp de tu negocio", "promax", "wa_propio"),
   fila("Atrae", "Reporte de anuncios de Google y Meta", "promax"),

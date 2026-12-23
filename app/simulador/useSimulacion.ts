@@ -18,9 +18,9 @@ export type Corrida = { campos: Campos; b: Campos | null; personas: Persona[]; v
 export interface FinPublico { perfil: Perfil | null; plan: Sugerencia | null; codigo: string | null; resultado: Resultado | null; precio: number | null }
 
 /** Corre una simulación y va moviendo a la multitud. Lo usan el tablero y el recorrido de /asistente. */
-export function useSimulacion({ ruta, n, mando, cuerpo, alEmpezar, alTerminar, alFaltarCupo, alFallar }: {
+export function useSimulacion({ ruta, n, mando, cuerpo, alEmpezar, alVotar, alTerminar, alFaltarCupo, alFallar }: {
   ruta: string; n: number; mando: RefObject<MandoMultitud | null>; cuerpo: (c: Campos, b: Campos | null) => object;
-  alEmpezar?: () => void; alTerminar?: (c: Corrida) => void; alFaltarCupo?: (f: FinPublico) => void; alFallar?: (habia: boolean) => void;
+  alEmpezar?: () => void; alVotar?: (i: number, p: Persona, v: Voto) => void; alTerminar?: (c: Corrida) => void; alFaltarCupo?: (f: FinPublico) => void; alFallar?: (habia: boolean) => void;
 }) {
   const [estado, setEstado] = useState<"inicio" | "corriendo" | "fin">("inicio");
   const [paso, setPaso] = useState("");
@@ -47,6 +47,7 @@ export function useSimulacion({ ruta, n, mando, cuerpo, alEmpezar, alTerminar, a
         const v: Voto = { d: r.d, pienso: r.m, freno: r.f }, g = GRUPO[r.d];
         votos[r.i] = v; cont[g]++; setCuenta([...cont]);
         mando.current?.decidir(r.i, g, v);
+        if (personas[r.i]) alVotar?.(r.i, personas[r.i], v);
       } else if (r.t === "resumiendo") setPaso("Juntando lo que dijeron…");
       else if (r.t === "sin_simulacion") {
         setEstado("fin"); setAnterior(null);

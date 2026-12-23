@@ -66,13 +66,15 @@ export function Caja({ titulo, children, tono = "" }: { titulo: string; children
 }
 
 export const ESTILO = `
+.sim-llega{transform-origin:0 100%;animation:sim-llega .32s cubic-bezier(.23,1,.32,1) both}
 .sim-sube{animation:sim-sube .5s cubic-bezier(.16,1,.3,1) both}
 .sim-globo{transform:translate(-50%,-100%);animation:sim-globo .28s cubic-bezier(.2,1.3,.4,1) both}
 .sim-barra{transform-origin:left;animation:sim-barra .9s cubic-bezier(.16,1,.3,1) both}
 .sim-marco{background:linear-gradient(110deg,#c4a882,#00f2ff,#c4a882);background-size:220% 100%;animation:sim-marco 7s linear infinite}
+@keyframes sim-llega{from{opacity:0;transform:translateY(10px) scale(.96)}}
 @keyframes sim-sube{from{opacity:0;transform:translateY(14px)}}
 @keyframes sim-globo{from{opacity:0;transform:translate(-50%,-82%) scale(.9)}}
 @keyframes sim-barra{from{transform:scaleX(0)}}
 @keyframes sim-marco{to{background-position:220% 0}}
-@media (prefers-reduced-motion:reduce){.sim-sube,.sim-globo,.sim-barra,.sim-marco{animation:none}}
+@media (prefers-reduced-motion:reduce){.sim-llega,.sim-sube,.sim-globo,.sim-barra,.sim-marco{animation:none}}
 `;

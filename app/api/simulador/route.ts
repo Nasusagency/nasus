@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
-import { esEtapa, sugerirPlan } from "@/lib/asistente/perfil";
+import { esEtapa, etapaDe, sugerirPlan } from "@/lib/asistente/perfil";
 import { perfilar } from "@/lib/asistente/perfil-ia";
 import { PERSONAS_PUBLICO, limpiarEntrada } from "@/lib/simulador/core";
 import { MENSAJE_ERROR, esSemilla, flujo, mismoOrigen } from "@/lib/simulador/flujo";
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => null) as Record<string, unknown> | null;
   const entrada = limpiarEntrada(b);
   if (!entrada) return no("Escribe de qué es tu negocio y, si quieres, su precio en pesos.", 400);
-  const etapa = esEtapa(b?.etapa) ? b.etapa : "vendo", ip = ipDe(req.headers);
+  const etapa = etapaDe(esEtapa(b?.etapa) ? b.etapa : "vendo", entrada.detalle), ip = ipDe(req.headers);
   if (!(await permitirUso("simulador-perfil", ip, 15, DIA)) || !(await permitirUso("simulador-perfil-total", "todos", topeDia() * 4, DIA))) return no("Ya probaste varias veces hoy. Sigue directo en WhatsApp.", 429);
   const cupo = (await permitirUso("simulador", ip, 6, DIA)) && (await permitirUso("simulador-total", "todos", topeDia(), DIA));
   after(async () => { if (await permitirUso("simulador-limpieza", "todos", 1, DIA)) await borrarSueltas().catch(() => {}); });

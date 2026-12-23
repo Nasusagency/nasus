@@ -6,20 +6,22 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { DIAS_CHAT, MAX_MENSAJES_CHAT, autorNegocio, leerChat, nombreDeArchivo, sinDatos, type ChatLeido } from "@/lib/asistente/opinion";
 
-const MAX_TXT = 20_000_000;
+const MAX_TXT = 20_000_000, MAX_CHATS = 100;
 const boton = "mi-press min-h-11 rounded-lg px-4 text-sm font-semibold disabled:opacity-50";
 const claro = `${boton} bg-[#c4a882] text-black`, borde = `${boton} border border-white/20 text-[#f6f3ec] hover:border-[#c4a882]`;
 type Chat = { archivo: string } & ChatLeido;
 
-/** De un .txt o del .zip de «Exportar chat» saca solo el texto: las fotos y audios ni se abren. */
-async function textoDe(f: File): Promise<string | null> {
-  if (/\.txt$/i.test(f.name)) return f.size <= MAX_TXT ? f.text().catch(() => null) : null;
-  if (!/\.zip$/i.test(f.name) || f.size > 300_000_000) return null;
+/** De un .txt o de un .zip (uno de «Exportar chat» o varios juntos) saca solo los textos: las fotos y audios ni se abren. */
+async function textosDe(f: File): Promise<Array<{ archivo: string; texto: string }>> {
+  if (/\.txt$/i.test(f.name)) { const texto = f.size <= MAX_TXT ? await f.text().catch(() => "") : ""; return texto ? [{ archivo: f.name, texto }] : []; }
+  if (!/\.zip$/i.test(f.name) || f.size > 300_000_000) return [];
   try {
-    const z = unzipSync(new Uint8Array(await f.arrayBuffer()), { filter: (x) => /\.txt$/i.test(x.name) && x.originalSize <= MAX_TXT });
-    const t = Object.values(z)[0];
-    return t ? strFromU8(t) : null;
-  } catch { return null; }
+    let n = 0, total = 0;
+    const z = unzipSync(new Uint8Array(await f.arrayBuffer()), { filter: (x) => /\.txt$/i.test(x.name) && !x.name.startsWith("__MACOSX") && x.originalSize <= MAX_TXT && n++ < MAX_CHATS && (total += x.originalSize) <= 5 * MAX_TXT });
+    const l = Object.entries(z);
+    // El .zip de WhatsApp trae «_chat.txt»: el nombre del contacto viene en el del .zip.
+    return l.map(([nombre, t]) => ({ archivo: l.length === 1 ? f.name : nombre.split("/").pop()!, texto: strFromU8(t) }));
+  } catch { return []; }
 }
 const huellaDe = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -55,9 +57,14 @@ export default function Fuentes({ token, conectado, llamadas, transcribe, subida
     if (!files?.length) return;
     setAviso(null); setOcupado("Abriendo tus chats…");
     const buenos: Chat[] = []; let grupos = 0, malos = 0;
-    for (const f of [...files].slice(0, 100)) {
-      const t = await textoDe(f), c = t ? leerChat(t) : null;
-      if (!c?.mensajes.length) malos++; else if (c.autores.length > 2) grupos++; else buenos.push({ archivo: f.name, ...c });
+    for (const f of [...files].slice(0, MAX_CHATS)) {
+      const textos = await textosDe(f);
+      if (!textos.length) malos++;
+      for (const { archivo, texto } of textos) {
+        if (buenos.length >= MAX_CHATS) break;
+        const c = leerChat(texto);
+        if (!c.mensajes.length) malos++; else if (c.autores.length > 2) grupos++; else buenos.push({ archivo, ...c });
+      }
     }
     setOcupado("");
     const nota = [grupos ? `${grupos} ${grupos === 1 ? "es un grupo" : "son grupos"} y no ${grupos === 1 ? "se usa" : "se usan"}` : "", malos ? `${malos} no ${malos === 1 ? "parece" : "parecen"} un chat exportado` : ""].filter(Boolean).join("; ");

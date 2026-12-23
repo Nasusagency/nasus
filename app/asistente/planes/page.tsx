@@ -1,3 +1,4 @@
+import SoloUnaParte from "@/app/asistente/_ui/SoloUnaParte";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { funcionesListas } from "@/lib/asistente/disponibilidad";
@@ -123,6 +124,8 @@ export default async function PlanesAsistente() {
             <p className="mt-1 max-w-xl text-sm text-zinc-300">Los tres planes traen el simulador: 200 personas simuladas opinan de tu producto, tu precio o dos versiones ({SIMULACIONES_MES.basica}, {SIMULACIONES_MES.pro} y {SIMULACIONES_MES.promax} al mes).</p></div>
           <Link href="/asistente/simulador" className="mi-press shrink-0 rounded-xl border border-[#00f2ff]/60 px-4 py-3 text-center text-sm font-semibold text-[#00f2ff]">Cómo funciona</Link>
         </section>
+
+        <div className="mt-12 rounded-3xl bg-[#0d0d14] text-[#f6f3ec]"><SoloUnaParte lugar="planes" /></div>
 
         <section className="mt-12 rounded-3xl bg-[#0d0d14] p-6 text-[#f6f3ec]">
           <h2 className={`${display} text-lg font-bold`}>Las reglas, claras</h2>

@@ -6,7 +6,7 @@ import { cuentas, fichasDe, leerResumenClientes, leerVotoCliente, limpiarMensaje
 import { avisoPrivacidadNegocio } from "../lib/asistente/privacidad-negocio";
 
 const AHORA = Date.parse("2026-12-23T18:00:00Z"), DIA = 86_400_000;
-const op = (x: Partial<Opinion> = {}): Opinion => ({ id: Math.random().toString(36), fuente: "whatsapp", cliente: "5213300000000", ref: "r", mensajes: 4, es_cliente: true, sentimiento: "neutral", temas: [], freno: "ninguno", resultado: "otro", producto: null, atencion: false, atendida_at: null, resumen: "", frase: null, ficha: "Compra para su oficina, pregunta por la entrega y decide rápido.", ocurrio_at: new Date(AHORA - DIA).toISOString(), ...x });
+const op = (x: Partial<Opinion> = {}): Opinion => ({ id: Math.random().toString(36), fuente: "whatsapp", cliente: "5213300000000", ref: "r", mensajes: 4, es_cliente: true, sentimiento: "neutral", temas: [], freno: "ninguno", resultado: "otro", producto: null, pide: null, atencion: false, atendida_at: null, resumen: "", frase: null, ficha: "Compra para su oficina, pregunta por la entrega y decide rápido.", ocurrio_at: new Date(AHORA - DIA).toISOString(), ...x });
 
 test("quita teléfonos, correos, enlaces, RFC y nombres, y conserva precios", () => {
   const t = sinDatos("Soy Laura Méndez, 33 1234 5678, laura@x.com, XAXX010101000 https://a.b/c me cobraron $1,250 por 3 cajas", ["Laura Méndez"]);
@@ -83,7 +83,7 @@ test("la base queda cerrada, el chat subido no se guarda y el aviso del negocio 
   assert.match(sql, /alter table public\.asistente_opiniones enable row level security/);
   assert.match(sql, /revoke all on public\.asistente_opiniones from anon, authenticated/);
   assert.doesNotMatch(sql, /transcripcion text|conversacion/);
-  const pantalla = ["page.tsx", "ConTusClientes.tsx", "Fuentes.tsx"].map((f) => readFileSync(`app/asistente/[token]/opinion/${f}`, "utf8")).join("\n");
+  const pantalla = ["page.tsx", "ConTusClientes.tsx", "Fuentes.tsx", "Lanzar.tsx", "VerLanzamiento.tsx"].map((f) => readFileSync(`app/asistente/[token]/opinion/${f}`, "utf8")).join("\n");
   assert.match(pantalla, /no garantiza ventas/);
   assert.doesNotMatch(pantalla, /predictor|% de acierto/i);
   const base = { negocio: "Frutería", correo: null, enlaceFormulario: "https://x" };
