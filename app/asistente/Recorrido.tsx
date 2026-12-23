@@ -14,7 +14,7 @@ import type { PlanId } from "@/lib/asistente/planes";
 import type { Telefono } from "@/lib/asistente/telefono-campo";
 import type { Persona } from "@/lib/simulador/core";
 import Demo from "./Demo";
-import Estudio from "./Estudio";
+import Estudio, { FORM_ESTUDIO } from "./Estudio";
 import { PlanSugerido } from "./TuAsistente";
 
 const PREGUNTAS = ["que", "cuenta"] as const;
@@ -71,6 +71,7 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
   const [fin, setFin] = useState<FinPublico | null>(null);
   const [plan, setPlan] = useState<PlanId>("basica");
   const [enviado, setEnviado] = useState(false);
+  const [mandando, setMandando] = useState(false);
   /** El detalle se ve al pedir el estudio; si el correo está apagado no se piden datos y se ve desde el principio. */
   const [abierto, setAbierto] = useState(!correoListo);
   const [tiembla, setTiembla] = useState(0);
@@ -170,6 +171,8 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
   const boton = "mi-tecla mi-cta flex min-h-14 w-full items-center justify-center gap-2 rounded-xl px-6 text-lg font-bold sm:mx-auto sm:w-auto sm:min-w-72";
   const continuar = (texto: string) => <button className={`${boton} mt-4 sm:mt-5`}>{texto} <span aria-hidden="true" className="mi-flecha">→</span></button>;
   const siguiente = laminas[laminas.indexOf(pantalla as Lamina) + 1];
+  /** Con el formulario del estudio a la vista, el botón grande lo manda; seguir sin él es el enlace chico. */
+  const pideEstudio = pantalla === "detalle" && !abierto && !!fin?.codigo;
 
   return <div className="flex min-h-0 flex-1 flex-col">
     <style>{ESTILO}</style>
@@ -226,7 +229,7 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
             {r.resumen && <ol className="space-y-2">{r.resumen.cambiar.slice(0, 3).map((t, i) => <li key={t} className="flex gap-3 leading-snug"><span className="font-pixel text-xl leading-none text-[#00f2ff]">{i + 1}</span>{t}</li>)}</ol>}</div>
           {abierto && precioDe(corrida.campos) !== null && <div className="rounded-2xl border border-white/12 p-3"><p className="mb-2 text-zinc-300">La misma gente con otro precio:</p><OtroPrecio precio={precioDe(corrida.campos)!} onPrecio={otroPrecio} /></div>}
         </div>
-        {!abierto && fin?.codigo && <div className="relative -mt-16 pr-1.5 sm:-mt-20"><Estudio key={fin.codigo} codigo={fin.codigo} onListo={(c, salio) => { setEnviado(salio); setAbierto(true); onContacto(c); mando.current?.fiesta(); }} /></div>}
+        {!abierto && fin?.codigo && <div className="relative -mt-16 pr-1.5 sm:-mt-20"><Estudio key={fin.codigo} codigo={fin.codigo} onEnviando={setMandando} onListo={(c, salio) => { setEnviado(salio); setAbierto(true); onContacto(c); mando.current?.fiesta(); }} /></div>}
       </div>}
 
       {pantalla === "demo" && fin?.perfil && <>
@@ -249,8 +252,11 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
     <div aria-hidden="true" className="h-px w-full shrink-0 bg-gradient-to-r from-transparent via-[#c4a882]/60 to-transparent" />
 
     {!esPregunta(pantalla) && pantalla !== "corriendo" && <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-      <button type="button" onClick={nueva} className="mi-press min-h-11 shrink-0 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Otra idea</button>
-      {siguiente && <button type="button" onClick={avanzar} className={`mi-tecla ${pantalla === "detalle" && !abierto ? "mi-tecla--noche" : "mi-cta"} ml-auto flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 font-bold sm:max-w-80`}>{siguiente === "plan" ? "Ver mi plan" : SIGUE[pantalla as Lamina]} <span aria-hidden="true" className="mi-flecha">→</span></button>}
+      {pideEstudio
+        ? <button type="button" disabled={mandando} onClick={() => { trackAsistentePaso("estudio_saltado"); avanzar(); }} className="mi-press min-h-11 shrink-0 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Seguir sin él</button>
+        : <button type="button" onClick={nueva} className="mi-press min-h-11 shrink-0 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Otra idea</button>}
+      {pideEstudio && <button key="estudio" type="submit" form={FORM_ESTUDIO} disabled={mandando} className="mi-tecla mi-cta ml-auto flex min-h-12 flex-1 items-center justify-center rounded-xl px-4 font-bold sm:max-w-80">{mandando ? "Mandando…" : "Mandarme el estudio"}</button>}
+      {siguiente && !pideEstudio && <button key="siguiente" type="button" onClick={avanzar} className={`mi-tecla mi-cta ml-auto flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 font-bold sm:max-w-80`}>{siguiente === "plan" ? "Ver mi plan" : SIGUE[pantalla as Lamina]} <span aria-hidden="true" className="mi-flecha">→</span></button>}
       {pantalla === "plan" && <Link href="/asistente/simulador" className="ml-auto grid min-h-11 place-items-center text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Cómo salieron estos datos</Link>}
     </div>}
   </div>;

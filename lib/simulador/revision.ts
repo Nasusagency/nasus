@@ -48,6 +48,7 @@ export function revisar(corridos: Corrido[]): Regla[] {
     regla("Lo absurdo no se vende (piedras y millonario: 10 o menos)", ["piedras", "millonario"], (a, b) => a <= 10 && b <= 10),
     regla("Un precio fuera de lugar tumba la compra (caja de $1,900: menos de la mitad que a $350)", ["fruta", "fruta_cara"], (a, b) => a >= 10 && b < a / 2),
     regla("No todas las ideas salen igual (20 puntos o más entre la mejor y la peor de las normales)", ["garrafon", "cafe", "cafe_caro", "ingles", "cera"], (...x) => Math.max(...x) - Math.min(...x) >= 20),
+    regla("No todos tus clientes lo piden (a $95: de 5 a 50 de cada 100)", ["clientes"], (x) => x >= 5 && x <= 50),
     regla("Tus clientes también distinguen el precio ($95 contra $900)", ["clientes", "clientes_caro"], (a, b) => a >= 5 && b < a / 2),
   ];
 }
