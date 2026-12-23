@@ -27,7 +27,7 @@ export default function TuAsistente({ perfil, sugerencia, producto, precios, onW
 
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
       <ul className="grid content-start gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-1">
-        {perfil.lleva.map((l) => { const t = textoLleva(l, perfil), si = incluidoEn(l, plan); return <li key={l} className="blog-entra group flex gap-3">
+        {perfil.lleva.map((l) => { const t = textoLleva(l, perfil), si = incluidoEn(l, plan); return <li key={l} className="flex gap-3">
           <Escena dibujo={t.dibujo} clave={`lleva-${l}`} className={`h-16 w-16 shrink-0 rounded-xl ${si ? "" : "opacity-40"}`} />
           <div className="min-w-0"><h3 className={`${display} font-bold leading-snug`}>{t.nombre}</h3><p className="mt-0.5 text-sm leading-snug text-zinc-400">{t.detalle}</p>{!si && <p className="mt-1 text-xs text-[#c4a882]">Desde {PLANES.find((p) => p.id === t.desde)?.nombre}</p>}</div>
         </li>; })}
