@@ -52,7 +52,7 @@ export async function recordAcquisitionEvent(input: AcquisitionEventInput) {
  * como campaña legible y el id del anuncio como `content`. Nada de esto es PII.
  */
 /** Nombre de la campaña a la que pertenece un anuncio (Graph API). Timeout corto: corre dentro del webhook. */
-async function metaCampaignNameForAd(adId: string | null): Promise<string | null> {
+export async function metaCampaignNameForAd(adId: string | null): Promise<string | null> {
   const token = process.env.META_ADS_ACCESS_TOKEN?.trim();
   if (!token || !adId || !/^\d{5,25}$/.test(adId)) return null;
   const version = process.env.META_GRAPH_VERSION?.match(/^v\d{2}\.\d$/)?.[0] ?? "v23.0";
@@ -67,14 +67,13 @@ async function metaCampaignNameForAd(adId: string | null): Promise<string | null
 
 export async function recordMetaAdReferral(referral: {
   adId: string | null; sourceType: string | null; sourceUrl: string | null; headline: string | null; ctwaClid: string | null;
-}): Promise<string | null> {
+}, campaignName: string | null): Promise<string | null> {
   const supabase = createServiceClient();
   if (!supabase) return null;
   const attributionId = shortId();
   const clean = (value: string | null, max: number) => value?.trim().slice(0, max) || null;
-  // Si Meta Ads está conectado, el nombre de la campaña real (el mismo que usa la sincronización
-  // de gasto) permite unir leads y costo. Best-effort: sin token o con error, se usa el titular.
-  const campaignName = await metaCampaignNameForAd(referral.adId).catch(() => null);
+  // El nombre real de la campaña (el mismo que usa la sincronización de gasto) une leads y costo;
+  // sin él se usa el titular.
   const { error } = await supabase.from("acquisition_events").insert({
     event_type: "whatsapp_click",
     attribution_id: attributionId,

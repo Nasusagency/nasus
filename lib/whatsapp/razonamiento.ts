@@ -5,7 +5,7 @@
  * cualquier parte, y respuestas buenas como «Para cotizar necesito saber…» se cambiaban por una frase genérica.
  */
 const INICIOS = [
-  /^(voy a (responder|analizar|revisar|llamar|ejecutar|guardar|actualizar))\b/,
+  /^(voy a (responder|analizar|revisar|llamar|ejecutar|guardar|actualizar)|voy a consultar (el|la|los|las|nuestr[oa]s?))\b/,
   /^(veo que hay|he visto que|notar que|debo (responder|guardar|actualizar|llamar|ejecutar|preguntar))\b/,
   /^(el|la) (usuario|usuaria|cliente|prospecto|contacto) (pregunta|quiere|pide|dice|escribi[oó]|mand[oó]|est[aá]|parece|ya)\b/,
   /^parece que (el|la) (usuario|cliente|prospecto|contacto|historial)\b/,

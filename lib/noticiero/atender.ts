@@ -6,7 +6,7 @@ import { sendWhatsAppText } from "@/lib/whatsapp/client";
 import { enviarYGuardar } from "@/lib/whatsapp/entrega-store";
 import { ensureConversation, saveMessage } from "@/lib/whatsapp/store";
 import {
-  elegirArticulo, nombraNota, esAcuse, esDeOtraRuta, esSalir, masReciente, nombraTema, pideNoticiero, SESION_CORTA_MS, SESION_MS, TEXTO_BAJA_FALLO, TEXTO_SALIDA, TEXTO_SOLO_TEXTO, TEXTO_YA_FUERA,
+  elegirArticulo, nombraNota, notaDeAnuncio, esAcuse, esDeOtraRuta, esSalir, masReciente, nombraTema, pideNoticiero, SESION_CORTA_MS, SESION_MS, TEXTO_BAJA_FALLO, TEXTO_SALIDA, TEXTO_SOLO_TEXTO, TEXTO_YA_FUERA,
   textoNota, textoRespuesta, traeMas,
 } from "./core";
 import { pasosDe, pedirIa } from "./ia";
@@ -27,14 +27,14 @@ export interface Entrada {
   enManos: () => Promise<boolean>;
   /** Sin plática en curso, sin ser cliente ni prospecto, y sin venir de un botón o anuncio de otra cosa. */
   libre: () => Promise<boolean>;
-  /** Título y texto del anuncio de Meta que tocó, si llegó por uno. No se guardan. */
-  anuncio?: string | null;
+  /** Título, texto y campaña del anuncio de Meta que tocó, si llegó por uno. */
+  anuncio?: () => Promise<string | null>;
 }
 
 /** ¿El anuncio (o lo que escribió quien lo tocó) es de una nota del blog? Los de otra cosa son de ventas o del Assistant. */
 export const anuncioDeNota = (titulo: string | null | undefined, texto: string): boolean => {
   const articulos = listarArticulos();
-  return !!((titulo && nombraNota(titulo, articulos)) || nombraNota(texto, articulos));
+  return !!((titulo && notaDeAnuncio(titulo, articulos)) || nombraNota(texto, articulos));
 };
 
 /**
@@ -49,7 +49,8 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
     const enSesion = !!s && s.estado === "activo" && !!s.sesion_hasta && Date.parse(s.sesion_hasta) > Date.now();
     const articulos = m.text ? listarArticulos() : [];
     // Tocó el anuncio de una nota: cualquier primer mensaje («info», «hola») es pedir esa.
-    const anunciada = m.text && m.anuncio && !enSesion && !salir && !esDeOtraRuta(m.text) ? nombraNota(m.anuncio, articulos) : null;
+    const anuncio = m.text && m.anuncio && ajustes.activo && !enSesion && !salir && !esDeOtraRuta(m.text) ? await m.anuncio() : null;
+    const anunciada = anuncio ? notaDeAnuncio(anuncio, articulos) : null;
     // «mirofish» a secas, sin decir «noticia», también es pedir esa nota; ya en plática, es una pregunta sobre ella.
     const pide = !m.text ? null : pideNoticiero(m.text)
       ?? (!enSesion && !salir && !esDeOtraRuta(m.text) && (anunciada || nombraNota(m.text, articulos)) ? "generico" as const : null);
@@ -101,7 +102,7 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
 
     // La IA lee el mensaje solo si trae algo más que el pedido: su giro, una pregunta o algo que es para otra ruta.
     const conTema = !!pide && !nombrada && nombraTema(m.text);
-    const leer = !pide || conTema || traeMas(m.text);
+    const leer = !pide || conTema || traeMas(m.text, !!anunciada);
     let conIa = await permitirUso("noticiero-ia", m.from, IA_POR_DIA, 86_400_000);
     if (leer && conIa) {
       const r = await pedirIa({ actual: nota, articulos, texto: m.text, giro, historial: s ? await store.historial(m.conversationId) : [] });
@@ -127,7 +128,7 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
 
     if (!pasos?.length) pasos = conIa ? await pasosDe(nota, giro) : nota.pasos;
     const { s: lista, nuevo } = await store.registrar(m.from, s, { texto: m.text, nota: nota.slug });
-    await contestar(textoNota({ articulo: nota, pasos, nuevo, diario: ajustes.diario && ajustes.plantilla, generico: !nombrada, sinNota, conoceGiro: !!giro }));
+    await contestar(textoNota({ articulo: nota, pasos, nuevo, diario: ajustes.diario && ajustes.plantilla, generico: !nombrada, sinNota, conoceGiro: !!giro, anuncio: !!anunciada && nota.slug === anunciada.slug }));
     await Promise.all([store.anotar(lista.id, { ultima_nota: nota.slug, giro, sesion_hasta: sesion() }), store.notaEnviada(lista.id, nota.slug)]);
     return true;
   } catch (err) {

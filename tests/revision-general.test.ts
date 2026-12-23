@@ -32,6 +32,24 @@ test("un lead ya registrado conserva el historial y ve completo lo que devuelven
   assert.equal(salida, "Aquí está. Para la factura necesito tu RFC.");
 });
 
+test("«voy a consultar» nunca es la respuesta: se contesta con lo consultado", async () => {
+  let n = 0;
+  const conTools: boolean[] = [];
+  const pedir = async (vueltas: LLMResponse["content"][]) => {
+    n = 0; conTools.length = 0;
+    return callGroqAgent("Dame la información general", [m("Dame la información general")], numero, undefined, {
+      callLLM: async (p) => { conTools.push(!!p.tools?.length); return r(vueltas[n++]); },
+      executeToolCall: async (name) => (name === "consultar_contexto_contacto" ? { encontrado: false, es_cliente: false, es_lead: false }
+        : name === "consultar_servicios" ? { servicios: [] } : { exito: true, lead_id: "1", operacion: "creado", mensaje: "ok" }) as unknown as ToolResult,
+    });
+  };
+  const anuncio = [{ type: "text" as const, text: "Voy a consultar los servicios generales para responderle." }, { type: "tool_use" as const, id: "1", name: "consultar_servicios", input: {} }];
+  assert.equal(await pedir([anuncio, [{ type: "text", text: "Hacemos páginas web. ¿Qué estás buscando?" }]]), "Hacemos páginas web. ¿Qué estás buscando?");
+  await pedir([anuncio, anuncio, [{ type: "text", text: "Listo." }]]);
+  assert.deepEqual(conTools, [true, true, false], "la última vuelta solo contesta");
+  assert.match(await pedir([[{ type: "text", text: "Voy a consultar los servicios generales para responderle." }]]), /¿Qué estás buscando resolver\?/);
+});
+
 test("solo se descarta el razonamiento interno, no respuestas normales", () => {
   for (const ok of ["Para cotizar necesito saber cuántos productos manejas.", "El cliente recibe su ticket por WhatsApp.", "Claro, voy a pasarle tu mensaje al equipo.", "Parece que tu proceso es manual, ¿cierto?"]) assert.equal(isInternalReasoning(ok), false, ok);
   for (const mal of ["El usuario pregunta por precios. Debo responder breve.", "Voy a llamar guardar_actualizar_lead", "Voy a analizar el historial"]) assert.equal(isInternalReasoning(mal), true, mal);

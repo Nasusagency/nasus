@@ -70,8 +70,9 @@ export function pideNoticiero(texto: string): "claro" | "generico" | null {
 }
 
 /** ¿El mensaje trae algo más que el pedido? Entonces lo lee la IA (puede traer su giro o ir para ventas). */
-export function traeMas(texto: string): boolean {
-  const t = normalizar(texto);
+export function traeMas(texto: string, deAnuncio = false): boolean {
+  // Meta sugiere «¿Podrían darme más información del negocio?» en sus anuncios: ahí el negocio es Nasus, no el suyo.
+  const t = deAnuncio ? normalizar(texto).replace(/\b(del|de (su|la|el|tu)|sobre (el|la|su|tu)|acerca (del|de (la|su|tu))) (negocio|empresa)\b/g, "").trim() : normalizar(texto);
   return t.split(" ").length > 14 || /\b(tengo|mi|mis|nuestr\w+|soy|somos|trabajo|negocio|empresa|cotiz\w+|precios?|cuesta|cobran|contrat\w+|servicios?|pagina|sistema|app)\b/.test(t);
 }
 
@@ -120,6 +121,10 @@ export function nombraNota(texto: string, articulos: Articulo[]): Articulo | nul
   return masReciente(mejor.map((m) => m.a));
 }
 
+/** La nota que anuncia un anuncio de Meta (título, texto y campaña). Una campaña del «noticiero» sin nota reconocible da la más reciente. */
+export const notaDeAnuncio = (anuncio: string, articulos: Articulo[]): Articulo | null =>
+  nombraNota(anuncio, articulos) ?? (/\bnoticiero\b/.test(normalizar(anuncio)) ? masReciente(articulos) : null);
+
 /** ¿Nombra un tema? (para que la IA busque cuál es, en vez de mandar la de hoy) */
 export const nombraTema = (texto: string): boolean => palabras(texto).length > 0;
 
@@ -159,15 +164,15 @@ export const TEXTO_SALIDA = "Listo, ya no te mando el resumen de noticias. Si un
 export const TEXTO_YA_FUERA = "Ya no estás en la lista: no te voy a mandar más noticias. Si quieres volver, escribe NOTICIAS.";
 export const TEXTO_BAJA_FALLO = "No pude registrar tu baja en este momento. Escribe SALIR otra vez en unos minutos, por favor.";
 export const TEXTO_SOLO_TEXTO = "Por aquí solo puedo leer texto. ¿Me lo escribes?";
-export const PREGUNTA_GIRO = "¿De qué es tu negocio? Dime y te digo cómo aplicarlo en el tuyo.";
+export const PREGUNTA_GIRO = "¿Qué estás buscando resolver o probar? Cuéntame eso y de qué es tu negocio, y te digo cómo aplicarlo.";
 
-export function textoNota(p: { articulo: Articulo; pasos: string[]; nuevo: boolean; diario: boolean; generico: boolean; sinNota: boolean; conoceGiro: boolean }): string {
+export function textoNota(p: { articulo: Articulo; pasos: string[]; nuevo: boolean; diario: boolean; generico: boolean; sinNota: boolean; conoceGiro: boolean; anuncio?: boolean }): string {
   return [
-    p.sinNota ? "De eso todavía no tengo nota. Esta es la más reciente:" : p.nuevo ? "Va, gratis. Aquí está la nota completa:" : "Aquí está la nota completa:",
-    `*${p.articulo.titulo}*\n${enlaceNota(p.articulo.slug)}`,
+    p.anuncio ? "¡Claro! Somos Nasus y esto es lo que viste en el anuncio:" : p.sinNota ? "De eso todavía no tengo nota. Esta es la más reciente:" : p.nuevo ? "Va, gratis. Aquí está la nota completa:" : "Aquí está la nota completa:",
+    `*${p.articulo.titulo}*\n${p.anuncio ? `${p.articulo.descripcion}\n\nLa nota completa, gratis: ` : ""}${enlaceNota(p.articulo.slug)}`,
     p.pasos.length ? `Para aplicarlo en tu empresa:\n${lista(p.pasos)}` : "",
     p.generico || p.sinNota ? `Todas las notas: ${SITIO}/articulos` : "",
-    p.conoceGiro ? "" : PREGUNTA_GIRO,
+    p.conoceGiro && !p.anuncio ? "" : PREGUNTA_GIRO,
     p.nuevo ? textoRegistro(p.diario) : "",
   ].filter(Boolean).join("\n\n");
 }
@@ -206,10 +211,10 @@ export const PROMPT_NOTICIERO = `Eres el noticiero de IA de Nasus en WhatsApp, p
 
 Elige UNA acción:
 - nota: pide una noticia o el resumen, o nombra un tema. Si es una de <notas>, pon su identificador en slug. Escribe los pasos de <nota_actual>.
-- responder: pregunta algo de la nota, o cuenta de qué es su negocio. Contesta en respuesta (máximo 3 frases) y, si ayuda, pasos hechos para su giro.
+- responder: pregunta algo de la nota, o cuenta de qué es su negocio o qué busca resolver. Contesta en respuesta (máximo 3 frases) y, si ayuda, pasos hechos para su giro.
 - nada: solo agradece, saluda sin pedir nada o confirma.
 - salir: ya no quiere recibir noticias.
-- otro: quiere contratar, cotizar o saber precios de Nasus o de sus servicios, habla de un proyecto, pedido o cita suya, pide a una persona, o registra datos de su negocio (ventas, inventario, cobros). Eso lo atiende otra parte de Nasus.
+- otro: pregunta qué hace u ofrece Nasus, quiere contratar, cotizar o saber precios, quiere que alguien se lo haga, instale o conecte, habla de un proyecto, pedido o cita suya, pide a una persona, o registra datos de su negocio (ventas, inventario, cobros). Eso lo atiende otra parte de Nasus.
 
 Los pasos:
 - De 1 a 3. Cada uno, una acción que una persona sin equipo técnico pueda hacer hoy o esta semana, en una frase de máximo 25 palabras.

@@ -46,7 +46,7 @@ import type { ToolName } from "@/lib/llm/tools";
 import type { ToolResult } from "@/lib/llm/tool-results";
 import { extractAttributionToken } from "@/lib/acquisition/attribution";
 import { extractInvisibleId } from "@/lib/acquisition/invisible-id";
-import { atribucionDeClic, recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
+import { atribucionDeClic, metaCampaignNameForAd, recordMetaAdReferral, resolveAndAssociateAttribution, resolveAttributionByPhrase } from "@/lib/acquisition/server";
 import { bindCanonicalToolInput } from "@/lib/whatsapp/tool-context";
 import { isOptOutMessage, revokeConsent } from "@/lib/crm/consents";
 import { buildLookupCandidates } from "@/lib/whatsapp/qa-reset-candidates";
@@ -243,16 +243,19 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
   if (!markMessageSeen(messageId)) return;
 
   // El referral del anuncio clic-a-WhatsApp se registra una sola vez por mensaje (lo piden el asistente y el CRM).
+  let campana: Promise<string | null> | null = null;
+  const campanaDelAnuncio = () => (campana ??= metaCampaignNameForAd(mensaje.adReferral?.adId ?? null).catch(() => null));
   let referralId: Promise<string | null> | null = null;
   const idDelAnuncio = () => mensaje.adReferral
-    ? (referralId ??= recordMetaAdReferral(mensaje.adReferral).catch(() => null))
+    ? (referralId ??= campanaDelAnuncio().then((c) => recordMetaAdReferral(mensaje.adReferral!, c)).catch(() => null))
     : Promise.resolve(null);
 
   // Noticiero: quien pide la noticia que vio en redes, y lo que siga hablando de ella. Va antes que ventas y que el
   // Assistant; lo que abre una prueba, viene de un botón o del anuncio de otra cosa, o ya es plática de venta no entra aquí.
   if (!(text && isOptOutMessage(text)) && !(isMasterAdmin && sinPrefijoConsola(text) !== null)) {
     const conv = await resolveConversationId(from);
-    const anuncio = mensaje.adReferral ? `${mensaje.adReferral.headline ?? ""} ${mensaje.adReferral.body ?? ""}`.trim() : null;
+    const ad = mensaje.adReferral;
+    const anuncio = async () => ad ? [ad.headline, ad.body, await campanaDelAnuncio()].filter(Boolean).join(" ") : null;
     const atendido = await atenderNoticiero({
       from, text, messageId, conversationId: conv, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime,
       conMedia: !!(mediaId || audioId || mensaje.video || mensaje.documento),
@@ -260,12 +263,16 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
       enManos: async () => !isMasterAdmin && !shouldAutoRespond(await getConversationMode(conv, from)),
       anuncio,
       libre: async () => {
-        if (tokenAttributionId || (mensaje.adReferral && !anuncioDeNota(anuncio, text))) return false;
+        if (tokenAttributionId || (ad && !anuncioDeNota(await anuncio(), text))) return false;
         const [cliente, historia, lead] = await Promise.all([getCliente(from).catch(() => true), tieneHistorial(conv), esLeadDeAgencia(from)]);
         return !cliente && !historia && !lead;
       },
     });
-    if (atendido) return;
+    if (atendido) {
+      // El clic del anuncio también cuenta en Adquisición (clientes y admins, no: como en ventas).
+      if (ad && !isMasterAdmin && !(await getCliente(from).catch(() => true))) await idDelAnuncio();
+      return;
+    }
   }
 
   // Nasus Assistant (inventario por WhatsApp): solo atiende a números de un espacio o a quien
@@ -728,6 +735,7 @@ export async function callGroqAgent(
 
     let respuestaFinal = "";
     let ronda = 0;
+    let consulto = false;
     const toolsEjecutados: string[] = [];
     const toolResults: Record<string, boolean> = {};
     let ultimoLeadInput: Record<string, unknown> | null = null;
@@ -763,8 +771,8 @@ export async function callGroqAgent(
         max_tokens: WHATSAPP_MAX_TOKENS,
         system: systemPrompt as any,
         messages,
-        tools: ALL_TOOLS,
-        tool_choice: { type: "auto" },
+        // Última vuelta después de una consulta: solo queda contestar con lo que ya se sabe.
+        ...(consulto && ronda === MAX_TOOL_ROUNDS ? {} : { tools: ALL_TOOLS, tool_choice: { type: "auto" as const } }),
       }, groqBudget);
       dependencies.onProviderUsed?.(response.usedProvider);
 
@@ -888,6 +896,13 @@ export async function callGroqAgent(
           content: `Tool results:\n${toolResultsContent.join("\n")}`,
         });
 
+        // «Voy a consultar…» junto con una consulta es un anuncio, no la respuesta: falta usar el resultado.
+        if (toolCallsThisRound.some((t) => /^(consultar|recuperar)_/.test(t.name))) {
+          consulto = true;
+          respuestaFinal = "";
+          continue;
+        }
+
         if (respuestaFinal.trim()) {
           console.log(`[GROQ_AGENT] round=${ronda} breaking: texto obtenido`);
           break;
@@ -927,15 +942,13 @@ export async function callGroqAgent(
     if (!finalResponse || isInternalReasoning(finalResponse)) {
       console.log(`[GROQ_AGENT] respuesta_invalid sanitizing`);
 
-      if (guardoLead) {
-        finalResponse = "Perfecto, entendí. Cuéntame más sobre tu negocio para poder ayudarte mejor.";
-      } else if (esLead && contextResult?.lead?.stage) {
-        // Ya tenemos contexto del lead, ser más específico
-        finalResponse = "Gracias por compartir eso. ¿Hay algo más que debería saber sobre tu negocio?";
-      } else if (toolsEjecutados.length > 0) {
-        finalResponse = "Gracias por compartir eso. Cuéntame más: ¿qué desafío específico enfrentan?";
+      if (esCliente) {
+        finalResponse = "Claro, ¿me cuentas un poco más de lo que necesitas?";
+      } else if (!esLead) {
+        // Contacto nuevo: primero sabe quién es Nasus y luego se le pregunta.
+        finalResponse = "¡Claro! Somos Nasus: tenemos un asistente por WhatsApp que lleva inventario, ventas, cobros y citas, y también hacemos páginas web y automatizaciones a la medida. ¿Qué estás buscando resolver?";
       } else {
-        finalResponse = "Cuéntame sobre tu negocio: ¿a qué se dedican y qué proceso o servicio les gustaría mejorar?";
+        finalResponse = "Gracias por compartir eso. Cuéntame más: ¿qué es lo que estás buscando resolver?";
       }
     }
 

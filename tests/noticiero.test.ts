@@ -59,6 +59,21 @@ test("noticiero: la palabra con la que se anunció basta para saber qué nota es
   for (const t of ["Nasus Assistant: tu negocio, en un mensaje. Prueba 5 días gratis", "WhatsApp Assistant para empresas"]) assert.equal(n.nombraNota(t, todos), null, t);
 });
 
+test("noticiero: quien toca el anuncio de una nota recibe esa nota aunque pregunte por «el negocio»", () => {
+  const todos = listarArticulos();
+  // Lo que Meta sabe del anuncio real: el título no dice MiroFish, la campaña sí.
+  assert.match(n.notaDeAnuncio("Chatea con nosotros Noticiero Nasus · MiroFish WhatsApp", todos)?.slug ?? "", /^mirofish/);
+  assert.equal(n.notaDeAnuncio("Noticiero Nasus · Diciembre", todos)?.slug, n.masReciente(todos)?.slug);
+  for (const t of ["Nasus Assistant · Lanzamiento", "WhatsApp Assistant para empresas", ""]) assert.equal(n.notaDeAnuncio(t, todos), null, t);
+  for (const t of ["¿Podrían darme más información del negocio?", "Hola, quiero más información sobre su empresa", "hola"]) assert.equal(n.traeMas(t, true), false, t);
+  for (const t of ["tengo un negocio de ropa, ¿me sirve?", "quiero una cotización", "¿cuánto cuesta?"]) assert.equal(n.traeMas(t, true), true, t);
+  assert.equal(n.traeMas("más información del negocio"), true, "sin anuncio lo sigue leyendo la IA");
+  const nota = todos.find((a) => a.slug.startsWith("mirofish"))!;
+  const t = n.textoNota({ articulo: nota, pasos: nota.pasos, nuevo: true, diario: false, generico: false, sinNota: false, conoceGiro: false, anuncio: true });
+  for (const x of [nota.descripcion, "lo que viste en el anuncio", "¿Qué estás buscando", "SALIR", nota.slug]) assert.ok(t.includes(x), x);
+  assert.ok(t.length < 1500, String(t.length));
+});
+
 test("noticiero: cada enlace de publicación regresa a su nota", () => {
   const todos = listarArticulos();
   for (const a of todos) {
