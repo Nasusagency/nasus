@@ -153,6 +153,27 @@ export const MANUAL: Apartado[] = [
     ],
   },
   {
+    id: "opinion", grupo: "crecer", titulo: "Opinión de clientes", icono: "💬", secciones: ["opinion"],
+    resumen: "Qué sienten tus clientes, qué los frena y cómo contestarían a algo nuevo, leído de tus mensajes y llamadas.",
+    bloques: [
+      { tipo: "pasos", items: [
+        "Sube tus chats: en WhatsApp, Exportar chat → Sin archivos. Puedes subir hasta 100 de una vez.",
+        "Si una llamada ya está transcrita, pega el texto y ponle fecha.",
+        "Con el WhatsApp de tu negocio conectado, lo nuevo se lee solo cada noche. También puedes tocar «Analizar ahora».",
+        "Mira a quién hay que escribirle, qué molesta, qué gusta y por qué no compran.",
+        "Con 30 clientes leídos, escribe el mensaje de un producto nuevo y ve cómo te contestarían personas hechas a partir de los tuyos.",
+      ] },
+      { tipo: "ejemplos", items: ["¿Qué opinan mis clientes?", "¿De qué se quejan?", "¿Quién quedó molesto?"] },
+      { tipo: "lista", items: [
+        "Los nombres y teléfonos se quitan antes de que un chat salga de tu equipo, y el chat no se guarda: solo la lectura.",
+        "Las citas son palabras textuales de tus clientes. Si la IA inventa una, se descarta.",
+        "La simulación no le manda nada a nadie. Cuenta en el mismo número de simulaciones del mes.",
+        "Lo ven el dueño y los encargados. Puedes borrar en cualquier momento lo que subiste.",
+      ] },
+      { tipo: "consejo", texto: "Sube solo chats de tu negocio. La IA puede equivocarse con el sarcasmo: antes de reclamarle a alguien, lee la plática. La simulación orienta, no pronostica ventas." },
+    ],
+  },
+  {
     id: "facturas", grupo: "dia", titulo: "Facturas a tus clientes", icono: "🧾", depende: "factura", secciones: ["facturas"],
     resumen: "Conecta tu cuenta de Facturama una vez y tus ventas de la Caja se facturan casi solas.",
     bloques: [

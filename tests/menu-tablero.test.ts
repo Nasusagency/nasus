@@ -8,7 +8,7 @@ const ids = (items: ReturnType<typeof menuTablero>, bloqueado: boolean) => items
 test("Básica: lo suyo activo y lo de Pro/Pro Max con candado", () => {
   const m = menuTablero(T, "basica", {}, { tablas: false });
   assert.deepEqual(ids(m, false), ["inicio", "caja", "inventario", "cobros", "simulador", "recordatorios", "conexiones", "ajustes"]);
-  assert.deepEqual(ids(m, true), ["clientes", "leads", "correos", "whatsapp", "anuncios", "publicaciones", "articulos", "automatizaciones"]);
+  assert.deepEqual(ids(m, true), ["clientes", "opinion", "leads", "correos", "whatsapp", "anuncios", "publicaciones", "articulos", "automatizaciones"]);
   assert.equal(m.find((i) => i.id === "anuncios")?.desde, "promax");
   assert.equal(m.find((i) => i.id === "clientes")?.href, "/asistente/planes");
 });

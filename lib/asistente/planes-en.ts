@@ -60,6 +60,8 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
     nombre: "Pro Max", para: "Your business winning customers",
     bloques: [
       { titulo: "Measure", items: [
+        "Customer opinion: upload your chats or call transcripts and see who left happy or upset, what holds them back and who to write to",
+        "Simulate how people modeled on your own customers would reply before you announce something new",
         "Report on your Google and Meta ads: spend, clicks and, when there are any, results and cost per result, on WhatsApp, dashboard, Excel and PDF",
       ] },
       { titulo: "Get found", items: [
@@ -77,13 +79,14 @@ export const PLANES_EN: Record<PlanId, PlanEn> = {
       { id: "anuncios_crear", bloque: "Get found", texto: "Launch Facebook and Instagram ads by sending the photo: you see the maximum spend and confirm before anything runs (you pay Meta directly)" },
       { id: "redes_mas", bloque: "Get found", texto: "60 posts a month and more networks: YouTube, TikTok, X, LinkedIn and Pinterest" },
       { id: "clientes_anuncio", bloque: "Measure", texto: "How many customers each ad brings you, from the click to your WhatsApp to the sale" },
+      { id: "wa_propio", bloque: "Measure", texto: "Automatic customer opinion: every night it reads your business WhatsApp and the calls you choose to transcribe" },
       { id: "voz_sitio", bloque: "Get found", texto: "Voice assistant for your website that answers your customers with your business information" },
     ],
     personas: "Up to 20 people", soporte: "24/7 support",
   },
 };
 
-export const GRUPOS_EN: Record<string, string> = { Vende: "Sell", Controla: "Control", Atiende: "Respond", Atrae: "Attract" };
+export const GRUPOS_EN: Record<string, string> = { Vende: "Sell", Controla: "Control", Atiende: "Respond", Entiende: "Understand", Atrae: "Attract" };
 
 /** Clave = `funcion` de COMPARATIVA. */
 export const FUNCIONES_EN: Record<string, string> = {
@@ -95,6 +98,9 @@ export const FUNCIONES_EN: Record<string, string> = {
   "Inventario, faltantes, fiado y recordatorios": "Stock, shortages, customer credit and reminders",
   "Márgenes y qué pedir a qué proveedor": "Margins, and what to reorder from whom",
   "Clientes y proveedores": "Customers and suppliers",
+  "Opinión de clientes: chats y llamadas que subes": "Customer opinion from the chats and calls you upload",
+  "Simulación con tus propios clientes": "Simulation with your own customers",
+  "Lectura diaria del WhatsApp de tu negocio": "Daily reading of your business WhatsApp",
   "Leads de tu página web": "Leads from your website",
   "Correos a tus contactos": "Email your contacts",
   "Tu propio WhatsApp con llamadas": "Your own WhatsApp number, with calls",

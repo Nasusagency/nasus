@@ -139,9 +139,11 @@ const BASE: PlanBase[] = [
   },
   {
     id: "promax", nombre: "Pro Max", para: "Tu negocio consiguiendo clientes",
-    resumen: ["Todo lo de Pro, hasta 20 personas", "Reporte de tus anuncios de Google y Meta", "Artículos para Google y automatizaciones"],
+    resumen: ["Todo lo de Pro, hasta 20 personas", "Qué sienten tus clientes y cómo contestarían a algo nuevo", "Reporte de anuncios, artículos para Google y automatizaciones"],
     bloques: [
       { titulo: "Mide", items: [
+        "Opinión de clientes: sube tus chats o llamadas transcritas y ve quién quedó contento o molesto, qué los frena y a quién escribirle",
+        "Simula cómo contestarían personas hechas a partir de tus propios clientes antes de anunciarles algo nuevo",
         "Reporte de tus anuncios de Google y Meta: gasto, clics y, si los hay, resultados y costo por resultado, en tu WhatsApp, tablero, Excel y PDF",
       ] },
       { titulo: "Aparece", items: [
@@ -159,6 +161,7 @@ const BASE: PlanBase[] = [
       { id: "anuncios_crear", bloque: "Aparece", texto: "Lanza anuncios en Facebook e Instagram mandando la foto con «anúnciala»: ves el máximo a gastar y respondes ANUNCIAR (el gasto en Meta lo pagas con tu tarjeta)" },
       { id: "redes_mas", bloque: "Aparece", texto: "60 publicaciones al mes y más redes: YouTube, TikTok, X, LinkedIn y Pinterest" },
       { id: "clientes_anuncio", bloque: "Mide", texto: "Cuántos clientes te trae cada anuncio: del clic a tu WhatsApp y a la venta" },
+      { id: "wa_propio", bloque: "Mide", texto: "Opinión de clientes automática: cada noche lee el WhatsApp de tu negocio y las llamadas que decidas transcribir" },
       { id: "voz_sitio", bloque: "Aparece", texto: "Asistente de voz para tu sitio: tus clientes le hablan y responde con la información de tu negocio" },
     ],
     soporte: "Soporte 24/7",
@@ -189,6 +192,9 @@ export const COMPARATIVA: FilaComparativa[] = [
   fila("Atiende", "Tu propio WhatsApp con llamadas", "pro", "wa_propio"),
   fila("Atiende", "Publicaciones en Facebook, Instagram y Threads", "pro", "redes"),
   fila("Atiende", "Llamadas por teléfono desde la ficha", "pro", "telefono"),
+  fila("Entiende", "Opinión de clientes: chats y llamadas que subes", "promax"),
+  fila("Entiende", "Simulación con tus propios clientes", "promax"),
+  fila("Entiende", "Lectura diaria del WhatsApp de tu negocio", "promax", "wa_propio"),
   fila("Atrae", "Reporte de anuncios de Google y Meta", "promax"),
   fila("Atrae", "Artículos para buscadores", "promax"),
   fila("Atrae", "Automatizaciones", "promax"),

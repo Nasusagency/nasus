@@ -47,8 +47,8 @@ export function sinDatos(texto: string, nombres: string[] = []): string {
   let t = texto.normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, " ")
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[correo]")
     .replace(/\b(?:https?:\/\/|www\.|wa\.me\/)\S+/gi, "[enlace]")
-    .replace(/\+?\(?\d[\d\s().-]{5,}\d/g, (m) => (m.replace(/\D/g, "").length >= 7 ? "[número]" : m))
-    .replace(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{2,9}\b/g, "[dato]");
+    .replace(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{2,9}\b/g, "[dato]")
+    .replace(/\+?\(?\d[\d\s().-]{5,}\d/g, (m) => (m.replace(/\D/g, "").length >= 7 ? "[número]" : m));
   for (const n of nombres.flatMap((x) => x.split(/\s+/)).filter((x) => /^\p{L}{3,}$/u.test(x))) t = t.replace(new RegExp(`(?<!\\p{L})${escapar(n)}(?!\\p{L})`, "giu"), "[nombre]");
   return t.replace(/\s+/g, " ").trim();
 }

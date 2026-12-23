@@ -57,7 +57,7 @@ export const ESQUEMA_CLIENTE = {
 const COMO_QUEDO: Record<Sentimiento, string> = { positivo: "contento", neutral: "ni contento ni molesto", mixto: "con cosas buenas y malas", negativo: "molesto" };
 const dato = (t: string) => t.replace(/[<>]/g, " ");
 export const mensajeCliente = (f: FichaCliente, negocio: string, sector: string | null, mensaje: string) => `<quien_eres>${dato(f.ficha)}
-La última vez que hablaste con el negocio${f.producto ? ` fue por: ${dato(f.producto)}` : ""}. Quedaste ${COMO_QUEDO[f.sentimiento]}. En qué quedó: ${RESULTADOS[f.resultado].toLowerCase()}.${f.freno !== "ninguno" ? ` Lo que te frenó: ${FRENOS[f.freno].toLowerCase()}.` : ""} ${f.platicas > 1 ? `Has hablado con ellos ${f.platicas} veces.` : "Solo has hablado con ellos una vez."}</quien_eres>
+La última vez que hablaste con el negocio${f.producto ? ` fue por: ${dato(f.producto)}` : ""}. Quedaste ${COMO_QUEDO[f.sentimiento]}. En qué quedó: ${(RESULTADOS[f.resultado] ?? "Otro").toLowerCase()}.${f.freno !== "ninguno" ? ` Lo que te frenó: ${(FRENOS[f.freno] ?? "Otra razón").toLowerCase()}.` : ""} ${f.platicas > 1 ? `Has hablado con ellos ${f.platicas} veces.` : "Solo has hablado con ellos una vez."}</quien_eres>
 <negocio>${dato(negocio)}${sector ? ` (${dato(sector).slice(0, 120)})` : ""}</negocio>
 <mensaje_que_te_llega>${dato(mensaje)}</mensaje_que_te_llega>
 

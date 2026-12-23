@@ -147,8 +147,11 @@ export async function borrarSubidas(espacioId: string): Promise<number | null> {
 }
 
 export async function transcribeLlamadas(espacioId: string): Promise<boolean> {
-  const { data } = await db().from("asistente_wa_cuentas").select("transcribir_llamadas").eq("espacio_id", espacioId).maybeSingle();
-  return data?.transcribir_llamadas === true;
+  return (await ajusteLlamadas(espacioId)).transcribe;
+}
+export async function ajusteLlamadas(espacioId: string): Promise<{ activas: boolean; transcribe: boolean }> {
+  const { data } = await db().from("asistente_wa_cuentas").select("llamadas_activas,transcribir_llamadas").eq("espacio_id", espacioId).maybeSingle();
+  return { activas: data?.llamadas_activas === true, transcribe: data?.transcribir_llamadas === true };
 }
 export async function ponerTranscribir(espacioId: string, activa: boolean): Promise<boolean> {
   const { data, error } = await db().from("asistente_wa_cuentas").update({ transcribir_llamadas: activa, updated_at: new Date().toISOString() }).eq("espacio_id", espacioId).select("espacio_id");

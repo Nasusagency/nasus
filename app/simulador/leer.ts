@@ -13,9 +13,9 @@ export type Renglon =
 const FALLO = "Se cortó la conexión. Intenta otra vez.";
 
 /** Lee la respuesta en vivo, renglón por renglón. */
-export async function leerFlujo(url: string, cuerpo: unknown, alLlegar: (r: Renglon) => void, senal: AbortSignal): Promise<void> {
+export async function leerFlujo<R extends { t: string } = Renglon>(url: string, cuerpo: unknown, alLlegar: (r: R | { t: "error"; mensaje: string }) => void, senal: AbortSignal): Promise<void> {
   let cerrado = false;
-  const dar = (r: Renglon) => { if (r.t === "fin" || r.t === "error" || r.t === "sin_simulacion") cerrado = true; alLlegar(r); };
+  const dar = (r: R | { t: "error"; mensaje: string }) => { if (r.t === "fin" || r.t === "error" || r.t === "sin_simulacion") cerrado = true; alLlegar(r); };
   try {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: senal });
     if (!res.ok || !res.body) { const j = await res.json().catch(() => null) as { mensaje?: string } | null; return dar({ t: "error", mensaje: j?.mensaje ?? FALLO }); }
@@ -26,7 +26,7 @@ export async function leerFlujo(url: string, cuerpo: unknown, alLlegar: (r: Reng
       resto += dec.decode(value, { stream: !done });
       const partes = resto.split("\n");
       resto = partes.pop() ?? "";
-      for (const p of partes) if (p) dar(JSON.parse(p) as Renglon);
+      for (const p of partes) if (p) dar(JSON.parse(p) as R);
       if (done) break;
     }
     if (!cerrado && !senal.aborted) dar({ t: "error", mensaje: FALLO });
