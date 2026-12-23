@@ -27,7 +27,15 @@ export interface Entrada {
   enManos: () => Promise<boolean>;
   /** Sin plática en curso, sin ser cliente ni prospecto, y sin venir de un botón o anuncio de otra cosa. */
   libre: () => Promise<boolean>;
+  /** Título y texto del anuncio de Meta que tocó, si llegó por uno. No se guardan. */
+  anuncio?: string | null;
 }
+
+/** ¿El anuncio (o lo que escribió quien lo tocó) es de una nota del blog? Los de otra cosa son de ventas o del Assistant. */
+export const anuncioDeNota = (titulo: string | null | undefined, texto: string): boolean => {
+  const articulos = listarArticulos();
+  return !!((titulo && nombraNota(titulo, articulos)) || nombraNota(texto, articulos));
+};
 
 /**
  * Ruta del noticiero en el 1602. Devuelve true si el mensaje quedó atendido aquí; false = sigue el flujo de siempre
@@ -40,9 +48,11 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
     const [s, ajustes] = await Promise.all([store.suscriptorDe(m.from), store.leerAjustes()]);
     const enSesion = !!s && s.estado === "activo" && !!s.sesion_hasta && Date.parse(s.sesion_hasta) > Date.now();
     const articulos = m.text ? listarArticulos() : [];
+    // Tocó el anuncio de una nota: cualquier primer mensaje («info», «hola») es pedir esa.
+    const anunciada = m.text && m.anuncio && !enSesion && !salir && !esDeOtraRuta(m.text) ? nombraNota(m.anuncio, articulos) : null;
     // «mirofish» a secas, sin decir «noticia», también es pedir esa nota; ya en plática, es una pregunta sobre ella.
     const pide = !m.text ? null : pideNoticiero(m.text)
-      ?? (!enSesion && !salir && !esDeOtraRuta(m.text) && nombraNota(m.text, articulos) ? "generico" as const : null);
+      ?? (!enSesion && !salir && !esDeOtraRuta(m.text) && (anunciada || nombraNota(m.text, articulos)) ? "generico" as const : null);
     // Quien ya está en la lista siempre puede salir, aunque el noticiero esté apagado o una persona tenga el hilo.
     if (!s && (!ajustes.activo || !pide)) return false;
 
@@ -83,7 +93,7 @@ export async function atenderNoticiero(m: Entrada): Promise<boolean> {
 
     const reciente = masReciente(articulos);
     if (!reciente) return false;
-    const nombrada = elegirArticulo(m.text, articulos);
+    const nombrada = nombraNota(m.text, articulos) ?? anunciada ?? elegirArticulo(m.text, articulos);
     const previa = articulos.find((a) => a.slug === s?.ultima_nota);
     let nota: Articulo = nombrada ?? (pide ? reciente : previa ?? reciente);
     let giro = s?.giro ?? null, pasos: string[] | null = null, sinNota = false;

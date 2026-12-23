@@ -26,7 +26,7 @@ import { isNumberInMasterAdminAllowlist, maskPhoneNumber, normalizePhoneNumber }
 import { createMasterAgentRepository } from "@/lib/whatsapp/master-agent";
 import { asistenteActivo, esDelAsistente, estadoEspacioDe, manejarAsistente } from "@/lib/asistente/agente";
 import { esCampanaAsistente } from "@/lib/asistente/giro";
-import { atenderNoticiero } from "@/lib/noticiero/atender";
+import { anuncioDeNota, atenderNoticiero } from "@/lib/noticiero/atender";
 import { bajaPorNumero } from "@/lib/noticiero/store";
 import { esLeadDeAgencia } from "@/lib/asistente/crm";
 import { separarPayload } from "@/lib/asistente/whatsapp-propio";
@@ -213,6 +213,7 @@ function extractMessages(payload: WhatsAppWebhookPayload): IncomingMessage[] {
                 sourceType: msg.referral.source_type ?? null,
                 sourceUrl: msg.referral.source_url ?? null,
                 headline: msg.referral.headline ?? null,
+                body: msg.referral.body ?? null,
                 ctwaClid: msg.referral.ctwa_clid ?? null,
               }
             : undefined,
@@ -248,16 +249,18 @@ async function procesarMensaje(mensaje: IncomingMessage): Promise<void> {
     : Promise.resolve(null);
 
   // Noticiero: quien pide la noticia que vio en redes, y lo que siga hablando de ella. Va antes que ventas y que el
-  // Assistant; lo que abre una prueba, viene de un botón o anuncio, o ya es plática de venta no entra aquí.
+  // Assistant; lo que abre una prueba, viene de un botón o del anuncio de otra cosa, o ya es plática de venta no entra aquí.
   if (!(text && isOptOutMessage(text)) && !(isMasterAdmin && sinPrefijoConsola(text) !== null)) {
     const conv = await resolveConversationId(from);
+    const anuncio = mensaje.adReferral ? `${mensaje.adReferral.headline ?? ""} ${mensaje.adReferral.body ?? ""}`.trim() : null;
     const atendido = await atenderNoticiero({
       from, text, messageId, conversationId: conv, mediaId: mediaId ?? audioId, mediaMime: mediaId ? mediaMime : audioMime,
       conMedia: !!(mediaId || audioId || mensaje.video || mensaje.documento),
       especial: async () => isMasterAdmin || esDelAsistente(from).catch(() => true),
       enManos: async () => !isMasterAdmin && !shouldAutoRespond(await getConversationMode(conv, from)),
+      anuncio,
       libre: async () => {
-        if (tokenAttributionId || mensaje.adReferral) return false;
+        if (tokenAttributionId || (mensaje.adReferral && !anuncioDeNota(anuncio, text))) return false;
         const [cliente, historia, lead] = await Promise.all([getCliente(from).catch(() => true), tieneHistorial(conv), esLeadDeAgencia(from)]);
         return !cliente && !historia && !lead;
       },
