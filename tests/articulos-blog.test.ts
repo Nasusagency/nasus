@@ -82,7 +82,7 @@ test("las secciones y el RSS no cuentan como visita de artículo", () => {
 test("todo lo que hay en content/articulos cumple y sus enlaces internos existen", () => {
   const dir = path.join(process.cwd(), "content", "articulos");
   const archivos = fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
-  const rutas = new Set([...GUIA_NODES.map((n) => (n.slug ? `/${n.slug}` : "/guia")), "/", "/contacto", "/validador", "/facturas", "/articulos", "/asistente", "/asistente/planes", "/asistente/manual", "/privacidad", "/terminos", ...archivos.map((f) => `/articulos/${f.slice(0, -3)}`)]);
+  const rutas = new Set([...GUIA_NODES.map((n) => (n.slug ? `/${n.slug}` : "/guia")), "/", "/contacto", "/validador", "/facturas", "/articulos", "/asistente", "/asistente/simulador", "/asistente/planes", "/asistente/manual", "/privacidad", "/terminos", ...archivos.map((f) => `/articulos/${f.slice(0, -3)}`)]);
   const claves = new Map<string, string>();
   for (const f of archivos) {
     const r = revisarArticulo(f.slice(0, -3), fs.readFileSync(path.join(dir, f), "utf8"));

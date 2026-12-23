@@ -51,6 +51,7 @@ export type Dibujo = keyof typeof DIBUJOS;
 
 /** De lo más específico a lo más general; se busca en el nombre del archivo. */
 const REGLAS: [RegExp, Dibujo][] = [
+  [/simula/, "personas"],
   [/inventario|almacen|productos/, "caja"],
   [/cita|agenda|calendario|reserva/, "calendario"],
   [/pedido|cobro|venta|pago|ticket/, "ticket"],
