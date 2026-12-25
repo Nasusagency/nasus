@@ -380,6 +380,8 @@ Los clientes viven en el CRM (`/admin/leads`). UAG se dio de baja el 21-dic-2026
 
    **Meta · revisión de la app (dic-2026):** paquete completo en `docs/meta-app-review.md` (verificaciones previas, permisos por función, cuenta de prueba, guion de videos y justificaciones). La política de privacidad cubre Meta, anuncios y eliminación de datos (`/privacidad#redes-meta`, `#eliminar-datos`; `/eliminar-datos` redirige ahí y es la URL que pide Meta).
 
+   **Excepción documentada — Prospectos (migración 0105, dic-2026, `lib/prospectos/`, `/admin/prospectos`, tabla `crm_prospectos`):** empresas de directorios públicos (DENUE del INEGI) que todavía no han hablado con Nasus, **aparte** de `whatsapp_leads`: ahí taparían a los leads reales, y ser lead cambia cómo contesta el 1602 (primer contacto). «Subir CSV» lo lee el navegador y manda lotes de 500 a `POST /api/admin/prospectos` (admin + mismo origen); un correo repetido no se toca (conserva estatus, nota y lead). «Pasar a lead» crea el contacto (`origin_source = prospeccion`) o lo liga si el número ya existía; exige teléfono. Estar aquí **no es permiso**: ningún envío masivo lee esta tabla. Se guarda empresa, correo, teléfono, domicilio y nota; el archivo no se guarda y nunca va al repo. Mismas condiciones: RLS sin políticas (solo service role), nunca en consola (solo códigos).
+
    Al agregar un módulo nuevo que necesite persistir PII, documentar la excepción aquí con las mismas condiciones.
 
 5. **Variables sensibles:** Solo en `.env.local` (local) y panel de Vercel (producción). Nunca en código ni en Git. `.env.local` está en `.gitignore`.

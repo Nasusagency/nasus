@@ -16,6 +16,7 @@ const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; ic
   { grupo: "Ventas", ligas: [
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "◉" },
     { href: "/admin/leads", label: "CRM / Leads", icon: "◎" },
+    { href: "/admin/prospectos", label: "Prospectos", icon: "○" },
     { href: "/admin/transcripciones", label: "Reuniones", icon: "◐" },
     { href: "/admin/cotizaciones", label: "Cotizaciones", icon: "◇" },
     { href: "/admin/correos", label: "Correos", icon: "✉" },
