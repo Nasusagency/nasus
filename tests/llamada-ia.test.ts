@@ -28,7 +28,6 @@ test("la sesión solo marca al celular del equipo", () => {
   assert.equal(c.transport.destination, cfg.hacia);
   assert.equal(c.transport.trunk.provider_url, "sips:demo.pstn.twilio.com:5061");
   assert.equal(c.session.store, false);
-  assert.deepEqual(cuerpoSesion({ ...cfg, vozColombiana: "voice_1" }, "colombiana", "m", "b").session.audio.output.voice, { id: "voice_1" });
 });
 
 test("sin llaves dice cuáles faltan y rechaza un dominio ajeno", () => {
@@ -78,6 +77,8 @@ test("saluda corto, espera, y si nadie habla sigue", async () => {
   assert.match(callado.recibido[1], /Nadie ha respondido/);
   const habla = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.input_transcript.delta", event_id: "2", delta: "¿Bueno?" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
   assert.equal(habla.recibido.length, 1);
+  const sigue = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.output_transcript.delta", event_id: "2", delta: "Hola, buen día. Te hablo de Nasus, una empresa" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
+  assert.equal(sigue.recibido.length, 1, "no interrumpe si ya va hablando");
 });
 
 test("si no contesta, si se cancela o si se acaba el tiempo, siempre cuelga", async () => {

@@ -9,7 +9,7 @@ const ESTADO = { marcando: "Marcando…", sonando: "Está sonando tu celular…"
 const FIN: Record<Fin, string> = { colgo: "Colgaste tú.", termino: "La IA se despidió y colgó.", tiempo: "Llegó al máximo de 3 minutos.", no_contesto: "No contestaste.", cancelada: "Llamada cancelada.", falla: "No se pudo llamar." };
 const INTERES: Record<Resultado["interes"], string> = { si: "Sí le interesa", no: "No le interesa", dudas: "Con dudas", sin_respuesta: "Sin respuesta" };
 
-export default function Probar({ termina, colombiana }: { termina: string; colombiana: boolean }) {
+export default function Probar({ termina }: { termina: string }) {
   const [saludo, setSaludo] = useState(SALUDO);
   const [voz, setVoz] = useState<Voz>("luciernaga");
   const [estado, setEstado] = useState<keyof typeof ESTADO | null>(null);
@@ -56,7 +56,7 @@ export default function Probar({ termina, colombiana }: { termina: string; colom
       <label className="block text-sm font-medium text-zinc-900">Lo primero que dice
         <textarea value={saludo} onChange={(e) => setSaludo(e.target.value)} maxLength={MAX_SALUDO} rows={8} className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm font-normal leading-relaxed text-zinc-800" />
       </label>
-      <div role="group" aria-label="Voz" className="flex flex-wrap gap-2">{(Object.keys(VOCES) as Voz[]).filter((v) => v !== "colombiana" || colombiana).map((v) => <Chip key={v} active={voz === v} onClick={() => setVoz(v)}>{VOCES[v]}</Chip>)}</div>
+      <div role="group" aria-label="Voz" className="flex flex-wrap gap-2">{(Object.keys(VOCES) as Voz[]).map((v) => <Chip key={v} active={voz === v} onClick={() => setVoz(v)}>{VOCES[v]}</Chip>)}</div>
     </fieldset>
     <div className="flex flex-wrap items-center gap-3">
       {estado ? <Button variant="destructive" onClick={() => { if (sesion.current) void pedir({ accion: "colgar", id: sesion.current }).catch(() => {}); else corte.current?.abort(); }}>Colgar</Button>

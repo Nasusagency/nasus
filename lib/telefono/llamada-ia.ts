@@ -17,7 +17,7 @@ export const ID_SESION = /^live_[\w-]{3,200}$/;
 export function configLlamadaIa(): { cfg: TrunkConfig; faltan: [] } | { cfg: null; faltan: string[] } {
   const e = (k: string) => process.env[k]?.trim() ?? "";
   const dominio = e("TWILIO_SIP_DOMINIO").replace(/^sips?:/, "").toLowerCase();
-  const cfg: TrunkConfig = { llave: e("OPENAI_API_KEY"), dominio, usuario: e("TWILIO_SIP_USUARIO"), clave: e("TWILIO_SIP_CLAVE"), desde: aE164(e("TWILIO_NUMERO")) ?? "", hacia: aE164(e("TWILIO_MI_TELEFONO")) ?? "", vozColombiana: /^voice_[\w-]{1,200}$/.test(e("LLAMADA_VOZ_COLOMBIANA")) ? e("LLAMADA_VOZ_COLOMBIANA") : undefined };
+  const cfg: TrunkConfig = { llave: e("OPENAI_API_KEY"), dominio, usuario: e("TWILIO_SIP_USUARIO"), clave: e("TWILIO_SIP_CLAVE"), desde: aE164(e("TWILIO_NUMERO")) ?? "", hacia: aE164(e("TWILIO_MI_TELEFONO")) ?? "" };
   const faltan = [
     !cfg.llave && "OPENAI_API_KEY", !cfg.desde && "TWILIO_NUMERO", !cfg.hacia && "TWILIO_MI_TELEFONO",
     !/^[a-z0-9-]+\.pstn(\.[a-z0-9-]+)?\.twilio\.com$/.test(dominio) && "TWILIO_SIP_DOMINIO", !cfg.usuario && "TWILIO_SIP_USUARIO", !cfg.clave && "TWILIO_SIP_CLAVE",
@@ -108,7 +108,8 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
           contesto = Date.now(); clearTimeout(timbre);
           o.emitir({ t: "estado", estado: "en_llamada" });
           ordenar(ordenSaludo(o.saludo));
-          en(tiempos.silencio ?? TIEMPOS.silencio, () => { if (!turnos.some((t) => t.quien === "persona")) ordenar(ordenSinRespuesta(o.saludo)); });
+          // Solo si sigue el silencio de los dos: si ya va diciendo el saludo, otra orden la interrumpe y empieza de nuevo.
+          en(tiempos.silencio ?? TIEMPOS.silencio, () => { if (!turnos.some((t) => t.quien === "persona") && turnos.reduce((n, t) => n + t.texto.length, 0) < 40) ordenar(ordenSinRespuesta(o.saludo)); });
           en(tiempos.despedirse, () => ordenar(ORDEN_DESPEDIDA)); en(tiempos.tope, () => colgar("tiempo"));
         } else if ((e.type === "session.output_transcript.delta" || e.type === "session.input_transcript.delta") && typeof e.delta === "string") {
           const quien = e.type.startsWith("session.output") ? "ia" : "persona";
