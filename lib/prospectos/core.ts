@@ -7,7 +7,7 @@ export const POR_PAGINA = 50;
 
 export interface ProspectoNuevo {
   correo: string; empresa: string; razon_social: string | null; tipo_correo: string | null; telefono: string | null; sitio_web: string | null;
-  sector: string | null; giro: string | null; empleados: string | null; estado: string | null; municipio: string | null; domicilio: string | null;
+  sector: string | null; giro: string | null; codigo_scian: string | null; empleados: string | null; estado: string | null; municipio: string | null; localidad: string | null; domicilio: string | null;
   puntaje: number | null; prioridad: "A" | "B" | "C" | null; estatus: Estatus; contactado_at: string | null; fuente: string | null; campana: string | null; fuente_id: string | null;
 }
 
@@ -48,11 +48,17 @@ export function limpiarProspecto(v: unknown): ProspectoNuevo | null {
   const contactado_at = /^\d{4}-\d{2}-\d{2}$/.test(dia) && new Date(`${dia}T00:00:00Z`).toJSON()?.startsWith(dia) ? dia : null;
   return {
     correo, empresa, razon_social: t("razon social"), tipo_correo: t("tipo de correo", 40), telefono: /^\d{10,13}$/.test(tel) ? tel : null, sitio_web: t("sitio web", 150)?.toLowerCase() ?? null,
-    sector: t("sector", 80), giro: t("giro (scian)") ?? t("giro"), empleados: t("empleados (rango)", 20) ?? t("empleados", 20), estado: t("estado", 60), municipio: t("municipio", 100), domicilio: t("domicilio"),
+    sector: t("sector", 80), giro: t("giro (scian)") ?? t("giro"), codigo_scian: t("codigo scian", 12), empleados: t("empleados (rango)", 20) ?? t("empleados", 20), estado: t("estado", 60), municipio: t("municipio", 100), localidad: t("localidad", 100), domicilio: t("domicilio"),
     puntaje: Number.isInteger(puntos) && puntos >= 0 && puntos <= 100 ? puntos : null, prioridad: prioridad === "A" || prioridad === "B" || prioridad === "C" ? prioridad : null,
     estatus: /respond/.test(est) ? "respondio" : /descart/.test(est) ? "descartado" : est.startsWith("contactad") ? "contactado" : "nuevo", contactado_at,
     fuente: t("fuente", 80), campana: t("campana", 80), fuente_id: t("id denue", 30),
   };
+}
+
+/** Todo lo que se sabe de una empresa, con su nombre para la pantalla. Lo vacío no sale. */
+export function datosDe(p: Omit<ProspectoNuevo, "estatus">): Array<[nombre: string, valor: string]> {
+  const localidad = p.localidad && p.localidad.toLowerCase() !== p.municipio?.toLowerCase() ? p.localidad : null;
+  return ([["Correo", p.correo], ["Tipo de correo", p.tipo_correo], ["Teléfono", p.telefono], ["Sitio web", p.sitio_web], ["Razón social", p.razon_social], ["Sector", p.sector], ["Giro", p.giro && p.codigo_scian ? `${p.giro} (${p.codigo_scian})` : p.giro], ["Empleados", p.empleados], ["Domicilio", p.domicilio], ["Localidad", localidad], ["Municipio", p.municipio], ["Estado", p.estado], ["Prioridad", p.prioridad], ["Puntaje", p.puntaje?.toString() ?? null], ["Primer contacto", p.contactado_at], ["Campaña", p.campana], ["Fuente", p.fuente], ["ID DENUE", p.fuente_id]] as Array<[string, string | null]>).filter((x): x is [string, string] => !!x[1]);
 }
 
 export interface Filtros { q: string; sector: string; estado: string; estatus: Estatus | ""; prioridad: string; tel: boolean; pagina: number }

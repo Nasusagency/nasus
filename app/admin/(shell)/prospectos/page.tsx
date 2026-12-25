@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { ESTATUS, POR_PAGINA, leerFiltros, type Filtros } from "@/lib/prospectos/core";
+import { ESTATUS, POR_PAGINA, datosDe, leerFiltros, type Filtros } from "@/lib/prospectos/core";
 import { conteosProspectos, listarProspectos } from "@/lib/prospectos/store";
 import { botonClase } from "../_ui/boton";
 import { chipClassName } from "../_ui/Chip";
@@ -50,7 +50,7 @@ export default async function ProspectosPage({ searchParams }: { searchParams: P
         <span className="text-xs text-zinc-600">{p.lead_id ? <b className="text-emerald-700">Ya es lead</b> : ESTATUS[p.estatus]}{p.puntaje !== null && ` · ${p.puntaje} pts`}</span>
       </summary>
       <div className="space-y-3 border-t border-zinc-100 bg-zinc-50/60 px-4 py-4 text-sm">
-        <dl className="grid gap-x-6 gap-y-1.5 text-zinc-800 sm:grid-cols-2">{([["Correo", p.correo], ["Teléfono", p.telefono], ["Sitio web", p.sitio_web], ["Razón social", p.razon_social], ["Empleados", p.empleados], ["Domicilio", p.domicilio], ["Primer contacto", p.contactado_at], ["Fuente", p.fuente]] as const).map(([t, v]) => v && <div key={t} className="flex min-w-0 gap-2"><dt className="shrink-0 text-zinc-500">{t}</dt><dd className="min-w-0 break-words">{t === "Teléfono" ? <a href={`tel:+${v.length === 10 ? `52${v}` : v}`} className="underline">{v}</a> : v}</dd></div>)}</dl>
+        <dl className="grid gap-x-6 gap-y-1.5 text-zinc-800 sm:grid-cols-2">{datosDe(p).map(([t, v]) => <div key={t} className="flex min-w-0 gap-2"><dt className="shrink-0 text-zinc-500">{t}</dt><dd className="min-w-0 break-words">{t === "Teléfono" ? <a href={`tel:+${v.length === 10 ? `52${v}` : v}`} className="underline">{v}</a> : v}</dd></div>)}</dl>
         <Acciones p={{ id: p.id, estatus: p.estatus, nota: p.nota, telefono: p.telefono, lead_id: p.lead_id }} />
       </div>
     </details></li>)}</ul> : <EmptyState title={filtrado ? "Ninguna empresa con esos filtros" : "Todavía no hay prospectos"} description={filtrado ? "Quita alguno para ver más." : "Toca «Subir CSV» y elige tu archivo. Debe traer al menos las columnas Empresa y Correo."} />}

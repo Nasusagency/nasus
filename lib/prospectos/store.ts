@@ -10,8 +10,8 @@ function db() {
   if (!c) throw new Error("prospectos_sin_base");
   return c;
 }
-export interface Prospecto extends Omit<ProspectoNuevo, "fuente_id"> { id: string; nota: string | null; lead_id: string | null }
-const COLS = "id,correo,empresa,razon_social,tipo_correo,telefono,sitio_web,sector,giro,empleados,estado,municipio,domicilio,puntaje,prioridad,estatus,contactado_at,fuente,campana,nota,lead_id";
+export interface Prospecto extends ProspectoNuevo { id: string; nota: string | null; lead_id: string | null }
+const COLS = "id,correo,empresa,razon_social,tipo_correo,telefono,sitio_web,sector,giro,codigo_scian,empleados,estado,municipio,localidad,domicilio,puntaje,prioridad,estatus,contactado_at,fuente,campana,fuente_id,nota,lead_id";
 
 export async function listarProspectos(f: Filtros): Promise<{ filas: Prospecto[]; total: number }> {
   let q = db().from("crm_prospectos").select(COLS, { count: "exact" });
@@ -26,6 +26,14 @@ export async function listarProspectos(f: Filtros): Promise<{ filas: Prospecto[]
   // Una página más allá del final no es una falla.
   if (error && error.code !== "PGRST103") throw new Error("prospectos_lectura");
   return { filas: (data ?? []) as Prospecto[], total: count ?? 0 };
+}
+
+/** La empresa de la que salió un lead, para su ficha. */
+export async function prospectoDeLead(leadId: string): Promise<Prospecto | null> {
+  try {
+    const { data } = await db().from("crm_prospectos").select(COLS).eq("lead_id", leadId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    return data as Prospecto | null;
+  } catch { return null; }
 }
 
 export type Conteo = { campo: "sector" | "estado" | "estatus"; valor: string; n: number };
