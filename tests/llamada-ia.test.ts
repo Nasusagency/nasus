@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
-import { INSTRUCCIONES, SALUDO, agregarTurno, cuerpoSesion, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
+import { INSTRUCCIONES, SALUDO, agregarTurno, cuerpoSesion, esBuzon, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
 import { configLlamadaIa, llamarConIa } from "@/lib/telefono/llamada-ia";
 
 const cfg: TrunkConfig = { llave: "k", dominio: "demo.pstn.twilio.com", usuario: "u", clave: "c", desde: "+523300000001", hacia: "+523300000002" };
@@ -40,7 +40,7 @@ test("sin llaves dice cuáles faltan y rechaza un dominio ajeno", () => {
 });
 
 /** OpenAI de mentira: `guion` recibe la conexión y lo que se le manda. */
-async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra: { crear?: number; cortar?: AbortController; tiempos?: { sonar: number; silencio?: number; despedirse: number; tope: number } } = {}) {
+async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra: { crear?: number; cortar?: AbortController; tiempos?: Record<string, number> } = {}) {
   process.env.OPENAI_API_KEY = "k";
   const colgadas: string[] = [], recibido: string[] = [], eventos: Evento[] = [], vivos = new Set<WebSocket>();
   let creadas = 0;
@@ -54,7 +54,7 @@ async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra:
   const wss = new WebSocketServer({ server: http });
   wss.on("connection", (w) => { vivos.add(w); w.on("message", (m) => recibido.push(String(m))); guion(w, recibido); });
   await new Promise<void>((x) => http.listen(0, "127.0.0.1", x));
-  await llamarConIa(cfg, { saludo: SALUDO, voz: "destello", emitir: (e) => eventos.push(e), cortar: (extra.cortar ?? new AbortController()).signal, api: `http://127.0.0.1:${(http.address() as AddressInfo).port}/v1/live/sessions`, tiempos: extra.tiempos, pausaColgar: 0.05 });
+  await llamarConIa(cfg, { saludo: SALUDO, voz: "destello", emitir: (e) => eventos.push(e), cortar: (extra.cortar ?? new AbortController()).signal, api: `http://127.0.0.1:${(http.address() as AddressInfo).port}/v1/live/sessions`, tiempos: { antes: 0.05, oir: 0.05, ...extra.tiempos }, pausaColgar: 0.05 });
   vivos.forEach((w) => w.terminate()); wss.close(); http.close();
   const fin = eventos.at(-1); assert.ok(fin?.t === "fin");
   return { fin, eventos, colgadas, recibido, creadas };
@@ -75,10 +75,20 @@ test("saluda corto, espera, y si nadie habla sigue", async () => {
   const callado = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
   assert.match(callado.recibido[0], /Di solo «Hola, buen día»/);
   assert.match(callado.recibido[1], /Nadie ha respondido/);
-  const habla = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.input_transcript.delta", event_id: "2", delta: "¿Bueno?" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
-  assert.equal(habla.recibido.length, 1);
+  const bueno = (id: string) => ({ type: "session.input_transcript.delta", event_id: id, delta: "¿Bueno?" });
+  const habla = await correr((w) => { di(w, { type: "transport.answered", event_id: "1" }); w.once("message", () => di(w, bueno("2"))); }, { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
+  assert.equal(habla.recibido.length, 1, "si responde al saludo, la plática sigue sola");
+  const soloBueno = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, bueno("2")), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
+  assert.equal(soloBueno.recibido.length, 2, "dijo «¿bueno?» antes del saludo y luego nada: sigue");
   const sigue = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.output_transcript.delta", event_id: "2", delta: "Hola, buen día. Te hablo de Nasus, una empresa" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
   assert.equal(sigue.recibido.length, 1, "no interrumpe si ya va hablando");
+});
+
+test("si es un buzón cuelga sin decir nada", async () => {
+  const r = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.input_transcript.delta", event_id: "2", delta: "Bienvenido al servicio de " }, { type: "session.input_transcript.delta", event_id: "3", delta: "buzón de voz" }), { tiempos: { antes: 1, oir: 0.3 } });
+  assert.deepEqual([r.fin.fin, r.fin.resultado?.interes, r.colgadas.length, r.recibido.length], ["buzon", "sin_respuesta", 1, 0]);
+  for (const frase of ["Ha ingresado al buzón de voz de", "La persona que usted marcó no está disponible", "Deje su mensaje después del tono"]) assert.ok(esBuzon(frase), frase);
+  for (const frase of ["¿Bueno?", "Sí, mándame un mensaje", "El ingeniero no está disponible"]) assert.ok(!esBuzon(frase), frase);
 });
 
 test("si no contesta, si se cancela o si se acaba el tiempo, siempre cuelga", async () => {

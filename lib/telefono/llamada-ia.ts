@@ -4,7 +4,7 @@ import { registrarConsumo } from "@/lib/consumo/log";
 import { liveModels } from "@/lib/live/config";
 import { Gasto, pedirJson } from "@/lib/simulador/motor";
 import { aE164 } from "./twilio-core";
-import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
+import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, esBuzon, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
 
 /**
  * Llamada de prueba con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Solo marca a
@@ -45,11 +45,11 @@ async function resultadoDe(turnos: Turno[]): Promise<Resultado | null> {
   return leerResultado(json);
 }
 
-export interface Opciones { saludo: string; voz: Voz; emitir: (e: Evento) => void; cortar: AbortSignal; api?: string; tiempos?: { sonar: number; silencio?: number; despedirse: number; tope: number }; pausaColgar?: number }
+export interface Opciones { saludo: string; voz: Voz; emitir: (e: Evento) => void; cortar: AbortSignal; api?: string; tiempos?: Partial<Tiempos>; pausaColgar?: number }
 
 /** Marca, sigue la plática y avisa cómo va. Pase lo que pase, al salir la llamada queda colgada. */
 export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> {
-  const api = o.api ?? API, tiempos = o.tiempos ?? TIEMPOS, { model, backendModel } = liveModels();
+  const api = o.api ?? API, tiempos: Tiempos = { ...TIEMPOS, ...o.tiempos }, { model, backendModel } = liveModels();
   o.emitir({ t: "estado", estado: "marcando" });
   // Sin reintento: repetir esta petición puede marcar dos veces.
   const res = await fetch(api, {
@@ -84,6 +84,18 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
     // Se espera a que quede colgada: al terminar la función nadie más lo haría.
     const fallar = (c: string) => { motivo ??= "falla"; void colgarIa(id, api).finally(() => cerrar("falla", c)); };
     const alCortar = () => colgar("cancelada");
+    const dichoPor = (quien: Turno["quien"]) => turnos.filter((t) => t.quien === quien).map((t) => t.texto).join(" ");
+    let saludado = false, espera: ReturnType<typeof setTimeout> | undefined;
+    // El saludo sale cuando la persona hace una pausa (o si no se oye nada): antes hay que saber si es un buzón.
+    const saludar = () => {
+      if (saludado || motivo || acabo) return;
+      saludado = true;
+      const oido = dichoPor("persona").length;
+      ordenar(ordenSaludo(o.saludo));
+      // Solo si sigue el silencio de los dos: si ya va diciendo el saludo, otra orden la interrumpe y empieza de nuevo.
+      en(tiempos.silencio, () => { if (dichoPor("persona").length === oido && dichoPor("ia").length < 40) ordenar(ordenSinRespuesta(o.saludo)); });
+    };
+    const programar = (s: number) => { clearTimeout(espera); espera = en(s, saludar); };
     const ordenar = (content: string) => { try { ws.send(JSON.stringify({ type: "session.instructions.append", delegation_id: null, content })); } catch { /* se cerró */ } };
 
     const conectar = (intento: number) => {
@@ -107,14 +119,16 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
         else if (e.type === "transport.answered" && !contesto) {
           contesto = Date.now(); clearTimeout(timbre);
           o.emitir({ t: "estado", estado: "en_llamada" });
-          ordenar(ordenSaludo(o.saludo));
-          // Solo si sigue el silencio de los dos: si ya va diciendo el saludo, otra orden la interrumpe y empieza de nuevo.
-          en(tiempos.silencio ?? TIEMPOS.silencio, () => { if (!turnos.some((t) => t.quien === "persona") && turnos.reduce((n, t) => n + t.texto.length, 0) < 40) ordenar(ordenSinRespuesta(o.saludo)); });
+          programar(tiempos.antes);
           en(tiempos.despedirse, () => ordenar(ORDEN_DESPEDIDA)); en(tiempos.tope, () => colgar("tiempo"));
         } else if ((e.type === "session.output_transcript.delta" || e.type === "session.input_transcript.delta") && typeof e.delta === "string") {
           const quien = e.type.startsWith("session.output") ? "ia" : "persona";
           turnos = agregarTurno(turnos, quien, e.delta);
           o.emitir({ t: "dicho", quien, delta: e.delta });
+          if (quien === "persona" && contesto) {
+            if (Date.now() - contesto < 15_000 && esBuzon(dichoPor("persona"))) return colgar("buzon");
+            if (!saludado) programar(tiempos.oir);
+          }
           // La transcripción llega antes que el audio: se espera a que termine de oírse.
           if (quien === "ia" && contesto) { dicho = (dicho + e.delta).slice(-200); if (seDespidio(dicho)) en(o.pausaColgar ?? 4, () => colgar("termino")); }
         } else if (e.type === "transport.failed") {
@@ -132,5 +146,7 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
   });
   const usados = Math.ceil(segundos || (contesto ? (Date.now() - contesto) / 1000 : 0));
   if (usados) registrarConsumo({ provider: "openai", model, feature: "llamada_ia", seconds: usados });
-  o.emitir({ t: "fin", fin, codigo, segundos: contesto ? usados : 0, resultado: contesto && fin !== "cancelada" ? await resultadoDe(turnos) : null });
+  const resultado: Resultado | null = fin === "buzon" ? { interes: "sin_respuesta", contacto: null, no_llamar: false, resumen: "Contestó un buzón de voz." }
+    : contesto && fin !== "cancelada" ? await resultadoDe(turnos) : null;
+  o.emitir({ t: "fin", fin, codigo, segundos: contesto ? usados : 0, resultado });
 }

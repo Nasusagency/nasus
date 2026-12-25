@@ -6,7 +6,7 @@ import { Button } from "../../_ui/Button";
 import { Chip } from "../../_ui/Chip";
 
 const ESTADO = { marcando: "Marcando…", sonando: "Está sonando tu celular…", en_llamada: "En llamada" };
-const FIN: Record<Fin, string> = { colgo: "Colgaste tú.", termino: "La IA se despidió y colgó.", tiempo: "Llegó al máximo de 3 minutos.", no_contesto: "No contestaste.", cancelada: "Llamada cancelada.", falla: "No se pudo llamar." };
+const FIN: Record<Fin, string> = { buzon: "Era un buzón de voz: colgó.", colgo: "Colgaste tú.", termino: "La IA se despidió y colgó.", tiempo: "Llegó al máximo de 3 minutos.", no_contesto: "No contestaste.", cancelada: "Llamada cancelada.", falla: "No se pudo llamar." };
 const INTERES: Record<Resultado["interes"], string> = { si: "Sí le interesa", no: "No le interesa", dudas: "Con dudas", sin_respuesta: "Sin respuesta" };
 
 export default function Probar({ termina }: { termina: string }) {
