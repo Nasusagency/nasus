@@ -2,19 +2,19 @@
  * Llamada de prueba con IA (GPT-Live por SIP con un trunk de Twilio). Puro: sin red.
  * Esta versión solo marca al celular del equipo (TWILIO_MI_TELEFONO), nunca a un prospecto.
  */
-export const VOCES = { luciernaga: "Luciérnaga (mujer, México)", destello: "Destello (hombre, México)" } as const;
+export const VOCES = { luciernaga: "Luciérnaga (mujer, México)", marin: "Marin (mujer, la de la voz del sitio)", calandria: "Calandria (mujer, Argentina)", senda: "Senda (mujer, España)", destello: "Destello (hombre, México)" } as const;
 export type Voz = keyof typeof VOCES;
 export const esVoz = (v: unknown): v is Voz => typeof v === "string" && Object.hasOwn(VOCES, v);
 
-/** Segundos: lo que se deja sonar, cuándo se le pide despedirse y el tope de la plática. */
-export const TIEMPOS = { sonar: 45, despedirse: 150, tope: 180 } as const;
+/** Segundos: lo que se deja sonar, lo que se espera a que digan algo, cuándo se le pide despedirse y el tope de la plática. */
+export const TIEMPOS = { sonar: 45, silencio: 6, despedirse: 150, tope: 180 } as const;
 export const MAX_SALUDO = 600;
 
-export const SALUDO = `Hola, te hablo de Nasus, una empresa de software. Soy un agente de inteligencia artificial… sueno real, ¿no? Eso hacemos: agentes como yo, que atienden a tus clientes a cualquier hora. ¿Te gustaría ver cómo funcionaría en tu empresa?`;
+export const SALUDO = `Te hablo de Nasus, una empresa de software. Soy un agente de inteligencia artificial… sueno real, ¿no? Eso hacemos: agentes como yo, que atienden a tus clientes a cualquier hora. ¿Te gustaría ver cómo funcionaría en tu empresa?`;
 
 export const INSTRUCCIONES = `Eres el agente de voz de Nasus, una empresa mexicana de software. Haces una llamada corta a una empresa que no te conoce. Hablas español de México, cálido, natural y breve: una o dos frases por turno. Si te interrumpen, te callas y escuchas. Después de una pregunta, esperas la respuesta.
 
-Empieza a hablar solo cuando recibas la instrucción con el saludo. Hasta entonces guarda silencio.
+Empieza a hablar solo cuando recibas la instrucción con el saludo. Hasta entonces guarda silencio. Habla como en una plática, con naturalidad y pausas cortas, nunca como quien lee ni como una grabación.
 
 Eres una inteligencia artificial y nunca lo niegas ni te haces pasar por una persona.
 
@@ -43,7 +43,9 @@ export function limpiarSaludo(v: unknown): string | null {
   const t = v.replace(/[<>\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
   return t.length >= 10 && t.length <= MAX_SALUDO ? t : null;
 }
-export const ordenSaludo = (saludo: string) => `La persona ya contestó. Lee esto tal cual, sin introducción ni explicación, y luego espera su respuesta: <say>${saludo}</say>`;
+export const ordenSaludo = (saludo: string) => `La persona ya contestó. Di solo «Hola, buen día» y guarda silencio hasta que te responda. Cuando responda, di esto tal cual, sin introducción ni explicación, y espera su respuesta: <say>${saludo}</say>`;
+/** Si nadie dice nada después del «buen día», se sigue de todos modos. */
+export const ordenSinRespuesta = (saludo: string) => `Nadie ha respondido. Di ahora esto tal cual y espera: <say>${saludo}</say>`;
 export const ORDEN_DESPEDIDA = "Ya se acabó el tiempo. Termina tu frase, agradece y despídete ahora.";
 
 const plano = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

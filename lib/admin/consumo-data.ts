@@ -79,7 +79,7 @@ export async function getConsumo(days: number) {
     },
     porFuncion, porModelo, porCliente,
     porDia: [...dias.values()].sort((a, b) => b.dia.localeCompare(a.dia)),
-    voz: { sesiones: voz.length, segundosReservados: voz.reduce((s, f) => s + (f.seconds ?? 0), 0) },
+    voz: [...new Set(voz.map((f) => f.feature))].map((feature) => { const g = voz.filter((f) => f.feature === feature); return { feature, sesiones: g.length, segundos: g.reduce((s, f) => s + (f.seconds ?? 0), 0) }; }),
     whatsapp: {
       entrantes: wa.filter((m) => m.direccion === "entrante").length,
       salientesIa: wa.filter((m) => m.direccion !== "entrante" && m.sender_type !== "human").length,

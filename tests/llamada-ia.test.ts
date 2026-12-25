@@ -40,7 +40,7 @@ test("sin llaves dice cuáles faltan y rechaza un dominio ajeno", () => {
 });
 
 /** OpenAI de mentira: `guion` recibe la conexión y lo que se le manda. */
-async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra: { crear?: number; cortar?: AbortController; tiempos?: { sonar: number; despedirse: number; tope: number } } = {}) {
+async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra: { crear?: number; cortar?: AbortController; tiempos?: { sonar: number; silencio?: number; despedirse: number; tope: number } } = {}) {
   process.env.OPENAI_API_KEY = "k";
   const colgadas: string[] = [], recibido: string[] = [], eventos: Evento[] = [], vivos = new Set<WebSocket>();
   let creadas = 0;
@@ -69,6 +69,14 @@ test("contesta, saluda, se despide y cuelga una sola vez", async () => {
   assert.equal(r.fin.fin, "termino"); assert.equal(r.fin.segundos, 12); assert.equal(r.fin.resultado?.interes, "sin_respuesta");
   assert.equal(r.colgadas.length, 1); assert.equal(r.creadas, 1);
   assert.equal(r.recibido.length, 1); assert.ok(r.recibido[0].includes("sueno real"));
+});
+
+test("saluda corto, espera, y si nadie habla sigue", async () => {
+  const callado = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
+  assert.match(callado.recibido[0], /Di solo «Hola, buen día»/);
+  assert.match(callado.recibido[1], /Nadie ha respondido/);
+  const habla = await correr((w) => di(w, { type: "transport.answered", event_id: "1" }, { type: "session.input_transcript.delta", event_id: "2", delta: "¿Bueno?" }), { tiempos: { sonar: 9, silencio: 0.1, despedirse: 9, tope: 0.4 } });
+  assert.equal(habla.recibido.length, 1);
 });
 
 test("si no contesta, si se cancela o si se acaba el tiempo, siempre cuelga", async () => {

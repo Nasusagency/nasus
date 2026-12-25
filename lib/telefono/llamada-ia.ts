@@ -4,7 +4,7 @@ import { registrarConsumo } from "@/lib/consumo/log";
 import { liveModels } from "@/lib/live/config";
 import { Gasto, pedirJson } from "@/lib/simulador/motor";
 import { aE164 } from "./twilio-core";
-import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, leerResultado, ordenSaludo, seDespidio, type Evento, type Fin, type Resultado, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
+import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
 
 /**
  * Llamada de prueba con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Solo marca a
@@ -45,7 +45,7 @@ async function resultadoDe(turnos: Turno[]): Promise<Resultado | null> {
   return leerResultado(json);
 }
 
-export interface Opciones { saludo: string; voz: Voz; emitir: (e: Evento) => void; cortar: AbortSignal; api?: string; tiempos?: { sonar: number; despedirse: number; tope: number }; pausaColgar?: number }
+export interface Opciones { saludo: string; voz: Voz; emitir: (e: Evento) => void; cortar: AbortSignal; api?: string; tiempos?: { sonar: number; silencio?: number; despedirse: number; tope: number }; pausaColgar?: number }
 
 /** Marca, sigue la plática y avisa cómo va. Pase lo que pase, al salir la llamada queda colgada. */
 export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> {
@@ -105,6 +105,7 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
           contesto = Date.now(); clearTimeout(timbre);
           o.emitir({ t: "estado", estado: "en_llamada" });
           ordenar(ordenSaludo(o.saludo));
+          en(tiempos.silencio ?? TIEMPOS.silencio, () => { if (!turnos.some((t) => t.quien === "persona")) ordenar(ordenSinRespuesta(o.saludo)); });
           en(tiempos.despedirse, () => ordenar(ORDEN_DESPEDIDA)); en(tiempos.tope, () => colgar("tiempo"));
         } else if ((e.type === "session.output_transcript.delta" || e.type === "session.input_transcript.delta") && typeof e.delta === "string") {
           const quien = e.type.startsWith("session.output") ? "ia" : "persona";

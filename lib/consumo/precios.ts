@@ -20,6 +20,9 @@ const PRECIOS: Array<[string, Precio]> = [
   ["gpt-4o-mini-transcribe", { entrada: 3, salida: 5 }], // audio de entrada / texto de salida (~US$0.003 por minuto)
 ];
 
+/** GPT-Live cobra por tiempo, no por tokens. */
+export const USD_MINUTO_VOZ = 0.05;
+
 export type UsoTokens = { input: number; output: number; cacheRead?: number; cacheWrite?: number };
 
 /** Costo estimado en USD, o null si no hay precio para ese modelo. */
