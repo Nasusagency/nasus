@@ -22,8 +22,8 @@ const GENTE = muestra(POBLACION, PUBLICO_TODOS, PERSONAS_PUBLICO, "portada");
 
 export default async function Asistente({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  // Llega de un anuncio (Meta, Google o con UTM de pago): sin animación de entrada.
-  const deAnuncio = ["fbclid", "gclid", "gbraid", "wbraid", "utm_source"].some((k) => typeof q[k] === "string" && q[k] !== "");
+  // Llega de un anuncio (Meta, TikTok, Google o con UTM): sin animación de entrada.
+  const deAnuncio = ["fbclid", "ttclid", "gclid", "gbraid", "wbraid", "utm_source"].some((k) => typeof q[k] === "string" && q[k] !== "");
   // Desde «Ver planes»: /asistente?registro=1&plan=pro abre el registro directo con ese plan (sin pasar por WhatsApp).
   const planQ = typeof q.plan === "string" && ["basica", "pro", "promax"].includes(q.plan) ? (q.plan as PlanId) : null;
   const registroInicial = q.registro === "1" || planQ !== null;
