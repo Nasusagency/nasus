@@ -39,7 +39,16 @@ Se llama de una en una y siempre porque una persona toca el botón; no hay marca
 - Quien pide que no le llamen queda en `crm_no_llamar` y no se le vuelve a marcar.
 - No se llama a quien ya está en el CRM.
 
-Pendiente, fuera del sistema:
+## WhatsApp al terminar
+
+En `/admin/prospectos/llamada`, toca «Pedir la plantilla a Meta» una vez y espera a que la apruebe. Desde entonces, quien acepte la información por WhatsApp la recibe del 1602 al colgar. Un teléfono fijo sin WhatsApp no la recibe: en su chat sale en rojo.
+
+## Número mexicano
+
+- **Rápido:** en Twilio, **Phone Numbers → Manage → Verified Caller IDs**, verifica un número tuyo y ponlo en `TWILIO_NUMERO`. Quien devuelva la llamada llega a ese teléfono.
+- **Propio:** compra un número fijo (Local) de Guadalajara. Twilio pide identificación y comprobante de domicilio de la zona. No uses uno móvil: Twilio no permite mensajes automáticos en ellos y piden CURP.
+
+## Pendiente, fuera del sistema
 
 - Consultar el REPEP de Profeco.
 - Vigilar la reforma a la Ley Federal de Protección al Consumidor (llamadas comerciales sin autorización, multas de hasta $2.3 millones): el Senado la aprobó el 7-oct-2026 y al 25-dic-2026 no se encontró publicada en el DOF. Si entra en vigor, poner `LLAMADA_IA_DIA=0` y revisarla con un abogado.

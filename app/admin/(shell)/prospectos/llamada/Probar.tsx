@@ -75,6 +75,7 @@ export default function Probar({ termina, prospecto, bloqueo }: { termina: strin
       <p><b>{INTERES[fin.resultado.interes]}</b>{fin.resultado.no_llamar && " · No volver a llamar"} · {fin.segundos} s</p>
       {fin.resultado.contacto && <p className="mt-1 break-words">Contacto: {fin.resultado.contacto}</p>}
       <p className="mt-1">{fin.resultado.resumen}</p>
+      {fin.whatsapp && <p className={`mt-2 ${fin.whatsapp.ok ? "text-emerald-700" : "text-red-700"}`}>{fin.whatsapp.ok ? `✓ WhatsApp enviado${prospecto ? ". Ya es un lead y su chat está en WhatsApp" : " a tu celular"}.` : `El WhatsApp no salió. ${fin.whatsapp.error}`}</p>}
     </section>}
     {turnos.length > 0 && <section className="rounded-xl border border-zinc-200 bg-white p-4 text-sm">
       <h2 className="mb-3 font-semibold text-zinc-950">Lo que se dijo</h2>

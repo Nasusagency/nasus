@@ -4,7 +4,7 @@ import { registrarConsumo } from "@/lib/consumo/log";
 import { liveModels } from "@/lib/live/config";
 import { Gasto, pedirJson } from "@/lib/simulador/motor";
 import { aE164 } from "./twilio-core";
-import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
+import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, aceptoWhatsapp, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
 
 /**
  * Llamada con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Quien llama decide el
@@ -42,7 +42,8 @@ async function resultadoDe(turnos: Turno[]): Promise<Resultado | null> {
   const texto = turnos.map((t) => `${t.quien === "ia" ? "Agente" : "Persona"}: ${t.texto.trim()}`).join("\n").slice(0, 12_000);
   const json = await pedirJson({ system: PROMPT_RESULTADO, user: `<llamada>\n${texto}\n</llamada>`, schema: ESQUEMA_RESULTADO, gasto, max: 400 });
   gasto.registrar("llamada_ia_resultado");
-  return leerResultado(json);
+  const r = leerResultado(json);
+  return r && { ...r, whatsapp: r.whatsapp === true && r.interes === "si" && !r.no_llamar && aceptoWhatsapp(turnos) };
 }
 
 export interface Opciones { saludo: string; voz: Voz; emitir: (e: Evento) => void; cortar: AbortSignal; api?: string; tiempos?: Partial<Tiempos>; pausaColgar?: number }

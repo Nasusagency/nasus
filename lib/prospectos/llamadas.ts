@@ -10,10 +10,10 @@ function db() {
   if (!c) throw new Error("llamadas_sin_base");
   return c;
 }
-export interface LlamadaHecha { id: string; fin: Fin | null; segundos: number; interes: Resultado["interes"] | null; contacto: string | null; resumen: string | null; created_at: string }
+export interface LlamadaHecha { id: string; fin: Fin | null; segundos: number; whatsapp_at: string | null; whatsapp_error: string | null; interes: Resultado["interes"] | null; contacto: string | null; resumen: string | null; created_at: string }
 
 export async function llamadasDe(prospectoId: string): Promise<LlamadaHecha[]> {
-  const { data, error } = await db().from("crm_prospecto_llamadas").select("id,fin,segundos,interes,contacto,resumen,created_at").eq("prospecto_id", prospectoId).order("created_at", { ascending: false }).limit(10);
+  const { data, error } = await db().from("crm_prospecto_llamadas").select("id,fin,segundos,interes,contacto,resumen,created_at,whatsapp_at,whatsapp_error").eq("prospecto_id", prospectoId).order("created_at", { ascending: false }).limit(10);
   if (error) throw new Error("llamadas_lectura");
   return (data ?? []) as LlamadaHecha[];
 }
@@ -58,7 +58,7 @@ export async function cerrarLlamada(id: string, prospectoId: string, telefono: s
   };
   if (e.resultado?.no_llamar) await anotar("no_llamar", () => db().from("crm_no_llamar").upsert({ telefono }, { onConflict: "telefono", ignoreDuplicates: true }));
   await anotar("cerrar", () => db().from("crm_prospecto_llamadas").update({
-    fin: e.fin, segundos: e.segundos, interes: e.resultado?.interes ?? null, contacto: e.resultado?.contacto?.slice(0, 120) ?? null, resumen: e.resultado?.resumen.slice(0, 400) ?? null, cerrada_at: new Date().toISOString(),
+    fin: e.fin, segundos: e.segundos, interes: e.resultado?.interes ?? null, contacto: e.resultado?.contacto?.slice(0, 120) ?? null, resumen: e.resultado?.resumen.slice(0, 400) ?? null, nombre: e.resultado?.nombre ?? null, acepto_whatsapp: e.resultado?.whatsapp === true, cerrada_at: new Date().toISOString(),
   }).eq("id", id));
   const estatus = estatusTras(e.fin, e.segundos, e.resultado);
   if (estatus && !(await cambiarProspecto(prospectoId, { estatus }))) bien = false;

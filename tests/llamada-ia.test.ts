@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
-import { INSTRUCCIONES, SALUDO, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
+import { INSTRUCCIONES, SALUDO, aceptoWhatsapp, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
 import { configLlamadaIa, llamarConIa } from "@/lib/telefono/llamada-ia";
 
 const cfg: TrunkConfig = { llave: "k", dominio: "demo.pstn.twilio.com", usuario: "u", clave: "c", desde: "+523300000001", hacia: "+523300000002" };
@@ -120,4 +120,17 @@ test("las fallas llegan con su código y no se reintenta marcar", async () => {
   assert.deepEqual([b.fin.fin, b.fin.codigo], ["falla", "provider_invite_failed"]);
   const c = await correr((w) => { di(w, { type: "transport.answered", event_id: "1" }); setTimeout(() => w.terminate(), 30); });
   assert.deepEqual([c.fin.fin, c.fin.codigo, c.colgadas.length], ["falla", "conexion", 1]);
+});
+
+test("solo cuenta como sí al WhatsApp lo que la persona contestó a esa pregunta", () => {
+  const p = (...t: string[]) => t.map((texto, i) => ({ quien: i % 2 ? "persona" as const : "ia" as const, texto }));
+  const q = "¿Te parece bien si te la mando por WhatsApp a este mismo número?";
+  for (const r of ["Sí", "sí, por favor", "Claro que sí", "Va", "Mándamela", "Ajá"]) assert.ok(aceptoWhatsapp(p(q, r)), r);
+  for (const r of ["No", "Mejor a otro número", "Sí, pero a otro número", "Sí, pero mejor por correo", "¿Para qué?", "Sinceramente me da igual", "Vamos a ver"]) assert.ok(!aceptoWhatsapp(p(q, r)), r);
+  assert.ok(!aceptoWhatsapp(p("¿Te gustaría información?", "Sí")), "nunca se habló de WhatsApp");
+  assert.ok(!aceptoWhatsapp(p("Atendemos el WhatsApp de tus clientes.", "Sí")), "no fue una pregunta");
+  assert.ok(!aceptoWhatsapp(p(q, "Sí", "¿Entonces te lo mando por WhatsApp?", "No, mejor no")), "manda la última respuesta");
+  assert.ok(!aceptoWhatsapp(p(q)));
+  const r = leerResultado('{"interes":"si","contacto":"","nombre":"Ana <b>","whatsapp":"true","no_llamar":false,"resumen":"x"}')!;
+  assert.deepEqual([r.nombre, r.whatsapp], ["Ana b", false]);
 });

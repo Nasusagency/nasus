@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { enHorario, estatusTras, telefonoLlamable, topeDia } from "@/lib/prospectos/llamadas-core";
+import { PLANTILLA_LLAMADA, aQuien, textoLlamada } from "@/lib/prospectos/seguimiento-core";
+import { validarPlantilla } from "@/lib/whatsapp/templates";
 import { SALUDO, diceQueEsIa } from "@/lib/telefono/llamada-ia-core";
 
 test("solo números de México, sin 800 ni 900", () => {
@@ -35,4 +37,12 @@ test("cómo queda la empresa", () => {
 test("el saludo a una empresa tiene que decir que es IA", () => {
   assert.ok(diceQueEsIa(SALUDO) && diceQueEsIa("Hola, soy una IA de Nasus"));
   assert.ok(!diceQueEsIa("Hola, soy María de Nasus, ¿cómo están?"));
+});
+
+test("el WhatsApp tras la llamada es una plantilla válida y saluda bien", () => {
+  assert.deepEqual(validarPlantilla(PLANTILLA_LLAMADA), []);
+  assert.equal(aQuien("Ana", "Obras X"), "Ana");
+  assert.equal(aQuien(" ", "Obras\n*X*, S.A."), "Obras X , S.A.");
+  assert.match(textoLlamada("Ana"), /^Hola, Ana\. .*aceptaste/);
+  assert.match(textoLlamada("Ana"), /inteligencia artificial[\s\S]*BAJA/);
 });
