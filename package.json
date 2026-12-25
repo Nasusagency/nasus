@@ -32,7 +32,8 @@
     "read-excel-file": "^9.3.25",
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

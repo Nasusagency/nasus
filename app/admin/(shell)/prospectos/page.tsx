@@ -30,7 +30,7 @@ export default async function ProspectosPage({ searchParams }: { searchParams: P
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-[10px] tracking-[.18em] text-[#8c6a3b]">CONTACTOS</p><h1 className="text-2xl font-semibold text-zinc-950">Prospectos</h1>
         <p className="max-w-2xl text-sm text-zinc-600">Empresas de directorios públicos que todavía no han hablado contigo. Cuando una se interese, pásala a lead. No han dado permiso, así que no reciben correos ni WhatsApp masivos.</p></div>
-      <Importar />
+      <div className="flex flex-wrap items-start gap-3"><Link href="/admin/prospectos/llamada" className={botonClase()}>Probar llamada con IA</Link><Importar /></div>
     </div>
     <nav aria-label="Estatus" className="mb-3 flex flex-wrap gap-2"><Link href={liga(f, { estatus: "" })} className={chipClassName(!f.estatus)}>Todos {num(todos)}</Link>{(Object.keys(ESTATUS) as Array<keyof typeof ESTATUS>).map((e) => <Link key={e} href={liga(f, { estatus: e })} className={chipClassName(f.estatus === e)}>{ESTATUS[e]} {num(nEstatus.get(e) ?? 0)}</Link>)}</nav>
     <Form action="/admin/prospectos" className="mb-4 grid grid-cols-2 gap-2 text-xs sm:flex sm:flex-wrap">
