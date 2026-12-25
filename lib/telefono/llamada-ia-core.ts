@@ -2,13 +2,15 @@
  * Llamada de prueba con IA (GPT-Live por SIP con un trunk de Twilio). Puro: sin red.
  * Esta versión solo marca al celular del equipo (TWILIO_MI_TELEFONO), nunca a un prospecto.
  */
-export const VOCES = { luciernaga: "Luciérnaga (mujer, México)", marin: "Marin (mujer, la de la voz del sitio)", calandria: "Calandria (mujer, Argentina)", senda: "Senda (mujer, España)", destello: "Destello (hombre, México)" } as const;
+export const VOCES = { luciernaga: "Luciérnaga (mujer, México)", marin: "Marin (mujer, la de la voz del sitio)", calandria: "Calandria (mujer, Argentina)", senda: "Senda (mujer, España)", colombiana: "Colombiana (mujer, creada para Nasus)", destello: "Destello (hombre, México)" } as const;
 export type Voz = keyof typeof VOCES;
 export const esVoz = (v: unknown): v is Voz => typeof v === "string" && Object.hasOwn(VOCES, v);
 
 /** Segundos: lo que se deja sonar, lo que se espera a que digan algo, cuándo se le pide despedirse y el tope de la plática. */
 export const TIEMPOS = { sonar: 45, silencio: 6, despedirse: 150, tope: 180 } as const;
 export const MAX_SALUDO = 600;
+/** La voz colombiana no viene con OpenAI: se crea una vez con esta descripción y su id va en `LLAMADA_VOZ_COLOMBIANA`. */
+export const DESCRIPCION_COLOMBIANA = "Mujer adulta de unos 30 años que habla español de Colombia, con acento de Bogotá. Voz cálida, clara y amable, tono medio, ritmo tranquilo de plática, nunca de locutora ni de grabación.";
 
 export const SALUDO = `Te hablo de Nasus, una empresa de software. Soy un agente de inteligencia artificial… sueno real, ¿no? Eso hacemos: agentes como yo, que atienden a tus clientes a cualquier hora. ¿Te gustaría ver cómo funcionaría en tu empresa?`;
 
@@ -59,12 +61,12 @@ export function agregarTurno(turnos: Turno[], quien: Turno["quien"], delta: stri
   return u?.quien === quien ? [...turnos.slice(0, -1), { quien, texto: u.texto + delta }] : [...turnos, { quien, texto: delta.trimStart() }];
 }
 
-export interface TrunkConfig { llave: string; dominio: string; usuario: string; clave: string; desde: string; hacia: string }
+export interface TrunkConfig { llave: string; dominio: string; usuario: string; clave: string; desde: string; hacia: string; vozColombiana?: string }
 export function cuerpoSesion(c: TrunkConfig, voz: Voz, modelo: string, modeloBackend: string) {
   return {
     session: {
-      model: modelo, instructions: INSTRUCCIONES, store: false,
-      audio: { output: { voice: voz } },
+      model: modelo, instructions: voz === "colombiana" ? `${INSTRUCCIONES}\n\nTu voz: ${DESCRIPCION_COLOMBIANA} Sigues tratando a la gente como se habla en México.` : INSTRUCCIONES, store: false,
+      audio: { output: { voice: voz === "colombiana" ? { id: c.vozColombiana } : voz } },
       delegation: { type: "responses", responses: { model: modeloBackend, instructions: BACKEND } },
     },
     transport: {

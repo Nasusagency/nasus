@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   const saludo = limpiarSaludo(b.saludo), { cfg } = configLlamadaIa();
   if (!saludo || !esVoz(b.voz)) return no("Revisa el saludo: entre 10 y 600 caracteres.", 400);
   if (!cfg) return no("Faltan llaves en Vercel.", 503);
+  if (b.voz === "colombiana" && !cfg.vozColombiana) return no("Falta crear la voz colombiana y poner su id en Vercel.", 400);
   if (!(await permitirUso("llamada-ia", "admin", 15, 86_400_000))) return no("Ya van 15 llamadas de prueba hoy. Mañana se reinicia.", 429);
   const voz = b.voz;
   return flujo(req.signal, (emitir, cortar) => llamarConIa(cfg, { saludo, voz, emitir, cortar }));

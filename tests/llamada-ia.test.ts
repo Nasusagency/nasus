@@ -28,6 +28,7 @@ test("la sesión solo marca al celular del equipo", () => {
   assert.equal(c.transport.destination, cfg.hacia);
   assert.equal(c.transport.trunk.provider_url, "sips:demo.pstn.twilio.com:5061");
   assert.equal(c.session.store, false);
+  assert.deepEqual(cuerpoSesion({ ...cfg, vozColombiana: "voice_1" }, "colombiana", "m", "b").session.audio.output.voice, { id: "voice_1" });
 });
 
 test("sin llaves dice cuáles faltan y rechaza un dominio ajeno", () => {
