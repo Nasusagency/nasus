@@ -49,7 +49,7 @@ async function correr(guion: (ws: WebSocket, recibido: string[]) => void, extra:
     r.setHeader("content-type", "application/json");
     if (q.url?.endsWith("/hangup")) { colgadas.push(q.url); r.end(); vivos.forEach((w) => w.send(JSON.stringify({ type: "session.closed", event_id: "fin", reason: "close_requested", usage: { seconds: 12 } }))); return; }
     creadas++;
-    if (extra.crear) { r.statusCode = extra.crear; return r.end(JSON.stringify({ error: { code: "bad_trunk" } })); }
+    if (extra.crear) { r.statusCode = extra.crear; return r.end(JSON.stringify({ error: { code: "", type: "bad_trunk", message: "Voz no encontrada" } })); }
     r.statusCode = 201; r.end(JSON.stringify({ session: { id: "live_prueba" }, transport: { type: "sip" } }));
   });
   const wss = new WebSocketServer({ server: http });
@@ -92,7 +92,7 @@ test("si no contesta, si se cancela o si se acaba el tiempo, siempre cuelga", as
 
 test("las fallas llegan con su código y no se reintenta marcar", async () => {
   const a = await correr(() => {}, { crear: 400 });
-  assert.deepEqual([a.fin.fin, a.fin.codigo, a.creadas], ["falla", "bad_trunk", 1]);
+  assert.deepEqual([a.fin.fin, a.fin.codigo, a.fin.detalle, a.creadas], ["falla", "400 bad_trunk", "Voz no encontrada", 1]);
   const b = await correr((w) => di(w, { type: "transport.failed", event_id: "1", error: { code: "provider_invite_failed" } }));
   assert.deepEqual([b.fin.fin, b.fin.codigo], ["falla", "provider_invite_failed"]);
   const c = await correr((w) => { di(w, { type: "transport.answered", event_id: "1" }); setTimeout(() => w.terminate(), 30); });

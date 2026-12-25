@@ -64,6 +64,7 @@ export default function Probar({ termina, colombiana }: { termina: string; colom
       <p role="status" className="text-sm text-zinc-700">{estado ? ESTADO[estado] : fin ? `${FIN[fin.fin]}${fin.codigo ? ` Código: ${fin.codigo}` : ""}` : ""}</p>
     </div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {fin?.detalle && <p role="alert" className="break-words text-sm text-red-700">OpenAI dice: {fin.detalle}</p>}
     {fin?.resultado && <section className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-800">
       <h2 className="mb-2 font-semibold text-zinc-950">Lo que habría anotado</h2>
       <p><b>{INTERES[fin.resultado.interes]}</b>{fin.resultado.no_llamar && " · No volver a llamar"} · {fin.segundos} s</p>

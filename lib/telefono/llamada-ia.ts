@@ -56,12 +56,15 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
     method: "POST", headers: { authorization: `Bearer ${cfg.llave}`, "content-type": "application/json" },
     body: JSON.stringify(cuerpoSesion(cfg, o.voz, model, backendModel)), signal: AbortSignal.timeout(30_000),
   }).catch(() => null);
-  const b = await res?.json().catch(() => null) as { session?: { id?: string }; error?: { code?: unknown; type?: unknown } } | null;
+  const b = await res?.json().catch(() => null) as { session?: { id?: string }; error?: { code?: unknown; type?: unknown; param?: unknown; message?: unknown } } | null;
   const id = b?.session?.id;
   if (!res?.ok || !id || !ID_SESION.test(id)) {
-    const codigo = String(b?.error?.code ?? b?.error?.type ?? res?.status ?? "red").replace(/[^\w-]/g, "").slice(0, 60);
+    // `||` y no `??`: OpenAI puede mandar estos campos vacíos.
+    const codigo = [res?.status ?? "red", b?.error?.code || b?.error?.type, b?.error?.param].filter(Boolean).join(" ").replace(/[^\w .\[\]-]/g, "").slice(0, 80);
     console.error("[llamada-ia] crear", codigo);
-    return o.emitir({ t: "fin", fin: "falla", codigo, segundos: 0, resultado: null });
+    // La explicación de OpenAI solo va a la pantalla del admin, nunca a la consola.
+    const detalle = typeof b?.error?.message === "string" ? b.error.message.slice(0, 300) : undefined;
+    return o.emitir({ t: "fin", fin: "falla", codigo, detalle, segundos: 0, resultado: null });
   }
   o.emitir({ t: "id", id });
 
