@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
-import { INSTRUCCIONES, SALUDO, agregarTurno, cuerpoSesion, esBuzon, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
+import { INSTRUCCIONES, SALUDO, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, limpiarSaludo, seDespidio, type Evento, type TrunkConfig } from "@/lib/telefono/llamada-ia-core";
 import { configLlamadaIa, llamarConIa } from "@/lib/telefono/llamada-ia";
 
 const cfg: TrunkConfig = { llave: "k", dominio: "demo.pstn.twilio.com", usuario: "u", clave: "c", desde: "+523300000001", hacia: "+523300000002" };
@@ -89,6 +89,18 @@ test("si es un buzón cuelga sin decir nada", async () => {
   assert.deepEqual([r.fin.fin, r.fin.resultado?.interes, r.colgadas.length, r.recibido.length], ["buzon", "sin_respuesta", 1, 0]);
   for (const frase of ["Ha ingresado al buzón de voz de", "La persona que usted marcó no está disponible", "Deje su mensaje después del tono"]) assert.ok(esBuzon(frase), frase);
   for (const frase of ["¿Bueno?", "Sí, mándame un mensaje", "El ingeniero no está disponible"]) assert.ok(!esBuzon(frase), frase);
+});
+
+test("si es un conmutador cuelga y lo anota, sin confundirlo con un buzón ni con una persona", async () => {
+  const oye = (...d: string[]) => (w: WebSocket) => di(w, { type: "transport.answered", event_id: "1" }, ...d.map((delta, i) => ({ type: "session.input_transcript.delta", event_id: `o${i}`, delta })));
+  const menu = await correr(oye("Bienvenido al servicio de ", "atención a clientes. Para ventas, ", "marque 1"), { tiempos: { antes: 1, oir: 0.3 } });
+  assert.deepEqual([menu.fin.fin, menu.colgadas.length, menu.recibido.length], ["conmutador", 1, 0]);
+  assert.match(menu.fin.resultado?.resumen ?? "", /conmutador/);
+  const cortado = await correr(oye("Bienvenido al servicio de"), { tiempos: { antes: 1, oir: 0.1 } });
+  assert.deepEqual([cortado.fin.fin, cortado.recibido.length], ["buzon", 0]);
+  for (const f of ["Si conoce el número de extensión, márquelo ahora", "Para soporte presione dos", "Marque la extensión", "Oprima la tecla 3", "Su llamada es muy importante para nosotros", "Esta llamada puede ser grabada"]) assert.ok(esConmutador(f), f);
+  for (const f of ["¿Bueno?", "Marque más tarde, por favor", "Márquele al 33 1234 5678", "Marque al 33 1234 5678", "Bienvenido a Muebles Pérez, ¿en qué le ayudo?", "¿A qué número marcó?"]) assert.ok(!esConmutador(f) && !esBuzon(f, true), f);
+  assert.ok(esBuzon("El número que usted marcó está fuera del área"));
 });
 
 test("si no contesta, si se cancela o si se acaba el tiempo, siempre cuelga", async () => {

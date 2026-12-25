@@ -4,7 +4,7 @@ import { registrarConsumo } from "@/lib/consumo/log";
 import { liveModels } from "@/lib/live/config";
 import { Gasto, pedirJson } from "@/lib/simulador/motor";
 import { aE164 } from "./twilio-core";
-import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, esBuzon, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
+import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
 
 /**
  * Llamada de prueba con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Solo marca a
@@ -89,6 +89,7 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
     // El saludo sale cuando la persona hace una pausa (o si no se oye nada): antes hay que saber si es un buzón.
     const saludar = () => {
       if (saludado || motivo || acabo) return;
+      if (esBuzon(dichoPor("persona"), true)) return colgar("buzon");
       saludado = true;
       const oido = dichoPor("persona").length;
       ordenar(ordenSaludo(o.saludo));
@@ -126,7 +127,9 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
           turnos = agregarTurno(turnos, quien, e.delta);
           o.emitir({ t: "dicho", quien, delta: e.delta });
           if (quien === "persona" && contesto) {
-            if (Date.now() - contesto < 15_000 && esBuzon(dichoPor("persona"))) return colgar("buzon");
+            const lleva = Date.now() - contesto, oido = dichoPor("persona");
+            if (lleva < 15_000 && esBuzon(oido)) return colgar("buzon");
+            if (lleva < 30_000 && esConmutador(oido)) return colgar("conmutador");
             if (!saludado) programar(tiempos.oir);
           }
           // La transcripción llega antes que el audio: se espera a que termine de oírse.
@@ -147,6 +150,7 @@ export async function llamarConIa(cfg: TrunkConfig, o: Opciones): Promise<void> 
   const usados = Math.ceil(segundos || (contesto ? (Date.now() - contesto) / 1000 : 0));
   if (usados) registrarConsumo({ provider: "openai", model, feature: "llamada_ia", seconds: usados });
   const resultado: Resultado | null = fin === "buzon" ? { interes: "sin_respuesta", contacto: null, no_llamar: false, resumen: "Contestó un buzón de voz." }
+    : fin === "conmutador" ? { interes: "sin_respuesta", contacto: null, no_llamar: false, resumen: "Contestó un conmutador: conviene que lo marque una persona." }
     : contesto && fin !== "cancelada" ? await resultadoDe(turnos) : null;
   o.emitir({ t: "fin", fin, codigo, segundos: contesto ? usados : 0, resultado });
 }
