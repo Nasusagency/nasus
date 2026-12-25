@@ -7,8 +7,8 @@ import { aE164 } from "./twilio-core";
 import { ESQUEMA_RESULTADO, ORDEN_DESPEDIDA, PROMPT_RESULTADO, TIEMPOS, agregarTurno, cuerpoSesion, esBuzon, esConmutador, leerResultado, ordenSaludo, ordenSinRespuesta, seDespidio, type Evento, type Fin, type Resultado, type Tiempos, type Turno, type TrunkConfig, type Voz } from "./llamada-ia-core";
 
 /**
- * Llamada de prueba con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Solo marca a
- * TWILIO_MI_TELEFONO. No guarda nada: la transcripción pasa al panel en vivo. En consola solo códigos.
+ * Llamada con IA: OpenAI marca por el trunk SIP de Twilio y aquí se sigue la plática por WebSocket. Quien llama decide el
+ * destino. Aquí no se guarda nada: la transcripción pasa al panel en vivo. En consola solo códigos.
  */
 const API = "https://api.openai.com/v1/live/sessions";
 export const ID_SESION = /^live_[\w-]{3,200}$/;

@@ -28,6 +28,22 @@ export async function listarProspectos(f: Filtros): Promise<{ filas: Prospecto[]
   return { filas: (data ?? []) as Prospecto[], total: count ?? 0 };
 }
 
+export async function leerProspecto(id: string): Promise<Prospecto | null> {
+  const { data, error } = await db().from("crm_prospectos").select(COLS).eq("id", id).maybeSingle();
+  if (error) throw new Error("prospectos_lectura");
+  return data as Prospecto | null;
+}
+
+/** La que sigue para llamar: mismo sector y estado, sin contactar y con teléfono, en el orden de la lista. */
+export async function siguienteProspecto(p: Prospecto): Promise<string | null> {
+  let q = db().from("crm_prospectos").select("id").eq("estatus", "nuevo").is("lead_id", null).not("telefono", "is", null);
+  if (p.sector) q = q.eq("sector", p.sector);
+  if (p.estado) q = q.eq("estado", p.estado);
+  q = p.puntaje === null ? q.is("puntaje", null).gt("id", p.id) : q.or(`puntaje.lt.${p.puntaje},puntaje.is.null,and(puntaje.eq.${p.puntaje},id.gt.${p.id})`);
+  const { data } = await q.order("puntaje", { ascending: false, nullsFirst: false }).order("id").limit(1).maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}
+
 /** La empresa de la que salió un lead, para su ficha. */
 export async function prospectoDeLead(leadId: string): Promise<Prospecto | null> {
   try {

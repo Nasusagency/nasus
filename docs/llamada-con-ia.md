@@ -1,6 +1,6 @@
 # Llamada con IA: cómo dejarla lista
 
-Prueba que solo marca a tu celular, desde `/admin/prospectos/llamada`.
+Desde `/admin/prospectos/llamada` te marca a ti para probar. Desde cada empresa de `/admin/prospectos`, «Que le llame la IA» le marca a ella.
 
 ## En Twilio
 
@@ -31,4 +31,15 @@ La pantalla muestra un código. Los que empiezan con `provider_` vienen de Twili
 
 ## Antes de llamar a empresas
 
-Esta versión no puede. Falta revisar las reglas de publicidad telefónica (REPEP, IFT/CRT y datos personales), guardar a quién no se le vuelve a llamar y poner horario y tope de gasto.
+Se llama de una en una y siempre porque una persona toca el botón; no hay marcado masivo. El sistema cuida:
+
+- Lunes a viernes de 9 a 18 h en la hora de la empresa, sin feriados de fecha fija.
+- 20 llamadas al día (`LLAMADA_IA_DIA` lo cambia; `0` lo apaga).
+- Dos intentos por número en días distintos. Si ya hablaron, no se repite.
+- Quien pide que no le llamen queda en `crm_no_llamar` y no se le vuelve a marcar.
+- No se llama a quien ya está en el CRM.
+
+Pendiente, fuera del sistema:
+
+- Consultar el REPEP de Profeco.
+- Vigilar la reforma a la Ley Federal de Protección al Consumidor (llamadas comerciales sin autorización, multas de hasta $2.3 millones): el Senado la aprobó el 7-oct-2026 y al 25-dic-2026 no se encontró publicada en el DOF. Si entra en vigor, poner `LLAMADA_IA_DIA=0` y revisarla con un abogado.

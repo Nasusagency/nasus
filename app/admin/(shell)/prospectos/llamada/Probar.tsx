@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_SALUDO, SALUDO, VOCES, agregarTurno, type Evento, type Fin, type Resultado, type Turno, type Voz } from "@/lib/telefono/llamada-ia-core";
 import { Button } from "../../_ui/Button";
 import { Chip } from "../../_ui/Chip";
+import { useRouter } from "../../_ui/router";
 
-const ESTADO = { marcando: "Marcando…", sonando: "Está sonando tu celular…", en_llamada: "En llamada" };
+const ESTADO = { marcando: "Marcando…", sonando: "Está sonando…", en_llamada: "En llamada" };
 const FIN: Record<Fin, string> = { buzon: "Era un buzón de voz: colgó.", conmutador: "Era un conmutador con menú: colgó.", colgo: "Colgaste tú.", termino: "La IA se despidió y colgó.", tiempo: "Llegó al máximo de 3 minutos.", no_contesto: "No contestaste.", cancelada: "Llamada cancelada.", falla: "No se pudo llamar." };
-const INTERES: Record<Resultado["interes"], string> = { si: "Sí le interesa", no: "No le interesa", dudas: "Con dudas", sin_respuesta: "Sin respuesta" };
+const FIN_EMPRESA: Partial<Record<Fin, string>> = { conmutador: "Era un conmutador con menú: colgó. Márcale tú.", colgo: "Terminó la llamada.", no_contesto: "No contestaron." };
+export const INTERES: Record<Resultado["interes"], string> = { si: "Sí le interesa", no: "No le interesa", dudas: "Con dudas", sin_respuesta: "Sin respuesta" };
 
-export default function Probar({ termina }: { termina: string }) {
+/** Sin `prospecto` te marca a ti; con él, a esa empresa. `bloqueo` explica por qué ahora no se puede. */
+export default function Probar({ termina, prospecto, bloqueo }: { termina: string; prospecto?: string; bloqueo?: string }) {
+  const router = useRouter();
   const [saludo, setSaludo] = useState(SALUDO);
   const [voz, setVoz] = useState<Voz>("luciernaga");
   const [estado, setEstado] = useState<keyof typeof ESTADO | null>(null);
@@ -27,7 +31,7 @@ export default function Probar({ termina }: { termina: string }) {
     const c = corte.current = new AbortController();
     let termino = false;
     try {
-      const r = await pedir({ accion: "llamar", saludo, voz }, c.signal);
+      const r = await pedir({ accion: "llamar", saludo, voz, ...(prospecto ? { prospecto } : {}) }, c.signal);
       if (!r.ok || !r.body) { setError(((await r.json().catch(() => null)) as { mensaje?: string } | null)?.mensaje ?? "No se pudo iniciar."); return; }
       const lector = r.body.getReader(), dec = new TextDecoder();
       let resto = "";
@@ -48,7 +52,7 @@ export default function Probar({ termina }: { termina: string }) {
       }
       if (!termino) setError("Se cortó la conexión con el panel. Si sigue la llamada, cuélgala en tu celular.");
     } catch { if (!c.signal.aborted) setError("Se cortó la conexión con el panel. Si sigue la llamada, cuélgala en tu celular."); }
-    finally { if (termino) sesion.current = ""; setEstado(null); }
+    finally { if (termino) sesion.current = ""; setEstado(null); if (prospecto) router.refresh(); }
   }
 
   return <div className="space-y-5">
@@ -60,20 +64,21 @@ export default function Probar({ termina }: { termina: string }) {
     </fieldset>
     <div className="flex flex-wrap items-center gap-3">
       {estado ? <Button variant="destructive" onClick={() => { if (sesion.current) void pedir({ accion: "colgar", id: sesion.current }).catch(() => {}); else corte.current?.abort(); }}>Colgar</Button>
-        : <Button variant="primary" disabled={saludo.trim().length < 10} onClick={() => void llamar()}>Llámame al …{termina}</Button>}
-      <p role="status" className="text-sm text-zinc-700">{estado ? ESTADO[estado] : fin ? `${FIN[fin.fin]}${fin.codigo ? ` Código: ${fin.codigo}` : ""}` : ""}</p>
+        : <Button variant="primary" disabled={saludo.trim().length < 10 || !!bloqueo} onClick={() => void llamar()}>{prospecto ? "Que le llame la IA al" : "Llámame al"} …{termina}</Button>}
+      <p role="status" className="text-sm text-zinc-700">{estado ? ESTADO[estado] : fin ? `${(prospecto && FIN_EMPRESA[fin.fin]) || FIN[fin.fin]}${fin.codigo ? ` Código: ${fin.codigo}` : ""}` : bloqueo ?? ""}</p>
     </div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {fin?.sinGuardar && prospecto && <p role="alert" className="text-sm text-red-700">El resultado no se guardó completo. Anótalo abajo{fin.resultado?.no_llamar ? " y márcala como descartada" : ""}.</p>}
     {fin?.detalle && <p role="alert" className="break-words text-sm text-red-700">OpenAI dice: {fin.detalle}</p>}
     {fin?.resultado && <section className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-800">
-      <h2 className="mb-2 font-semibold text-zinc-950">Lo que habría anotado</h2>
+      <h2 className="mb-2 font-semibold text-zinc-950">{prospecto ? "Lo que se anotó" : "Lo que habría anotado"}</h2>
       <p><b>{INTERES[fin.resultado.interes]}</b>{fin.resultado.no_llamar && " · No volver a llamar"} · {fin.segundos} s</p>
       {fin.resultado.contacto && <p className="mt-1 break-words">Contacto: {fin.resultado.contacto}</p>}
       <p className="mt-1">{fin.resultado.resumen}</p>
     </section>}
     {turnos.length > 0 && <section className="rounded-xl border border-zinc-200 bg-white p-4 text-sm">
       <h2 className="mb-3 font-semibold text-zinc-950">Lo que se dijo</h2>
-      <ol className="space-y-2.5">{turnos.map((t, i) => <li key={i} className="text-zinc-800"><b className={t.quien === "ia" ? "text-[#8c6a3b]" : "text-zinc-950"}>{t.quien === "ia" ? "IA" : "Tú"}:</b> {t.texto}</li>)}</ol>
+      <ol className="space-y-2.5">{turnos.map((t, i) => <li key={i} className="text-zinc-800"><b className={t.quien === "ia" ? "text-[#8c6a3b]" : "text-zinc-950"}>{t.quien === "ia" ? "IA" : prospecto ? "Empresa" : "Tú"}:</b> {t.texto}</li>)}</ol>
     </section>}
   </div>;
 }

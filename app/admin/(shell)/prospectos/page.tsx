@@ -51,6 +51,7 @@ export default async function ProspectosPage({ searchParams }: { searchParams: P
       </summary>
       <div className="space-y-3 border-t border-zinc-100 bg-zinc-50/60 px-4 py-4 text-sm">
         <dl className="grid gap-x-6 gap-y-1.5 text-zinc-800 sm:grid-cols-2">{datosDe(p).map(([t, v]) => <div key={t} className="flex min-w-0 gap-2"><dt className="shrink-0 text-zinc-500">{t}</dt><dd className="min-w-0 break-words">{t === "Teléfono" ? <a href={`tel:+${v.length === 10 ? `52${v}` : v}`} className="underline">{v}</a> : v}</dd></div>)}</dl>
+        {p.telefono && !p.lead_id && p.estatus !== "descartado" && <Link href={`/admin/prospectos/llamada?id=${p.id}`} className={botonClase()}>Que le llame la IA</Link>}
         <Acciones p={{ id: p.id, estatus: p.estatus, nota: p.nota, telefono: p.telefono, lead_id: p.lead_id }} />
       </div>
     </details></li>)}</ul> : <EmptyState title={filtrado ? "Ninguna empresa con esos filtros" : "Todavía no hay prospectos"} description={filtrado ? "Quita alguno para ver más." : "Toca «Subir CSV» y elige tu archivo. Debe traer al menos las columnas Empresa y Correo."} />}
