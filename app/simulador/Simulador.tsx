@@ -2,9 +2,9 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { Persona } from "@/lib/simulador/core";
+import { palabrasDe, repartirPegado, type Persona } from "@/lib/simulador/core";
 import Multitud, { type MandoMultitud } from "./Multitud";
-import { Caja, Cambio, Cuentas, ESTILO, Frenos, Grupo, OtroPrecio, bordeDe, frasesDe, titularDe, titulo } from "./piezas";
+import { Caja, Cambio, Cual, Cuentas, ESTILO, Frenos, Grupo, OtroPrecio, bordeDe, frasesDe, titularDe, titulo } from "./piezas";
 import { VACIO, cuerpoDe, precioDe, useSimulacion, type Campos, type Corrida } from "./useSimulacion";
 
 const N = 200;
@@ -26,13 +26,13 @@ export default function Simulador({ gente, tablero }: { gente: Persona[]; tabler
   const mando = useRef<MandoMultitud>(null);
   const escena = useRef<HTMLDivElement>(null);
   const final = useRef<HTMLDivElement>(null);
-  const { estado, paso, cuenta, error, setError, corrida, anterior, correr, reiniciar } = useSimulacion({
+  const { estado, accion, mezcla, setMezcla, paso, cuenta, error, setError, corrida, anterior, correr, reiniciar } = useSimulacion({
     ruta: `/api/asistente/${tablero.token}/simulador`, n: N, mando, cuerpo: (c, otra) => ({ a: cuerpoDe(c), b: otra ? cuerpoDe(otra) : null }),
     alEmpezar: () => escena.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
     alTerminar: () => { setRestantes((x) => Math.max(0, x - 1)); router.refresh(); setTimeout(() => final.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 900); },
   });
   const comparando = estado === "inicio" ? conB : !!corrida?.b || (estado === "corriendo" && conB);
-  const enviar = (e: FormEvent) => { e.preventDefault(); if (campos.producto.trim().length < 3) return setError("Escribe qué vendes o quieres vender."); void correr(campos, conB ? b : null, null); };
+  const enviar = (e: FormEvent) => { e.preventDefault(); setMezcla(null); if (campos.producto.trim().length < 3) return setError("Escribe qué vendes o quieres vender."); void correr(campos, conB ? b : null, null); };
   const otroPrecio = (precio: number) => { if (!corrida) return; const c = { ...corrida.campos, precio: String(precio) }; setCampos(c); void correr(c, null, corrida); };
   const nueva = () => { reiniciar(); setCampos(VACIO); setB(VACIO); mando.current?.poner(gente); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const total = cuenta[0] + cuenta[1] + cuenta[2], vista = corrida && estado === "fin" ? corrida : null;
@@ -48,7 +48,7 @@ export default function Simulador({ gente, tablero }: { gente: Persona[]; tabler
               <input value={campos.producto} onChange={(e) => {
                 const v = e.target.value, p = tablero.productos.find((x) => x.nombre === v);
                 setCampos((c) => ({ ...c, producto: v, ...(p?.precio ? { precio: String(p.precio) } : {}) }));
-              }} list="sim-productos" maxLength={160} required autoComplete="off" enterKeyHint="go" placeholder="¿Qué vendes o quieres vender?" className={campo} /></label>
+              }} onPaste={(e) => { const t = e.clipboardData.getData("text"), r = repartirPegado(t); if (!r.detalle && r.producto === t.trim()) return; e.preventDefault(); setCampos((c) => ({ ...c, ...(r.detalle ? r : { producto: r.producto }) })); if (r.detalle) setMas(true); }} list="sim-productos" maxLength={160} required autoComplete="off" enterKeyHint="go" placeholder="¿Qué vendes o quieres vender?" className={campo} /></label>
             <label className="relative block"><span className="sr-only">Precio en pesos (opcional)</span><span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">$</span>
               <input value={campos.precio} onChange={(e) => setCampos((c) => ({ ...c, precio: soloPrecio(e.target.value) }))} inputMode="decimal" maxLength={12} placeholder="Precio" className={`${campo} pl-7`} /></label>
             {!conB && <button className="mi-cta mi-press flex items-center justify-center gap-2 rounded-lg bg-[#00f2ff] px-6 py-3 text-base font-bold text-[#050508] [--mi-brillo:rgba(255,255,255,.55)]">Simular <span aria-hidden="true" className="mi-flecha">→</span></button>}
@@ -73,12 +73,13 @@ export default function Simulador({ gente, tablero }: { gente: Persona[]; tabler
           </div>
           {conB && <button className="mi-cta mi-press flex w-full items-center justify-center gap-2 rounded-lg bg-[#00f2ff] px-6 py-3 text-base font-bold text-[#050508]">Comparar A y B <span aria-hidden="true" className="mi-flecha">→</span></button>}
         </div></div>
+        {mezcla && <Cual m={mezcla} onProbar={(c, junto) => { setCampos(c); void correr(c, null, null, junto); }} onCorregir={() => setMezcla(null)} />}
         {error && <p role="alert" className="mt-3 text-sm text-[#ffb4a8]">{error}</p>}
       </form>
     ) : (
       <div className="sim-sube w-full space-y-2">
         {comparando ? <p className="text-center text-sm text-zinc-400"><b className="text-[#00f2ff]">A</b> {titulo(vista?.campos ?? campos)} <span className="px-1">contra</span> <b className="text-[#c4a882]">B</b> {titulo(vista?.b ?? b)}</p> : <p className="flex justify-center gap-2 text-sm text-zinc-400"><span className="truncate text-[#f6f3ec]">{(vista?.campos ?? campos).producto}</span>{campos.precio && <span className="shrink-0">${campos.precio}</span>}</p>}
-        <Cuentas cuenta={cuenta} dos={comparando} />
+        <Cuentas cuenta={cuenta} dos={comparando} accion={accion} />
       </div>
     )}
 
@@ -105,7 +106,7 @@ function Final({ c, anterior, onPrecio, onNueva }: { c: Corrida; anterior: Corri
       <p className="text-xs text-zinc-500">{r.personas} personas simuladas · {r.publicoTexto}</p>
       <h2 className={`${display} mt-2 text-2xl font-bold leading-tight sm:text-4xl`}>{titularDe(r)}</h2>
       {r.gana && r.resumen && <p className="mt-2 text-sm text-zinc-300">{r.resumen.titular}</p>}
-      <p className="sr-only">{c.b ? `Eligieron A ${k.a ?? 0}, eligieron B ${k.b ?? 0}, ninguna ${k.ninguna ?? 0}.` : `Lo comprarían ${k.compra ?? 0}, tal vez ${k.tal_vez ?? 0}, no ${k.no ?? 0}.`}</p>
+      <p className="sr-only">{c.b ? `Eligieron A ${k.a ?? 0}, eligieron B ${k.b ?? 0}, ninguna ${k.ninguna ?? 0}.` : `${k.compra ?? 0} ${palabrasDe(r).harian}, tal vez ${k.tal_vez ?? 0}, no ${k.no ?? 0}.`}</p>
     </div>
     <Cambio c={c} anterior={anterior} />
     <div className="grid gap-4 md:grid-cols-2">

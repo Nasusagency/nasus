@@ -92,7 +92,7 @@ export async function estudiarLanzamiento(p: {
     });
     if (!r.ok) return r;
     const c = r.resultado, si = c.conteos.compra ?? 0;
-    return { ok: true, s: { base: "publico", n: c.personas, si, duda: c.conteos.tal_vez ?? 0, rango: rangoDe(si, c.personas), frenos: c.frenos.slice(0, 4).map((f) => ({ nombre: NOMBRE_FRENO[f.freno], n: f.n })), frases: c.frases.slice(0, 12).filter((_, i) => i % 2 === 0).map((f) => ({ si: f.d === "compra", texto: f.pienso })), cambiar: c.resumen?.cambiar ?? [] } };
+    return { ok: true, s: { base: "publico", ...(c.accion === "informes" ? { informes: true } : {}), n: c.personas, si, duda: c.conteos.tal_vez ?? 0, rango: rangoDe(si, c.personas), frenos: c.frenos.slice(0, 4).map((f) => ({ nombre: NOMBRE_FRENO[f.freno], n: f.n })), frases: c.frases.slice(0, 12).filter((_, i) => i % 2 === 0).map((f) => ({ si: f.d === "compra", texto: f.pienso })), cambiar: c.resumen?.cambiar ?? [] } };
   };
 
   const mensajes = async () => {

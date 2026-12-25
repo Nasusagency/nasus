@@ -1,23 +1,34 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { NOMBRE_FRENO, compararPareado, pesos, type Voto } from "@/lib/simulador/core";
+import { NOMBRE_FRENO, compararPareado, palabrasDe, pesos, type Accion, type Voto } from "@/lib/simulador/core";
 import type { Resultado } from "@/lib/simulador/motor";
-import { type Campos, type Corrida } from "./useSimulacion";
+import { precioTexto, soloDetalle, soloProducto, type Campos, type Corrida, type Mezcla } from "./useSimulacion";
 
 const display = "font-[family-name:var(--font-display)]";
 const recorte = (v: number) => (v >= 100 ? Math.round(v / 5) * 5 : Math.round(v));
-export const titulo = (c: Campos) => `${c.producto}${c.precio ? ` $${c.precio}` : ""}`;
-export const titularDe = (r: Resultado) => r.gana === "empate" ? "Empate: la diferencia es tan chica que pudo ser suerte." : r.gana ? `Gana la versión ${r.gana.toUpperCase()}.` : r.resumen?.titular ?? `${r.conteos.compra ?? 0} de ${r.conteos.total} lo comprarían.`;
+export const titulo = (c: Campos) => [c.producto, precioTexto(c)].filter(Boolean).join(" ");
+export const titularDe = (r: Resultado) => r.gana === "empate" ? "Empate: la diferencia es tan chica que pudo ser suerte." : r.gana ? `Gana la versión ${r.gana.toUpperCase()}.` : r.resumen?.titular ?? `${r.conteos.compra ?? 0} de ${r.conteos.total} ${palabrasDe(r).harian}.`;
 const TONO = { una: ["text-[#00f2ff]", "text-[#c4a882]", "text-zinc-500"], dos: ["text-[#00f2ff]", "text-zinc-500", "text-[#c4a882]"] };
 
 /** Los tres conteos en grande. La multitud de abajo dice lo mismo. */
-export function Cuentas({ cuenta, dos = false }: { cuenta: number[]; dos?: boolean }) {
+export function Cuentas({ cuenta, dos = false, accion }: { cuenta: number[]; dos?: boolean; accion?: Accion | null }) {
   return <div className="grid grid-cols-3 text-center" aria-hidden="true">
     {cuenta.map((c, i) => <div key={i}>
       <p className={`font-pixel text-5xl tabular-nums sm:text-6xl ${TONO[dos ? "dos" : "una"][i]}`}>{c}</p>
-      <p className="mt-1 text-[11px] uppercase tracking-widest text-zinc-400">{(dos ? ["Eligen A", "Ninguna", "Eligen B"] : ["Lo compran", "Tal vez", "No"])[i]}</p>
+      <p className="mt-1 text-[11px] uppercase tracking-widest text-zinc-400">{(dos ? ["Eligen A", "Ninguna", "Eligen B"] : [palabrasDe({ accion: accion ?? "compra" }).hacen, "Tal vez", "No"])[i]}</p>
     </div>)}
+  </div>;
+}
+
+/** El producto dice una cosa y los detalles otra: se pregunta antes de gastar la simulación. */
+export function Cual({ m, pregunta = true, onProbar, onCorregir }: { m: Mezcla; pregunta?: boolean; onProbar: (c: Campos, junto: boolean) => void; onCorregir: () => void }) {
+  const precio = precioTexto(m.campos), con = (t: string) => `${t}${precio && ` a ${precio}`}`;
+  const boton = "mi-press min-h-12 rounded-xl border-2 border-[#00f2ff]/60 px-4 py-2 text-base font-bold leading-snug text-[#f6f3ec] transition-colors hover:bg-[#00f2ff]/10";
+  return <div role="alert" className="sim-sube mx-auto mt-3 max-w-xl rounded-2xl border border-[#c4a882]/60 bg-[#0b0b12]/95 p-4 text-center">
+    <p className="text-sm leading-snug text-zinc-200 sm:text-base">Arriba dice «{m.a}» y en los detalles dice «{m.b}».{pregunta && " ¿Cuál pruebo?"}</p>
+    <div className="mt-3 grid gap-2 sm:grid-cols-2"><button type="button" onClick={() => onProbar(soloProducto(m), true)} className={boton}>{con(m.a)}</button><button type="button" onClick={() => onProbar(soloDetalle(m), true)} className={boton}>{con(m.b)}</button></div>
+    <div className="mt-1 flex flex-wrap justify-center gap-x-5">{([["Es lo mismo, pruébalo así", () => onProbar(m.campos, true)], ["Corregir", onCorregir]] as const).map(([t, f]) => <button key={t} type="button" onClick={f} className="mi-press min-h-11 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">{t}</button>)}</div>
   </div>;
 }
 
@@ -43,7 +54,7 @@ export function Cambio({ c, anterior }: { c: Corrida; anterior: Corrida | null }
   const cambio = anterior && !c.b && JSON.stringify(anterior.personas) === JSON.stringify(c.personas) ? compararPareado(anterior.votos, c.votos) : null;
   if (!cambio || !anterior) return null;
   return <div className="rounded-2xl border border-[#00f2ff]/40 bg-[#00f2ff]/[.06] p-4 text-sm text-[#f6f3ec]">
-    <p>La misma gente, de {anterior.campos.precio ? `$${anterior.campos.precio}` : "sin precio"} a <b>${c.campos.precio}</b>: <b className="text-[#00f2ff]">{cambio.suben} se animaron más</b> y <b className="text-[#c4a882]">{cambio.bajan} se echaron para atrás</b>.</p>
+    <p>La misma gente, de {precioTexto(anterior.campos) || "sin precio"} a <b>{precioTexto(c.campos)}</b>: <b className="text-[#00f2ff]">{cambio.suben} se animaron más</b> y <b className="text-[#c4a882]">{cambio.bajan} se echaron para atrás</b>.</p>
     <p className="mt-1 text-xs text-zinc-400">{cambio.claro ? "El cambio es claro." : "La diferencia es chica: pudo ser suerte."}</p>
   </div>;
 }

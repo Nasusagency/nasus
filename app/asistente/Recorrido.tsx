@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
 import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 import Escena from "@/app/_ui/Escena";
 import type { Dibujo } from "@/lib/articulos/portada";
 import Multitud, { type MandoMultitud } from "@/app/simulador/Multitud";
 import Platica, { type Mensaje } from "@/app/simulador/Platica";
-import { Cambio, Cuentas, ESTILO, Frenos, OtroPrecio, titularDe } from "@/app/simulador/piezas";
-import { VACIO, cuerpoDe, precioDe, useSimulacion, type Campos, type Corrida, type FinPublico } from "@/app/simulador/useSimulacion";
+import { Cambio, Cual, Cuentas, ESTILO, Frenos, OtroPrecio, titularDe } from "@/app/simulador/piezas";
+import { VACIO, cuerpoDe, precioDe, precioTexto, useSimulacion, type Campos, type Corrida, type FinPublico } from "@/app/simulador/useSimulacion";
 import { giroDe, type Etapa } from "@/lib/asistente/perfil";
 import type { PlanId } from "@/lib/asistente/planes";
 import type { Telefono } from "@/lib/asistente/telefono-campo";
-import type { Persona } from "@/lib/simulador/core";
+import { palabrasDe, quitarSaludo, repartirPegado, type Persona } from "@/lib/simulador/core";
 import Demo from "./Demo";
 import Estudio, { FORM_ESTUDIO } from "./Estudio";
 import { PlanSugerido } from "./TuAsistente";
@@ -96,13 +96,14 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
     // Contestan casi todos a la vez: se deja pasar uno cada tanto para que se alcance a leer.
     alVotar: (i, p, v) => { const t = performance.now(); if (!v.pienso || t - ultimo.current < 420) return; ultimo.current = t; setLlegan((l) => [...l, { i, p, texto: v.pienso, d: v.d }].slice(-12)); },
     alTerminar: (c) => {
-      trackAsistentePaso("simulador_fin");
+      trackAsistentePaso("simulador_fin"); setProbado(c.campos);
       // De un ejemplo solo se ve el resultado: ni perfil, ni estudio por correo, ni WhatsApp con un negocio que no es suyo.
       const propio = !ejemploRef.current;
       const f: FinPublico = { perfil: propio ? c.resultado.perfil ?? null : null, plan: propio ? c.resultado.plan ?? null : null, codigo: propio ? c.codigo : null, resultado: c.resultado, precio: precioDe(c.campos) };
       // Un respiro para ver a los últimos llegar a su grupo.
       setTimeout(() => { if (actual.current === "corriendo") { terminar(f, "resultado"); mando.current?.fiesta(); } }, 1500);
     },
+    alMezclar: () => { trackAsistentePaso("mezcla"); window.history.replaceState({ asi: "cuenta" }, ""); mostrar("cuenta", false); },
     alFaltarCupo: (f) => (ejemploRef.current ? terminar({ ...f, perfil: null, plan: null }, "plan") : terminar(f, f.perfil ? "demo" : "plan")),
     alFallar: (habia) => { const p: Pantalla = habia ? "resultado" : ejemploRef.current ? "que" : "cuenta"; window.history.replaceState({ asi: p }, ""); mostrar(p, false); },
   });
@@ -154,22 +155,25 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
   }, [pantalla]);
 
   const escribir = (c: Partial<Campos>) => { setCampos((v) => ({ ...v, ...c })); mando.current?.tecla(); if (sim.error) sim.setError(""); };
-  const simular = (c: Campos, base: Corrida | null) => { setProbado(c); ir("corriendo"); void sim.correr(c, null, base); };
+  /** Un párrafo pegado se acomoda solo: qué vende aquí y lo demás en la siguiente pantalla. */
+  const pegar = (e: ClipboardEvent<HTMLInputElement>) => { const t = e.clipboardData.getData("text"), r = repartirPegado(t); if (!r.detalle && r.producto === t.trim()) return; e.preventDefault(); escribir(r.detalle ? r : { producto: r.producto }); };
+  const simular = (c: Campos, base: Corrida | null, junto = false) => { setProbado(c); ir("corriendo"); void sim.correr(c, null, base, junto); };
   const marcarEjemplo = (x: boolean) => { ejemploRef.current = x; setEjemplo(x); };
-  const verEjemplo = (e: (typeof EJEMPLOS)[number]) => { trackAsistentePaso("ejemplo", { cual: e.id }); marcarEjemplo(true); etapaRef.current = e.vende ? "vendo" : "idea"; simular(e.campos, null); };
+  const verEjemplo = (e: (typeof EJEMPLOS)[number]) => { trackAsistentePaso("ejemplo", { cual: e.id }); marcarEjemplo(true); etapaRef.current = e.vende ? "vendo" : "idea"; simular(e.campos, null, true); };
   const seguir = (e?: FormEvent) => {
     e?.preventDefault();
     if (campos.producto.trim().length < 3) { if (pantalla !== "que") mostrar("que", false); setTiembla((x) => x + 1); return sim.setError("Escríbelo en una frase corta, por ejemplo «Chocolate con avellana»."); }
     if (pantalla === "que") { trackAsistentePaso("pregunta_negocio"); return ir("cuenta"); }
     marcarEjemplo(false); etapaRef.current = vende ? "vendo" : "idea";
-    simular(campos, null);
+    const limpios = { ...campos, producto: quitarSaludo(campos.producto), detalle: quitarSaludo(campos.detalle) };
+    setCampos(limpios); simular(limpios, null);
   };
   const atras = () => window.history.back();
   const otroPrecio = (p: number) => { if (!corrida) return; const c = { ...corrida.campos, precio: String(p) }; if (!ejemplo) setCampos(c); simular(c, corrida); };
   const nueva = () => { reiniciar(); setFin(null); onFin(null); if (!ejemplo) setCampos(VACIO); setVisto(true); reponer(null); ir("que"); };
   const avanzar = () => { const s = laminas[laminas.indexOf(pantalla as Lamina) + 1]; if (s) ir(s); };
 
-  const oferta = `${probado.producto}${probado.precio ? ` a $${probado.precio}` : ""}. ¿Lo comprarías?`;
+  const oferta = `${probado.producto}${precioTexto(probado) && ` a ${precioTexto(probado)}`}.${sim.accion ? ` ${palabrasDe({ accion: sim.accion }).pregunta}` : ""}`;
   const r = fin?.resultado ?? null, total = sim.cuenta[0] + sim.cuenta[1] + sim.cuenta[2];
   const conChat = pantalla === "demo" || pantalla === "corriendo" || pantalla === "resultado";
   const boton = "mi-tecla mi-cta flex min-h-14 w-full items-center justify-center gap-2 rounded-xl px-6 text-lg font-bold sm:mx-auto sm:w-auto sm:min-w-72";
@@ -198,11 +202,11 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
             <Escena dibujo={e.dibujo} clave={`ejemplo-${e.id}`} className="aspect-[16/10] w-full rounded-xl sm:aspect-[16/7]" /><span className="flex flex-1 items-center leading-tight">{e.nombre}</span><span className="font-pixel text-base leading-none text-[#c4a882] sm:text-lg">${e.campos.precio}</span></button>)}</div>
           <p className="mt-4 text-sm text-zinc-300 sm:mt-5 sm:text-base">O escribe lo tuyo:</p>
         </div>}
-        <input key={tiembla} ref={entrada} autoFocus={tiembla > 0} value={campos.producto} onChange={(e) => escribir({ producto: e.target.value })} maxLength={160} autoComplete="off" enterKeyHint="next" aria-label="Qué vendes o quieres vender" aria-invalid={!!sim.error} placeholder="Lo que vendes o tu idea" className={`${campo} ${visto ? "mt-4 sm:mt-6" : "mt-2 sm:mt-3"} h-14 px-4 text-center text-lg sm:h-16 sm:text-2xl ${tiembla ? "as-tiembla" : ""}`} />
+        <input key={tiembla} ref={entrada} autoFocus={tiembla > 0} value={campos.producto} onChange={(e) => escribir({ producto: e.target.value })} onPaste={pegar} maxLength={160} autoComplete="off" enterKeyHint="next" aria-label="Qué vendes o quieres vender" aria-invalid={!!sim.error} placeholder="Lo que vendes o tu idea" className={`${campo} ${visto ? "mt-4 sm:mt-6" : "mt-2 sm:mt-3"} h-14 px-4 text-center text-lg sm:h-16 sm:text-2xl ${tiembla ? "as-tiembla" : ""}`} />
         {continuar("Seguir")}
       </form>}
 
-      {pantalla === "cuenta" && <form onSubmit={seguir}>
+      {pantalla === "cuenta" && !sim.mezcla && <form onSubmit={seguir}>
         <Titular>Cuéntame un poco más</Titular>
         <div role="radiogroup" aria-label="Ya lo vendes" className="mx-auto mt-3 grid max-w-md grid-cols-2 gap-1 rounded-xl border-2 border-white/15 bg-[#0b0b12]/90 p-1 text-sm font-bold sm:mt-5">{([[false, "Es una idea"], [true, "Ya lo vendo"]] as const).map(([v, t]) =>
           <button key={t} type="button" role="radio" aria-checked={vende === v} onClick={() => setVende(v)} className={`mi-press min-h-11 rounded-lg px-3 ${vende === v ? "bg-[#00f2ff] text-[#050508]" : "text-zinc-300 hover:text-white"}`}>{t}</button>)}</div>
@@ -211,10 +215,11 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
           <input value={campos.precio} onFocus={() => mando.current?.acto("peso")} onChange={(e) => escribir({ precio: e.target.value.replace(/[^\d.,]/g, "") })} inputMode="decimal" enterKeyHint="go" autoComplete="off" maxLength={12} placeholder="Precio, si ya lo sabes" className={`${campo} h-14 pl-12 pr-4 text-lg sm:text-xl`} /></label>
         {continuar("Que me contesten")}
       </form>}
+      {pantalla === "cuenta" && sim.mezcla && <><Titular>¿Cuál pruebo?</Titular><Cual m={sim.mezcla} pregunta={false} onProbar={(c, junto) => { setCampos(c); simular(c, null, junto); }} onCorregir={() => sim.setMezcla(null)} /></>}
       {esPregunta(pantalla) && sim.error && <p role="alert" className="mt-3 text-sm text-[#ffb4a8]">{sim.error}</p>}
 
       {pantalla === "corriendo" && <>
-        <Cuentas cuenta={sim.cuenta} />
+        <Cuentas cuenta={sim.cuenta} accion={sim.accion} />
         <div className="mx-auto mt-3 w-full max-w-md shrink-0" role="status">
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full origin-left bg-[#00f2ff] transition-transform duration-300" style={{ transform: `scaleX(${Math.max(0.04, total / 100)})` }} /></div>
           <p className="mt-1.5 text-center text-xs text-zinc-400">{sim.paso}</p>
@@ -226,8 +231,8 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
         <div className="shrink-0 space-y-3 text-center">{ejemplo && <p className="text-xs font-bold tracking-wide text-[#c4a882] [@media(max-height:700px)]:hidden">Ejemplo: {probado.producto}</p>}<Titular>{titularDe(r)}</Titular>
           <Cambio c={corrida} anterior={sim.anterior} />
           {sim.error && <p role="alert" className="text-sm text-[#ffb4a8]">{sim.error}</p>}
-          <Cuentas cuenta={[r.conteos.compra ?? 0, r.conteos.tal_vez ?? 0, r.conteos.no ?? 0]} />
-          <p className="sr-only">Lo comprarían {r.conteos.compra ?? 0}, tal vez {r.conteos.tal_vez ?? 0}, no {r.conteos.no ?? 0}.</p></div>
+          <Cuentas cuenta={[r.conteos.compra ?? 0, r.conteos.tal_vez ?? 0, r.conteos.no ?? 0]} accion={r.accion} />
+          <p className="sr-only">{r.conteos.compra ?? 0} {palabrasDe(r).harian}, tal vez {r.conteos.tal_vez ?? 0}, no {r.conteos.no ?? 0}.</p></div>
         <Platica oferta={oferta} mensajes={dichos(corrida)} className="mx-auto mt-3 min-h-0 w-full max-w-xl flex-1" />
         <p className="mt-2 shrink-0 text-center text-[11px] leading-snug text-zinc-500">{r.personas} {r.publicoTexto.charAt(0).toLowerCase() + r.publicoTexto.slice(1)}. Simuladas con IA: orienta, no garantiza ventas.</p>
       </>}

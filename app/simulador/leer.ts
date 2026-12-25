@@ -1,9 +1,11 @@
-import type { Decision, Freno, Persona } from "@/lib/simulador/core";
+import type { Accion, Decision, Freno, Persona } from "@/lib/simulador/core";
 import type { Resultado } from "@/lib/simulador/motor";
 import type { Etapa, Perfil, Sugerencia } from "@/lib/asistente/perfil";
 
 export type Renglon =
-  | { t: "publico"; nombre: string; categoria: string; texto: string; personas: Persona[] }
+  | { t: "publico"; nombre: string; categoria: string; texto: string; accion: Accion; personas: Persona[] }
+  /** El producto y los detalles hablan de cosas distintas: hay que escoger cuál se prueba. */
+  | { t: "mezcla"; a: string; b: string }
   | { t: "voto"; i: number; d: Decision; m: string; f: Freno }
   | { t: "resumiendo" }
   | { t: "fin"; codigo: string | null; semilla: string; resultado: Resultado }
@@ -15,7 +17,7 @@ const FALLO = "Se cortó la conexión. Intenta otra vez.";
 /** Lee la respuesta en vivo, renglón por renglón. */
 export async function leerFlujo<R extends { t: string } = Renglon>(url: string, cuerpo: unknown, alLlegar: (r: R | { t: "error"; mensaje: string }) => void, senal: AbortSignal): Promise<void> {
   let cerrado = false;
-  const dar = (r: R | { t: "error"; mensaje: string }) => { if (r.t === "fin" || r.t === "error" || r.t === "sin_simulacion") cerrado = true; alLlegar(r); };
+  const dar = (r: R | { t: "error"; mensaje: string }) => { if (r.t === "fin" || r.t === "error" || r.t === "sin_simulacion" || r.t === "mezcla") cerrado = true; alLlegar(r); };
   try {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: senal });
     if (!res.ok || !res.body) { const j = await res.json().catch(() => null) as { mensaje?: string } | null; return dar({ t: "error", mensaje: j?.mensaje ?? FALLO }); }

@@ -122,7 +122,7 @@ export function leerMercado(json: string, segmentos: Segmento[], fuentes: Fuente
 
 // ── 3. Cómo contestarían ────────────────────────────────────────────────────
 
-export interface Simulado { base: "clientes" | "publico"; n: number; si: number; duda: number; rango: [number, number]; frenos: Array<{ nombre: string; n: number }>; frases: Array<{ si: boolean; texto: string }>; cambiar: string[] }
+export interface Simulado { base: "clientes" | "publico"; /** Compra grande: se preguntó si pedirían informes. */ informes?: boolean; n: number; si: number; duda: number; rango: [number, number]; frenos: Array<{ nombre: string; n: number }>; frases: Array<{ si: boolean; texto: string }>; cambiar: string[] }
 export const rangoDe = (k: number, n: number): [number, number] => { const [a, b] = wilson(k, n); return [Math.floor(a * 100), Math.ceil(b * 100)]; };
 
 // ── 4. La lectura ───────────────────────────────────────────────────────────
@@ -146,7 +146,7 @@ export function senalesDe(l: Lanzamiento, d: { mensajes: EnMensajes | null; pare
   else s.push({ estado: "falta", titulo: "Pocos lo han pedido", texto: m.clientes ? `Solo ${m.clientes} de ${m.leidos} clientes lo ${m.clientes === 1 ? "pidió" : "pidieron"}.` : `Ninguno de tus ${m.leidos} clientes leídos lo ha pedido. No quiere decir que no lo quieran: nadie pide lo que no sabe que existe.` });
   // A un WhatsApp de promoción casi nadie contesta: la vara es otra que con el público que mira la oferta.
   const parte = x.si / Math.max(1, x.n), [bien, mal] = x.base === "clientes" ? [0.15, 0.03] : [0.3, 0.1], quienes = x.base === "clientes" ? "simulados a partir de tus clientes" : "personas simuladas de México";
-  s.push({ estado: parte >= bien ? "a_favor" : parte <= mal ? "en_contra" : "falta", titulo: "Cómo contestarían", texto: `${x.si} de ${x.n} ${quienes} lo pedirían.` });
+  s.push({ estado: parte >= bien ? "a_favor" : parte <= mal ? "en_contra" : "falta", titulo: "Cómo contestarían", texto: `${x.si} de ${x.n} ${quienes} ${x.informes ? "pedirían informes" : "lo pedirían"}.` });
   const precios = d.mercado?.competidores.map((c) => c.precio) ?? [];
   if (precios.length >= 3 && l.precio !== null) {
     const min = Math.min(...precios), max = Math.max(...precios);

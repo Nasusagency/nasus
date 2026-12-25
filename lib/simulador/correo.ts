@@ -1,5 +1,5 @@
 /** Estudio completo por correo (puro). Todo lo que viene de la persona o de la IA pasa por `seguro`: sin enlaces. */
-import { NOMBRE_FRENO, pesos, wilson, type Entrada } from "./core";
+import { NOMBRE_FRENO, palabrasDe, pesos, wilson, type Entrada } from "./core";
 import { traeEnlace } from "@/lib/asistente/perfil";
 import { mxn, planPorId } from "@/lib/asistente/planes";
 import type { Resultado } from "./motor";
@@ -17,7 +17,8 @@ export function textoEstudio(e: Entrada, r: Resultado, precioPlan: number, urlMe
   const titular = r.resumen ? seguro(r.resumen.titular) : "";
   return [
     lineas([`${nombre.toUpperCase()}${e.precio === null ? "" : ` A ${pesos(e.precio)}`}`, titular]),
-    lineas(["RESULTADO", `• ${si} de ${k.total} lo comprarían`, `• ${k.tal_vez ?? 0} tal vez`, `• ${k.no ?? 0} no`,
+    lineas(["RESULTADO", `• ${si} de ${k.total} ${palabrasDe(r).harian}`, `• ${k.tal_vez ?? 0} tal vez`, `• ${k.no ?? 0} no`,
+      r.accion === "informes" ? "Algo así nadie lo compra al momento: les preguntamos si pedirían informes o irían a verlo. De ahí a la venta falta que tú los atiendas." : "",
       `Con 100 personas el dato tiene margen: si repitieras el ejercicio con otra gente parecida, lo normal es que entre ${pct(min)} y ${pct(max)} de cada 100 dijeran que sí.`,
       r.interes == null ? "" : `Interés promedio, según lo que dijeron: ${r.interes} de 5.`]),
     lineas(["A QUIÉN LE PREGUNTAMOS", `${r.publicoTexto}. Su edad, ingreso, estudios y lugar salen de la encuesta de hogares 2024 del INEGI.`, r.hoy ? `Con qué te comparan: ${seguro(r.hoy)}` : ""]),

@@ -57,8 +57,8 @@ export async function publicoPrevio(codigo: unknown, entrada: Entrada, espacioId
     const { data } = await (espacioId ? q.eq("espacio_id", espacioId) : q.is("espacio_id", null)).maybeSingle();
     const s = data as Simulacion | null, a = s?.entrada.a;
     if (!s || s.entrada.b || !a || a.producto !== entrada.producto || a.detalle !== entrada.detalle || a.para !== entrada.para) return null;
-    const { nombre, categoria, publico, quienes, hoy, esCita } = s.resultado;
-    return { valida: true, nombre, categoria, publico: limpiarPublico(publico), quienes: quienes ?? "", hoy, esCita };
+    const { nombre, categoria, publico, quienes, hoy, esCita, accion, precioEscrito } = s.resultado;
+    return { valida: true, nombre, categoria, publico: limpiarPublico(publico), quienes: quienes ?? "", hoy, esCita, accion: accion ?? "compra", precioEscrito: precioEscrito ?? "", otraCosa: "" };
   } catch { return null; }
 }
 

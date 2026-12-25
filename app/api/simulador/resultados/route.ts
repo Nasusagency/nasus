@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   const r = sim.resultado, atribucion = sanearAtribucion(b.atribucion);
   const lead = await sincronizarLead({
     numero, ciclo: "registrado", origen: "assistant_web", atribucion, correo,
-    simulacion: { codigo, negocio: r.perfil?.negocio ?? r.nombre, producto: r.nombre, precio: sim.entrada.a.precio, etapa: r.etapa ?? null, plan_sugerido: r.plan?.id ?? null, compran: r.conteos.compra ?? 0, de: r.conteos.total },
+    simulacion: { codigo, negocio: r.perfil?.negocio ?? r.nombre, producto: r.nombre, precio: sim.entrada.a.precio, etapa: r.etapa ?? null, plan_sugerido: r.plan?.id ?? null, compran: r.conteos.compra ?? 0, de: r.conteos.total, ...(r.accion === "informes" ? { informes: true } : {}) },
   });
   // Mandarlo es aceptar (CONSENT_ESTUDIO, a la vista junto al botón). Quien ya se dio de baja sigue de baja.
   if (lead && b.novedades === true) {

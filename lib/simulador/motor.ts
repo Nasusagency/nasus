@@ -6,8 +6,8 @@ import { registrarConsumo, usoAnthropic } from "@/lib/consumo/log";
 import poblacionMx from "./datos/poblacion-mx.json";
 import {
   ANCLAS, ESQUEMA_DOS, ESQUEMA_INTERPRETE, ESQUEMA_RESUMEN, ESQUEMA_UNA, PROMPT_INTERPRETE, PROMPT_PERSONA, PROMPT_RESUMEN,
-  contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, publicoPosible, porGrupo, porSuerte, textoEntrada, textoPublico,
-  type Conteos, type Entrada, type Freno, type Interpretacion, type Persona, type Poblacion, type Publico, type Resumen, type Voto,
+  conPrecioEscrito, contar, frenos, interes, leerInterpretacion, leerResumen, leerVoto, mejorGrupo, mensajeDos, mensajeResumen, mensajeUna, muestra, publicoPosible, porGrupo, porSuerte, textoEntrada, textoPublico,
+  type Accion, type Conteos, type Entrada, type Freno, type Interpretacion, type Persona, type Poblacion, type Publico, type Resumen, type Voto,
 } from "./core";
 
 import type { Etapa, Perfil, Sugerencia } from "@/lib/asistente/perfil";
@@ -92,6 +92,10 @@ async function interesPromedio(votos: Array<Voto | null>, gasto: Gasto): Promise
 export interface Resultado {
   nombre: string; categoria: string; publico: Publico; publicoTexto: string; quienes?: string; hoy: string; esCita: boolean;
   personas: number; conteos: Conteos; frenos: Array<{ freno: Freno; n: number }>; grupo: ReturnType<typeof mejorGrupo>; interes: number | null; resumen: Resumen | null;
+  /** Qué se preguntó. Sin el dato (simulaciones viejas) = si lo comprarían. */
+  accion?: Accion;
+  /** El precio como venía en el texto, para cambiarlo ahí también al probar otro. */
+  precioEscrito?: string;
   /** Solo con dos opciones: quién ganó, o «empate» si la diferencia pudo ser suerte. */
   gana?: "a" | "b" | "empate";
   frases: Array<{ d: Voto["d"]; pienso: string }>;
@@ -102,9 +106,18 @@ export interface Resultado {
 }
 
 export type Suceso =
-  | { t: "publico"; nombre: string; categoria: string; texto: string; personas: Persona[] }
+  | { t: "publico"; nombre: string; categoria: string; texto: string; accion: Accion; personas: Persona[] }
   | { t: "voto"; i: number; d: Voto["d"]; m: string; f: Freno }
   | { t: "resumiendo" };
+
+/** Lee la idea: a quién se le vende, qué preguntarle a la gente y si el producto y los detalles hablan de lo mismo. */
+export async function interpretar(p: { entrada: Entrada; b?: Entrada | null; feature: string; espacioId?: string; cortar?: AbortSignal }): Promise<Interpretacion | null> {
+  const gasto = new Gasto();
+  try {
+    const json = await pedirJson({ system: PROMPT_INTERPRETE, user: `${textoEntrada(p.entrada)}${p.b ? `\n<otra_version>\n${textoEntrada(p.b)}\n</otra_version>` : ""}`, schema: ESQUEMA_INTERPRETE, gasto, max: 500, cortar: p.cortar });
+    return json ? leerInterpretacion(json, p.entrada) : null;
+  } finally { gasto.registrar(p.feature, p.espacioId); }
+}
 
 /**
  * Una simulación completa. `semilla` igual = la misma gente (para comparar precios). `previa` evita volver a interpretar la
@@ -113,28 +126,25 @@ export type Suceso =
 export async function simular(p: {
   entrada: Entrada; b?: Entrada | null; n: number; semilla: string; feature: string; espacioId?: string; previa?: Interpretacion | null;
   emitir?: (s: Suceso) => void; cortar?: AbortSignal;
-}): Promise<{ ok: true; resultado: Resultado; interpretacion: Interpretacion; votos: Array<Voto | null> } | { ok: false; error: "no_valida" | "ia" | "cortada" }> {
+}): Promise<{ ok: true; /** La oferta que se enseñó, ya con el precio que venía en el texto. */ entrada: Entrada; resultado: Resultado; interpretacion: Interpretacion; votos: Array<Voto | null> } | { ok: false; error: "no_valida" | "ia" | "cortada" }> {
   const gasto = new Gasto();
   try {
-    let inter = p.previa ?? null;
-    if (!inter) {
-      const json = await pedirJson({ system: PROMPT_INTERPRETE, user: `${textoEntrada(p.entrada)}${p.b ? `\n<otra_version>\n${textoEntrada(p.b)}\n</otra_version>` : ""}`, schema: ESQUEMA_INTERPRETE, gasto, max: 400, cortar: p.cortar });
-      inter = json ? leerInterpretacion(json, p.entrada) : null;
-    }
+    const inter = p.previa ?? await interpretar(p);
     if (!inter) return { ok: false, error: p.cortar?.aborted ? "cortada" : "ia" };
     if (!inter.valida) return { ok: false, error: "no_valida" };
 
+    const { accion } = inter, entrada = p.b ? p.entrada : conPrecioEscrito(p.entrada, inter.precioEscrito);
     // El público que sí se pudo juntar: es el que se le dice a la persona.
     const { publico } = publicoPosible(POBLACION, inter.publico, p.n), quienes = inter.quienes;
     const personas = muestra(POBLACION, publico, p.n, p.semilla), publicoTexto = [textoPublico(publico), quienes].filter(Boolean).join(", ");
-    p.emitir?.({ t: "publico", nombre: inter.nombre, categoria: inter.categoria, texto: publicoTexto, personas });
+    p.emitir?.({ t: "publico", nombre: inter.nombre, categoria: inter.categoria, texto: publicoTexto, accion, personas });
     const votos: Array<Voto | null> = Array(personas.length).fill(null);
     let fallos = 0;
     await enParalelo(personas, async (persona, i) => {
       if (fallos > 15) return; // la IA está caída: no se gasta en el resto
       const alReves = i % 2 === 1;
       const json = await pedirJson({
-        system: PROMPT_PERSONA, user: p.b ? mensajeDos(persona, p.entrada, p.b, inter.hoy, alReves, quienes) : mensajeUna(persona, p.entrada, inter.hoy, quienes),
+        system: PROMPT_PERSONA, user: p.b ? mensajeDos(persona, entrada, p.b, inter.hoy, alReves, quienes, accion) : mensajeUna(persona, entrada, inter.hoy, quienes, accion),
         schema: p.b ? ESQUEMA_DOS : ESQUEMA_UNA, gasto, cortar: p.cortar,
       });
       const v = json ? leerVoto(json, p.b ? "dos" : "una", alReves) : null;
@@ -147,15 +157,16 @@ export async function simular(p: {
 
     p.emitir?.({ t: "resumiendo" });
     const [json, prom] = await Promise.all([
-      pedirJson({ system: PROMPT_RESUMEN, user: mensajeResumen(p.entrada, p.b ?? null, votos), schema: ESQUEMA_RESUMEN, gasto, max: 600, cortar: p.cortar }),
-      p.b ? Promise.resolve(null) : interesPromedio(votos, gasto),
+      pedirJson({ system: PROMPT_RESUMEN, user: mensajeResumen(entrada, p.b ?? null, votos, accion), schema: ESQUEMA_RESUMEN, gasto, max: 600, cortar: p.cortar }),
+      // Las frases de referencia hablan de comprar: con «pedir informes» el 1 a 5 no diría nada.
+      p.b || accion === "informes" ? Promise.resolve(null) : interesPromedio(votos, gasto),
     ]);
     const a = conteos.a ?? 0, b = conteos.b ?? 0;
     const frases = (["compra", "a", "b", "tal_vez", "no", "ninguna"] as const).flatMap((d) => votos.filter((v): v is Voto => v?.d === d && !!v.pienso).slice(0, 6).map((v) => ({ d: v.d, pienso: v.pienso })));
     return {
-      ok: true, interpretacion: inter, votos,
+      ok: true, entrada, interpretacion: inter, votos,
       resultado: {
-        nombre: inter.nombre, categoria: inter.categoria, publico, publicoTexto, quienes, hoy: inter.hoy, esCita: inter.esCita,
+        nombre: inter.nombre, categoria: inter.categoria, publico, publicoTexto, quienes, hoy: inter.hoy, esCita: inter.esCita, accion, ...(inter.precioEscrito && !p.b ? { precioEscrito: inter.precioEscrito } : {}),
         personas: conteos.total, conteos, frenos: frenos(votos), grupo: mejorGrupo(personas, votos), grupos: porGrupo(personas, votos), interes: prom, resumen: json ? leerResumen(json) : null, frases,
         ...(p.b ? { gana: porSuerte(a, b) < 0.05 ? (a > b ? "a" as const : "b" as const) : "empate" as const } : {}),
       },

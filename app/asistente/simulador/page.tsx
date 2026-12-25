@@ -76,6 +76,8 @@ export default function MetodoSimulador() {
         <p>Se hace una consulta a la IA <b>por persona</b>. Ninguna sabe qué dijeron las demás: si opinaran en grupo, terminarían copiándose. Esto es lo que recibe una de ellas:</p>
         <blockquote className="border-l-2 border-[#c4a882] pl-4 text-sm leading-7 text-[#f6f3ec]">{describirPersona(EJEMPLO, "que compran fruta cada semana para su casa")}</blockquote>
         <p>Primero escribe lo que piensa y después dice qué tan probable es que lo compre la próxima vez que le haga falta, en cinco pasos: de «seguro que sí» a «seguro que no». «Seguro» y «probablemente sí» cuentan como «lo compran». También dice qué la frenó. Pedirle que piense antes evita respuestas al vuelo. También se le dice con qué resuelve hoy la gente lo mismo, porque nadie compra comparando contra nada.</p>
+        <p><b>Un departamento no se compra como un café.</b> En lo que primero se pregunta o se va a ver (casa, auto, remodelación, boda) la pregunta cambia: qué tan probable es que pida informes o vaya a verlo. El resultado dice «18 de 100 pedirían informes», nunca que lo comprarían. Si cuesta menos de $1,000 siempre se pregunta por la compra, y arriba de $50,000 siempre por los informes.</p>
+        <p>Si el producto y los detalles hablan de cosas distintas, te preguntamos cuál probar antes de simular.</p>
         <p>Qué tanto pesa el precio en su casa <b>lo calcula el código</b>, comparándolo con lo que entra al mes: menos del 1 % es un gasto chico; arriba del 12 %, uno muy grande. Los cortes son un supuesto nuestro.</p>
         <p>Si comparas dos versiones, <b>la mitad las ve en un orden y la mitad en el otro</b>. Así no gana la primera solo por ir primero.</p>
       </Parte>

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import poblacion from "@/lib/simulador/datos/poblacion-mx.json";
 import {
-  ESTADOS, pesoDelPrecio, publicoPosible, PUBLICO_TODOS, ESQUEMA_DOS, codigoEnTexto, codigoNuevo, compararPareado, contar, describirPersona, frenos, interes, leerInterpretacion, leerVoto, limpiarEntrada, limpiarPublico, mejorGrupo, mensajeDos, mensajeUna, muestra, porSuerte,
+  accionDe, conPrecioEscrito, leerPrecio, mensajeResumen, palabrasDe, quitarSaludo, repartirPegado, ESTADOS, pesoDelPrecio, publicoPosible, PUBLICO_TODOS, ESQUEMA_DOS, codigoEnTexto, codigoNuevo, compararPareado, contar, describirPersona, frenos, interes, leerInterpretacion, leerVoto, limpiarEntrada, limpiarPublico, mejorGrupo, mensajeDos, mensajeUna, muestra, porSuerte,
   textoEntrada, textoPublico, porGrupo, wilson, type Persona, type Poblacion, type Voto,
 } from "@/lib/simulador/core";
 import { OFERTAS, fichasFicticias, revisar } from "@/lib/simulador/revision";
@@ -85,11 +85,51 @@ test("se le pregunta a quien le sirve: estado, situación, peso del precio y esc
   assert.deepEqual(["seguro_que_si", "probablemente_si", "tal_vez", "probablemente_no", "seguro_que_no", "toString"].map(v), ["compra", "compra", "tal_vez", "no", "no", undefined]);
 });
 
+test("texto pegado de otro chat: se quita el saludo y no se toca lo demás", () => {
+  assert.equal(quitarSaludo("¡Aquí lo tienes completo, listo para mandar: Se trata de una Tanda Empresarial"), "Se trata de una Tanda Empresarial");
+  assert.equal(quitarSaludo("¡Perfecto! Corregido ✅ Tenis para correr. ¿Quieres que lo ajuste a otro tono?"), "Tenis para correr.");
+  assert.equal(quitarSaludo("Claro que sí, aquí está el texto: **Tenis** de piel"), "Tenis de piel");
+  for (const t of ["Chocolate con avellana", "Perfecto Café", "Comida lista para enviar", "Aquí se habla inglés: clases", "Clases. ¿Quieres aprender inglés?", "Hola Pan, panadería", "Tenis hechos aquí en León: $900", "Te paseo a tu perro"]) assert.equal(quitarSaludo(t), t);
+  assert.equal(quitarSaludo("¡Listo!"), "¡Listo!", "si no queda nada, se deja");
+  const largo = "¡Aquí lo tienes, listo para mandar: Se trata de una Tanda Empresarial para dueños de negocio. Cada mes un socio recibe $50,000 y los demás aportan. Son 10 socios.";
+  const r = repartirPegado(largo);
+  assert.deepEqual(r, { producto: "Tanda Empresarial para dueños de negocio", detalle: "Cada mes un socio recibe $50,000 y los demás aportan. Son 10 socios." });
+  assert.deepEqual(repartirPegado("Chocolate con avellana"), { producto: "Chocolate con avellana", detalle: "" });
+  assert.equal(repartirPegado("¡Aquí lo tienes completo, listo para mandar: Se trata de una Tanda Empresarial").producto, "Tanda Empresarial");
+  const sinPunto = repartirPegado("palabra ".repeat(60));
+  assert.ok(sinPunto.producto.length <= 110 && /palabra$/.test(sinPunto.producto));
+  const uno = limpiarEntrada({ producto: largo.slice(0, 160), detalle: "¡Listo! Corregido: tenis" })!;
+  assert.deepEqual(limpiarEntrada(uno), uno, "limpiar dos veces da lo mismo: al cambiar el precio se reconoce la misma idea");
+  assert.ok(!/Aquí|Corregido/.test(uno.producto + uno.detalle));
+});
+
+test("compras grandes: se pregunta por informes y el precio del texto cuenta", () => {
+  assert.deepEqual([accionDe("informes", 95), accionDe("al_momento", 1_500_000), accionDe("informes", 8000), accionDe("al_momento", 8000), accionDe("informes", null), accionDe(undefined, null)], ["compra", "informes", "informes", "compra", "informes", "compra"]);
+  assert.deepEqual(["$1,500,000", "1.5 millones", "1 millón de pesos", "450 pesos", "$1.500.000", "$99.50", "80 mil", "65 m²", "10 socios", "gratis"].map(leerPrecio), [1_500_000, 1_500_000, 1_000_000, 450, 1_500_000, 99.5, 80_000, null, null, null]);
+  const e = limpiarEntrada({ producto: "Departamentos en preventa", detalle: "Desde $1,500,000 con estacionamiento" })!;
+  const lee = (o: object) => leerInterpretacion(JSON.stringify({ valida: true, nombre: "Departamento", categoria: "vivienda", publico: {}, quienes: "que andan buscando departamento", hoy: "", es_cita: false, decision: "al_momento", precio_escrito: "", otra_cosa: "", ...o }), e)!;
+  const i = lee({ precio_escrito: "$1,500,000" });
+  assert.deepEqual([i.accion, i.precioEscrito], ["informes", "$1,500,000"]);
+  assert.equal(lee({ precio_escrito: "$900,000" }).precioEscrito, "", "un precio que no está en el texto no se cree");
+  const con = conPrecioEscrito(e, i.precioEscrito);
+  assert.equal(con.precio, 1_500_000);
+  assert.match(conPrecioEscrito({ ...e, precio: 1_200_000 }, i.precioEscrito).detalle, /Desde \$1,200,000 con/, "al probar otro precio la oferta no dice dos");
+  assert.equal(conPrecioEscrito({ producto: "Pan", detalle: "a $50, caja a $500", para: "", precio: 60 }, "$50").detalle, "a $60, caja a $500");
+  const [p] = muestra(P, PUBLICO_TODOS, 1, "s"), persona = { ...p, ingresoHogar: 15000 };
+  const m = mensajeUna(persona, con, "", i.quienes, i.accion);
+  assert.match(m, /unos 8 años de todo lo que entra[\s\S]*pidas informes o vayas a verlo\?$/);
+  assert.match(mensajeUna(persona, con, ""), /que lo compres\?$/);
+  assert.match(mensajeResumen(con, null, [voto("compra")], "informes"), /Pedirían informes: 1[\s\S]*no si lo comprarían/);
+  assert.equal(palabrasDe({}).harian, "lo comprarían", "lo guardado antes sigue diciendo lo que se preguntó");
+  assert.equal(lee({ otra_cosa: "Tenis para correr" }).otraCosa, "Tenis para correr");
+  assert.equal(leerInterpretacion(JSON.stringify({ valida: true, otra_cosa: "Tenis" }), { ...e, detalle: "" })!.otraCosa, "", "sin detalles no hay con qué confundirse");
+});
+
 test("la revisión del motor detecta que todos digan que no (lo que pasó el 23-dic-2026)", () => {
   const c = (id: string, compra: number) => ({ id, conteos: { total: 100, compra } });
   const malo = revisar(OFERTAS.map((o) => c(o.id, 0)));
   assert.ok(malo.filter((r) => r.bien === false).length >= 4);
-  const bien = revisar([c("garrafon", 70), c("chocolate", 45), c("cafe", 50), c("cafe_caro", 20), c("fruta", 40), c("fruta_cara", 2), c("ingles", 25), c("cera", 10), c("piedras", 0), c("millonario", 0), c("clientes", 30), c("clientes_caro", 0)]);
+  const bien = revisar([c("garrafon", 70), c("chocolate", 45), c("cafe", 50), c("cafe_caro", 20), c("fruta", 40), c("fruta_cara", 2), c("ingles", 25), c("cera", 10), c("piedras", 0), c("millonario", 0), c("depa", 25), c("clientes", 30), c("clientes_caro", 0)]);
   assert.ok(bien.every((r) => r.bien));
   assert.ok(revisar([]).every((r) => r.bien === null));
   assert.ok(revisar(OFERTAS.map((o) => c(o.id, 95))).some((r) => r.bien === false), "que todos digan que sí tampoco pasa");

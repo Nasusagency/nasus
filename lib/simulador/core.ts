@@ -104,18 +104,57 @@ export function muestra(p: Poblacion, publico: Publico, n: number, semilla: stri
 
 // ── Lo que se simula ────────────────────────────────────────────────────────
 
+const PRECIO_MAX = 100_000_000;
 export interface Entrada { producto: string; precio: number | null; detalle: string; para: string }
 
 const limpio = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 
+// La gente pega lo que le escribió otro chat, con todo y saludo («¡Aquí lo tienes completo, listo para mandar: …»).
+const SALUDO = /^[¡\s"«*#]*(?:claro(?: que s[ií])?|perfecto|listo|por supuesto|hola|buen[oa]s (?:d[ií]as|tardes|noches)|corregid[oa]|excelente|entendido|con gusto|de acuerdo)\s*[!.,:✅👍✨]+\s*/iu;
+const INTRO = /^[¡\s"«*#]*(?:aqu[ií]\s+(?:te\s+|lo\s+|la\s+)*(?:tienes|va|est[aá]|complet[oa]|dejo|paso)|te\s+(?:lo\s+|la\s+)?(?:dejo|paso|comparto)|est[ea] es (?:el texto|el mensaje|la versi[oó]n))(?![\p{L}])[^:!]{0,160}[:!]\s*/iu;
+const CIERRE = /\s*(?:¿(?:quieres|deseas|te gustar[ií]a|necesitas) que (?:lo|la|le|te|haga|ajuste|agregue|cambie|prepare)(?![\p{L}])[^?]*\?|si (?:quieres|gustas|necesitas),? (?:lo|la|te|le)?\s*(?:puedo|ajusto|cambio|preparo|hago)(?![\p{L}])[^.!?]*[.!?]?|av[ií]same si (?:quieres|necesitas|hay)(?![\p{L}])[^.!?]*[.!?]?)[\s"»*]*$/iu;
+/** Quita el saludo y la despedida de un texto pegado. Si no queda nada, lo deja como estaba. */
+export function quitarSaludo(texto: string): string {
+  let t = texto.replace(/\*\*/g, "").trim();
+  for (let antes = ""; antes !== t;) { antes = t; t = t.replace(INTRO, "").replace(SALUDO, "").replace(CIERRE, "").trim(); }
+  return t.replace(/[^\p{L}]/gu, "").length < 3 ? texto.trim() : t;
+}
+const LARGO_PRODUCTO = 110;
+const enPalabra = (t: string, max: number) => (t.length <= max ? t : t.slice(0, max + 1).replace(/\s+\S*$/, "").slice(0, max).replace(/[\s,;:]+$/, ""));
+/** Un párrafo pegado donde va el producto: la primera frase es qué vende y lo demás, los detalles. */
+export function repartirPegado(texto: string): { producto: string; detalle: string } {
+  const t = quitarSaludo(limpio(texto, 2000));
+  const que = (x: string) => { const y = x.replace(/^(?:se trata de|ser[ií]a)\s+(?:una?|unos|unas|el|la)\s+/iu, ""); return y.charAt(0).toUpperCase() + y.slice(1); };
+  if (t.length <= LARGO_PRODUCTO) return { producto: que(t), detalle: "" };
+  const frase = /^.{12,110}?[.!?;:](?=\s)/u.exec(t)?.[0], resto = frase ? t.slice(frase.length).trim() : "";
+  return { producto: que(enPalabra(frase ? frase.replace(/[.;:]$/, "") : t, LARGO_PRODUCTO)), detalle: enPalabra(resto || t, 600) };
+}
+
+/** Un precio como lo escribe la gente: «$1,500,000», «1.5 millones», «450 pesos». null si no es claramente dinero. */
+export function leerPrecio(t: string): number | null {
+  const m = /(\$)?\s*(\d[\d.,]*)\s*(millones|mill[oó]n|mdp|mil)?\s*(?:de\s+)?(pesos|mxn)?/iu.exec(t);
+  if (!m || (!m[1] && !m[3] && !m[4])) return null;
+  const crudo = m[2].replace(/[.,]+$/, ""), junto = /^\d{1,3}(?:[.,]\d{3})+$/.test(crudo) && !m[3] ? crudo.replace(/[.,]/g, "") : crudo.replace(/,(?=\d{3})/g, "").replace(",", ".");
+  const n = Number(junto) * (!m[3] ? 1 : /^mil$/i.test(m[3]) ? 1000 : 1_000_000);
+  return Number.isFinite(n) && n > 0 && n <= PRECIO_MAX ? Math.round(n * 100) / 100 : null;
+}
+/** El precio que venía escrito en el texto. Si después se prueba otro, también se cambia ahí: si no, la oferta diría dos. */
+export function conPrecioEscrito(e: Entrada, escrito: string): Entrada {
+  const p = escrito ? leerPrecio(escrito) : null;
+  if (p === null || e.precio === p) return e;
+  if (e.precio === null) return { ...e, precio: p };
+  const nuevo = pesos(e.precio), busca = new RegExp(`${escrito.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![.,]?\\d)`, "g"), cambia = (t: string) => t.replace(busca, () => nuevo);
+  return { ...e, producto: cambia(e.producto), detalle: cambia(e.detalle) };
+}
+
 export function limpiarEntrada(v: unknown): Entrada | null {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  const producto = limpio(o.producto, 160);
+  const producto = enPalabra(quitarSaludo(limpio(o.producto, 600)), 160);
   if (producto.replace(/[^\p{L}]/gu, "").length < 3) return null;
   const crudo = typeof o.precio === "number" ? o.precio : typeof o.precio === "string" && o.precio.trim() ? Number(o.precio.replace(/[$,\s]/g, "")) : NaN;
   if (typeof o.precio === "string" && o.precio.trim() && !Number.isFinite(crudo)) return null;
-  const precio = Number.isFinite(crudo) && crudo > 0 && crudo <= 10_000_000 ? Math.round(crudo * 100) / 100 : null;
-  return { producto, precio, detalle: limpio(o.detalle, 600), para: limpio(o.para, 160) };
+  const precio = Number.isFinite(crudo) && crudo > 0 && crudo <= PRECIO_MAX ? Math.round(crudo * 100) / 100 : null;
+  return { producto, precio, detalle: enPalabra(quitarSaludo(limpio(o.detalle, 1200)), 600), para: limpio(o.para, 160) };
 }
 
 export function limpiarPublico(v: unknown): Publico {
@@ -146,7 +185,10 @@ Devuelve:
 - publico: a quién se le vende. Usa lo que la persona escribió en «para quién»; si no dijo nada, el público natural del producto y, ante la duda, el más amplio. nivel y lugar solo si es evidente; si no, "todos". estado: solo si dice que vende o entrega en un estado, ciudad o colonia concretos (Guadalajara = Jalisco); si no, "todos".
 - quienes: qué hace o qué le pasa a la gente a la que le puede servir, para preguntarle a ella y no a cualquiera. Empieza con «que», en tercera persona del plural y máximo 12 palabras: «que compran fruta cada semana para su casa», «que están calvos o se rapan», «que quieren aprender inglés y trabajan». Solo la situación: nunca digas que les gusta la oferta, que la buscan o que les alcanza.
 - hoy: en una frase corta, qué usa hoy la gente en México para resolver lo mismo. Sin marcas ni cifras.
-- es_cita: true si se vende por cita (estética, consulta, clases).`;
+- es_cita: true si se vende por cita (estética, consulta, clases).
+- decision: "informes" si es algo que nadie compra al momento y primero se pregunta, se cotiza o se va a ver: casa, departamento, terreno, auto, remodelación, boda, carrera universitaria, franquicia, maquinaria. Lo demás, "al_momento". Con "informes", quienes dice que lo andan buscando: «que andan buscando departamento para comprar».
+- precio_escrito: el precio de venta de la oferta tal como viene escrito dentro de los detalles o del producto, letra por letra y con su signo o su palabra: «$1,500,000», «1.5 millones», «450 pesos». Vacío si no viene o si es otra cosa (un enganche, un envío, lo que cobra la competencia).
+- otra_cosa: casi siempre vacío. Solo si los detalles hablan de un producto o negocio claramente distinto al de «producto» (uno dice una tanda y el otro unos tenis): cómo se llama lo que describen los detalles, en máximo 6 palabras; en ese caso «nombre» es solo lo de «producto». Si los detalles explican, completan o amplían lo mismo, o «producto» es el nombre o el giro del negocio que vende eso, va vacío.`;
 
 export const ESQUEMA_INTERPRETE = {
   type: "object", additionalProperties: false,
@@ -162,11 +204,26 @@ export const ESQUEMA_INTERPRETE = {
       required: ["edad_min", "edad_max", "sexo", "nivel", "lugar", "estado"],
     },
     quienes: { type: "string" }, hoy: { type: "string" }, es_cita: { type: "boolean" },
+    decision: { type: "string", enum: ["al_momento", "informes"] }, precio_escrito: { type: "string" }, otra_cosa: { type: "string" },
   },
-  required: ["valida", "nombre", "categoria", "publico", "quienes", "hoy", "es_cita"],
+  required: ["valida", "nombre", "categoria", "publico", "quienes", "hoy", "es_cita", "decision", "precio_escrito", "otra_cosa"],
 } as const;
 
-export interface Interpretacion { valida: boolean; nombre: string; categoria: string; publico: Publico; /** «que compran fruta cada semana»; vacío en simulaciones viejas. */ quienes: string; hoy: string; esCita: boolean }
+/** Qué se le pregunta a la gente: si lo compraría o, en compras grandes, si pediría informes o iría a verlo. */
+export type Accion = "compra" | "informes";
+export const PALABRAS: Record<Accion, { harian: string; hacen: string; pregunta: string }> = {
+  compra: { harian: "lo comprarían", hacen: "Lo compran", pregunta: "¿Lo comprarías?" },
+  informes: { harian: "pedirían informes", hacen: "Piden informes", pregunta: "¿Pedirías informes o irías a verlo?" },
+};
+/** Sin el dato (simulaciones viejas) se preguntó si lo comprarían. */
+export const palabrasDe = (r: { accion?: Accion }) => PALABRAS[r.accion ?? "compra"];
+/** La IA propone, pero en los extremos decide el precio: nadie pide informes de algo de $95 ni compra al momento algo de $300,000. */
+export const accionDe = (propuesta: unknown, precio: number | null): Accion => (precio !== null && precio < 1000 ? "compra" : precio !== null && precio >= 50_000 ? "informes" : propuesta === "informes" ? "informes" : "compra");
+
+export interface Interpretacion {
+  valida: boolean; nombre: string; categoria: string; publico: Publico; /** «que compran fruta cada semana»; vacío en simulaciones viejas. */ quienes: string; hoy: string; esCita: boolean;
+  accion: Accion; /** El precio como venía en el texto («$1,500,000»), o vacío. */ precioEscrito: string; /** Lo que describen los detalles, si es otra cosa. */ otraCosa: string;
+}
 
 const quienesDe = (v: unknown) => { const t = limpio(v, 110).replace(/[.\s]+$/, ""); return /^que\s/i.test(t) ? `que ${t.slice(4)}` : ""; };
 
@@ -174,9 +231,11 @@ export function leerInterpretacion(json: string, entrada: Entrada): Interpretaci
   try {
     const o = JSON.parse(json) as Record<string, unknown>;
     if (typeof o.valida !== "boolean") return null;
+    const escrito = limpio(o.precio_escrito, 40), precioEscrito = escrito && `${entrada.producto} ${entrada.detalle}`.includes(escrito) && leerPrecio(escrito) !== null ? escrito : "";
     return {
       valida: o.valida, nombre: limpio(o.nombre, 60) || entrada.producto.slice(0, 60), categoria: limpio(o.categoria, 40).toLowerCase(),
       publico: limpiarPublico(o.publico), quienes: quienesDe(o.quienes), hoy: limpio(o.hoy, 200), esCita: o.es_cita === true,
+      accion: accionDe(o.decision, conPrecioEscrito(entrada, precioEscrito).precio), precioEscrito, otraCosa: entrada.detalle ? limpio(o.otra_cosa, 60) : "",
     };
   } catch { return null; }
 }
@@ -204,20 +263,23 @@ const BOLSILLO: Record<Persona["nivel"], string> = { bajo: "El dinero de la casa
 export const describirPersona = (p: Persona, quienes = "") => `Eres ${p.hombre ? "hombre" : "mujer"} de ${p.edad} años. Vives en ${p.ciudad ? "una ciudad" : "una localidad chica"} de ${p.estado}, en una casa de ${p.integrantes} ${p.integrantes === 1 ? "persona" : "personas"}. Estudios: ${p.estudios}. ${BOLSILLO[p.nivel]}: entran unos ${pesos(p.ingresoHogar)} al mes en total${p.ingresoPropio >= 1500 ? "" : " y tú casi no tienes ingreso propio"}. Al comprar: ${p.rasgos}.${quienes ? ` Eres de las personas ${dato(quienes)}.` : ""}`;
 
 /** Lo que pesa un precio en una casa. Lo calcula el código: la IA hace mal esa cuenta y casi todo le parece caro. */
-export function pesoDelPrecio(precio: number | null, ingresoHogar: number): string {
+export function pesoDelPrecio(precio: number | null, ingresoHogar: number, accion: Accion = "compra"): string {
   if (precio === null || ingresoHogar <= 0) return "";
   const x = precio / ingresoHogar;
+  if (accion === "informes" && x >= 2) return `Equivale a unos ${x < 24 ? `${Math.round(x)} meses` : `${Math.round(x / 12)} años`} de todo lo que entra en tu casa. Algo así casi siempre se paga con ahorro, a plazos o con crédito.`;
   return x < 0.01 ? "Para tu casa es un gasto chico." : x < 0.04 ? "Para tu casa es un gasto que se nota, pero cabe." : x < 0.12 ? "Para tu casa es un gasto fuerte: hay que pensarlo." : x < 0.5 ? "Para tu casa es un gasto muy grande: habría que juntar o pagarlo en partes." : "Cuesta más de medio mes de lo que entra en tu casa.";
 }
-const oferta = (e: Entrada) => `${dato(e.producto)}${e.detalle ? `. ${dato(e.detalle)}` : ""}. ${e.precio === null ? "No dice el precio" : `Cuesta ${pesos(e.precio)}`}.`;
+const cuerpoOferta = (e: Entrada) => (!e.detalle ? e.producto : e.detalle.toLowerCase().startsWith(e.producto.toLowerCase()) ? e.detalle : `${e.producto}. ${e.detalle}`).replace(/[.\s]+$/, "");
+const oferta = (e: Entrada) => `${dato(cuerpoOferta(e))}. ${e.precio === null ? "No dice el precio" : `Cuesta ${pesos(e.precio)}`}.`;
 const contexto = (hoy: string) => (hoy ? `\nHoy la gente suele resolverlo así: ${dato(hoy)}` : "");
-const pesa = (p: Persona, precio: number | null, cual = "") => { const t = pesoDelPrecio(precio, p.ingresoHogar); return t && `\n${cual}${t}`; };
+const pesa = (p: Persona, precio: number | null, accion: Accion, cual = "") => { const t = pesoDelPrecio(precio, p.ingresoHogar, accion); return t && `\n${cual}${t}`; };
 
-export const mensajeUna = (p: Persona, e: Entrada, hoy: string, quienes = "") => `${describirPersona(p, quienes)}\n\n<oferta>${oferta(e)}</oferta>${pesa(p, e.precio)}${contexto(hoy)}\n\nLa próxima vez que te haga falta algo así, ¿qué tan probable es que lo compres?`;
+const INFORMES = "Algo así nadie lo compra al momento: primero se pregunta, se compara y se va a ver. Pedir informes es gratis y no te compromete, pero tampoco lo haces con todo lo que ves.";
+export const mensajeUna = (p: Persona, e: Entrada, hoy: string, quienes = "", accion: Accion = "compra") => `${describirPersona(p, quienes)}\n\n<oferta>${oferta(e)}</oferta>${pesa(p, e.precio, accion)}${contexto(hoy)}\n\n${accion === "informes" ? `${INFORMES} Si te topas con esta oferta, ¿qué tan probable es que pidas informes o vayas a verlo?` : "La próxima vez que te haga falta algo así, ¿qué tan probable es que lo compres?"}`;
 /** `alReves` cambia el orden en que se le enseñan: así el lugar en la pantalla no decide al ganador. */
-export const mensajeDos = (p: Persona, a: Entrada, b: Entrada, hoy: string, alReves: boolean, quienes = "") => {
+export const mensajeDos = (p: Persona, a: Entrada, b: Entrada, hoy: string, alReves: boolean, quienes = "", accion: Accion = "compra") => {
   const [x, y] = alReves ? [b, a] : [a, b];
-  return `${describirPersona(p, quienes)}\n\n<opcion_1>${oferta(x)}</opcion_1>\n<opcion_2>${oferta(y)}</opcion_2>${pesa(p, x.precio, "La 1: ")}${pesa(p, y.precio, "La 2: ")}${contexto(hoy)}\n\nSolo puedes elegir una, o ninguna. La próxima vez que te haga falta algo así, ¿cuál comprarías?`;
+  return `${describirPersona(p, quienes)}\n\n<opcion_1>${oferta(x)}</opcion_1>\n<opcion_2>${oferta(y)}</opcion_2>${pesa(p, x.precio, accion, "La 1: ")}${pesa(p, y.precio, accion, "La 2: ")}${contexto(hoy)}\n\n${accion === "informes" ? `${INFORMES} Solo puedes elegir una, o ninguna. ¿De cuál pedirías informes o cuál irías a ver?` : "Solo puedes elegir una, o ninguna. La próxima vez que te haga falta algo así, ¿cuál comprarías?"}`;
 };
 
 const esquemaDecision = (opciones: string[]) => ({
@@ -360,11 +422,12 @@ export function leerResumen(json: string): Resumen | null {
     return titular ? { titular, gusta: lista(o.gusta, 2), cambiar: lista(o.cambiar, 3) } : null;
   } catch { return null; }
 }
-export function mensajeResumen(e: Entrada, b: Entrada | null, votos: Array<Voto | null>): string {
+export function mensajeResumen(e: Entrada, b: Entrada | null, votos: Array<Voto | null>, accion: Accion = "compra"): string {
   const c = contar(votos);
   const dichos = votos.filter((v): v is Voto => !!v && !!v.pienso).slice(0, 70).map((v) => `[${v.d}] ${dato(v.pienso)}`).join("\n");
-  const conteo = b ? `Eligieron A: ${c.a ?? 0}. Eligieron B: ${c.b ?? 0}. Ninguna: ${c.ninguna ?? 0}.` : `Comprarían: ${c.compra ?? 0}. Tal vez: ${c.tal_vez ?? 0}. No: ${c.no ?? 0}.`;
-  return `<oferta${b ? "_a" : ""}>${oferta(e)}</oferta${b ? "_a" : ""}>${b ? `\n<oferta_b>${oferta(b)}</oferta_b>` : ""}\n<conteos>${conteo}</conteos>\n<opiniones>\n${dichos}\n</opiniones>`;
+  const conteo = b ? `Eligieron A: ${c.a ?? 0}. Eligieron B: ${c.b ?? 0}. Ninguna: ${c.ninguna ?? 0}.` : `${accion === "informes" ? "Pedirían informes" : "Comprarían"}: ${c.compra ?? 0}. Tal vez: ${c.tal_vez ?? 0}. No: ${c.no ?? 0}.`;
+  const nota = accion === "informes" ? " Se les preguntó si pedirían informes o irían a verlo, no si lo comprarían: dilo así." : "";
+  return `<oferta${b ? "_a" : ""}>${oferta(e)}</oferta${b ? "_a" : ""}>${b ? `\n<oferta_b>${oferta(b)}</oferta_b>` : ""}\n<conteos>${conteo}${nota}</conteos>\n<opiniones>\n${dichos}\n</opiniones>`;
 }
 
 // ── Código para seguir en Nasus Assistant ───────────────────────────────────

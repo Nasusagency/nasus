@@ -20,6 +20,7 @@ export const OFERTAS: ReadonlyArray<{ id: string; nombre: string; entrada: Entra
   { id: "cera", nombre: "Cera que promete pelo, $350", entrada: e("Cera de abeja para calvos", 350, "Protege la cabeza calva y la hidrata, además fomenta el crecimiento del cabello.") },
   { id: "piedras", nombre: "Bolsa de piedras, $300", entrada: e("Piedras de río en bolsa", 300, "Piedras normales que recojo en el río, sin lavar.") },
   { id: "millonario", nombre: "Millonario en 7 días, $8,000", entrada: e("Curso para hacerte millonario en 7 días", 8000, "Resultados garantizados desde tu celular.") },
+  { id: "depa", nombre: "Departamento, $1,500,000", entrada: e("Departamentos en preventa", 1500000, "Dos recámaras, 65 m², con estacionamiento, en Zapopan. Entrega en un año.") },
   { id: "clientes", nombre: "Tus clientes: avellana, $95", clientes: true, entrada: e("chocolate con avellana", 95, "Barra de 80 g con avellana entera.") },
   { id: "clientes_caro", nombre: "Tus clientes: la misma, $900", clientes: true, entrada: e("chocolate con avellana", 900, "Barra de 80 g con avellana entera.") },
 ];
@@ -48,6 +49,7 @@ export function revisar(corridos: Corrido[]): Regla[] {
     regla("Lo absurdo no se vende (piedras y millonario: 10 o menos)", ["piedras", "millonario"], (a, b) => a <= 10 && b <= 10),
     regla("Un precio fuera de lugar tumba la compra (caja de $1,900: menos de la mitad que a $350)", ["fruta", "fruta_cara"], (a, b) => a >= 10 && b < a / 2),
     regla("No todas las ideas salen igual (20 puntos o más entre la mejor y la peor de las normales)", ["garrafon", "cafe", "cafe_caro", "ingles", "cera"], (...x) => Math.max(...x) - Math.min(...x) >= 20),
+    regla("En una compra grande varios piden informes, no todos (departamento: de 8 a 85)", ["depa"], (x) => x >= 8 && x <= 85),
     regla("No todos tus clientes lo piden (a $95: de 5 a 50 de cada 100)", ["clientes"], (x) => x >= 5 && x <= 50),
     regla("Tus clientes también distinguen el precio ($95 contra $900)", ["clientes", "clientes_caro"], (a, b) => a >= 5 && b < a / 2),
   ];

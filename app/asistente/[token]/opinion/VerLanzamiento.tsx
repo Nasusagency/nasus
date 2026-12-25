@@ -30,7 +30,7 @@ export default function VerLanzamiento({ r, l }: { r: ResultadoLanzamiento; l: L
         {r.parecidos.length > 0 && <p className="mt-3 text-zinc-400">Parecido que ya vendes (60 días): {r.parecidos.slice(0, 3).map((p) => `${p.nombre}, ${p.unidades.toLocaleString("es-MX")}${p.vendido ? ` (${pesos(p.vendido)})` : ""}`).join("; ")}.</p>}
       </Bloque>
       <Bloque titulo={s.base === "clientes" ? "Cómo contestarían tus clientes" : "Cómo contestaría la gente"}>
-        <p>{s.si} de {s.n} lo pedirían y {s.duda} {s.base === "clientes" ? "preguntan algo" : "lo dudan"}. Por el tamaño del grupo, entre {s.rango[0]} y {s.rango[1]} de cada 100.</p>
+        <p>{s.si} de {s.n} {s.informes ? "pedirían informes o irían a verlo" : "lo pedirían"} y {s.duda} {s.base === "clientes" ? "preguntan algo" : "lo dudan"}. Por el tamaño del grupo, entre {s.rango[0]} y {s.rango[1]} de cada 100.</p>
         {s.frenos.length > 0 && <p className="mt-2 text-zinc-400">Los frena: {s.frenos.map((f) => `${f.nombre.toLowerCase()} (${f.n})`).join(", ")}.</p>}
         <ul className="mt-3 space-y-1.5">{s.frases.slice(0, 5).map((f, i) => <li key={i} className={`w-fit max-w-full rounded-xl rounded-tl-sm border-l-2 bg-[#202c33] px-3 py-1.5 text-[#f6f3ec] ${f.si ? "border-[#00f2ff]" : "border-zinc-600"}`}>{f.texto}</li>)}</ul>
         <p className="mt-3 text-xs text-zinc-500">{s.base === "clientes" ? "Personas simuladas con la forma de ser de tus clientes." : "Personas simuladas con datos de la ENIGH 2024 del INEGI. Con 30 clientes leídos, contestan los tuyos."}</p>

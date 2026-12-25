@@ -1,6 +1,6 @@
 import * as store from "@/lib/asistente/store";
 import { estadoModulo } from "@/lib/asistente/menu-tablero";
-import { PERSONAS_TABLERO, PUBLICO_TODOS, muestra, pesos } from "@/lib/simulador/core";
+import { PERSONAS_TABLERO, PUBLICO_TODOS, muestra, palabrasDe, pesos } from "@/lib/simulador/core";
 import { POBLACION } from "@/lib/simulador/motor";
 import { SIMULACIONES_MES } from "@/lib/simulador/planes";
 import { listarSimulaciones, simulacionesMes } from "@/lib/simulador/store";
@@ -32,7 +32,7 @@ export default async function PaginaSimulador({ params, searchParams }: { params
         : <Tabla cabeza={<><Th>Idea</Th><Th>Resultado</Th><Th>Fecha</Th><Th>¿Qué pasó de verdad?</Th></>}>
           {hechas.map((s) => <tr key={s.id} className="border-t border-white/5 align-top">
             <Td><b className="text-[#f6f3ec]">{s.entrada.a.producto}</b>{s.entrada.a.precio !== null && ` · ${pesos(s.entrada.a.precio)}`}{s.entrada.b && <><br /><span className="text-zinc-500">contra</span> {s.entrada.b.producto}{s.entrada.b.precio !== null && ` · ${pesos(s.entrada.b.precio)}`}</>}{s.resultado.resumen && <p className="mt-1 text-xs text-zinc-400">{s.resultado.resumen.titular}</p>}</Td>
-            <Td className="whitespace-nowrap">{s.resultado.gana ? GANO[s.resultado.gana] : `${s.resultado.conteos.compra ?? 0} de ${s.resultado.personas} lo comprarían`}</Td>
+            <Td className="whitespace-nowrap">{s.resultado.gana ? GANO[s.resultado.gana] : `${s.resultado.conteos.compra ?? 0} de ${s.resultado.personas} ${palabrasDe(s.resultado).harian}`}</Td>
             <Td className="whitespace-nowrap">{fecha(s.created_at)}</Td>
             <Td><QuePaso token={token} id={s.id} dos={!!s.entrada.b} real={s.real} bloqueado={!puede} /></Td>
           </tr>)}
