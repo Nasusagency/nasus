@@ -565,6 +565,12 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 - **El camino:** red social o Google → artículo → «Recibirla por WhatsApp» (`noticiero_click`, no es conversión comercial) → noticiero → ventas en el mismo chat.
 - Sin PII: `metadata` guarda nivel, origen y un HMAC de IP + día; nunca la IP. Lógica pura en `lib/audiencia/core.ts`, lectura en `store.ts`; Nasus IA la consulta con `audiencia`.
 
+### 10f. Google (Search Console) en el panel (`/admin/buscador`, dic-2026, migración 0108)
+
+- Quinta pestaña de «Contenido»: con qué búsquedas aparece nasus.mx, clics, veces que apareció y posición (7, 28 o 90 días contra el periodo anterior, terminando antier), páginas que traen gente, estado del sitemap con «Reenviar sitemap» y «Revisar indexación» (25 páginas: principales y artículos nuevos; solo al tocar el botón).
+- `lib/google/search-console-core.ts` (puro) + `search-console.ts`. «Conectar» usa las mismas llaves y la **misma URL de regreso** que Meet (`/api/admin/google/callback`); la firma del `state` (`google-sc` o `google-meet`) dice de cuál es. Permiso aparte (`webmasters`) y secreto aparte en Vault (`google_sc_token_guardar/leer`). Requiere la «Google Search Console API» activada en Google Cloud.
+- No se guardan métricas ni búsquedas: se piden a Google al abrir. Las búsquedas son texto de cualquiera: solo texto plano. Nasus IA las lee con `busquedas_google`, marcadas como datos. Google no permite pedir por API que indexe una página normal: eso se hace en Search Console.
+
 ### 12. Roadmap Inmediato
 
 #### A. Admin Nasus Interno — SIGUIENTE

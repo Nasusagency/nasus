@@ -30,7 +30,7 @@ export function redirectUri(): string {
   return `${sitio()}/api/admin/google/callback`;
 }
 
-function credenciales(): { id: string; secret: string } | null {
+export function credenciales(): { id: string; secret: string } | null {
   const id = process.env.GOOGLE_OAUTH_CLIENT_ID || process.env.GMAIL_CLIENT_ID;
   const secret = process.env.GOOGLE_OAUTH_CLIENT_SECRET || process.env.GMAIL_CLIENT_SECRET;
   return id && secret ? { id, secret } : null;
@@ -43,17 +43,18 @@ function secretoEstado(): string {
 }
 
 /** state = nonce.firma; el nonce también va en una cookie httpOnly para atar el regreso al navegador. */
-export function nuevoEstado(): { nonce: string; state: string } {
+/** `para` distingue a qué conexión pertenece el regreso (las dos usan la misma dirección de regreso). */
+export function nuevoEstado(para = "google-meet"): { nonce: string; state: string } {
   const nonce = randomBytes(16).toString("base64url");
-  const firma = createHmac("sha256", secretoEstado()).update(`google-meet:${nonce}`).digest("base64url");
+  const firma = createHmac("sha256", secretoEstado()).update(`${para}:${nonce}`).digest("base64url");
   return { nonce, state: `${nonce}.${firma}` };
 }
 
-export function estadoValido(state: string | null, nonceCookie: string | undefined): boolean {
+export function estadoValido(state: string | null, nonceCookie: string | undefined, para = "google-meet"): boolean {
   if (!state || !nonceCookie) return false;
   const [nonce, firma] = state.split(".");
   if (!nonce || !firma || nonce !== nonceCookie) return false;
-  const esperado = createHmac("sha256", secretoEstado()).update(`google-meet:${nonce}`).digest("base64url");
+  const esperado = createHmac("sha256", secretoEstado()).update(`${para}:${nonce}`).digest("base64url");
   const a = Buffer.from(firma), b = Buffer.from(esperado);
   return a.length === b.length && timingSafeEqual(a, b);
 }
