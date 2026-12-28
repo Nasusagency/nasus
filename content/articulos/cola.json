@@ -160,7 +160,7 @@
       "/automatizacion/reportes-y-analitica",
       "/automatizacion/integraciones"
     ],
-    "hecho": false,
+    "hecho": true,
     "tema": "automatizacion"
   },
   {
