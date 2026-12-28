@@ -418,13 +418,19 @@ export const MANUAL: Apartado[] = [
   },
   {
     id: "membresia", grupo: "seguridad", titulo: "Tu membresía", icono: "🧾",
-    resumen: "Sin permanencia: cancelas cuando quieras y tus datos se quedan.",
+    resumen: "Pagas, cambias de plan o cancelas tú mismo, sin llamar a nadie.",
     bloques: [
       { tipo: "palabras", items: [
-        ["CANCELAR MEMBRESÍA", "Cancela el cobro (solo el dueño)."],
+        ["PAGAR", "Te manda el enlace para activar, renovar o cambiar tu plan (solo el dueño)."],
+        ["CANCELAR MEMBRESÍA", "Cancela el cobro. Sigues con tu plan hasta donde ya pagaste (solo el dueño)."],
         ["REACTIVAR", "Si cancelaste, te devuelve 5 días de prueba una sola vez."],
       ] },
-      { tipo: "lista", items: ["Lo que registraste se conserva si cancelas.", "Pro y Pro Max se configuran contigo y se cobran cuando quedan listos."] },
+      { tipo: "lista", items: [
+        "También en el tablero: Ajustes → Membresía. Antes de pagar te dice cuándo es el primer cobro.",
+        "Si subes de plan, lo que ya habías pagado se te cuenta como días del plan nuevo. Si bajas, conservas el actual hasta que termine lo pagado.",
+        "Si un cobro no pasa, te avisamos y tienes 5 días para arreglarlo sin perder el acceso.",
+        "Lo que registraste se conserva si cancelas.",
+      ] },
     ],
   },
 ];

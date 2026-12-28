@@ -47,24 +47,22 @@ export async function POST(req: NextRequest) {
   try {
     const miembro = await store.getMiembro(numero);
     if (miembro) {
-      // Ese número ya tiene espacio: se le dice en qué estado está (y, si sigue en prueba sin tarjeta, se le ofrece registrarla).
+      // Ese número ya tiene espacio. La página es pública: pagar o cambiar de plan se hace desde su propio WhatsApp.
       const esp = await store.getEspacio(miembro.espacio_id);
-      const conTarjetaMp = esp.mp_estado === "authorized";
       const hasta = new Date(esp.prueba_vence_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" });
-      let pago: string | null = null;
-      // Se usa el plan del ESPACIO (no el del cuerpo: la ruta es pública y bastaría el número para cambiarlo).
-      const metodosEsp = metodosPago(esp.plan);
-      const provEsp = esProveedor(cuerpo.proveedor) && metodosEsp.includes(cuerpo.proveedor) ? cuerpo.proveedor : metodosEsp[0];
-      if (esp.estado === "prueba" && !conTarjetaMp && metodosEsp.length > 0 && (provEsp !== "mercadopago" || correoOk)) {
-        if (esp.mp_preapproval_id && esp.mp_estado === "pending") await cancelarSuscripcion(esp.mp_preapproval_id, esp.pago_proveedor).catch(() => false);
-        pago = await crearSuscripcion(numero, correo, esp.id, { plan: esp.plan, proveedor: provEsp }).catch((e) => { console.error("[asistente/registro:pago]", e instanceof Error ? e.message : "error"); return null; });
-      }
+      const enPrueba = esp.estado === "prueba" && Date.parse(esp.prueba_vence_at) > Date.now();
+      const conPago = esp.mp_estado === "authorized";
       const aviso = esp.estado === "activo" ? "Ese número ya tiene Nasus Assistant activo. Escríbele al asistente y seguimos."
-        : esp.estado === "vencido" ? "La prueba de ese número ya terminó. Mira los planes y escríbenos para reactivarla."
-        : conTarjetaMp ? `Ese número ya está en prueba (hasta el ${hasta}) y con tarjeta registrada. Escríbele al asistente y seguimos.`
-        : pago ? `Ese número ya está en prueba (hasta el ${hasta}), pero sin tarjeta. Regístrala para no perder el acceso: hoy no se cobra nada.`
-        : `Ese número ya está en prueba hasta el ${hasta}. Escríbele al asistente y seguimos.`;
-      return NextResponse.json({ ok: true, yaRegistrado: true, pago, tarjeta: !!pago, plan: esp.plan, aviso });
+        : enPrueba && conPago ? `Ese número ya está en prueba (hasta el ${hasta}) y con su pago registrado. Escríbele al asistente y seguimos.`
+        : enPrueba ? `Ese número ya está en prueba hasta el ${hasta}. Para activar tu plan, escríbele PAGAR a tu asistente: te manda el enlace.`
+        : "La prueba de ese número ya terminó y tus datos siguen ahí. Escríbele PAGAR a tu asistente: escoges tu plan y sigues de inmediato.";
+      return NextResponse.json({ ok: true, yaRegistrado: true, pago: null, tarjeta: false, plan: esp.plan, aviso, texto: esp.estado === "activo" || (enPrueba && conPago) ? "Hola" : "PAGAR" });
+    }
+    // Ya se había registrado y aún no escribe: si ya pagó, no se abre otro pago; si dejó uno a medias, se cierra.
+    const previa = await store.getAlta(numero);
+    if (previa?.mp_preapproval_id) {
+      if (previa.mp_estado === "authorized") return NextResponse.json({ ok: true, yaRegistrado: true, pago: null, tarjeta: false, plan: previa.plan ?? plan, aviso: "Ese número ya tiene su pago registrado. Solo falta escribirle a tu asistente por WhatsApp para empezar." });
+      await cancelarSuscripcion(previa.mp_preapproval_id, previa.pago_proveedor).catch(() => false);
     }
     const atribucion = sanearAtribucion(cuerpo.atribucion);
     // El correo se guarda solo para avisarle una vez si no escribe por WhatsApp; se borra al escribir o al enviarlo.

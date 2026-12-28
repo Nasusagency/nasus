@@ -39,6 +39,7 @@ export async function chatearWeb(numero: string, texto: string, porContrasena = 
     enviar: async (_to, t) => { respuestas.push(t); },
     // Con la CONTRASEÑA (que a veces se comparte con el equipo) no se enciende nada que gaste dinero.
     sinDinero: porContrasena,
+    web: true,
   });
   return atendido ? respuestas : null;
 }

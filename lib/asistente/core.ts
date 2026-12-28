@@ -337,18 +337,20 @@ export function textoAyuda(enlace: string): string {
     "• También entiendo notas de voz y fotos de tus notas o remisiones.",
     "• DESHACER anula lo último. TABLERO te manda el enlace, el Excel y el PDF.",
     "• CONTRASEÑA y tu clave protege el tablero (solo el dueño). QUITAR CONTRASEÑA la quita.",
+    "• PAGAR para activar o cambiar tu plan. CANCELAR MEMBRESÍA cuando quieras (solo el dueño).",
     `Tablero: ${enlace}`,
   ].join("\n");
 }
 
-export function textoBloqueo(motivo: "vencida" | "limite", limite: number, enlacePago?: string): string {
+/** `pago`: ya había sido cliente (lo que terminó es su membresía, no la prueba). */
+export function textoBloqueo(motivo: "vencida" | "limite", limite: number, enlacePago?: string, pago = false): string {
   const base = motivo === "limite"
     ? `Llegaste a los ${limite} movimientos de la prueba.`
-    : "Tu prueba de 5 días terminó.";
+    : pago ? "Tu membresía terminó." : "Tu prueba de 5 días terminó.";
   return [
     base,
     "Lo que ya registraste sigue guardado y puedes verlo en el tablero o descargarlo en Excel (escribe TABLERO).",
-    enlacePago ? `Para seguir registrando, activa tu plan aquí: ${enlacePago}` : "Para seguir registrando, escribe TABLERO y, en Ajustes → Membresía, activa tu plan con tarjeta, PayPal o Link (o escríbele a Nasus y te ayudamos).",
+    enlacePago ? `Para seguir registrando, activa tu plan aquí: ${enlacePago}` : "Para seguir registrando, escribe PAGAR: escoges tu plan, pagas y sigues de inmediato.",
     "¿Quieres saber más de los planes Básica, Pro y Pro Max? https://nasus.mx/asistente/planes",
   ].join("\n");
 }
@@ -421,12 +423,12 @@ export function formatearResumen(titulo: string, movimientos: Movimiento[], pago
   return out.join("\n");
 }
 
-export const esCancelarMembresia = (t: string) => /^(cancelar (mi )?(suscripcion|membresia|plan)|dar de baja (mi )?(suscripcion|membresia|plan))$/.test(limpio(t));
+export { esCancelarMembresia, esPagar } from "./membresia";
 
 export function textoAvisoPrueba(nombre: string, conTarjeta: boolean, enlacePago?: string): string {
   const base = `Tu prueba de Nasus Assistant (${nombre}) termina mañana.`;
   if (conTarjeta) return `${base} Se cobrará tu membresía con la tarjeta que registraste y todo sigue igual. Si no quieres continuar, escribe CANCELAR MEMBRESÍA y no se cobra nada. Planes: https://nasus.mx/asistente/planes`;
-  return `${base} Para seguir usándolo ${enlacePago ? `activa tu membresía aquí: ${enlacePago}` : "escribe TABLERO y actívala en Ajustes → Membresía (tarjeta, PayPal o Link)"}.`;
+  return `${base} Para seguir usándolo ${enlacePago ? `activa tu membresía aquí: ${enlacePago}` : "escribe PAGAR y escoge tu plan"}.`;
 }
 
 export const esReactivar = (t: string) => /^(reactivar|reactivar prueba|reactivar mi prueba|quiero reactivar|quiero probar de nuevo|probar de nuevo)$/.test(limpio(t));

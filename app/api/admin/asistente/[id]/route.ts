@@ -36,8 +36,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       await store.extenderPrueba(id, 5);
     } else if (body.accion === "vencer") {
       const e = await store.getEspacio(id);
-      if (e.mp_preapproval_id && e.mp_estado !== "cancelled") await cancelarSuscripcion(e.mp_preapproval_id, e.pago_proveedor).then((ok) => ok ? store.setMpEstadoEspacio(id, "cancelled") : undefined).catch(() => {});
-      await store.marcarVencido(id);
+      // Si no se pudo cancelar su suscripción no se cierra: quedaría cobrando sin servicio.
+      if (e.mp_preapproval_id && e.mp_estado !== "cancelled" && !(await cancelarSuscripcion(e.mp_preapproval_id, e.pago_proveedor).catch(() => false))) return NextResponse.json({ error: "no_se_cancelo", message: "No pude cancelar su suscripción. Inténtalo de nuevo o cancélala en el proveedor." }, { status: 502 });
+      await store.terminarYa(id);
     } else if (body.accion === "anuncios") {
       // Alta manual: el cliente ya compartió su cuenta de Meta con el Business Manager de Nasus
       // y vinculó su Google Ads a la cuenta de administrador.

@@ -1,6 +1,7 @@
 import "server-only";
 import * as store from "./store";
 import type { EspacioPrueba } from "./core";
+import { fechaProveedor } from "./membresia";
 import { PRECIO_BASICA_DEFAULT, precioBasicaHoy, type PlanId } from "./planes";
 
 /**
@@ -52,7 +53,7 @@ async function token(): Promise<string> {
 const cab = (t: string, extra: Record<string, string> = {}) => ({ authorization: `Bearer ${t}`, "content-type": "application/json", ...extra });
 
 /** Crea la suscripción y devuelve el enlace de aprobación de PayPal. El que la aprueba escribe sus datos allá. */
-export async function crearSuscripcionPaypal(input: { ref: string; plan: PlanId; normalBasica?: number }): Promise<{ id: string; url: string }> {
+export async function crearSuscripcionPaypal(input: { ref: string; plan: PlanId; normalBasica?: number; volver?: string }): Promise<{ id: string; url: string }> {
   const planId = planPaypalDe(input.plan, input.normalBasica);
   if (!paypalConfigurado() || !planId) throw new Error("asistente_pp_sin_config");
   const t = await token();
@@ -62,7 +63,7 @@ export async function crearSuscripcionPaypal(input: { ref: string; plan: PlanId;
     body: JSON.stringify({
       plan_id: planId,
       custom_id: input.ref,
-      application_context: { brand_name: "Nasus Assistant", locale: "es-MX", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: `${sitio()}/asistente?tarjeta=ok`, cancel_url: `${sitio()}/asistente` },
+      application_context: { brand_name: "Nasus Assistant", locale: "es-MX", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: input.volver ? `${input.volver}?pago=ok` : `${sitio()}/asistente?tarjeta=ok`, cancel_url: input.volver ?? `${sitio()}/asistente` },
     }),
   });
   if (!res.ok) throw new Error(`asistente_pp_crear_${res.status}`);
@@ -72,13 +73,13 @@ export async function crearSuscripcionPaypal(input: { ref: string; plan: PlanId;
   return { id: d.id, url };
 }
 
-export async function consultarSuscripcionPaypal(id: string): Promise<{ estado: Estado; ref: string | null } | null> {
+export async function consultarSuscripcionPaypal(id: string): Promise<{ estado: Estado; ref: string | null; hasta: string | null } | null> {
   const t = await token();
   const res = await fetch(`${base()}/v1/billing/subscriptions/${encodeURIComponent(id)}`, { headers: cab(t) });
   if (!res.ok) throw new Error(`asistente_pp_consulta_${res.status}`);
-  const d = (await res.json()) as { status?: string; custom_id?: string | null };
+  const d = (await res.json()) as { status?: string; custom_id?: string | null; billing_info?: { next_billing_time?: string } };
   const estado = estadoDePaypal(d.status);
-  return estado ? { estado, ref: d.custom_id ?? null } : null;
+  return estado ? { estado, ref: d.custom_id ?? null, hasta: estado === "authorized" ? fechaProveedor(d.billing_info?.next_billing_time) : null } : null;
 }
 
 export async function cancelarSuscripcionPaypal(id: string): Promise<boolean> {
@@ -113,6 +114,6 @@ export async function procesarEventoPaypal(evento: { event_type?: unknown; resou
   if (typeof id !== "string" || !/^[A-Za-z0-9_-]{5,64}$/.test(id)) return { ok: true, ignorado: true };
   const s = await consultarSuscripcionPaypal(id);
   if (!s?.ref || !s.ref.startsWith("asi_")) return { ok: true, ignorado: true };
-  await store.aplicarEstadoSuscripcion(s.ref, s.estado);
+  await store.aplicarEstadoSuscripcion(s.ref, s.estado, s.hasta, { id, proveedor: "paypal" });
   return { ok: true };
 }

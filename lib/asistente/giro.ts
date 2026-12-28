@@ -51,6 +51,11 @@ export function esIntencionPrueba(texto: string): boolean {
     || /\bdemo (inventarios?|pedidos?|ventas?|citas?|agenda)\b/.test(t);
 }
 
+/** ¿Es el texto de nuestros botones tal cual (con su «para mis citas» o lo que siga)? Vale aunque ya hubiera escrito antes. */
+export function esTextoPrueba(texto: string): boolean {
+  return new RegExp(`^${sinAcentos(TEXTO_PRUEBA).replace(",", ",?")}(?: para mi inventario| para mis pedidos y ventas| para mis citas)?[.!]?$`).test(sinAcentos(texto));
+}
+
 /**
  * ¿La campaña del anuncio clic-a-WhatsApp es de Nasus Assistant? Se reconoce por el nombre de la campaña en
  * Meta (o el titular del anuncio si no hay token): debe decir «Nasus Assistant». «WhatsApp Assistant» o

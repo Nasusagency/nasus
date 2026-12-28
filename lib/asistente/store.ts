@@ -8,13 +8,15 @@ import {
   type EspacioPrueba, type ItemMovimiento, type Plan, type Movimiento, type Pago, type Producto, type Turno,
 } from "./core";
 import type { Giro } from "./giro";
+import { cambiosPorEstado, planTrasPago, type EstadoPago } from "./membresia";
 
 export type ProveedorPago = "mercadopago" | "paypal" | "stripe";
 import type { Contacto, TipoContacto } from "./directorio";
 
 /** Acceso a datos del asistente. Los errores llevan solo un código: nunca datos del cliente. */
 
-export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; mp_preapproval_id?: string | null; pago_proveedor?: ProveedorPago | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null; perfil?: unknown }
+export interface Espacio extends EspacioPrueba { id: string; nombre: string; sector: string | null; token: string; plan: Plan; pago_ref?: string | null; mp_preapproval_id?: string | null; pago_proveedor?: ProveedorPago | null; reactivado_at?: string | null; tablero_clave_hash?: string | null; giro?: Giro | null; modulos?: Record<string, boolean> | null; perfil?: unknown;
+  activado_at?: string | null; pagado_hasta?: string | null; acceso_hasta?: string | null; cambio_ref?: string | null; cambio_id?: string | null; cambio_proveedor?: ProveedorPago | null; cambio_plan?: Plan | null; plan_siguiente?: Plan | null; plan_siguiente_at?: string | null }
 export interface Miembro { id: string; espacio_id: string; numero: string; nombre: string | null; rol: "dueno" | "encargado" | "equipo"; contexto: Turno[]; contexto_at: string | null; dia: string | null; llamadas_dia: number }
 
 function db() {
@@ -27,7 +29,7 @@ function ok<T>(res: { data: T | null; error: unknown }, codigo: string): T {
   return res.data;
 }
 
-const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,mp_preapproval_id,pago_proveedor,reactivado_at,tablero_clave_hash,giro,modulos,perfil";
+const COLS_ESPACIO = "id,nombre,sector,estado,plan,prueba_vence_at,limite_movimientos,token,mp_estado,pago_ref,mp_preapproval_id,pago_proveedor,reactivado_at,tablero_clave_hash,giro,modulos,perfil,activado_at,pagado_hasta,acceso_hasta,cambio_ref,cambio_id,cambio_proveedor,cambio_plan,plan_siguiente,plan_siguiente_at";
 const COLS_MIEMBRO = "id,espacio_id,numero,nombre,rol,contexto,contexto_at,dia,llamadas_dia";
 
 export async function getMiembro(numero: string): Promise<Miembro | null> {
@@ -74,6 +76,9 @@ export async function getAlta(numero: string): Promise<Alta | null> {
   const { data } = await db().from("asistente_altas").select("numero,paso,nombre,sector,updated_at,acepto_privacidad_at,atribucion,pago_ref,mp_preapproval_id,pago_proveedor,mp_estado,plan,giro,correo").eq("numero", numero).maybeSingle();
   const alta = data as Alta | null;
   if (!alta) return null;
+  // Con una suscripción abierta el alta no se borra aquí: si pagó y escribe al día siguiente, su pago debe seguir ligado.
+  // Si nunca escribe, el reloj de avisos cancela esa suscripción a las 72 h y borra el alta.
+  if (alta.mp_preapproval_id) return alta;
   const vigencia = alta.acepto_privacidad_at ? ALTA_WEB_VIGENCIA_MS : ALTA_VIGENCIA_MS;
   if (Date.now() - new Date(alta.updated_at).getTime() > vigencia) { await borrarAlta(numero); return null; }
   return alta;
@@ -256,6 +261,8 @@ export async function cambiarIdSuscripcion(pagoRef: string, id: string): Promise
     const res = await db().from(t).update({ mp_preapproval_id: id }).eq("pago_ref", pagoRef).eq("pago_proveedor", "stripe");
     if (res.error) throw new Error("asistente_pago_escritura");
   }
+  const res = await db().from("asistente_espacios").update({ cambio_id: id }).eq("cambio_ref", pagoRef).eq("cambio_proveedor", "stripe");
+  if (res.error) throw new Error("asistente_pago_escritura");
 }
 
 export async function guardarPagoAlta(numero: string, pagoRef: string, preapprovalId: string, proveedor: ProveedorPago = "mercadopago"): Promise<void> {
@@ -263,35 +270,115 @@ export async function guardarPagoAlta(numero: string, pagoRef: string, preapprov
   if (res.error) throw new Error("asistente_alta_escritura");
 }
 
-export async function guardarPagoEspacio(espacioId: string, pagoRef: string, preapprovalId: string, proveedor: ProveedorPago = "mercadopago"): Promise<void> {
-  const res = await db().from("asistente_espacios").update({ pago_ref: pagoRef, mp_preapproval_id: preapprovalId, mp_estado: "pending", pago_proveedor: proveedor }).eq("id", espacioId);
+/** Suscripción que la persona abrió para pagar o cambiar de plan. La que ya tenía no se toca hasta que esta se confirme. */
+export async function guardarCambioEspacio(espacioId: string, ref: string, id: string, proveedor: ProveedorPago, plan: Plan): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ cambio_ref: ref, cambio_id: id, cambio_proveedor: proveedor, cambio_plan: plan }).eq("id", espacioId);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+}
+const SIN_CAMBIO = { cambio_ref: null, cambio_id: null, cambio_proveedor: null, cambio_plan: null };
+export async function olvidarCambio(espacioId: string, ref: string): Promise<void> {
+  const res = await db().from("asistente_espacios").update(SIN_CAMBIO).eq("id", espacioId).eq("cambio_ref", ref);
   if (res.error) throw new Error("asistente_espacio_escritura");
 }
 
-/** Estado de la suscripción según Mercado Pago, aplicado a la alta o al espacio que lleve esa referencia. */
-export async function aplicarEstadoSuscripcion(pagoRef: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<"espacio" | "alta" | "ninguno"> {
-  // Primera vez que el proveedor la confirma (transición atómica: dos webhooks seguidos no agradecen dos veces).
-  let nuevaId: string | null = null;
-  if (estado === "authorized") {
-    const t = await db().from("asistente_espacios").update({ mp_estado: "authorized" }).eq("pago_ref", pagoRef).or("mp_estado.is.null,mp_estado.neq.authorized").select("id");
-    nuevaId = ((t.data ?? []) as Array<{ id: string }>)[0]?.id ?? null;
-  }
-  const e = await db().from("asistente_espacios").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("id,estado,prueba_vence_at");
-  const filas = (e.data ?? []) as Array<{ id: string; estado: string; prueba_vence_at: string }>;
-  if (filas.length) {
-    const f = filas[0];
-    if (estado === "authorized" && (f.estado === "vencido" || (f.estado === "prueba" && new Date(f.prueba_vence_at).getTime() <= Date.now()))) await activarEspacio(f.id, null);
-    if ((estado === "cancelled" || estado === "paused") && f.estado === "activo") await db().from("asistente_espacios").update({ estado: "vencido" }).eq("id", f.id);
-    if (estado === "cancelled" || estado === "paused") await sincronizarPorEspacio(f.id, "cancelado");
-    if (nuevaId) await (await import("./gracias")).agradecerSuscripcion(nuevaId);
+const terminoPrueba = (e: { estado: string; prueba_vence_at: string }) => e.estado === "prueba" && Date.parse(e.prueba_vence_at) <= Date.now();
+
+/**
+ * Se confirmó la suscripción nueva: pasa a ser LA del espacio (una sola vez, UPDATE condicional), entra su plan y la
+ * anterior queda por cancelar. false = esa referencia no es de un cambio abierto.
+ */
+async function confirmarCambioEspacio(ref: string, estado: EstadoPago, hasta: string | null): Promise<boolean> {
+  const { data, error } = await db().from("asistente_espacios").select(COLS_ESPACIO).eq("cambio_ref", ref).maybeSingle();
+  if (error) throw new Error("asistente_espacio_lectura");
+  const e = data as Espacio | null;
+  if (!e) return false;
+  if (estado === "cancelled") { await olvidarCambio(e.id, ref); return true; }
+  if (estado !== "authorized" || !e.cambio_id || !e.cambio_proveedor) return true;
+  // Si quedó otra anterior sin cancelar, primero esa: solo se puede recordar una. Si no se puede, el proveedor reintenta el aviso.
+  if (!(await cancelarAnterior(e.id))) throw new Error("asistente_anterior_sin_cancelar");
+  const anterior = e.mp_preapproval_id && e.mp_estado !== "cancelled" && e.mp_preapproval_id !== e.cambio_id
+    ? { por_cancelar_id: e.mp_preapproval_id, por_cancelar_proveedor: e.pago_proveedor ?? "mercadopago", por_cancelar_at: new Date().toISOString() } : {};
+  const t = await db().from("asistente_espacios").update({
+    pago_ref: ref, mp_preapproval_id: e.cambio_id, pago_proveedor: e.cambio_proveedor, mp_estado: "authorized", pagado_hasta: hasta, acceso_hasta: null,
+    ...planTrasPago(e, e.cambio_plan ?? e.plan), ...SIN_CAMBIO, ...anterior,
+  }).eq("id", e.id).eq("cambio_ref", ref).select("id");
+  if (t.error) throw new Error("asistente_espacio_escritura");
+  if (!(t.data ?? []).length) return true; // otro aviso ya lo hizo
+  if (e.estado === "vencido" || terminoPrueba(e)) await activarEspacio(e.id, null);
+  else if (e.estado === "activo") await sincronizarPorEspacio(e.id, "cliente");
+  await cancelarAnterior(e.id);
+  await (await import("./gracias")).agradecerSuscripcion(e.id);
+  return true;
+}
+
+/** Cancela la suscripción anterior de un espacio. true = ya no queda ninguna. Si falla, el reloj lo reintenta en 30 min. */
+export async function cancelarAnterior(espacioId: string): Promise<boolean> {
+  const { data, error } = await db().from("asistente_espacios").select("por_cancelar_id,por_cancelar_proveedor").eq("id", espacioId).maybeSingle();
+  if (error) throw new Error("asistente_espacio_lectura");
+  const p = data as { por_cancelar_id: string | null; por_cancelar_proveedor: ProveedorPago | null } | null;
+  if (!p?.por_cancelar_id) return true;
+  const hecho = await (await import("./suscripcion")).cancelarSuscripcion(p.por_cancelar_id, p.por_cancelar_proveedor).catch(() => false);
+  await db().from("asistente_espacios").update(hecho ? { por_cancelar_id: null, por_cancelar_proveedor: null, por_cancelar_at: null } : { por_cancelar_at: new Date(Date.now() + 30 * 60_000).toISOString() })
+    .eq("id", espacioId).eq("por_cancelar_id", p.por_cancelar_id);
+  if (!hecho) console.error("[asistente/pago] anterior_sin_cancelar");
+  return hecho;
+}
+
+/**
+ * Estado real de una suscripción (ya consultado al proveedor), aplicado al espacio o la alta con esa referencia.
+ * `hasta` = fin del periodo que dice el proveedor. `sub` permite cancelar una que ya no es de nadie.
+ */
+export async function aplicarEstadoSuscripcion(pagoRef: string, estado: EstadoPago, hasta: string | null = null, sub?: { id: string; proveedor: ProveedorPago }): Promise<"espacio" | "alta" | "ninguno"> {
+  if (await confirmarCambioEspacio(pagoRef, estado, hasta)) return "espacio";
+  const { data, error } = await db().from("asistente_espacios").select(COLS_ESPACIO).eq("pago_ref", pagoRef).maybeSingle();
+  if (error) throw new Error("asistente_espacio_lectura");
+  const e = data as Espacio | null;
+  if (e) {
+    // Transición atómica: dos avisos seguidos no agradecen ni avisan dos veces.
+    const t = await db().from("asistente_espacios").update(cambiosPorEstado(e, estado, hasta)).eq("id", e.id).eq("pago_ref", pagoRef).or(`mp_estado.is.null,mp_estado.neq.${estado}`).select("id");
+    if (t.error) throw new Error("asistente_espacio_escritura");
+    const nuevo = (t.data ?? []).length > 0;
+    if (estado === "authorized") {
+      if (!nuevo && hasta) await db().from("asistente_espacios").update({ pagado_hasta: hasta }).eq("id", e.id).eq("pago_ref", pagoRef); // se renovó
+      if (e.estado === "vencido" || terminoPrueba(e)) await activarEspacio(e.id, null);
+      if (nuevo) await (await import("./gracias")).agradecerSuscripcion(e.id);
+    } else if (nuevo && (estado === "cancelled" || estado === "paused")) {
+      // Quien ya pagó conserva su plan hasta acceso_hasta (lo termina el reloj): sigue siendo cliente mientras tanto.
+      if (e.estado !== "activo") await sincronizarPorEspacio(e.id, "cancelado");
+      if (estado === "paused" && (e.estado === "activo" || terminoPrueba(e))) await (await import("./gracias")).avisarPagoFallido(e.id);
+    }
     return "espacio";
   }
   const a = await db().from("asistente_altas").update({ mp_estado: estado }).eq("pago_ref", pagoRef).select("numero");
-  return (a.data ?? []).length ? "alta" : "ninguno";
+  if (a.error) throw new Error("asistente_alta_escritura");
+  if ((a.data ?? []).length) return "alta";
+  if (estado === "authorized" && sub) await (await import("./suscripcion")).retirarHuerfana(sub.id, sub.proveedor);
+  return "ninguno";
+}
+
+/** ¿Esta suscripción es la anterior de un espacio que ya cambió? (se está cancelando sola) */
+export async function esAnterior(id: string): Promise<boolean> {
+  const { data } = await db().from("asistente_espacios").select("id").eq("por_cancelar_id", id).limit(1);
+  return (data ?? []).length > 0;
+}
+
+/** Reloj: termina los accesos ya cumplidos, reintenta cancelar anteriores y aplica los cambios a un plan menor. */
+export async function procesarMembresias(): Promise<{ terminados: number; cambiados: number }> {
+  const ahora = new Date().toISOString(), out = { terminados: 0, cambiados: 0 };
+  const t = await db().from("asistente_espacios").update({ estado: "vencido", acceso_hasta: null }).eq("estado", "activo").lte("acceso_hasta", ahora).select("id");
+  for (const e of (t.data ?? []) as Array<{ id: string }>) { await sincronizarPorEspacio(e.id, "cancelado"); out.terminados++; }
+  const { data: cambios } = await db().from("asistente_espacios").select("id,plan_siguiente").not("plan_siguiente", "is", null).lte("plan_siguiente_at", ahora).limit(50);
+  for (const e of (cambios ?? []) as Array<{ id: string; plan_siguiente: Plan }>) {
+    const r = await db().from("asistente_espacios").update({ plan: e.plan_siguiente, plan_siguiente: null, plan_siguiente_at: null }).eq("id", e.id).eq("plan_siguiente", e.plan_siguiente).select("id");
+    out.cambiados += (r.data ?? []).length;
+  }
+  const { data: viejas } = await db().from("asistente_espacios").select("id").not("por_cancelar_id", "is", null).lte("por_cancelar_at", ahora).limit(20);
+  for (const e of (viejas ?? []) as Array<{ id: string }>) await cancelarAnterior(e.id).catch(() => false);
+  return out;
 }
 
 export async function activarEspacio(id: string, plan: Plan | null): Promise<void> {
-  const res = await db().from("asistente_espacios").update({ estado: "activo", activado_at: new Date().toISOString(), ...(plan ? { plan } : {}) }).eq("id", id);
+  const res = await db().from("asistente_espacios").update({ estado: "activo", activado_at: new Date().toISOString(), acceso_hasta: null, ...(plan ? { plan } : {}) }).eq("id", id);
   if (res.error) throw new Error("asistente_espacio_escritura");
   await sincronizarPorEspacio(id, "cliente");
 }
@@ -325,9 +412,11 @@ export async function reiniciarPasoAlta(numero: string, giro?: Giro | null): Pro
   const res = await db().from("asistente_altas").update({ paso: 1, nombre: null, sector: null, updated_at: new Date().toISOString(), ...(giro ? { giro } : {}) }).eq("numero", numero);
   if (res.error) throw new Error("asistente_alta_escritura");
 }
-export async function setMpEstadoEspacio(id: string, estado: NonNullable<EspacioPrueba["mp_estado"]>): Promise<void> {
-  await db().from("asistente_espacios").update({ mp_estado: estado }).eq("id", id);
-  if (estado === "cancelled" || estado === "paused") await sincronizarPorEspacio(id, "cancelado");
+/** El equipo termina un espacio desde el panel: sin esperar a que acabe lo pagado. */
+export async function terminarYa(id: string): Promise<void> {
+  const res = await db().from("asistente_espacios").update({ estado: "vencido", acceso_hasta: null, plan_siguiente: null, plan_siguiente_at: null }).eq("id", id);
+  if (res.error) throw new Error("asistente_espacio_escritura");
+  await sincronizarPorEspacio(id, "cancelado");
 }
 
 /** Reactivación única de la prueba (5 días y 50 movimientos más que los ya usados). */

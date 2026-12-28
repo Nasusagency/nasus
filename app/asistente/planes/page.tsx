@@ -72,7 +72,7 @@ export default async function PlanesAsistente() {
               <dl className="mt-4 space-y-1 border-t border-zinc-200 pt-3 text-xs text-zinc-600">
                 <div><dt className="inline font-semibold">Personas: </dt><dd className="inline">{p.personas}</dd></div>
                 <div><dt className="inline font-semibold">Soporte: </dt><dd className="inline">{p.soporte}</dd></div>
-                <div><dt className="inline font-semibold">Alta: </dt><dd className="inline">{p.conEquipo ? "la configuramos contigo durante tu prueba" : "tú mismo, en 3 minutos"}</dd></div>
+                <div><dt className="inline font-semibold">Alta: </dt><dd className="inline">{p.conEquipo ? "empiezas tú mismo y, si quieres, la configuramos contigo" : "tú mismo, en 3 minutos"}</dd></div>
               </dl>
               <Link href={`/asistente?registro=1&plan=${p.id}`} className="mi-cta mi-press mt-4 block rounded-xl bg-[#0d0d14] px-4 py-3.5 text-center text-sm font-semibold text-[#f6f3ec] [--mi-brillo:rgba(0,242,255,0.35)]">
                 Contratar {p.nombre} · 5 días gratis <span aria-hidden="true" className="mi-flecha">→</span>

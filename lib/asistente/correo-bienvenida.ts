@@ -14,7 +14,7 @@ export function bloqueBienvenidaPlan(plan: PlanId, giro: Giro | null, conTarjeta
     ? conTarjeta
       ? `Tu prueba: ${PRUEBA_DIAS} días gratis. Después ${"$"}${precio} al mes con la tarjeta que registraste; cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA.`
       : `Tu prueba: ${PRUEBA_DIAS} días gratis y hasta ${PRUEBA_MOVIMIENTOS} movimientos.`
-    : `Tu prueba: ${PRUEBA_DIAS} días gratis. Nuestro equipo te escribe durante la prueba para configurar ${info.nombre} contigo.`;
+    : `Tu prueba: ${PRUEBA_DIAS} días gratis. Lo acomodas a tu negocio escribiéndole a tu asistente; si quieres ayuda de una persona, pídesela ahí mismo.`;
   return [
     "Escríbele al asistente como a un empleado:",
     EJEMPLOS_GIRO[giro ?? "inventario"].join("\n"),

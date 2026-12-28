@@ -224,10 +224,11 @@ export const mxn = (n: number) => new Intl.NumberFormat("es-MX", { style: "curre
 
 export const REGLAS = [
   "La prueba dura 5 días y llega hasta 50 movimientos. Si registras tu pago (tarjeta o Link, PayPal o Mercado Pago), no se cobra nada hoy y la prueba no tiene tope de movimientos.",
-  "Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA al asistente. Sin llamadas ni permanencia.",
+  "Cancelas cuando quieras escribiendo CANCELAR MEMBRESÍA al asistente, y sigues con tu plan hasta donde ya pagaste. Sin llamadas ni permanencia.",
+  "Pagas o cambias de plan tú mismo: escríbele PAGAR a tu asistente. Si subes de plan, lo que ya habías pagado se te cuenta como días del plan nuevo.",
   "Lo que registraste se conserva si cancelas, y puedes reactivar tu prueba una vez escribiendo REACTIVAR.",
   "Precios en pesos mexicanos al mes, IVA incluido.",
   "Los precios de promoción valen para registros dentro de sus fechas. Si entras con un precio de promoción, lo conservas mientras sigas activo.",
-  "Pro y Pro Max los configuramos contigo durante tu prueba. Si registras tu pago, el primer cobro sale al terminar los 5 días; si empiezas sin tarjeta, pagas cuando decidas quedarte.",
+  "Los tres planes los empiezas tú mismo. En Pro y Pro Max, si quieres, los configuramos contigo durante tu prueba. Si registras tu pago, el primer cobro sale al terminar los 5 días; si empiezas sin tarjeta, pagas cuando decidas quedarte.",
   "Lo marcado como «llega pronto» todavía no está disponible: te avisamos cuando lo esté.",
 ];

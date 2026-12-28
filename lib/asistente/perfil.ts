@@ -178,7 +178,7 @@ export function textoBienvenidaPerfil(p: Perfil, d: { producto: string | null; p
     ...(listo.length ? ["", ...listo] : []),
     "",
     `Tu prueba gratis de Nasus Assistant${NOMBRE_PLAN[d.plan]} ya empezó: ${PRUEBA_DIAS} días (hasta el ${fmtFecha(d.venceISO)}), sin tarjeta y sin compromiso.`,
-    ...(d.plan === "basica" ? [] : ["Alguien de Nasus te escribe durante la prueba para terminar de dejarlo a tu medida."]),
+    ...(d.plan === "basica" ? [] : ["Lo acomodas tú mismo escribiéndome: «agrega una columna de talla», «necesito una tabla de proveedores». Si prefieres que te ayude una persona de Nasus, pídemelo."]),
     "",
     "Pruébalo ahora: escríbeme o mándame un audio 🎤 como a un empleado. Por ejemplo:",
     ...p.frases.map((f) => `• «${f}»`),

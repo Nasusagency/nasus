@@ -20,13 +20,14 @@ import { avisarAdmin } from "@/lib/whatsapp/avisos-admin";
 import {
   LLAMADAS_DIA_MAX, PRODUCTOS_POR_PLAN, MIEMBROS_POR_PLAN, PALABRA_ALTA_DEFAULT,
   TEXTO_ALTA_NO_ENTENDI, TEXTO_CLAVE_AYUDA, CLAVE_MAX, CLAVE_MIN, parseComandoClave, TEXTO_PREGUNTA_REGISTRO, respuestaAltaValida, textoPreguntaNegocio,
-  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
+  calcularSaldos, calcularStock, ahoraMXTexto, fmtCantidad, fmtMonto, formatearFechaMX, MAX_RECORDATORIOS_PENDIENTES, parseFechaRecordatorio, canonicoNumero, esAyuda, esCancelarMembresia, esPagar, esCerrarSesiones, esEntrar, esReactivar, esDeshacer, esPalabraAlta, esTablero, evaluarPrueba,
   fechaMX, formatearDeudas, formatearRegistro, formatearResumen, formatearStock, formatearFaltantes, normalizar, rangoPeriodo,
   recortarContexto, sanitizarMovimientos, textoAyuda, textoBienvenida, textoBienvenidaRapida, textoBloqueo, NOMBRE_PROVISIONAL, parseNombreNegocio,
   type LineaRegistro, type Turno,
 } from "./core";
 import * as store from "./store";
-import { cancelarSuscripcion } from "./suscripcion";
+import { metodosPago } from "./suscripcion";
+import { cancelarMembresia, responderPagar } from "./membresia-store";
 import { hashClave } from "./clave";
 import { NADA_EN_FOTO, descargarMedia, leerImagen, transcribirAudio } from "./media";
 import { esDeshacerImportacion, formatoArchivo, MAX_BYTES as MAX_BYTES_IMPORT, PLANTILLAS, textoResumen } from "./importar";
@@ -34,7 +35,7 @@ import { analizar, deshacerImportacion, ErrorImport, importar, leerArchivo, tipo
 import type { Espacio, Miembro } from "./store";
 import { codigoEnTexto, limpiarEntrada } from "@/lib/simulador/core";
 import { ligarSimulacion, simulacionSuelta, type Simulacion } from "@/lib/simulador/store";
-import { QUE_REGISTRAR_GIRO, esIntencionPrueba, giroDePalabraAlta, type Giro } from "./giro";
+import { QUE_REGISTRAR_GIRO, esIntencionPrueba, esTextoPrueba, giroDePalabraAlta, type Giro } from "./giro";
 import { nombreEmpresaSiVacio, sincronizarLead } from "./crm";
 import { giroDe, leerPerfil, planDeTexto, promptPerfil, textoBienvenidaPerfil } from "./perfil";
 import { aplicarPerfil, perfilar } from "./perfil-ia";
@@ -70,6 +71,9 @@ const palabraAlta = () => process.env.ASISTENTE_PALABRA_ALTA?.trim() || PALABRA_
 const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://nasus.mx").replace(/\/$/, "");
 export const enlaceTablero = (token: string) => `${sitio()}/asistente/${token}`;
 
+/** Enlace de pago fijo: solo si no hay forma de pagar en línea. */
+const enlacePagoManual = () => metodosPago("basica").length ? undefined : process.env.ASISTENTE_ENLACE_PAGO?.trim() || undefined;
+
 type Media = { id: string; mime: string };
 type Documento = { id: string; mime: string; nombre: string };
 /** Envía la respuesta. El webhook pasa uno que además la guarda en el inbox de Nasus. */
@@ -100,7 +104,7 @@ export type AvisarNasus = (tipo: "cotizar" | "persona", resumen: string) => Prom
 /** UTMs del clic que trajo a la persona (sitio o anuncio). Se resuelve solo si empieza un alta nueva. */
 type ResolverAtribucion = () => Promise<Record<string, string> | null>;
 
-export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean; avisarNasus?: AvisarNasus }): Promise<boolean> {
+export async function manejarAsistente(input: { from: string; text: string; imagen?: Media; audio?: Media; video?: Media; documento?: Documento; enviar?: Enviar; atribucion?: ResolverAtribucion; desdeAsistente?: () => Promise<boolean>; primerContacto?: () => Promise<boolean>; sinDinero?: boolean; web?: boolean; avisarNasus?: AvisarNasus }): Promise<boolean> {
   if (!asistenteActivo()) return false;
   const enviar: Enviar = input.enviar ?? sendWhatsAppText;
   const numero = canonicoNumero(input.from);
@@ -151,6 +155,21 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     await responder(`Listo, tu tablero y tu Excel ahora piden contraseña: «${clave.clave}». En cada celular o compu se pone una sola vez y queda recordada. Si la cambias, se cierra en todos los dispositivos.\nTe recomiendo borrar tu mensaje con la contraseña de este chat.\n${enlaceTablero(espacio.token)}`);
     return true;
   }
+
+  // PAGAR, cambiar de plan y CANCELAR MEMBRESÍA: antes de los topes de uso, para que nadie se quede sin poder pagar o irse.
+  const membresia = async (t: string): Promise<boolean> => {
+    const cancela = esCancelarMembresia(t);
+    if (!cancela && !esPagar(t)) return false;
+    if (miembro.rol !== "dueno") { await responder("Eso solo lo puede hacer el dueño, desde su WhatsApp."); return true; }
+    await responder(await (cancela ? cancelarMembresia(espacio) : responderPagar(espacio, miembro.id, !!input.web)).catch((e) => {
+      console.error("[asistente/membresia]", e instanceof Error ? e.message.split(" ")[0] : "error");
+      return "No pude hacerlo ahora. Inténtalo de nuevo en unos minutos.";
+    }));
+    // Deja anotado que acaba de escribir: así le llega por aquí la confirmación de su pago.
+    if (!input.web) await store.guardarContexto(miembro.id, store.contextoVigente(miembro)).catch(() => {});
+    return true;
+  };
+  if (input.text && !input.imagen && !input.video && await membresia(input.text)) return true;
 
   // «Mi negocio se llama …» (solo el dueño): la prueba empieza sin preguntar el nombre; aquí se lo pone.
   const nuevoNombre = input.text && miembro.rol === "dueno" ? parseNombreNegocio(input.text, espacio.nombre === NOMBRE_PROVISIONAL) : null;
@@ -245,7 +264,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   // bloquea a nadie: el tope por persona (LLAMADAS_DIA_MAX) sigue aplicando.
   const uso = await Promise.all([esquemaStore.gastoMesMxn(espacio.id), esquemaStore.mensajesHoyEspacio(espacio.id, hoy)]).catch(() => null);
   if (uso && !permitido(espacio.plan, uso[0], uso[1], "esencial")) {
-    await responder("Por hoy llegaste al límite de mensajes con el asistente de tu plan. Lo que registraste está en tu tablero; mañana seguimos. Si necesitas más, escríbenos y lo vemos.");
+    await responder("Por hoy llegaste al límite de mensajes con el asistente de tu plan. Lo que registraste está en tu tablero; mañana seguimos. Para tener más, escribe PAGAR y sube de plan.");
     return true;
   }
   if (input.audio || input.imagen) {
@@ -273,18 +292,11 @@ export async function manejarAsistente(input: { from: string; text: string; imag
   }
   input = { ...input, text: texto };
 
-  if (esCancelarMembresia(input.text)) {
-    if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede cancelar la membresía."); return true; }
-    if (!espacio.mp_preapproval_id || espacio.mp_estado === "cancelled") { await responder("No encuentro una membresía activa que cancelar. Si crees que es un error, escríbenos."); return true; }
-    const hecho = await cancelarSuscripcion(espacio.mp_preapproval_id, espacio.pago_proveedor).catch(() => false);
-    if (hecho) await store.setMpEstadoEspacio(espacio.id, "cancelled");
-    await responder(hecho ? "Listo, cancelé tu membresía: no se te cobrará nada. Puedes seguir usando tu prueba hasta que termine y tus datos se conservan.\n\n¿Nos cuentas en una frase qué faltó? Nos ayuda a mejorar. Y si quieres volver, escribe REACTIVAR." : "No pude cancelarla ahora. Inténtalo de nuevo en unos minutos o escríbenos.");
-    return true;
-  }
+  if (input.audio && await membresia(input.text)) return true;
   if (esReactivar(input.text)) {
     if (miembro.rol !== "dueno") { await responder("Solo quien creó el espacio puede reactivar la prueba."); return true; }
     const hecho = await store.reactivarEspacio(espacio.id).catch(() => false);
-    await responder(hecho ? "Listo, reactivé tu prueba: 5 días y 50 movimientos más. Todo lo que ya tenías sigue ahí." : "Tu prueba ya se reactivó una vez. Para seguir, activa tu membresía o escríbenos y lo vemos.");
+    await responder(hecho ? "Listo, reactivé tu prueba: 5 días y 50 movimientos más. Todo lo que ya tenías sigue ahí." : "Tu prueba ya se reactivó una vez. Para seguir, escribe PAGAR: escoges tu plan y sigues donde te quedaste.");
     return true;
   }
   // Administrador del negocio: deshacer el último cambio de estructura y confirmar propuestas (solo el dueño).
@@ -330,6 +342,8 @@ export async function manejarAsistente(input: { from: string; text: string; imag
     return true;
   }
   if (esTablero(input.text) || esEntrar(input.text)) {
+    // En el chat del tablero ya está dentro; con la CONTRASEÑA, un enlace personal le daría la sesión del dueño.
+    if (input.web) { await responder("Ya estás dentro de tu tablero: usa el menú para ir a cada sección."); return true; }
     // Enlace de un solo uso: entra como esta persona, con su rol. Si falla, el enlace normal (pide entrar).
     const enlace = await crearEnlaceAcceso(espacio, miembro.id).catch(() => null);
     await responder(enlace
@@ -355,7 +369,7 @@ export async function manejarAsistente(input: { from: string; text: string; imag
 
   let respuesta: string;
   try {
-    respuesta = await correrAgente(input.text, miembro, espacio, uso, input.avisarNasus);
+    respuesta = await correrAgente(input.text, miembro, espacio, uso, input.avisarNasus, !!input.web);
   } catch (err) {
     console.error("[asistente] agente:", err instanceof Error ? err.message : "error");
     respuesta = "No pude entender eso. ¿Me lo escribes con producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
@@ -378,10 +392,11 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
   // «demo …» (la palabra de siempre) o un alta ya abierta: como antes. Lo nuevo (el texto prellenado aunque lo
   // editen, o cualquier texto desde un botón del Assistant) solo en el primer contacto: nunca a un prospecto o
   // cliente de la agencia ni a un admin que ya habla con el 1602 (el miembro del asistente ya no vuelve al bot de ventas).
+  // El texto exacto de nuestros botones también es claro: quien ya había escrito al 1602 no debe pedirlo dos veces.
   // Viene de contar su negocio en la página: el código lo dio el servidor, así que es tan claro como «demo …».
   const codigo = codigoEnTexto(text);
   const sim = codigo ? await simulacionSuelta(codigo).catch(() => null) : null;
-  const explicita = !!sim || /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
+  const explicita = !!sim || esTextoPrueba(text) || /\bdemo\b/i.test(text) && !!giroTexto || esPalabraAlta(text, palabraAlta());
   const nueva = !explicita && (esIntencionPrueba(text) || (!alta && !!text && !!desdeAsistente && (await desdeAsistente().catch(() => false))));
   const permitida = explicita || !!alta || (nueva && !!primerContacto && (await primerContacto().catch(() => false)));
   if ((explicita || nueva) && permitida) {
@@ -396,7 +411,7 @@ async function atenderAlta(from: string, numero: string, text: string, enviar: E
     else await store.iniciarAlta(numero, "whatsapp", atribucion ? await atribucion().catch(() => null) : null, { giro });
     // Sin preguntas antes: la prueba arranca ya y lo primero es usarlo. El nombre se pone después.
     const fresca = await store.getAlta(numero);
-    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro });
+    const espacio = await store.crearEspacio({ nombre: NOMBRE_PROVISIONAL, sector: giro ? QUE_REGISTRAR_GIRO[giro] : null, queRegistrar: giro ? QUE_REGISTRAR_GIRO[giro] : null, numero, alta: fresca, giro, plan: planDeTexto(text) });
     await store.borrarAlta(numero);
     await responder(textoBienvenidaRapida(espacio.prueba_vence_at, espacio.limite_movimientos, enlaceTablero(espacio.token), giro));
     return true;
@@ -471,7 +486,7 @@ type Uso = [gastoMxn: number, mensajesHoy: number] | null;
 /** Qué herramientas de datos propios tiene sentido ofrecer según lo que ya creó el negocio. */
 const datosDe = (e: EsquemaNegocio) => ({ tablas: e.objetos.some((o) => !o.archivado), camposProducto: camposActivos(e.campos, "productos").length > 0, fechaProducto: !!campoFecha(e) });
 
-async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso, avisarNasus?: AvisarNasus): Promise<string> {
+async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, uso: Uso, avisarNasus?: AvisarNasus, web = false): Promise<string> {
   const esDueno = miembro.rol === "dueno";
   const [productos, esquema] = await Promise.all([
     store.listarProductos(espacio.id),
@@ -516,7 +531,7 @@ async function correrAgente(text: string, miembro: Miembro, espacio: Espacio, us
     return libre.slice(0, 600) || "¿Me lo escribes con producto y cantidad?";
   }
   const partes: string[] = [];
-  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso, esquema, avisarNasus));
+  for (const u of usos.slice(0, 4)) partes.push(await ejecutar(u, miembro, espacio, uso, esquema, avisarNasus, web));
   return partes.filter(Boolean).join("\n\n");
 }
 
@@ -531,7 +546,7 @@ async function crearRecordatorioDesdeHerramienta(entrada: Record<string, unknown
   return `⏰ Listo, te lo recuerdo el ${formatearFechaMX(cuando)}:\n${texto}`;
 }
 
-async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso, esquema: EsquemaNegocio, avisarNasus?: AvisarNasus): Promise<string> {
+async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Espacio, uso: Uso, esquema: EsquemaNegocio, avisarNasus?: AvisarNasus, web = false): Promise<string> {
   const entrada = llamada.input ?? {};
   // Defensa: aunque la IA no recibe herramientas de módulos apagados ni de administración si no es el dueño,
   // aquí se vuelve a comprobar.
@@ -539,6 +554,9 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
   const esDueno = miembro.rol === "dueno";
   if (!herramientasPara(activos, esDueno, { ...datosDe(esquema), opinion: miembro.rol !== "equipo" }).some((t) => t.name === llamada.name)) return "";
   switch (llamada.name) {
+    case "membresia":
+      // La IA nunca cancela: eso lo escribe la persona.
+      return entrada.accion === "cancelar" ? "Para cancelar tu membresía escribe CANCELAR MEMBRESÍA. Lo que ya pagaste se respeta y tus datos se conservan." : responderPagar(espacio, miembro.id, web);
     case "hablar_con_nasus": {
       const tipo = entrada.tipo === "cotizar" ? "cotizar" as const : "persona" as const;
       const resumen = typeof entrada.resumen === "string" ? entrada.resumen.replace(/\s+/g, " ").trim().slice(0, 300) : "";
@@ -556,7 +574,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       const objetoId = await store.objetoIdPorClave(espacio.id, obj.clave);
       if (!objetoId) return "No encontré esa tabla.";
       const { bloqueado, estado } = await permitirEscritura(espacio, true);
-      if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
+      if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, enlacePagoManual(), !!espacio.activado_at);
       await store.insertarRegistro(espacio.id, objetoId, datos, miembro.numero);
       return `📋 Guardé en ${obj.nombre}:\n${resumenExtra(esquema.campos, `o:${obj.clave}`, datos)}`;
     }
@@ -615,7 +633,7 @@ async function ejecutar(llamada: LLMToolUseBlock, miembro: Miembro, espacio: Esp
       const id = entrada.modulo;
       if (!esModuloId(id) || typeof entrada.encendido !== "boolean") return "¿Qué quieres encender o apagar?";
       const info = MODULOS.find((m) => m.id === id)!;
-      if (!incluido(espacio.plan, id)) return `«${info.nombre}» no viene en tu plan. Escríbenos si quieres subir de plan.`;
+      if (!incluido(espacio.plan, id)) return `«${info.nombre}» no viene en tu plan. Escribe PAGAR para subir de plan.`;
       await esquemaStore.guardarModulo(espacio.id, espacio.plan, espacio.modulos, id, entrada.encendido);
       return entrada.encendido ? `Listo, encendí «${info.nombre}».` : `Listo, apagué «${info.nombre}». No se borra nada; vuelve a encenderlo cuando quieras.`;
     }
@@ -831,7 +849,7 @@ async function registrarMovimientos(raw: unknown, miembro: Miembro, espacio: Esp
   const items = sanitizarMovimientos(raw);
   if (!items.length) return "No alcancé a entender qué registrar. ¿Me dices producto y cantidad? Por ejemplo: «Entraron 50 kg de azúcar».";
   const { usados, estado, bloqueado } = await permitirEscritura(espacio);
-  if (bloqueado) return textoBloqueo(estado.motivo ?? "limite", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
+  if (bloqueado) return textoBloqueo(estado.motivo ?? "limite", espacio.limite_movimientos, enlacePagoManual(), !!espacio.activado_at);
 
   const cupo = Number.isFinite(estado.restantes) ? estado.restantes : items.length;
   const candidatos = items.slice(0, cupo);
@@ -882,7 +900,7 @@ async function registrarPago(entrada: Record<string, unknown>, miembro: Miembro,
   const monto = typeof entrada.monto === "number" && Number.isFinite(entrada.monto) && entrada.monto > 0 && entrada.monto <= 1e9 ? Math.round(entrada.monto * 100) / 100 : null;
   if (!contraparte || monto == null) return "¿Quién pagó y cuánto? Por ejemplo: «Don Juan pagó $200».";
   const { estado, bloqueado } = await permitirEscritura(espacio, true);
-  if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, process.env.ASISTENTE_ENLACE_PAGO);
+  if (bloqueado) return textoBloqueo(estado.motivo ?? "vencida", espacio.limite_movimientos, enlacePagoManual(), !!espacio.activado_at);
   await store.insertarPago(espacio.id, contraparte, monto, miembro.numero);
   if (moduloActivo(espacio.plan, espacio.modulos, "automatizaciones")) await automatizaciones.alRegistrar(espacio.id, [{ evento: "pago", contraparte, monto }]);
   const [movs, pagos] = await Promise.all([store.listarMovimientos(espacio.id), store.listarPagos(espacio.id)]);

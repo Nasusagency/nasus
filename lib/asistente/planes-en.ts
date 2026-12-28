@@ -140,9 +140,10 @@ export const ANTES_DE_EMPEZAR_EN: Array<{ titulo: string; texto: string }> = [
 
 export const REGLAS_EN = [
   "The trial lasts 5 days and covers up to 50 records. If you add a payment method, nothing is charged today and the trial has no record limit.",
-  "Cancel whenever you want by messaging the assistant. No calls and no minimum term.",
+  "Cancel whenever you want by messaging the assistant, and keep your plan until the end of what you already paid. No calls and no minimum term.",
+  "You pay or change plans yourself by messaging the assistant. If you move to a higher plan, what you already paid counts as days of the new plan.",
   "What you recorded is kept if you cancel, and you can restart your trial once.",
   "Promotional prices apply to sign-ups within their dates. If you join at a promotional price, you keep it while you stay active.",
-  "We set up Pro and Pro Max with you during your trial. If you register your payment, the first charge happens when the 5 days end; if you start without a card, you pay when you decide to stay.",
+  "You can start any plan on your own. With Pro and Pro Max we can also set it up with you during your trial. If you register your payment, the first charge happens when the 5 days end; if you start without a card, you pay when you decide to stay.",
   "Anything marked “coming soon” is not available yet. We will tell you when it is.",
 ];

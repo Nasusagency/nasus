@@ -3,11 +3,11 @@ import { createServiceClient } from "@/lib/supabase/service";
 // Lo que manda el asistente por su cuenta también queda en el inbox de Nasus.
 import { enviarPlantillaAsistente as sendWhatsAppTemplate, enviarTextoAsistente as sendWhatsAppText } from "./enviar";
 import { textoAvisoPrueba } from "./core";
-import { activarEspacio, marcarVencido } from "./store";
+import { activarEspacio, marcarVencido, procesarMembresias } from "./store";
 import { enviarCorreoCrm } from "@/lib/email/send";
 import { enlaceWhatsappAlta, esGiroAlta } from "./giro";
 import { leadIdPorNumero, permisoWhatsapp } from "./crm";
-import { cancelarSuscripcion } from "./suscripcion";
+import { cancelarSuscripcion, metodosPago } from "./suscripcion";
 
 /**
  * Tareas del reloj de avisos (pg_cron → /api/internal/whatsapp/avisos) para Nasus Assistant:
@@ -36,7 +36,7 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
     const { data: dueno } = await db.from("asistente_miembros").select("numero,contexto_at").eq("espacio_id", e.id).eq("rol", "dueno").maybeSingle();
     if (!dueno) continue;
     const d = dueno as { numero: string; contexto_at: string | null };
-    const texto = textoAvisoPrueba(e.nombre, e.mp_estado === "authorized", process.env.ASISTENTE_ENLACE_PAGO?.trim() || undefined);
+    const texto = textoAvisoPrueba(e.nombre, e.mp_estado === "authorized", metodosPago("basica").length ? undefined : process.env.ASISTENTE_ENLACE_PAGO?.trim() || undefined);
     try {
       const ventanaAbierta = d.contexto_at && ahora - new Date(d.contexto_at).getTime() < 23 * HORA;
       if (ventanaAbierta) await sendWhatsAppText(d.numero, texto);
@@ -46,6 +46,9 @@ export async function procesarAsistente(): Promise<{ avisos: number; activados: 
       console.error("[asistente/avisos] aviso", err instanceof Error ? err.message : "error");
     }
   }
+
+  // Membresías: termina lo cancelado que ya cumplió lo pagado, reintenta cancelar anteriores y aplica cambios de plan.
+  await procesarMembresias().catch(() => console.error("[asistente/avisos] membresias"));
 
   const { data: porActivar } = await db.from("asistente_espacios").select("id").eq("estado", "prueba").eq("mp_estado", "authorized").lte("prueba_vence_at", new Date(ahora).toISOString()).limit(50);
   for (const e of (porActivar ?? []) as Array<{ id: string }>) { await activarEspacio(e.id, null).then(() => { out.activados++; }).catch(() => {}); }

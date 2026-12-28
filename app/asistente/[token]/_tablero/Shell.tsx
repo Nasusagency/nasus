@@ -51,6 +51,10 @@ export default async function Shell({ token, espacio, identidad, soporte = false
     funcionesListas(),
   ]);
   const items = menuTablero(token, espacio.plan, espacio.modulos, { tablas, facturas: facturasDisponibles(), telefono: telefonoDisponible(), rol: identidad.rol });
+  // El dueño paga o cambia de plan ahí mismo; los candados de otros planes también lo llevan a su Membresía.
+  const pagaAqui = identidad.rol === "dueno" && identidad.via !== "soporte" && !soporte;
+  const membresia = `/asistente/${token}/ajustes#membresia`;
+  if (pagaAqui) for (const i of items) if (i.bloqueado) i.href = membresia;
   const permitido = puedeVer(identidad.rol, activo);
   const prueba = evaluarPrueba(espacio, usados);
   const estado = espacio.estado === "activo" ? `Plan ${NOMBRE_PLAN(espacio.plan)}`
@@ -61,6 +65,7 @@ export default async function Shell({ token, espacio, identidad, soporte = false
     <p className="flex items-center gap-1.5 font-[family-name:var(--font-display)] text-[11px] font-bold uppercase tracking-[.22em] text-[#c4a882]"><Rayo className="h-3.5 w-3.5 text-[#00f2ff]" />Nasus Assistant</p>
     <p className="mt-1 truncate font-[family-name:var(--font-display)] text-lg font-bold leading-tight">{espacio.nombre}</p>
     <p className={`mt-1 inline-flex max-w-full items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-[11px] ${enPrueba ? "bg-amber-400/10 text-amber-200" : "bg-emerald-400/10 text-emerald-200"}`}><span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${enPrueba ? "bg-amber-300" : "bg-emerald-300"}`} />{estado}</p>
+    {pagaAqui && (espacio.mp_estado === "paused" || (enPrueba && espacio.mp_estado !== "authorized")) && <a href={membresia} className="mt-2 block text-xs font-semibold text-[#c4a882] underline underline-offset-2">{espacio.mp_estado === "paused" ? "No pasó tu pago: arréglalo aquí" : "Activar mi plan"}</a>}
   </div>;
   const quien = <form method="post" action={`/api/asistente/${token}/salir`} className="flex items-center justify-between gap-2 text-xs text-zinc-500">
     <span className="truncate">{identidad.via === "soporte" ? "Soporte Nasus" : `${identidad.nombre ?? (identidad.via === "clave" ? "Con contraseña" : "Tú")} · ${NOMBRE_ROL[identidad.rol]}`}</span>

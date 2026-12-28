@@ -17,6 +17,13 @@ export function estadoDeStripe(status: unknown): EstadoSuscripcion | null {
   }
 }
 
+/** Fin del periodo (segundos UNIX) → ISO, solo con la suscripción al corriente: con un cobro fallido esa fecha no está pagada. */
+export function periodoStripe(s: { status?: unknown; current_period_end?: unknown; items?: { data?: Array<{ current_period_end?: unknown }> } }): string | null {
+  if (s.status !== "active" && s.status !== "trialing") return null;
+  const n = Number(s.current_period_end ?? s.items?.data?.[0]?.current_period_end);
+  return Number.isFinite(n) && n > 1_500_000_000 && n < 5_000_000_000 ? new Date(n * 1000).toISOString() : null;
+}
+
 /**
  * Encabezado `Stripe-Signature` (`t=…,v1=…[,v1=…]`): HMAC-SHA256 de `t.cuerpo` con el secreto del webhook,
  * comparación en tiempo constante y tolerancia de 5 min. Sin secreto, falla cerrado.
@@ -38,8 +45,11 @@ export function firmaStripeValida(cuerpo: string, encabezado: string | null, sec
   return firmas.some((f) => { const b = Buffer.from(f, "hex"); return b.length === esperada.length && timingSafeEqual(b, esperada); });
 }
 
-/** Cuerpo (form-urlencoded) de la sesión de Checkout: suscripción mensual en MXN con 5 días de prueba. */
-export function cuerpoCheckout(i: { ref: string; nombre: string; precioMxn: number; sitio: string; correo?: string | null }): URLSearchParams {
+/**
+ * Cuerpo (form-urlencoded) de la sesión de Checkout: suscripción mensual en MXN. `dias` = días antes del primer cobro
+ * (5 al registrarse; 0 = se cobra hoy). `volver` = página a la que regresa (sin ella, la de registro).
+ */
+export function cuerpoCheckout(i: { ref: string; nombre: string; precioMxn: number; sitio: string; correo?: string | null; dias?: number; volver?: string }): URLSearchParams {
   const p = new URLSearchParams();
   p.set("mode", "subscription");
   p.set("client_reference_id", i.ref);
@@ -50,13 +60,16 @@ export function cuerpoCheckout(i: { ref: string; nombre: string; precioMxn: numb
   p.set("line_items[0][price_data][unit_amount]", String(Math.round(i.precioMxn * 100)));
   p.set("line_items[0][price_data][recurring][interval]", "month");
   p.set("line_items[0][price_data][product_data][name]", i.nombre);
-  p.set("subscription_data[trial_period_days]", "5");
+  const dias = i.dias ?? 5;
+  if (dias > 0) {
+    p.set("subscription_data[trial_period_days]", String(dias));
+    p.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
+  }
   p.set("subscription_data[metadata][ref]", i.ref);
-  p.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
   p.set("payment_method_collection", "always");
   // Stripe cambia {CHECKOUT_SESSION_ID} por el id de la sesión: al volver se confirma con su API aunque el webhook no llegue.
-  p.set("success_url", `${i.sitio}/asistente?tarjeta=ok&s={CHECKOUT_SESSION_ID}`);
-  p.set("cancel_url", `${i.sitio}/asistente`);
+  p.set("success_url", i.volver ? `${i.volver}?pago=ok` : `${i.sitio}/asistente?tarjeta=ok&s={CHECKOUT_SESSION_ID}`);
+  p.set("cancel_url", i.volver ?? `${i.sitio}/asistente`);
   if (i.correo) p.set("customer_email", i.correo);
   return p;
 }

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import * as store from "@/lib/asistente/store";
 import { MODULOS, incluido, moduloActivo } from "@/lib/asistente/modulos";
-import { PLANES, mxn } from "@/lib/asistente/planes";
-import { metodosPago, precioCobroPlan } from "@/lib/asistente/suscripcion";
+import { PLANES } from "@/lib/asistente/planes";
+import { confirmarCambio } from "@/lib/asistente/suscripcion";
+import { estadoMembresia, opcionesMembresia } from "@/lib/asistente/membresia-store";
+import { administrado, vigenteHasta } from "@/lib/asistente/membresia";
+import { permitirUso } from "@/lib/seguridad/limites";
 import InstalarApp from "../InstalarApp";
 import Shell from "../_tablero/Shell";
 import { abrirTablero } from "../_tablero/abrir";
@@ -21,11 +24,16 @@ import Equipo from "./Equipo";
 import { NOMBRE_ROL, puede, rolesAsignables } from "@/lib/asistente/roles";
 
 export const dynamic = "force-dynamic";
+const ahoraMs = () => Date.now();
 
-export default async function Ajustes({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function Ajustes({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; pago?: string }> }) {
   const t = await abrirTablero(params, searchParams);
   if ("candado" in t) return t.candado;
-  const { token, espacio } = t;
+  const { token } = t;
+  // Vuelve de pagar: se confirma con el proveedor antes de pintar, sin esperar su aviso.
+  const regreso = (await searchParams).pago === "ok" && t.identidad.rol === "dueno" && !t.soporte;
+  if (regreso && t.espacio.cambio_id && await permitirUso("asistente-regreso", t.espacio.id, 20, 3_600_000).catch(() => false) && await confirmarCambio(t.espacio)) t.espacio = await store.getEspacio(t.espacio.id);
+  const espacio = t.espacio;
   const puedeImportar = opcionesImport(t).length > 0;
   // Datos fiscales y pagos: solo el dueño, nunca el soporte. Si la base falla, la sección no sale.
   const veFactura = t.identidad.rol === "dueno" && t.identidad.via !== "soporte" && !t.soporte;
@@ -37,9 +45,9 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
   const plan = PLANES.find((p) => p.id === espacio.plan);
   const modulos = MODULOS.map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, incluido: incluido(espacio.plan, m.id), encendido: moduloActivo(espacio.plan, espacio.modulos, m.id), desde: PLANES.find((p) => p.id === m.desde)?.nombre ?? "" }));
 
-  const metodos = metodosPago(espacio.plan);
-  const precioPlan = precioCobroPlan(espacio.plan);
-  const puedePagar = t.identidad.via !== "soporte" && t.identidad.rol === "dueno" && espacio.mp_estado !== "authorized" && metodos.length > 0 && precioPlan !== null;
+  const veMembresia = t.identidad.rol === "dueno" && t.identidad.via !== "soporte" && !t.soporte;
+  const opciones = veMembresia ? opcionesMembresia(espacio) : [];
+  const enPrueba = espacio.estado === "prueba" && vigenteHasta(espacio, ahoraMs()) > 0;
 
   return <Shell {...t} activo="ajustes" titulo="Ajustes">
     <Seccion titulo="Tu plan">
@@ -49,12 +57,14 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
       </div>
     </Seccion>
 
+    {veMembresia && <div id="membresia" className="scroll-mt-6"><Seccion titulo="Membresía">
+      <Membresia token={token} estado={estadoMembresia(espacio)} opciones={opciones} inicial={espacio.plan_siguiente ?? espacio.plan} puedeProbar={enPrueba && espacio.mp_estado !== "authorized"}
+        puedeCancelar={!administrado(espacio) && (espacio.mp_estado === "authorized" || espacio.mp_estado === "paused")}
+        aviso={!regreso ? null : espacio.mp_estado === "authorized" && !espacio.cambio_id ? "ok" : "espera"} />
+    </Seccion></div>}
+
     {t.identidad.rol === "dueno" && !t.soporte && <Seccion titulo="Contraseña" nota="Opcional. Siempre puedes entrar sin ella escribiéndole TABLERO a tu asistente.">
       <Clave token={token} tiene={!!espacio.tablero_clave_hash} entroConClave={t.identidad.via === "clave"} />
-    </Seccion>}
-
-    {puedePagar && <Seccion titulo="Membresía">
-      <Membresia token={token} metodos={metodos} precio={mxn(precioPlan!)} />
     </Seccion>}
 
     {factura && (factura[2] || factura[0] || factura[1].length > 0) && <Seccion titulo="Tu factura">
@@ -93,7 +103,7 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
           <a href={`/api/asistente/${token}/excel`} className="rounded-lg bg-[#c4a882] px-4 py-2 font-semibold text-black">Descargar Excel</a>
           <a href={`/api/asistente/${token}/pdf`} className="rounded-lg border border-[#c4a882] px-4 py-2 font-semibold text-[#c4a882]">Descargar PDF</a>
         </div>
-        <p className="text-xs text-zinc-500">Para cancelar tu membresía, el dueño escribe CANCELAR MEMBRESÍA a su asistente.</p>
+        <p className="text-xs text-zinc-500">Para pagar, cambiar de plan o cancelar, el dueño también puede escribirle PAGAR o CANCELAR MEMBRESÍA a su asistente.</p>
       </div>
     </Seccion>
   </Shell>;

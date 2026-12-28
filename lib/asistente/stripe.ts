@@ -1,7 +1,7 @@
 import "server-only";
 import * as store from "./store";
 import { PLANES, type PlanId } from "./planes";
-import { cuerpoCheckout, esIdStripe, estadoDeStripe, firmaStripeValida, type EstadoSuscripcion } from "./stripe-core";
+import { cuerpoCheckout, esIdStripe, estadoDeStripe, firmaStripeValida, periodoStripe, type EstadoSuscripcion } from "./stripe-core";
 
 /**
  * Suscripción de Nasus Assistant en Stripe (Checkout en modo suscripción; acepta tarjeta y Link según lo que tenga
@@ -22,13 +22,13 @@ export const stripeDisponible = (): boolean =>
 const cab = (extra: Record<string, string> = {}) => ({ authorization: `Bearer ${llave()}`, "content-type": "application/x-www-form-urlencoded", "stripe-version": "2024-06-20", ...extra });
 
 /** Crea la sesión de Checkout y devuelve su enlace. Quien paga escribe sus datos en Stripe. */
-export async function crearSuscripcionStripe(input: { ref: string; plan: PlanId; precioMxn: number; correo?: string | null }): Promise<{ id: string; url: string }> {
+export async function crearSuscripcionStripe(input: { ref: string; plan: PlanId; precioMxn: number; correo?: string | null; dias?: number; volver?: string }): Promise<{ id: string; url: string }> {
   if (!stripeConfigurado()) throw new Error("asistente_stripe_sin_config");
   const nombre = `Nasus Assistant ${PLANES.find((p) => p.id === input.plan)?.nombre ?? ""} · membresía mensual`.replace(/\s+/g, " ");
   const res = await fetch(`${API}/checkout/sessions`, {
     method: "POST",
     headers: cab({ "idempotency-key": input.ref }),
-    body: cuerpoCheckout({ ref: input.ref, nombre, precioMxn: input.precioMxn, sitio: sitio(), correo: input.correo }).toString(),
+    body: cuerpoCheckout({ ref: input.ref, nombre, precioMxn: input.precioMxn, sitio: sitio(), correo: input.correo, dias: input.dias, volver: input.volver }).toString(),
   });
   if (!res.ok) {
     const e = (await res.json().catch(() => null)) as { error?: { code?: string; type?: string } } | null;
@@ -46,12 +46,19 @@ async function leer<T>(ruta: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-type Sub = { id?: string; status?: string; metadata?: { ref?: string } };
-export async function consultarSuscripcionStripe(subId: string): Promise<{ id: string; estado: EstadoSuscripcion; ref: string | null } | null> {
-  if (!esIdStripe(subId, "sub")) return null;
-  const s = await leer<Sub>(`/subscriptions/${encodeURIComponent(subId)}`);
+type Sub = { id?: string; status?: string; metadata?: { ref?: string }; current_period_end?: number; items?: { data?: Array<{ current_period_end?: number }> } };
+/** Acepta también una sesión de Checkout (`cs_…`): si ya la pagaron, responde por su suscripción. */
+export async function consultarSuscripcionStripe(id: string): Promise<{ id: string; estado: EstadoSuscripcion; ref: string | null; hasta: string | null } | null> {
+  if (esIdStripe(id, "cs")) {
+    const c = await leer<{ mode?: string; status?: string; subscription?: string | null; client_reference_id?: string | null }>(`/checkout/sessions/${encodeURIComponent(id)}`);
+    if (c.mode !== "subscription") return null;
+    if (esIdStripe(c.subscription, "sub")) return consultarSuscripcionStripe(c.subscription);
+    return { id, estado: c.status === "expired" ? "cancelled" : "pending", ref: c.client_reference_id ?? null, hasta: null };
+  }
+  if (!esIdStripe(id, "sub")) return null;
+  const s = await leer<Sub>(`/subscriptions/${encodeURIComponent(id)}`);
   const estado = estadoDeStripe(s.status);
-  return estado ? { id: subId, estado, ref: s.metadata?.ref ?? null } : null;
+  return estado ? { id, estado, ref: s.metadata?.ref ?? null, hasta: periodoStripe(s) } : null;
 }
 
 /** Cancela de inmediato. Con una sesión aún sin pagar (`cs_…`) la expira para que el enlace ya no sirva. */
@@ -91,7 +98,7 @@ export async function procesarEventoStripe(evento: { type?: unknown; data?: { ob
   const s = await consultarSuscripcionStripe(subId);
   if (!s?.ref || !s.ref.startsWith("asi_")) return { ok: true, ignorado: true };
   await store.cambiarIdSuscripcion(s.ref, s.id);
-  await store.aplicarEstadoSuscripcion(s.ref, s.estado);
+  await store.aplicarEstadoSuscripcion(s.ref, s.estado, s.hasta, { id: s.id, proveedor: "stripe" });
   return { ok: true };
 }
 

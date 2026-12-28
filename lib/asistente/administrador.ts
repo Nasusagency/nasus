@@ -4,7 +4,7 @@
  * El dueño pide en lenguaje normal; Opus diseña el cambio; el código lo valida; el dueño confirma.
  */
 import type { LLMToolDefinition } from "@/lib/llm/provider";
-import { TOOL_NASUS, TOOLS, TOOLS_ANUNCIOS, TOOLS_ARTICULOS, TOOLS_AUTOMATIZACIONES, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_LEADS, TOOLS_OPINION, TOOLS_PEDIDOS, TOOLS_RECORDATORIOS } from "./herramientas";
+import { TOOL_MEMBRESIA, TOOL_NASUS, TOOLS, TOOLS_ANUNCIOS, TOOLS_ARTICULOS, TOOLS_AUTOMATIZACIONES, TOOLS_DIRECTORIO, TOOLS_INVENTARIO_AVANZADO, TOOLS_LEADS, TOOLS_OPINION, TOOLS_PEDIDOS, TOOLS_RECORDATORIOS } from "./herramientas";
 import { MODULOS, type ModuloId } from "./modulos";
 import { OBJETOS_BASE, TIPOS_CAMPO, type Cambio, type EsquemaNegocio, type TipoCampo } from "./esquema";
 
@@ -18,7 +18,7 @@ Administración (solo el dueño):
 - «¿Qué campos o tablas tengo?», «¿qué tengo activado?»: ver_personalizacion.
 - «Apaga/quita los recordatorios», «activa clientes y proveedores»: cambiar_modulo.
 - Si pide algo que no es de su sistema (conectar otro programa, una función nueva, un problema que no se resuelve aquí) o dice que sí a pasarlo al equipo: solicitar_desarrollo con la descripción completa.
-- Preguntas de «¿dónde está…?» o «¿cómo hago…?»: contesta con "responder" usando esta guía: TABLERO abre su tablero con Excel y PDF; CONTRASEÑA clave protege el tablero; para agregar a alguien basta con decir «agrega a Juan 3312345678»; DESHACER anula su último registro; DESHACER CAMBIO revierte el último cambio de su sistema; CANCELAR MEMBRESÍA cancela. No inventes pantallas ni botones que no estén en esta guía.`;
+- Preguntas de «¿dónde está…?» o «¿cómo hago…?»: contesta con "responder" usando esta guía: TABLERO abre su tablero con Excel y PDF; CONTRASEÑA clave protege el tablero; para agregar a alguien basta con decir «agrega a Juan 3312345678»; DESHACER anula su último registro; DESHACER CAMBIO revierte el último cambio de su sistema; PAGAR le manda el enlace para activar, renovar o cambiar su plan; CANCELAR MEMBRESÍA cancela y respeta lo ya pagado. No inventes pantallas ni botones que no estén en esta guía.`;
 
 export const TOOLS_ADMIN: LLMToolDefinition[] = [
   {
@@ -103,7 +103,7 @@ export function herramientasPara(activos: ModuloId[], esDueno: boolean, datos: {
   if (esDueno && activos.includes("seo")) permitidas.add("pedir_articulo");
   if (esDueno && activos.includes("automatizaciones")) for (const t of TOOLS_AUTOMATIZACIONES) permitidas.add(t.name);
   const base = [...TOOLS, ...TOOLS_RECORDATORIOS, ...TOOLS_DIRECTORIO, ...TOOLS_INVENTARIO_AVANZADO, ...TOOLS_ANUNCIOS, ...TOOLS_LEADS, ...TOOLS_OPINION, ...TOOLS_PEDIDOS, ...TOOLS_ARTICULOS, ...TOOLS_AUTOMATIZACIONES, ...TOOLS_DATOS].filter((t) => permitidas.has(t.name));
-  return esDueno ? [...base, TOOL_NASUS, ...TOOLS_ADMIN] : [...base, TOOL_NASUS];
+  return esDueno ? [...base, TOOL_NASUS, TOOL_MEMBRESIA, ...TOOLS_ADMIN] : [...base, TOOL_NASUS];
 }
 
 const limpio = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -211,5 +211,5 @@ export const textoConfirmar = (resumen: string) => `Antes de hacerlo, confirma:\
 export const PERSONALIZAR_SEMANA_BASICA = 5;
 export const limitePersonalizarSemana = (plan: string): number | null => (plan === "basica" ? PERSONALIZAR_SEMANA_BASICA : null);
 export const cambioPermitidoEnPlan = (plan: string, tipo: string): boolean => plan !== "basica" || /_campo$/.test(tipo);
-export const TEXTO_TABLAS_PRO = "Las tablas propias son del plan Pro. En Básica puedo agregar, renombrar o quitar campos de tu inventario y movimientos. Si quieres pasar a Pro, escríbenos.";
+export const TEXTO_TABLAS_PRO = "Las tablas propias son del plan Pro. En Básica puedo agregar, renombrar o quitar campos de tu inventario y movimientos. Para pasar a Pro escribe PAGAR.";
 export const textoTopeSemana = (n: number) => `Esta semana ya hiciste ${n} ajustes al sistema, el máximo de Básica. La próxima semana seguimos; en Pro no hay tope semanal.`;

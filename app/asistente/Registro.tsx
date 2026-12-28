@@ -13,12 +13,12 @@ import { trackAsistentePaso } from "@/app/_components/AcquisitionTracker";
 import { datosTikTok, trackTikTok } from "@/lib/tiktok/pixel";
 import { trackMeta } from "@/lib/meta/pixel";
 
-import { WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
+import { WA_ASISTENTE_NUMERO, WA_ASISTENTE_VISIBLE as WA_NUMERO, enlaceWhatsappAlta, type Giro } from "@/lib/asistente/giro";
 /** Marca de «ya se registró y se fue a pagar»: si vuelve (o se sale de ahí), la página le dice que ya quedó. */
 export const MARCA_REGISTRO = "nasus_asistente_registrado";
 type Fase =
   | { t: "plan" } | { t: "form" } | { t: "pago" }
-  | { t: "listo"; plan: PlanId; aviso: string | null; yaRegistrado: boolean; pago: string | null }
+  | { t: "listo"; plan: PlanId; aviso: string | null; yaRegistrado: boolean; pago: string | null; texto: string | null }
   | { t: "tarjeta_ok" };
 const campo = "w-full rounded-lg border border-[#0d0d14]/25 bg-white px-3 py-3 text-base focus:border-[#007f89] focus:outline-none";
 const etiqueta = "mb-1 block text-xs uppercase tracking-widest text-[#94702f]";
@@ -26,7 +26,6 @@ const boton = "w-full rounded-lg bg-[#0d0d14] px-4 py-3 text-center font-semibol
 
 /** Registro: 1) plan, 2) datos, 3) directo al pago (Stripe; o PayPal / Mercado Pago si lo eligió). El botón de avanzar siempre se ve. */
 export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, giro, whatsapp, contacto = null, planInicial = null }: { onCerrar: () => void; metodos: Record<PlanId, Metodo[]>; precioBasica: number; tarjetaOk: boolean; giro: Giro | null; whatsapp?: string; contacto?: { tel: Telefono; correo: string } | null; planInicial?: PlanId | null }) {
-  const WA = whatsapp ?? enlaceWhatsappAlta(giro);
   const [plan, setPlan] = useState<PlanId>(planInicial ?? "basica");
   const [tel, setTel] = useState<Telefono>(contacto?.tel ?? { lada: "52", digitos: "" });
   const [correo, setCorreo] = useState(contacto?.correo ?? "");
@@ -36,6 +35,8 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [fase, setFase] = useState<Fase>(tarjetaOk ? { t: "tarjeta_ok" } : planInicial ? { t: "form" } : { t: "plan" });
+  // Quien ya tiene su asistente abre WhatsApp con lo que le toca (PAGAR), no con el texto de una prueba nueva.
+  const WA = fase.t === "listo" && fase.texto ? `https://wa.me/${WA_ASISTENTE_NUMERO}?text=${encodeURIComponent(fase.texto)}` : whatsapp ?? enlaceWhatsappAlta(giro);
   const tip = useTip(4000);
   const precios: Record<PlanId, number> = { basica: precioBasica, pro: PRECIO_PRO, promax: PRECIO_PROMAX };
   const [metodo, setMetodo] = useState<Metodo | null>(null);
@@ -74,7 +75,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
           return;
         }
         reportGoogleAdsRegistroConversion();
-        setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null });
+        setFase({ t: "listo", plan, aviso: typeof data.aviso === "string" ? data.aviso : null, yaRegistrado: !!data.yaRegistrado, pago: typeof data.pago === "string" ? data.pago : null, texto: typeof data.texto === "string" ? data.texto : null });
       } else {
         trackAsistentePaso("registro_error", { error: typeof data.error === "string" ? data.error.slice(0, 40) : String(res.status) });
         if (data.error === "correo_invalido") setError("Revisa tu correo: lo pide Mercado Pago. Con tarjeta o Link no hace falta.");
@@ -121,7 +122,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-zinc-500">Pro y Pro Max son para empresa mediana: los configuramos contigo y tienen soporte 24/7. Precios en MXN, IVA incluido.{" "}
+              <p className="text-xs text-zinc-500">Pro y Pro Max son para empresa mediana: los usas desde el primer mensaje y, si quieres, los configuramos contigo. Soporte 24/7. Precios en MXN, IVA incluido.{" "}
                 <a href={DETALLE_PLANES_PATH} target="_blank" rel="noopener" className="underline">¿Quieres saber más?</a></p>
             </div>
             <div className="shrink-0 border-t border-[#0d0d14]/10 px-5 py-4">
@@ -133,7 +134,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
         {fase.t === "form" && (
           <form onSubmit={registrar} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-3 text-sm">
-              <p className="text-zinc-600">Plan <b>{elegido.nombre}</b> · 5 días gratis. {pideTarjeta ? `Después ${mxn(precios[plan])} al mes; cancelas cuando quieras.` : elegido.conEquipo ? "Te contactamos durante tu prueba para configurarlo contigo." : "Hasta 50 movimientos."}{" "}
+              <p className="text-zinc-600">Plan <b>{elegido.nombre}</b> · 5 días gratis. {pideTarjeta ? `Después ${mxn(precios[plan])} al mes; cancelas cuando quieras.` : elegido.conEquipo ? "Lo acomodas a tu negocio escribiéndole; si quieres, te ayuda una persona." : "Hasta 50 movimientos."}{" "}
                 <button type="button" onClick={() => setFase({ t: "plan" })} className="underline">Cambiar</button></p>
               <CampoWhatsapp valor={tel} onCambiar={setTel} etiqueta={etiqueta} campo={campo} />
               {disponibles.length > 1 && (
@@ -167,7 +168,7 @@ export default function Registro({ onCerrar, metodos, precioBasica, tarjetaOk, g
             {fase.t === "listo" && fase.aviso ? <p className="text-zinc-600">{fase.aviso}</p> : (
               <>
                 {fase.t === "tarjeta_ok" && <p className="rounded-xl bg-[#00f2ff]/25 px-4 py-3 text-zinc-800">🎉 <b>¡Muchas gracias por suscribirte a Nasus Assistant!</b> Tu suscripción quedó registrada. Tus 5 días gratis ya empezaron; hasta entonces no se cobra nada y cancelas cuando quieras. En cuanto se confirme te lo avisamos por WhatsApp.</p>}
-                <p className="text-zinc-600">Escríbele a tu asistente por WhatsApp y te da todos los detalles para empezar.{fase.t === "listo" && fase.plan !== "basica" ? " Nuestro equipo te contacta durante la prueba para configurar tu plan contigo." : ""}</p>
+                <p className="text-zinc-600">Escríbele a tu asistente por WhatsApp y te da todos los detalles para empezar.{fase.t === "listo" && fase.plan !== "basica" ? " Lo acomodas a tu negocio escribiéndole; si quieres ayuda de una persona, pídesela ahí mismo." : ""}</p>
                 <div className="rounded-xl border border-[#0d0d14]/15 bg-white px-4 py-3 text-center">
                   <p className="text-[11px] uppercase tracking-widest text-[#94702f]">WhatsApp de tu asistente</p>
                   <a href={WA} data-cta-location="asistente_registro" className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">{WA_NUMERO}</a>

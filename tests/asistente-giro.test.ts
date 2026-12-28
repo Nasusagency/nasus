@@ -86,10 +86,10 @@ describe("correo de bienvenida por plan", () => {
     assert.match(b, /Tu plan Básica incluye/);
     assert.match(b, /CANCELAR MEMBRESÍA/);
   });
-  test("Pro: lo configura el equipo", () => {
+  test("Pro: se empieza solo, sin prometer que alguien escribirá", () => {
     const b = bloqueBienvenidaPlan("pro", null, false);
     assert.match(b, /Tu plan Pro incluye/);
-    assert.match(b, /Nuestro equipo te escribe/);
+    assert.doesNotMatch(b, /Nuestro equipo te escribe/);
     assert.match(b, /200 kg de azúcar/);
   });
   test("el registro lo manda una vez por número", () => {
