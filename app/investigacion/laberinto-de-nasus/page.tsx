@@ -27,14 +27,14 @@ const ld = {
   mainEntityOfPage: URL_ESTUDIO,
   license: INVESTIGACION.licencia.url,
   author: [
-    { "@type": "Organization", name: "Nasus Agency", url: "https://nasus.mx" },
+    { "@type": "Organization", name: "Nasus", url: "https://nasus.mx" },
     ...AUTORES_PERSONAS.map((a) => ({ "@type": "Person", name: a.nombre, ...(a.url ? { url: a.url } : {}) })),
   ],
-  publisher: { "@type": "Organization", name: "Nasus Agency", url: "https://nasus.mx" },
+  publisher: { "@type": "Organization", name: "Nasus", url: "https://nasus.mx" },
 };
 
 export default function LaberintoPage() {
-  const autores = ["Nasus Agency", ...AUTORES_PERSONAS.map((a) => a.nombre)].join(" · ");
+  const autores = ["Nasus", ...AUTORES_PERSONAS.map((a) => a.nombre)].join(" · ");
   return <GuiaFrame>
     <p className="font-mono text-[11px] tracking-[.2em] text-[#c4a882] uppercase">Investigación · Estudio en curso</p>
     <h1 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">Laberinto de Nasus</h1>

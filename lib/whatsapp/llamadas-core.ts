@@ -33,7 +33,7 @@ export const TIMBRE_MAX_MS = 90_000;
  * Propósito que Meta lee en voz alta antes de transcribir (máx. 250, en el idioma del aviso):
  * «El audio de esta llamada se transcribirá con el siguiente propósito: …».
  */
-export const PROPOSITO_TRANSCRIPCION = "dar seguimiento a tu solicitud con Nasus Agency";
+export const PROPOSITO_TRANSCRIPCION = "dar seguimiento a tu solicitud con Nasus";
 
 export function cuerpoTranscripcion(transcribir: boolean, proposito = PROPOSITO_TRANSCRIPCION) {
   return transcribir

@@ -8,7 +8,7 @@
 import type { Ticket } from "./types";
 
 const NOTIFY_TO = "nasusagency@gmail.com";
-const DEFAULT_FROM = "Nasus Agency <onboarding@resend.dev>";
+const DEFAULT_FROM = "Nasus <onboarding@resend.dev>";
 
 /**
  * `||` y no `??`: cuando NOTIFY_FROM está declarada pero vacía en el entorno,

@@ -44,7 +44,7 @@ export default function GuiaFrame({ children, ancho = false }: { children: React
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITIO_LD) }} />
     <footer className="border-t border-zinc-900 px-5 py-8 sm:px-8">
       <div className={`mx-auto flex ${caja} flex-col gap-3 text-xs text-zinc-600 sm:flex-row sm:justify-between`}>
-        <span>© NASUS® Agency · nasus.mx</span>
+        <span>© Nasus · nasus.mx</span>
         <nav aria-label="Información legal" className="flex gap-4"><a href="/" className="hover:text-zinc-400">Sitio principal</a><a href="/contacto" className="hover:text-zinc-400">Contacto</a><a href="/privacidad" className="hover:text-zinc-400">Privacidad</a><a href="/llms.txt" className="hover:text-zinc-400">llms.txt</a></nav>
       </div>
     </footer>

@@ -1,6 +1,6 @@
 /**
  * Datos de la investigación "Laberinto de Nasus" (nasus.mx/investigacion).
- * Autoría: la publica Nasus Agency (organización). Para añadir un autor
+ * Autoría: la publica Nasus (organización). Para añadir un autor
  * personal con nombre, agregar una entrada en AUTORES_PERSONAS; aparece en la
  * página y en el JSON-LD sin tocar nada más.
  */
@@ -8,7 +8,7 @@ export const INVESTIGACION = {
   slug: "laberinto-de-nasus",
   titulo: "Laberinto de Nasus",
   definicion:
-    "El Laberinto de Nasus es un estudio de Nasus Agency que mide cómo navegan los agentes de IA por un sitio web real y usa las rutas que eligen, y las que piden sin que existan, para inferir qué buscaban.",
+    "El Laberinto de Nasus es un estudio de Nasus que mide cómo navegan los agentes de IA por un sitio web real y usa las rutas que eligen, y las que piden sin que existan, para inferir qué buscaban.",
   inicio: "2026-11-23",
   actualizado: "2026-12-15",
   version: "0.3",

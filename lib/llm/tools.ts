@@ -62,7 +62,7 @@ export interface ConsultarServiciosInput {
 export const consultarServiciosTool: LLMToolDefinition = {
   name: "consultar_servicios",
   description:
-    "Obtiene lista de servicios que ofrece Nasus Agency. Sirve para responder preguntas genéricas sobre qué hace la agencia.",
+    "Obtiene lista de servicios que ofrece Nasus. Sirve para responder preguntas genéricas sobre qué hace la agencia.",
   input_schema: {
     type: "object",
     properties: {

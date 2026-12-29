@@ -3,12 +3,12 @@ import FacturasForm from "@/components/facturas/FacturasForm";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Extractor de Facturas Google Ads y Meta a Excel — NASUS® Agency",
+  title: "Extractor de Facturas Google Ads y Meta a Excel — Nasus",
   description:
     "Convierte tu factura de Google Ads o Meta Ads de PDF a Excel en segundos. Desglose por campaña, cuenta y período listo para contabilidad.",
   alternates: { canonical: "https://nasus.mx/facturas" },
   openGraph: {
-    title: "Extractor de Facturas Google Ads y Meta a Excel — NASUS® Agency",
+    title: "Extractor de Facturas Google Ads y Meta a Excel — Nasus",
     description:
       "Convierte tu factura de Google Ads o Meta Ads de PDF a Excel en segundos. Desglose por campaña, cuenta y período listo para contabilidad.",
     url: "https://nasus.mx/facturas",

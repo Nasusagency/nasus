@@ -151,7 +151,7 @@ export default async function PropuestaPage({
         {/* CTA */}
         <div className="mt-16 pt-8 border-t border-zinc-200">
           <p className="text-sm text-zinc-500 mb-4">
-            ¿Listo para avanzar? Contacta a Nasus Agency para dar el siguiente paso.
+            ¿Listo para avanzar? Contacta a Nasus para dar el siguiente paso.
           </p>
           <a
             href="mailto:contacto@nasus.mx"
@@ -165,7 +165,7 @@ export default async function PropuestaPage({
       <footer className="border-t border-zinc-200 px-6 py-6 mt-12">
         <div className="max-w-3xl mx-auto">
           <p className="text-xs text-zinc-400">
-            © NASUS® Agency · contacto@nasus.mx · nasus.mx · Documento confidencial
+            © Nasus · contacto@nasus.mx · nasus.mx · Documento confidencial
           </p>
         </div>
       </footer>

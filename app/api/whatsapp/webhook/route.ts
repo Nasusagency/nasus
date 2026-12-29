@@ -66,7 +66,7 @@ const MAX_MESSAGE_CHARS = 1000;
 // Sin el número de la agencia: la persona ya está escribiendo justo a ese
 // número, así que dárselo aquí es una referencia circular.
 const RESPUESTA_ASESOR =
-  "Claro que sí. Ya le avisé al equipo y en breve un asesor de Nasus Agency " +
+  "Claro que sí. Ya le avisé al equipo y en breve un asesor de Nasus " +
   "te escribe por aquí mismo.";
 
 const RESPUESTA_NO_TEXTO =

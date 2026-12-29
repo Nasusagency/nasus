@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     alternates: { canonical: `/articulos/${a.slug}`, types: { "application/rss+xml": "/articulos/feed.xml" } },
     openGraph: {
       title: a.titulo, description: a.descripcion, type: "article", publishedTime: a.fecha, modifiedTime: a.actualizado || a.fecha,
-      url: `/articulos/${a.slug}`, locale: "es_MX", siteName: "NASUS® Agency",
+      url: `/articulos/${a.slug}`, locale: "es_MX", siteName: "Nasus",
     },
     // La imagen sale de opengraph-image.tsx (la portada del artículo con su título).
     twitter: { card: "summary_large_image", title: a.titulo, description: a.descripcion },
@@ -60,7 +60,7 @@ export default async function ArticuloPage({ params }: { params: Promise<Params>
   const url = `${SITIO}/articulos/${a.slug}`;
   const seccionHref = noticia ? "/articulos/tema/noticias" : a.tema ? `/articulos/tema/${a.tema}` : null;
   const seccionNombre = noticia ? "Noticias" : a.tema ? TEMAS[a.tema] : null;
-  const nasus = { "@type": "Organization", name: "Nasus Agency", url: SITIO };
+  const nasus = { "@type": "Organization", name: "Nasus", url: SITIO };
 
   const jsonLd = [
     {

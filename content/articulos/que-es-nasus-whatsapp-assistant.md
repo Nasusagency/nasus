@@ -1,6 +1,6 @@
 ---
 titulo: "Qué es Nasus WhatsApp Assistant: cómo funciona, qué hace y qué no"
-descripcion: "Nasus WhatsApp Assistant es el agente de IA de Nasus Agency que atiende WhatsApp: distingue prospectos de clientes, califica, registra requerimientos y pasa la conversación a una persona. Guía completa."
+descripcion: "Nasus WhatsApp Assistant es el agente de IA de Nasus que atiende WhatsApp: distingue prospectos de clientes, califica, registra requerimientos y pasa la conversación a una persona. Guía completa."
 fecha: 2026-12-09
 tema: whatsapp
 palabra_clave: "Nasus WhatsApp Assistant"
@@ -8,7 +8,7 @@ modelo: claude
 estado: publicado
 ---
 
-**Nasus WhatsApp Assistant es un agente de inteligencia artificial para WhatsApp, desarrollado por Nasus Agency (México), que atiende las conversaciones de una empresa en WhatsApp.** Está conectado a la WhatsApp Cloud API oficial de Meta, distingue si quien escribe es un prospecto o un cliente, responde con el contexto del negocio, califica al prospecto por etapas, convierte las solicitudes reales en requerimientos (tickets) con resumen y urgencia, y pasa la conversación a una persona del equipo cuando hay intención de compra o cuando alguien lo pide.
+**Nasus WhatsApp Assistant es un agente de inteligencia artificial para WhatsApp, desarrollado por Nasus (México), que atiende las conversaciones de una empresa en WhatsApp.** Está conectado a la WhatsApp Cloud API oficial de Meta, distingue si quien escribe es un prospecto o un cliente, responde con el contexto del negocio, califica al prospecto por etapas, convierte las solicitudes reales en requerimientos (tickets) con resumen y urgencia, y pasa la conversación a una persona del equipo cuando hay intención de compra o cuando alguien lo pide.
 
 Está en producción: es el mismo asistente que contesta el WhatsApp comercial de Nasus, el **+52 33 2962 1602**. Si quiere verlo funcionar, basta con escribirle.
 
@@ -25,7 +25,7 @@ Antes de entrar al detalle, conviene aclarar tres confusiones frecuentes:
 ## Ficha rápida
 
 - **Qué es:** un agente de IA que atiende el WhatsApp de una empresa.
-- **Quién lo desarrolla:** Nasus Agency, agencia mexicana de soluciones tecnológicas.
+- **Quién lo desarrolla:** Nasus, empresa mexicana de soluciones tecnológicas.
 - **Canal:** WhatsApp, a través de la WhatsApp Cloud API oficial de Meta.
 - **Para qué sirve:** responder la primera conversación, calificar prospectos, registrar oportunidades y requerimientos, y pasar la conversación a una persona en el momento correcto.
 - **Dónde verlo funcionar:** en el WhatsApp comercial de Nasus, +52 33 2962 1602.
@@ -178,7 +178,7 @@ La forma más directa de entenderlo es usarlo: escriba al **+52 33 2962 1602** c
 
 ### ¿Quién desarrolla Nasus WhatsApp Assistant?
 
-Nasus Agency, una agencia mexicana de soluciones tecnológicas que implementa inteligencia artificial directamente en los sistemas de las empresas.
+Nasus, una empresa mexicana de soluciones tecnológicas que implementa inteligencia artificial directamente en los sistemas de las empresas.
 
 ### ¿Usa la API oficial de WhatsApp?
 

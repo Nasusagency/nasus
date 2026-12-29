@@ -258,7 +258,7 @@ async function handleConsultarContextoContacto(
 async function handleConsultarServicios(
   input: ConsultarServiciosInput
 ): Promise<ConsultarServiciosResult> {
-  // Servicios aprobados de Nasus Agency (sin precios ni inventos)
+  // Servicios aprobados de Nasus (sin precios ni inventos)
   const servicios = [
     {
       nombre: "Nasus Assistant",
@@ -686,7 +686,7 @@ async function handleNotificarHumano(
       `\nFecha: ${new Date().toISOString()}`,
     ].join("\n");
 
-    const from = process.env.NOTIFY_FROM || "Nasus Agency <onboarding@resend.dev>";
+    const from = process.env.NOTIFY_FROM || "Nasus <onboarding@resend.dev>";
     const to = "nasusagency@gmail.com";
 
     const res = await fetch("https://api.resend.com/emails", {

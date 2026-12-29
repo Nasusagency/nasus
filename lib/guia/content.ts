@@ -21,7 +21,7 @@ const PRECIO: Record<string, number> = { basica: PRECIO_BASICA_DEFAULT, pro: PRE
 export const GUIA_CONTENT: Record<string, GuiaContent> = {
   "": {
     blocks: [
-      "Nasus Agency es una agencia mexicana de software, inteligencia artificial y automatización. Diseña, construye e integra sistemas directamente en la operación de empresas: sitios y aplicaciones, CRMs con IA, agentes de WhatsApp, procesamiento de documentos y automatización de procesos.",
+      "Nasus es una empresa mexicana de software, inteligencia artificial y automatización. Diseña, construye e integra sistemas directamente en la operación de empresas: sitios y aplicaciones, CRMs con IA, agentes de WhatsApp, procesamiento de documentos y automatización de procesos.",
       `Su producto principal es Nasus Assistant, un asistente de negocio por WhatsApp para llevar inventario, pedidos, cobros y citas, con prueba gratis de 5 días y planes desde ${mxn(PRECIO_BASICA_DEFAULT)} al mes.`,
       "Esta guía reúne la misma información del sitio principal, organizada por tema para consultarla página por página. Cada sección enlaza a temas más específicos.",
     ],

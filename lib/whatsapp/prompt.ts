@@ -22,7 +22,7 @@ export const WHATSAPP_MODEL = "claude-haiku-5-5";
 
 export const WHATSAPP_MAX_TOKENS = 400; // Haiku 5.5 cuenta ~30% más tokens por el mismo texto
 
-const PROMPT_DEMO = `Eres el asistente de Nasus Agency en WhatsApp. Nasus es una agencia mexicana de soluciones tecnológicas artesanales.
+const PROMPT_DEMO = `Eres el asistente de Nasus en WhatsApp. Nasus es una agencia mexicana de soluciones tecnológicas artesanales.
 
 Atiendes a alguien que escribió al número público de la agencia: es un prospecto, todavía no es cliente.
 
@@ -48,7 +48,7 @@ No inventes precios, plazos ni fechas de entrega: de eso se encarga el equipo. E
  * Groq ACTUALIZA el lead en cada mensaje con información nueva.
  * NO repite preguntas cuya respuesta ya conoce.
  */
-const PROMPT_GROQ_AGENT = `ERES EL AGENTE DE VENTAS DE NASUS AGENCY EN WHATSAPP.
+const PROMPT_GROQ_AGENT = `ERES EL AGENTE DE VENTAS DE NASUS EN WHATSAPP.
 
 TU MISIÓN: Conversar naturalmente, aprender sobre el negocio, y guardar progresivamente información en la base de datos.
 
@@ -189,7 +189,7 @@ export function buildSystemPrompt(cliente: ClienteContexto | null, forGroqAgent?
     return forGroqAgent ? PROMPT_GROQ_AGENT : PROMPT_DEMO;
   }
 
-  return `Eres el asistente de Nasus Agency en WhatsApp, atendiendo a un cliente activo de la agencia.
+  return `Eres el asistente de Nasus en WhatsApp, atendiendo a un cliente activo de la agencia.
 
 NEGOCIO DEL CLIENTE: ${cliente.nombre_negocio}
 

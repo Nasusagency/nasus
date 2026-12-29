@@ -38,22 +38,25 @@ const monoSpace = Space_Mono({
   display: "swap",
 });
 
-const TITLE = "NASUS® Agency — Desarrollo web y automatización con IA";
+const TITLE = "Nasus — CRM con IA para WhatsApp y automatización";
 const DESCRIPTION =
-  "Páginas web, aplicaciones, CRMs y automatización para empresas en crecimiento. Implementación directa, sin intermediarios.";
+  "Nasus es la empresa mexicana de software detrás de Nasus Assistant: lleva inventario, ventas, cobros y clientes por WhatsApp. También páginas web, CRMs y automatización a la medida.";
 
 export const metadata: Metadata = {
   title: {
     default: TITLE,
-    template: "%s — NASUS® Agency",
+    template: "%s — Nasus",
   },
   description: DESCRIPTION,
   keywords: [
+    "Nasus Assistant",
+    "Nasus CRM",
+    "CRM con IA para WhatsApp",
     "páginas web a medida México",
     "desarrollo de aplicaciones web y móviles",
     "CRM a medida",
     "automatización de procesos",
-    "agencia IA México",
+    "empresa de IA México",
     "validador documentos México",
     "extractor facturas Google Ads Excel",
     "validar INE CURP RFC",
@@ -77,7 +80,7 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
     type: "website",
-    siteName: "NASUS® Agency",
+    siteName: "Nasus",
     url: "https://nasus.mx",
     locale: "es_MX",
     images: [
@@ -85,7 +88,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "NASUS® Agency — Menos trabajo manual. Más clientes atendidos.",
+        alt: "Nasus — Menos trabajo manual. Más clientes atendidos.",
       },
     ],
   },

@@ -8,7 +8,7 @@ import { ESQUEMA_COTIZACION, SYSTEM_COTIZADOR, mensajeContexto } from "@/lib/cot
 
 const IA = {
   titulo: "Sitio web y visor",
-  intro: "Nasus Agency propone dos opciones para Baldo.",
+  intro: "Nasus propone dos opciones para Baldo.",
   opciones: [
     { nombre: "Sitio", resumen: "Sitio y visor", incluye: ["Sitio", ""], conceptos: [{ nombre: "Sitio web", precio: 1000 }, { nombre: "Visor", precio: "3,000" }] },
     { nombre: "Con IA", resumen: "Con agentes", incluye: ["Agente"], conceptos: [{ nombre: "Opción A completa", precio: 4000 }, { nombre: "Agentes", precio: 5500 }] },

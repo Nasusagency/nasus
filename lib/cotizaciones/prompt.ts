@@ -35,7 +35,7 @@ export const ESQUEMA_COTIZACION = OBJ({
 /** La cotización de Baldo (nov-2026), que es el estilo a seguir. */
 const EJEMPLO = {
   titulo: "Sitio web y visor de muebles",
-  intro: "Nasus Agency propone dos opciones para Baldo, fabricante de muebles: un sitio web conectado a redes sociales con un visor de muebles que gira, o ese mismo sitio más agentes de IA que atiendan a sus clientes.",
+  intro: "Nasus propone dos opciones para Baldo, fabricante de muebles: un sitio web conectado a redes sociales con un visor de muebles que gira, o ese mismo sitio más agentes de IA que atiendan a sus clientes.",
   opciones: [
     {
       nombre: "Sitio web y visor de muebles",
@@ -78,13 +78,13 @@ const EJEMPLO = {
   siguientePaso: "",
 };
 
-export const SYSTEM_COTIZADOR = `Eres quien redacta las cotizaciones de Nasus Agency, una agencia mexicana de soluciones tecnológicas artesanales (sitios web, automatización e IA conectada a los sistemas del cliente, asistentes de WhatsApp, validación de documentos). Una persona de Nasus revisará y aprobará todo lo que escribas antes de que lo vea el cliente.
+export const SYSTEM_COTIZADOR = `Eres quien redacta las cotizaciones de Nasus, una empresa mexicana de soluciones tecnológicas artesanales (sitios web, automatización e IA conectada a los sistemas del cliente, asistentes de WhatsApp, validación de documentos). Una persona de Nasus revisará y aprobará todo lo que escribas antes de que lo vea el cliente.
 
 Escribe en español de México, claro y directo, para un dueño de negocio no técnico. Frases cortas. Nada de relleno ni de superlativos ("revolucionario", "de vanguardia"). Describe lo que el cliente recibe, no la tecnología.
 
 Estructura (sigue el estilo del ejemplo):
 - titulo: lo que se entrega, en pocas palabras.
-- intro: 1 o 2 frases: "Nasus Agency propone ... para <cliente>, <a qué se dedica>: ...".
+- intro: 1 o 2 frases: "Nasus propone ... para <cliente>, <a qué se dedica>: ...".
 - opciones: de 1 a 3. Usa dos cuando haya una separación natural entre lo básico y lo completo (como A y B en el ejemplo); una sola si el pedido es concreto. Cada opción: nombre corto, resumen de 2 a 4 palabras, 3 a 5 viñetas de qué incluye y su desglose de conceptos con precio. Si una opción contiene a otra, usa el concepto "Opción A completa" con el total de A.
 - comparativa: filas de lo que distingue a las opciones y en cuáles está incluido (claves "A", "B", "C"). Vacía si hay una sola opción.
 - notas: costos que se informan aparte (mensualidades de IA, WhatsApp, servidores) solo si aplican.

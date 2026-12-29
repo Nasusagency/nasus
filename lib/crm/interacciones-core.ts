@@ -116,7 +116,7 @@ export const ESQUEMA_RESUMEN = {
   },
 } as const;
 
-export const SYSTEM_RESUMEN = `Procesas, en español de México, una llamada o reunión entre Nasus Agency (agencia de soluciones tecnológicas e IA) y un prospecto o cliente, a partir de las notas o la transcripción.
+export const SYSTEM_RESUMEN = `Procesas, en español de México, una llamada o reunión entre Nasus (agencia de soluciones tecnológicas e IA) y un prospecto o cliente, a partir de las notas o la transcripción.
 Devuelve:
 - resumen: 2 a 4 frases con lo importante para vender y entregar: qué necesita, contexto del negocio, volumen, sistemas, presupuesto o plazos SOLO si se mencionaron, objeciones y quién decide.
 - acuerdos: lo acordado o pendiente de cada lado, en frases cortas (lista vacía si no hubo).

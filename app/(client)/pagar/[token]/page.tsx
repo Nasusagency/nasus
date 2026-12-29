@@ -54,12 +54,12 @@ export default async function PagarPage({ params }: { params: Promise<{ token: s
           <DatosFactura url={`/api/pagar/${token}/factura`} inicial={null} tono="claro" listo="Listo. Tu factura te llega por correo en unos minutos; si algo falta, el equipo te escribe." />
         </details>}
         {(payment.status === "failed" || payment.status === "cancelled") && (
-          <p className="mt-8 text-sm text-zinc-600">Este intento no se completó. Contacta a Nasus Agency para generar un nuevo link de pago.</p>
+          <p className="mt-8 text-sm text-zinc-600">Este intento no se completó. Contacta a Nasus para generar un nuevo link de pago.</p>
         )}
       </main>
       <footer className="mt-12 border-t border-zinc-200 px-6 py-6">
         <div className="mx-auto max-w-lg">
-          <p className="text-xs text-zinc-400">© NASUS® Agency · contacto@nasus.mx · nasus.mx</p>
+          <p className="text-xs text-zinc-400">© Nasus · contacto@nasus.mx · nasus.mx</p>
         </div>
       </footer>
     </div>

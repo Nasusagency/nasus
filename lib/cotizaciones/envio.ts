@@ -92,7 +92,7 @@ const ESQUEMA_MENSAJES = {
   },
 } as const;
 
-const SYSTEM_MENSAJES = `Redactas, en español de México, el correo y el mensaje de WhatsApp con los que Nasus Agency (agencia de soluciones tecnológicas) envía una cotización ya aprobada.
+const SYSTEM_MENSAJES = `Redactas, en español de México, el correo y el mensaje de WhatsApp con los que Nasus (agencia de soluciones tecnológicas) envía una cotización ya aprobada.
 Reglas:
 - Tono cercano y profesional, de tú, sin exagerar ni vender de más. Sin emojis en el correo; en WhatsApp como máximo uno.
 - Correo: 4 a 8 líneas. Saludo con el nombre si lo hay, una o dos frases que conecten con lo que platicaron (usa el contexto), el enlace en su propia línea, la vigencia y la invitación a responder. Sin firma (se agrega sola).

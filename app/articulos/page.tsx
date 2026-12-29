@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "Blog: artículos y noticias",
   description: DESCRIPCION,
   alternates: { canonical: "/articulos", types: { "application/rss+xml": "/articulos/feed.xml" } },
-  openGraph: { title: TITULO, description: DESCRIPCION, type: "website", url: "/articulos", locale: "es_MX", siteName: "NASUS® Agency", images: ["/og-image.png"] },
+  openGraph: { title: TITULO, description: DESCRIPCION, type: "website", url: "/articulos", locale: "es_MX", siteName: "Nasus", images: ["/og-image.png"] },
 };
 
 export default function ArticulosPage() {
@@ -21,7 +21,7 @@ export default function ArticulosPage() {
     name: "Blog de Nasus",
     url: `${SITIO}/articulos`,
     inLanguage: "es-MX",
-    publisher: { "@type": "Organization", name: "Nasus Agency", url: SITIO },
+    publisher: { "@type": "Organization", name: "Nasus", url: SITIO },
     blogPost: todos.slice(0, 20).map((a) => ({ "@type": a.tipo === "noticia" ? "NewsArticle" : "BlogPosting", headline: a.titulo, url: `${SITIO}/articulos/${a.slug}`, datePublished: a.fecha })),
   };
   return <>

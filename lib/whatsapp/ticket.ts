@@ -37,7 +37,7 @@ function urlDeMedia(mediaId: string): string {
 
 // ─── Prompts ──────────────────────────────────────────────────────────────────
 
-const INSTRUCCIONES_BASE = `Analizas mensajes que llegan por WhatsApp a Nasus Agency y decides si el cliente está haciendo una SOLICITUD FORMAL.
+const INSTRUCCIONES_BASE = `Analizas mensajes que llegan por WhatsApp a Nasus y decides si el cliente está haciendo una SOLICITUD FORMAL.
 
 Es solicitud formal cuando el mensaje describe algo concreto que hay que hacer o revisar:
 - Pedir un cambio o ajuste ("cámbienme el color del botón", "la foto de inicio está mal")

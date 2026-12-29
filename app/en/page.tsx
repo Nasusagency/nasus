@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/en", languages: { en: "/en", es: "/asistente/planes" } },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "https://nasus.mx/en", locale: "en_US", type: "website", siteName: "NASUS® Agency", images: ["/og-image.png"] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "https://nasus.mx/en", locale: "en_US", type: "website", siteName: "Nasus", images: ["/og-image.png"] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og-image.png"] },
 };
 
@@ -130,7 +130,7 @@ export default async function EnglishPage() {
         </section>
 
         <footer className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-600">
-          <span>Nasus Agency, Mexico</span>
+          <span>Nasus, Mexico</span>
           <a href="mailto:contacto@nasus.mx" className="underline">contacto@nasus.mx</a>
           <Link href="/privacidad#asistente" hrefLang="es" className="underline">Privacy notice (in Spanish)</Link>
           <Link href="/terminos" hrefLang="es" className="underline">Terms (in Spanish)</Link>

@@ -4,7 +4,7 @@ import { INVESTIGACION, PUBLICADA } from "@/lib/guia/investigacion";
 
 export const metadata: Metadata = {
   title: "Investigación",
-  description: "Estudios de Nasus Agency sobre IA, agentes y automatización.",
+  description: "Estudios de Nasus sobre IA, agentes y automatización.",
   alternates: { canonical: "/investigacion" },
   robots: PUBLICADA ? undefined : { index: false, follow: false },
 };
@@ -13,7 +13,7 @@ export default function InvestigacionPage() {
   return <GuiaFrame>
     <p className="font-mono text-[11px] tracking-[.2em] text-[#c4a882] uppercase">Investigación</p>
     <h1 className="mt-3 font-display text-3xl font-bold sm:text-4xl">Investigación de Nasus</h1>
-    <p className="mt-3 text-zinc-400">Estudios propios de Nasus Agency, con metodología, fecha y datos anonimizados.</p>
+    <p className="mt-3 text-zinc-400">Estudios propios de Nasus, con metodología, fecha y datos anonimizados.</p>
     <ul className="mt-10 space-y-6">
       <li>
         <a href={`/investigacion/${INVESTIGACION.slug}`} className="group block">

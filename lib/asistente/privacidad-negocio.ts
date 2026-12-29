@@ -14,7 +14,7 @@ export function avisoPrivacidadNegocio(d: DatosAviso): SeccionAviso[] {
   const n = limpio(d.negocio, 80) || "Este negocio";
   const contacto = d.correo ? `escribiendo a ${limpio(d.correo, 254)}` : `escribiéndole por su formulario de contacto (${d.enlaceFormulario})`;
   return [
-    { titulo: "Quién es responsable de tus datos", parrafos: [`${n} es responsable de los datos personales que le envías por su formulario de contacto. Usa Nasus Assistant (Nasus Agency, México) para recibirlos y responderte; Nasus los trata solo por cuenta de ${n}.`] },
+    { titulo: "Quién es responsable de tus datos", parrafos: [`${n} es responsable de los datos personales que le envías por su formulario de contacto. Usa Nasus Assistant (Nasus, México) para recibirlos y responderte; Nasus los trata solo por cuenta de ${n}.`] },
     { titulo: "Qué datos recibe", parrafos: ["Tu nombre, teléfono o WhatsApp, correo y el mensaje que escribas. También el dominio de la página desde la que escribiste. No recibe datos sensibles: no los incluyas en tu mensaje.", ...(d.voz ? ["Si hablas con su asistente de voz, tu voz se procesa al momento con inteligencia artificial (OpenAI) para contestarte. No se graba ni se guarda lo que dices; solo se cuenta el tiempo usado."] : [])] },
     { titulo: "Para qué los usa", parrafos: [
       "Para contestarte, darle seguimiento a lo que pediste y mandarte avisos relacionados con tu solicitud (por ejemplo, una bienvenida o la respuesta a tu pregunta). Esto es necesario para atenderte.",

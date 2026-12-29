@@ -80,7 +80,7 @@ async function main() {
   const rutas = [...RUTAS_VALIDAS].sort().join("\n");
   const existentes = fs.readdirSync(DIR).filter((f) => f.endsWith(".md")).map((f) => `/articulos/${f.replace(/\.md$/, "")}`);
 
-  const system = `Eres redactor de contenido de Nasus Agency, una agencia mexicana de software, IA y automatización. Escribes artículos de blog en español de México para dueños y directivos de empresas, en tono claro, directo y sin exageraciones.
+  const system = `Eres redactor de contenido de Nasus, una empresa mexicana de software, IA y automatización. Escribes artículos de blog en español de México para dueños y directivos de empresas, en tono claro, directo y sin exageraciones.
 
 REGLAS ESTRICTAS
 - Los ÚNICOS hechos sobre Nasus que puedes afirmar son los de la sección HECHOS PUBLICADOS. No inventes clientes, casos, cifras de resultados, precios, tarifas, plazos, certificaciones ni estadísticas. Si no puedes respaldar un dato, no lo incluyas.

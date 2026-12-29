@@ -629,8 +629,10 @@ const SCHEMA_ORG = {
     {
       "@type": "Organization",
       "@id": "https://nasus.mx/#organizacion",
-      name: "Nasus Agency",
-      alternateName: "NASUS",
+      name: "Nasus",
+      alternateName: ["Nasus Assistant", "Nasus México"],
+      // Para que buscadores e IA no nos confundan con el personaje de League of Legends.
+      disambiguatingDescription: "Empresa mexicana de software e inteligencia artificial, creadora de Nasus Assistant. Sin relación con el personaje de videojuego del mismo nombre.",
       url: "https://nasus.mx",
       logo: "https://nasus.mx/android-chrome-512x512.png",
       image: "https://nasus.mx/og-image.png",
@@ -671,7 +673,7 @@ const SCHEMA_ORG = {
       "@type": "WebSite",
       "@id": "https://nasus.mx/#sitio",
       name: "Nasus",
-      alternateName: ["NASUS Agency", "nasus.mx", "nasus.lat"],
+      alternateName: ["Nasus Assistant", "nasus.mx", "nasus.lat"],
       url: "https://nasus.mx",
       inLanguage: "es-MX",
       publisher: { "@id": "https://nasus.mx/#organizacion" },
@@ -828,7 +830,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="border-t border-white/10 pt-12 md:pt-16">
             <p className={`${GOLD} mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] max-md:text-[10px]`}>
-              Nasus · agencia de tecnología artesanal
+              Nasus · tecnología artesanal
             </p>
             <h2 className="font-display text-[clamp(26px,3.4vw,44px)] font-extrabold leading-[1.1] text-white text-balance">
               ¿Necesitas algo a la medida? <span className={GOLD}>Menos trabajo manual, más clientes atendidos.</span>

@@ -1,11 +1,13 @@
-# Nasus Agency — Sistema Operativo Interno
+# Nasus — Sistema Operativo Interno
 ## Rol: Arquitecto de Infraestructura IA
 
 ---
 
 ### 1. Descripción del Proyecto
 
-**Nasus Agency** es una agencia mexicana de soluciones tecnológicas artesanales. Este repositorio es el sistema operativo completo de la agencia: sitio principal, productos de IA para clientes B2B + infraestructura administrativa interna.
+**Nombre de la marca (29-dic-2026): «Nasus», a secas.** Ya no «Nasus Agency» ni «Nasus MX» en textos, títulos ni prompts. El producto es **Nasus Assistant** y lo que lo distingue en buscadores es «CRM con IA para WhatsApp» (título de inicio, `alternateName` y `disambiguatingDescription` en `app/page.tsx`, `llms.txt`). Se conservan los usuarios de redes (@nasusagency), el correo de avisos, el repo y la versión archivada v0.2 del Laberinto.
+
+**Nasus** es una empresa mexicana de soluciones tecnológicas artesanales. Este repositorio es su sistema operativo completo: sitio principal, productos de IA para clientes B2B + infraestructura administrativa interna.
 
 **Sitio principal:**
 - `https://nasus.mx` — Landing comercial (dominio principal desde nov-2026; `nasus.lat` redirige con 308 conservando ruta y query, **excepto `/api/*`**, que responde en ambos dominios porque webhooks de Meta/Mercado Pago apuntan a nasus.lat y no siguen redirecciones — ver `next.config.ts`) con portafolio de casos (CEEMI, Vazto, WhatsApp Assistant) y servicios.

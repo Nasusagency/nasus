@@ -1,7 +1,7 @@
 {
-  "name": "Nasus Agency",
+  "name": "Nasus",
   "short_name": "Nasus",
-  "description": "Soluciones tecnológicas artesanales para empresas en escala.",
+  "description": "CRM con IA para WhatsApp y automatización para tu negocio.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#050508",
