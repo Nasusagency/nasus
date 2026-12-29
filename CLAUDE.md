@@ -5,7 +5,7 @@
 
 ### 1. Descripción del Proyecto
 
-**Nombre de la marca (29-dic-2026): «Nasus», a secas.** Ya no «Nasus Agency» ni «Nasus MX» en textos, títulos ni prompts. El producto es **Nasus Assistant** y lo que lo distingue en buscadores es «CRM con IA para WhatsApp» (título de inicio, `alternateName` y `disambiguatingDescription` en `app/page.tsx`, `llms.txt`). Se conservan los usuarios de redes (TikTok es @nasusmx; X, @NasusAgency; LinkedIn, nasus-agency), el correo de avisos, el repo y la versión archivada v0.2 del Laberinto.
+**Nombre de la marca (29-dic-2026): «Nasus», a secas.** Ya no «Nasus Agency» ni «Nasus MX» en textos, títulos ni prompts. El producto es **Nasus Assistant** y lo que lo distingue en buscadores es «CRM con IA para WhatsApp» (título de inicio, `alternateName` y `disambiguatingDescription` en `app/page.tsx`, `llms.txt`). Se conservan los usuarios de redes (TikTok e Instagram son @nasusmx; YouTube, @nasusagency; X, @NasusAgency; LinkedIn, nasus-agency), el correo de avisos, el repo y la versión archivada v0.2 del Laberinto.
 
 **Nasus** es una empresa mexicana de soluciones tecnológicas artesanales. Este repositorio es su sistema operativo completo: sitio principal, productos de IA para clientes B2B + infraestructura administrativa interna.
 
