@@ -3,18 +3,21 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { calculateCampaignEfficiency, campaignMetricRange, sumKnown, type NullableNumber } from "@/lib/acquisition/costs";
 import { selectPreferredMetricRows } from "@/lib/acquisition/campaign-metrics";
+import { enPeriodo, eventosConDia, historialFunnel, mensajesConDia, totalesFunnel, type Totales } from "@/lib/acquisition/resumen";
+import { diaMexico } from "@/lib/audiencia/core";
+import { INICIO, limites, type Fila, type Periodo } from "@/lib/audiencia/periodo";
 import { defaultAdsSyncStatuses, type AdsPlatform, type AdsSyncState } from "@/lib/acquisition/sync-status";
 
-export type DashboardFilters = { days: number; source?: string; campaign?: string; stage?: string; lifecycle?: string; human?: boolean; archived?: boolean };
+export type DashboardFilters = { days: number; stage?: string; lifecycle?: string; human?: boolean; archived?: boolean };
 export type AdminLead = {
   id: string; numero: string; nombre_contacto: string | null; nombre_empresa: string | null; sector: string | null;
   lifecycle: string; stage: string; high_intent_detected_at: string | null; problema_descrito: string | null; servicio_probable: string | null; resumen: string | null;
-  requiere_humano: boolean; ultima_interaccion: string; acquisition_event_id: string | null;
+  requiere_humano: boolean; created_at: string; ultima_interaccion: string; acquisition_event_id: string | null;
   source: string | null; campaign: string | null; medium: string | null;
   archived_at: string | null;
 };
 
-const COLUMNAS_LEAD = "id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)";
+const COLUMNAS_LEAD = "id,numero,nombre_contacto,nombre_empresa,sector,lifecycle,stage,high_intent_detected_at,problema_descrito,servicio_probable,resumen,requiere_humano,created_at,ultima_interaccion,acquisition_event_id,archived_at,acquisition_events(source,medium,campaign)";
 type Nombre = (platform: string | null | undefined, name: string | null | undefined) => string | null | undefined;
 
 /** Id de campaña de la plataforma -> nombre sincronizado (sin filtro de fechas: el alias no caduca). */
@@ -60,32 +63,40 @@ export function summarizeByPlatform(performance: PerformanceLike[]): PlatformSum
     .sort((a, b) => (b.spend ?? -1) - (a.spend ?? -1));
 }
 
-export async function getAcquisitionDashboard(filters: DashboardFilters) {
+const SIN_DATOS: Totales = { visits: 0, whatsappClicks: 0, conversations: 0, leads: 0, qualified: 0, highIntent: 0, impressions: null, adClicks: null, spend: null, currency: null };
+
+/**
+ * Funnel comercial. Lee siempre todo el historial y de ahí saca el periodo: así un día vale lo mismo en los
+ * filtros, en el acumulado y en la tabla día por día.
+ */
+export async function getAcquisitionDashboard(filters: { periodo: Periodo; source?: string; campaign?: string }) {
   const supabase = createServiceClient();
-  const empty = { configured: false, visits: 0, whatsappClicks: 0, conversations: 0, leads: 0, qualified: 0, highIntent: 0, campaigns: [] as string[], recentLeads: [] as AdminLead[], allLeads: [] as AdminLead[], impressions: null as NullableNumber, adClicks: null as NullableNumber, spend: null as NullableNumber, currency: null as string | null, campaignPerformance: [] as any[], platformSummary: [] as PlatformSummary[], manualMetricRows: [] as any[], adsSyncStatuses: defaultAdsSyncStatuses() };
+  const empty = { configured: false, ...SIN_DATOS, total: SIN_DATOS, historial: [] as Fila[], campaigns: [] as string[], recentLeads: [] as AdminLead[], campaignPerformance: [] as any[], platformSummary: [] as PlatformSummary[], manualMetricRows: [] as any[], adsSyncStatuses: defaultAdsSyncStatuses() };
   if (!supabase) return empty;
-  const from = since(filters.days);
+  const p = filters.periodo, inicio = limites({ desde: INICIO, hasta: INICIO }).desde;
   const [eventsResult, leadsResult, messagesResult, metricsResult, syncStatusesResult, aliasResult] = await Promise.all([
-    leerTodo<{ event_type: string; session_id: string; source: string | null; campaign: string | null }>((a, b) => supabase.from("acquisition_events").select("event_type,session_id,source,campaign").gte("created_at", from).order("id").range(a, b), 100_000),
-    (filters.archived
-      ? supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).not("archived_at", "is", null)
-      : supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).is("archived_at", null)
-    ).gte("ultima_interaccion", from).order("ultima_interaccion", { ascending: false }).limit(1000),
-    leerTodo<{ conversation_id: string | null; numero: string }>((a, b) => supabase.from("whatsapp_mensajes").select("conversation_id,numero").eq("direccion", "entrante").gte("created_at", from).order("id").range(a, b), 100_000),
-    supabase.from("acquisition_campaign_metrics").select("id,platform,campaign,metric_date,impressions,ad_clicks,spend,currency,daily_budget,total_budget,source_type").gte("metric_date", from.slice(0, 10)).order("metric_date", { ascending: false }).limit(5000),
+    leerTodo<{ event_type: string; session_id: string; source: string | null; campaign: string | null; created_at: string }>((a, b) => supabase.from("acquisition_events").select("event_type,session_id,source,campaign,created_at").in("event_type", ["page_view", "whatsapp_click"]).gte("created_at", inicio).order("id").range(a, b), 500_000),
+    leerTodo<any>((a, b) => supabase.from("whatsapp_leads").select(COLUMNAS_LEAD).is("archived_at", null).gte("created_at", inicio).order("ultima_interaccion", { ascending: false }).order("id").range(a, b)),
+    leerTodo<{ conversation_id: string | null; numero: string; created_at: string }>((a, b) => supabase.from("whatsapp_mensajes").select("conversation_id,numero,created_at").eq("direccion", "entrante").gte("created_at", inicio).order("id").range(a, b), 500_000),
+    leerTodo<any>((a, b) => supabase.from("acquisition_campaign_metrics").select("id,platform,campaign,metric_date,impressions,ad_clicks,spend,currency,daily_budget,total_budget,source_type").gte("metric_date", INICIO).order("metric_date", { ascending: false }).order("id").range(a, b)),
     supabase.from("acquisition_ads_sync_status").select("platform,status,last_success_at,last_attempt_at,last_error_code").in("platform", ["google", "meta", "chatgpt"]),
     leerAlias(supabase),
   ]);
   if (eventsResult.error || leadsResult.error || messagesResult.error || metricsResult.error) return empty;
   // Gasto, visitas y leads de una misma campaña caen en una sola tarjeta.
   const canon = nombreCanonico(aliasResult.data);
-  const allEvents = (eventsResult.data ?? []).map((e) => ({ ...e, campaign: canon(e.source, e.campaign) }));
-  const events = allEvents.filter((e) => (!filters.source || e.source === filters.source) && (!filters.campaign || e.campaign === filters.campaign));
-  const leads = aLeads(leadsResult.data, canon).filter((lead) => (!filters.source || lead.source === filters.source) && (!filters.campaign || lead.campaign === filters.campaign));
-  const attributedNumbers = new Set(leads.map((lead) => lead.numero));
-  const conversations = new Set((messagesResult.data ?? []).filter((m) => !filters.source && !filters.campaign || attributedNumbers.has(m.numero)).map((m) => m.conversation_id)).size;
-  const allMetricRows = (metricsResult.data ?? []).filter((row) => (!filters.source || row.platform === filters.source) && (!filters.campaign || row.campaign === filters.campaign));
-  const metricRows = selectPreferredMetricRows(allMetricRows);
+  const allEvents = eventsResult.data.map((e) => ({ ...e, campaign: canon(e.source, e.campaign) }));
+  const deFiltro = (source: string | null | undefined, campaign: string | null | undefined) => (!filters.source || source === filters.source) && (!filters.campaign || campaign === filters.campaign);
+  const leadsTodos = aLeads(leadsResult.data, canon).filter((l) => deFiltro(l.source, l.campaign)).map((l) => ({ ...l, dia: diaMexico(l.created_at) }));
+  const attributedNumbers = new Set(leadsTodos.map((lead) => lead.numero));
+  const metricasTodas = metricsResult.data.filter((row) => deFiltro(row.platform, row.campaign)).map((row) => ({ ...row, dia: row.metric_date as string }));
+  const todo = {
+    events: eventosConDia(allEvents.filter((e) => deFiltro(e.source, e.campaign))),
+    leads: leadsTodos,
+    messages: mensajesConDia(messagesResult.data.filter((m) => !filters.source && !filters.campaign || attributedNumbers.has(m.numero))),
+    metrics: selectPreferredMetricRows(metricasTodas),
+  };
+  const { events, leads, messages, metrics: metricRows } = enPeriodo(todo, p);
   const keys = new Set<string>();
   metricRows.forEach(row => keys.add(`${row.platform}::${row.campaign}::${row.currency}`));
   events.filter(e => e.campaign).forEach(e => keys.add(`${e.source ?? "otros"}::${e.campaign}::${metricRows.find(r => r.platform === e.source && r.campaign === e.campaign)?.currency ?? "MXN"}`));
@@ -94,17 +105,16 @@ export async function getAcquisitionDashboard(filters: DashboardFilters) {
     const rows = metricRows.filter(r => r.platform === platform && r.campaign === campaignName && r.currency === currency);
     const ownedEvents = events.filter(e => e.source === platform && e.campaign === campaignName);
     const campaignLeads = leads.filter(l => l.source === platform && l.campaign === campaignName);
-    const numbers = new Set(campaignLeads.map(l => l.numero));
+    const numbers = new Set(leadsTodos.filter(l => l.source === platform && l.campaign === campaignName).map(l => l.numero));
     const owned = {
       visits: new Set(ownedEvents.filter(e => e.event_type === "page_view").map(e => e.session_id)).size,
       whatsappClicks: ownedEvents.filter(e => e.event_type === "whatsapp_click").length,
-      conversations: new Set((messagesResult.data ?? []).filter(m => numbers.has(m.numero)).map(m => m.conversation_id)).size,
+      conversations: new Set(messages.filter(m => numbers.has(m.numero)).map(m => m.conversation_id)).size,
       leads: campaignLeads.length, qualified: campaignLeads.filter(l => l.stage === "qualified").length, highIntent: campaignLeads.filter(l => Boolean(l.high_intent_detected_at)).length,
     };
     const external = { impressions: sumKnown(rows.map(r => r.impressions === null ? null : Number(r.impressions))), adClicks: sumKnown(rows.map(r => r.ad_clicks === null ? null : Number(r.ad_clicks))), spend: sumKnown(rows.map(r => r.spend === null ? null : Number(r.spend))) };
     return { platform, campaign: campaignName, currency, rows, ...owned, ...external, ...calculateCampaignEfficiency({ ...external, ...owned }) };
   }).sort((a, b) => (b.spend ?? -1) - (a.spend ?? -1));
-  const currencies = new Set(metricRows.filter(r => r.spend !== null).map(r => r.currency));
   const statusRows = syncStatusesResult.data ?? [];
   const adsSyncStatuses = defaultAdsSyncStatuses().map(fallback => {
     const row = statusRows.find(item => item.platform === fallback.platform);
@@ -112,20 +122,12 @@ export async function getAcquisitionDashboard(filters: DashboardFilters) {
   });
   return {
     configured: true,
-    visits: new Set(events.filter((e) => e.event_type === "page_view").map((e) => e.session_id)).size,
-    whatsappClicks: events.filter((e) => e.event_type === "whatsapp_click").length,
-    conversations,
-    leads: leads.length,
-    qualified: leads.filter((l) => l.stage === "qualified").length,
-    highIntent: leads.filter((l) => Boolean(l.high_intent_detected_at)).length,
-    campaigns: [...new Set([...(allEvents.map((e) => e.campaign).filter(Boolean) as string[]), ...((metricsResult.data ?? []).map(row => row.campaign))])].sort(),
-    recentLeads: leads.slice(0, 8),
-    allLeads: leads,
-    manualMetricRows: allMetricRows.filter(row => row.source_type === "manual"),
-    impressions: sumKnown(metricRows.map(r => r.impressions === null ? null : Number(r.impressions))),
-    adClicks: sumKnown(metricRows.map(r => r.ad_clicks === null ? null : Number(r.ad_clicks))),
-    spend: currencies.size <= 1 ? sumKnown(metricRows.map(r => r.spend === null ? null : Number(r.spend))) : null,
-    currency: currencies.size === 1 ? [...currencies][0] : null,
+    ...totalesFunnel({ events, leads, messages, metrics: metricRows }),
+    total: totalesFunnel(todo),
+    historial: historialFunnel(todo, INICIO),
+    campaigns: [...new Set([...(allEvents.map((e) => e.campaign).filter(Boolean) as string[]), ...metricsResult.data.map(row => row.campaign as string)])].sort(),
+    recentLeads: leadsTodos.filter((l) => { const d = diaMexico(l.ultima_interaccion); return d >= p.desde && d <= p.hasta; }).slice(0, 8),
+    manualMetricRows: metricasTodas.filter(row => row.source_type === "manual" && row.dia >= p.desde && row.dia <= p.hasta),
     campaignPerformance,
     platformSummary: summarizeByPlatform(campaignPerformance),
     adsSyncStatuses,

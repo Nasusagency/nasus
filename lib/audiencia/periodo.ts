@@ -1,5 +1,5 @@
 /**
- * Qué fechas se ven en Audiencia y Asistente: los últimos 7, 30 o 90 días (se recorren cada día), todo el
+ * Qué fechas se ven en el Dashboard, Audiencia y Asistente: los últimos 7, 30 o 90 días (se recorren cada día), todo el
  * historial, un mes o un solo día. Un mes o un día ya cerrados no cambian. Puro.
  */
 import { diaMexico } from "./core";
@@ -23,7 +23,7 @@ const semana = formato({ weekday: "short" });
 const mesDe = formato({ month: "long", year: "numeric" });
 export const mesLargo = (m: string) => mesDe(`${m}-01`);
 
-export function periodoDe(ver: unknown, hoy = diaMexico(new Date())): Periodo {
+export function periodoDe(ver: unknown, hoy = diaMexico(new Date()), omision: (typeof RECIENTES)[number] = 7): Periodo {
   const v = typeof ver === "string" ? ver : "", p = (clave: string, desde: string, hasta: string, etiqueta: string): Periodo => ({ clave, desde, hasta, dias: entre(desde, hasta), etiqueta });
   if (v === "todo") return p(v, INICIO, hoy, "En todo el historial");
   if (esDia(v) && v >= INICIO && v <= hoy) return p(v, v, v, v === hoy ? "Hoy" : `El ${diaLargo(v)}`);
@@ -31,7 +31,7 @@ export function periodoDe(ver: unknown, hoy = diaMexico(new Date())): Periodo {
     const inicio = `${v}-01`, fin = mas(`${mas(inicio, 31).slice(0, 7)}-01`, -1);
     return p(v, inicio < INICIO ? INICIO : inicio, fin > hoy ? hoy : fin, `En ${mesLargo(v)}`);
   }
-  const n = RECIENTES.find((x) => String(x) === v) ?? 7;
+  const n = RECIENTES.find((x) => String(x) === v) ?? omision;
   return p(String(n), mas(hoy, 1 - n), hoy, `En los últimos ${n} días`);
 }
 /** Límites para la base: días completos de México (UTC-6 todo el año). `antes` no se incluye. */

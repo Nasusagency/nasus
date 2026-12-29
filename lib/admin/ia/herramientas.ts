@@ -36,8 +36,8 @@ const esId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{3
 export const HERRAMIENTAS: Anthropic.Tool[] = [
   {
     name: "resumen_adquisicion",
-    description: "Visitas al sitio, clics a WhatsApp, conversaciones, leads (calificados y de alta intención) y gasto por plataforma de anuncios (Google, Meta, ChatGPT) con costo por lead.",
-    input_schema: { type: "object", properties: { dias: { type: "number", enum: [1, 7, 30, 90] } }, required: [] },
+    description: "Visitas al sitio, clics a WhatsApp, conversaciones, leads (calificados y de alta intención) y gasto por plataforma de anuncios (Google, Meta, ChatGPT) con costo por lead. Trae también el acumulado de todo el historial.",
+    input_schema: { type: "object", properties: { ver: { type: "string", description: "7, 30 o 90 (últimos días), todo (historial completo), un mes AAAA-MM o un día AAAA-MM-DD. Por omisión 30." } }, required: [] },
   },
   {
     name: "buscar_leads",
@@ -109,10 +109,9 @@ type Entrada = Record<string, unknown>;
 export async function ejecutarHerramienta(nombre: string, e: Entrada): Promise<unknown> {
   switch (nombre) {
     case "resumen_adquisicion": {
-      const d = dias(e.dias);
-      const r = await getAcquisitionDashboard({ days: d });
+      const p = periodoDe(String(e.ver ?? ""), undefined, 30), r = await getAcquisitionDashboard({ periodo: p });
       return {
-        dias: d, visitas: r.visits, clics_whatsapp: r.whatsappClicks, conversaciones: r.conversations, leads: r.leads, calificados: r.qualified, alta_intencion: r.highIntent,
+        periodo: { desde: p.desde, hasta: p.hasta }, acumulado: { visitas: r.total.visits, clics_whatsapp: r.total.whatsappClicks, conversaciones: r.total.conversations, leads: r.total.leads, gasto: r.total.spend }, visitas: r.visits, clics_whatsapp: r.whatsappClicks, conversaciones: r.conversations, leads: r.leads, calificados: r.qualified, alta_intencion: r.highIntent,
         gasto: r.spend, moneda: r.currency, impresiones: r.impressions, clics_anuncio: r.adClicks,
         por_plataforma: r.platformSummary.map((p) => ({ plataforma: p.platform, moneda: p.currency, gasto: p.spend, clics: p.adClicks, visitas: p.visits, clics_whatsapp: p.whatsappClicks, leads: p.leads, costo_por_lead: p.costPerLead })),
         estado_sincronizacion: r.adsSyncStatuses.map((s) => ({ plataforma: s.platform, estado: s.status, ultima: s.lastSuccessAt })),
