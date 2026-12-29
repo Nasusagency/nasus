@@ -568,12 +568,14 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 
 ### 10e. Audiencia y papel de cada pieza (`/admin/audiencia`, dic-2026, migración 0099)
 
-- **Un solo papel por pieza** (una sola entrada del menú, «Contenido», con cuatro pestañas en `_ui/Contenido.tsx`): **Audiencia** = quién entró y qué hizo; **Blog** = lo que se publica; **Noticiero** = lo que se reparte por WhatsApp; **Laberinto** = qué hacen los robots de IA. Las personas se cuentan **solo** en Audiencia; no agregar otro contador de personas. El menú del panel va por grupos (Ventas, Marketing, Producto, Dinero, Sistema).
+- **Un solo papel por pieza** (una sola entrada del menú, «Contenido», con sus pestañas en `_ui/Contenido.tsx`): **Audiencia** = quién entró y qué hizo; **Blog** = lo que se publica; **Noticiero** = lo que se reparte por WhatsApp; **Laberinto** = qué hacen los robots de IA. Las personas se cuentan **solo** en Audiencia; no agregar otro contador de personas. El menú del panel va por grupos (Ventas, Marketing, Producto, Dinero, Sistema).
 - **Persona** = evento `lectura` de `acquisition_events`: la página estuvo visible 4 s y hubo un movimiento, toque o tecla real (`medirLectura` en `AcquisitionTracker.tsx`); `nivel = termino` si llegó al final de un artículo con 25 s. El user agent no basta: `articulo_visitas` marca «navegador» a robots que se hacen pasar por uno (dic-2026: 122 aperturas contra 24 cargas reales, 13 de ellas de un solo robot), por eso ahí solo se usan los robots.
 - No cuentan: robots declarados, páginas privadas (`rutaPrivada`: panel, tableros, propuestas, enlaces secretos; tampoco salen a Vercel Analytics), quien tiene sesión de admin ni un navegador que haya abierto el panel (`localStorage.nasus_equipo`).
 - **De dónde llegó** es de esa visita (no el primer contacto): `?de=noticiero` en los enlaces del noticiero, `?de=compartido` en «Compartir», UTM o dominio. Lo normaliza el servidor (`origenDe`).
 - **El camino:** red social o Google → artículo → «Recibirla por WhatsApp» (`noticiero_click`, no es conversión comercial) → noticiero → ventas en el mismo chat.
 - Sin PII: `metadata` guarda nivel, origen y un HMAC de IP + día; nunca la IP. Lógica pura en `lib/audiencia/core.ts`, lectura en `store.ts`; Nasus IA la consulta con `audiencia`.
+
+- **Recorrido del Assistant (`/admin/recorrido`, pestaña «Asistente» de Contenido, `lib/audiencia/asistente.ts` puro + `asistente-store.ts`):** visitas a `/asistente` y hasta dónde llegan (se quedaron → contaron su negocio → vieron el resultado → vieron su asistente o los planes → WhatsApp → prueba), el paso donde se va más gente, por origen y por página (planes, manual, simulador, CRM, `/en`, guía). Cuenta sesiones con `page_view`: el equipo no la manda, así sus pruebas no se cuentan. Un paso nuevo de `trackAsistentePaso` se agrega a `resumirAsistente` u `OTROS`. Nasus IA: `recorrido_asistente`. Sin PII nueva.
 
 ### 10f. Google (Search Console) en el panel (`/admin/buscador`, dic-2026, migración 0108)
 

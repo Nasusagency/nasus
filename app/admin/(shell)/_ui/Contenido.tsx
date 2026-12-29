@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { chipClassName } from "./Chip";
 
-/** Las cinco pantallas de contenido: qué hace cada una y cómo pasar de una a otra. */
+/** Las seis pantallas de contenido: qué hace cada una y cómo pasar de una a otra. */
 export const CONTENIDO = [
   { href: "/admin/audiencia", nombre: "Audiencia", papel: "Quién entró y qué hizo" },
+  { href: "/admin/recorrido", nombre: "Asistente", papel: "Hasta dónde llegan en /asistente" },
   { href: "/admin/articulos", nombre: "Blog", papel: "Lo que se publica" },
   { href: "/admin/noticiero", nombre: "Noticiero", papel: "Lo que se reparte por WhatsApp" },
   { href: "/admin/buscador", nombre: "Google", papel: "Con qué búsquedas te encuentran" },

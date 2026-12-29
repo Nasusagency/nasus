@@ -14,7 +14,7 @@ export type Seccion = (typeof SECCIONES)[number];
 export function seccionDe(ruta: string): Seccion {
   if (ruta === "/") return "Inicio";
   if (/^\/articulos(\/|$)/.test(ruta)) return "Blog";
-  if (/^\/(asistente|en)(\/|$)/.test(ruta)) return "Nasus Assistant";
+  if (/^\/(asistente|en|crm-para-whatsapp)(\/|$)/.test(ruta)) return "Nasus Assistant";
   if (/^\/investigacion(\/|$)/.test(ruta)) return "Investigación";
   if (/^\/(privacidad|terminos|eliminar-datos)(\/|$)/.test(ruta)) return "Legal";
   return "Guía";

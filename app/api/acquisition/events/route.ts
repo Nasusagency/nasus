@@ -8,7 +8,7 @@ import { hashIp } from "@/lib/guia/log";
 
 const EVENTS = new Set(["page_view", "whatsapp_click", "assistant_demo_click", "asistente_paso", "lectura", "noticiero_click"]);
 /** Solo miden audiencia: no cuentan robots, páginas privadas ni a quien tiene sesión de admin. */
-const AUDIENCIA = new Set(["page_view", "lectura", "noticiero_click"]);
+const AUDIENCIA = new Set(["page_view", "lectura", "noticiero_click", "asistente_paso"]);
 const clean = (value: unknown, max = 160) => typeof value === "string" ? value.trim().slice(0, max) || null : null;
 
 // Solo lo manda el sitio (AcquisitionTracker, mismo origen). Un POST desde otra página o un script con

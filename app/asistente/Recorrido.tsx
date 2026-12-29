@@ -135,6 +135,9 @@ export default function Recorrido({ gente, correoListo, precios, onFin, onContac
     return () => window.removeEventListener("popstate", volver);
   }, [fin, corrida, reiniciar, reponer, mostrar]);
 
+  // Últimas pantallas: dicen si quien simuló llegó a ver lo que se vende (panel → Contenido → Asistente).
+  useEffect(() => { if (pantalla === "demo") trackAsistentePaso("vio_asistente"); else if (pantalla === "plan") trackAsistentePaso("vio_plan"); }, [pantalla]);
+
   // Lo que hace la gente en cada pantalla.
   useEffect(() => {
     const m = mando.current;

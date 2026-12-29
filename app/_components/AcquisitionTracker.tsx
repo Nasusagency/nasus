@@ -103,9 +103,9 @@ function medirLectura(ruta: string): () => void {
   return parar;
 }
 
-/** Pasos dentro de /asistente (sin datos personales): giro, demo, registro, pago. Nunca lanza. */
+/** Pasos dentro de /asistente (sin datos personales): giro, demo, registro, pago. Los del equipo no cuentan. Nunca lanza. */
 export function trackAsistentePaso(paso: string, extra: Record<string, string> = {}) {
-  try { void track("asistente_paso", { paso, ...extra }).catch(() => {}); } catch { /* sin almacenamiento */ }
+  try { if (!esEquipo()) void track("asistente_paso", { paso, ...extra }).catch(() => {}); } catch { /* sin almacenamiento */ }
 }
 
 export async function openTrackedWhatsApp(url: string, destinationType: "comercial" | "demo", ctaLocation: string, ctaText?: string) {

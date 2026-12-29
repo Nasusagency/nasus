@@ -22,7 +22,7 @@ const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; ic
     { href: "/admin/correos", label: "Correos", icon: "✉" },
   ] },
   { grupo: "Marketing", ligas: [
-    { href: "/admin/audiencia", label: "Contenido", icon: "✎", pestanas: ["/admin/articulos", "/admin/noticiero", "/admin/buscador", "/admin/laberinto"] },
+    { href: "/admin/audiencia", label: "Contenido", icon: "✎", pestanas: ["/admin/recorrido", "/admin/articulos", "/admin/noticiero", "/admin/buscador", "/admin/laberinto"] },
   ] },
   { grupo: "Producto", ligas: [
     { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
