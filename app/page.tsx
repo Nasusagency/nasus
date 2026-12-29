@@ -64,17 +64,17 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    name: "Instagram",
-    href: "https://www.instagram.com/nasus.agency/",
-    icon: (
-      <path d="M12 2.2c2.7 0 3 0 4.1.06 1.1.05 1.8.22 2.2.37.55.21.94.47 1.36.88.41.42.67.81.88 1.36.15.4.32 1.1.37 2.2.06 1.1.06 1.4.06 4.1s0 3-.06 4.1c-.05 1.1-.22 1.8-.37 2.2-.21.55-.47.94-.88 1.36-.42.41-.81.67-1.36.88-.4.15-1.1.32-2.2.37-1.1.06-1.4.06-4.1.06s-3 0-4.1-.06c-1.1-.05-1.8-.22-2.2-.37a3.7 3.7 0 0 1-1.36-.88 3.7 3.7 0 0 1-.88-1.36c-.15-.4-.32-1.1-.37-2.2-.06-1.1-.06-1.4-.06-4.1s0-3 .06-4.1c.05-1.1.22-1.8.37-2.2.21-.55.47-.94.88-1.36.42-.41.81-.67 1.36-.88.4-.15 1.1-.32 2.2-.37 1.1-.06 1.4-.06 4.1-.06ZM12 0C9.25 0 8.9 0 7.8.06c-1.1.05-1.86.23-2.52.5a5.9 5.9 0 0 0-2.13 1.4A5.9 5.9 0 0 0 1.75 4.1c-.27.66-.45 1.42-.5 2.52C1.2 7.7 1.2 8.05 1.2 10.8v2.4c0 2.75 0 3.1.06 4.2.05 1.1.23 1.86.5 2.52.28.68.65 1.26 1.4 2 .69.7 1.32 1.13 2 1.4.66.27 1.42.45 2.52.5 1.1.06 1.45.06 4.2.06s3.1 0 4.2-.06c1.1-.05 1.86-.23 2.52-.5a5.9 5.9 0 0 0 2-1.4c.7-.69 1.13-1.32 1.4-2 .27-.66.45-1.42.5-2.52.06-1.1.06-1.45.06-4.2s0-3.1-.06-4.2c-.05-1.1-.23-1.86-.5-2.52a5.9 5.9 0 0 0-1.4-2 5.9 5.9 0 0 0-2-1.4c-.66-.27-1.42-.45-2.52-.5C15.1 0 14.75 0 12 0Zm0 5.84A6.16 6.16 0 1 0 12 18.2 6.16 6.16 0 0 0 12 5.84Zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.4-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0Z" />
-    ),
-  },
-  {
     name: "Facebook",
     href: "https://www.facebook.com/people/Nasus/61592701202448/",
     icon: (
       <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
+    ),
+  },
+  {
+    name: "TikTok",
+    href: "https://www.tiktok.com/@nasusmx",
+    icon: (
+      <path d="M16.6 2h-3.2v13.6a3 3 0 1 1-2.1-2.86V9.4a6.2 6.2 0 1 0 5.3 6.14V8.3a7.9 7.9 0 0 0 4.6 1.47V6.6A4.7 4.7 0 0 1 16.6 2Z" />
     ),
   },
 ];
@@ -633,8 +633,8 @@ const SCHEMA_ORG = {
       logo: "https://nasus.mx/android-chrome-512x512.png",
       image: "https://nasus.mx/og-image.png",
       email: "contacto@nasus.mx",
-      // Perfiles oficiales comprobados: así Google liga la marca con sus redes y no con el videojuego.
-      sameAs: ["https://www.linkedin.com/company/nasus-agency", "https://www.facebook.com/people/Nasus/61592701202448/"],
+      // Perfiles oficiales, comprobados uno por uno (dic-2026): así Google liga la marca con sus redes y no con el videojuego.
+      sameAs: SOCIAL_LINKS.map((r) => r.href),
       description:
         "Diseñamos, construimos e integramos software, IA y automatización en los sistemas de nuestros clientes.",
       areaServed: [{ "@type": "Country", name: "México" }, { "@type": "Place", name: "Latinoamérica" }],
