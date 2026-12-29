@@ -5,7 +5,9 @@ import { getAcquisitionDashboard } from "@/lib/admin/acquisition-data";
 import { getConsumo } from "@/lib/admin/consumo-data";
 import { getAsistenteAdmin } from "@/lib/admin/asistente-data";
 import { getBitacora } from "@/lib/admin/guia-data";
+import { SE_MIDE_DESDE } from "@/lib/audiencia/asistente";
 import { leerRecorrido } from "@/lib/audiencia/asistente-store";
+import { periodoDe } from "@/lib/audiencia/periodo";
 import { leerAudiencia } from "@/lib/audiencia/store";
 import { leerSearchConsole } from "@/lib/google/search-console";
 import { diasSc } from "@/lib/google/search-console-core";
@@ -83,12 +85,12 @@ export const HERRAMIENTAS: Anthropic.Tool[] = [
   {
     name: "audiencia",
     description: "Personas reales que entraron al sitio (sin robots): cuántas, por dónde llegaron, qué leyeron del blog, quién pidió la nota por WhatsApp, altas al noticiero y prospectos nuevos.",
-    input_schema: { type: "object", properties: { dias: { type: "number", enum: [7, 30, 90] } }, required: [] },
+    input_schema: { type: "object", properties: { ver: { type: "string", description: "7, 30 o 90 (últimos días), todo (historial completo), un mes AAAA-MM o un día AAAA-MM-DD. Por omisión 7." } }, required: [] },
   },
   {
     name: "recorrido_asistente",
     description: "Qué pasa dentro de nasus.mx/asistente (sin robots ni el equipo): cuántas visitas, cuántas se quedaron, simularon, tocaron WhatsApp y empezaron la prueba, por origen (TikTok, Meta, Google) y por página (planes, manual, CRM para WhatsApp, inglés).",
-    input_schema: { type: "object", properties: { dias: { type: "number", enum: [7, 30, 90] } }, required: [] },
+    input_schema: { type: "object", properties: { ver: { type: "string", description: "7, 30 o 90 (últimos días), todo (historial completo), un mes AAAA-MM o un día AAAA-MM-DD. Por omisión 7." } }, required: [] },
   },
   {
     name: "laberinto",
@@ -196,14 +198,14 @@ export async function ejecutarHerramienta(nombre: string, e: Entrada): Promise<u
       return { desde: d.desde, hasta: d.hasta, total: d.actual, periodo_anterior: d.anterior, busquedas: d.busquedas.map((f) => ({ ...f, clave: corta(f.clave, 120) })), paginas: d.paginas };
     }
     case "audiencia": {
-      const d = Math.max(7, dias(e.dias, 7)), a = await leerAudiencia(d);
+      const p = periodoDe(String(e.ver ?? "")), a = await leerAudiencia(p);
       if (!a) return { error: "sin_datos" };
-      return { dias: d, se_mide_desde: a.desde, personas: a.personas, leyeron_blog: a.leyeronBlog, terminaron_una_nota: a.terminaron, pidieron_nota_por_whatsapp: a.pidieron, altas_noticiero: a.altas, prospectos_nuevos: a.prospectos, origenes: a.origenes.slice(0, 10), secciones: a.secciones, notas: [...a.notas].slice(0, 15).map(([slug, x]) => ({ slug, personas: x.personas, terminaron: x.terminaron })), cargas_sin_confirmar: a.sinConfirmar };
+      return { periodo: { desde: p.desde, hasta: p.hasta }, se_mide_desde: a.desde, personas: a.personas, leyeron_blog: a.leyeronBlog, terminaron_una_nota: a.terminaron, pidieron_nota_por_whatsapp: a.pidieron, altas_noticiero: a.altas, prospectos_nuevos: a.prospectos, origenes: a.origenes.slice(0, 10), secciones: a.secciones, notas: [...a.notas].slice(0, 15).map(([slug, x]) => ({ slug, personas: x.personas, terminaron: x.terminaron })), cargas_sin_confirmar: a.sinConfirmar };
     }
     case "recorrido_asistente": {
-      const d = Math.max(7, dias(e.dias, 7)), a = await leerRecorrido(d);
+      const p = periodoDe(String(e.ver ?? "")), a = await leerRecorrido(p);
       if (!a) return { error: "sin_datos" };
-      return { dias: a.dias, se_mide_desde: a.desde, pasos: a.pasos.map((p) => ({ paso: p.nombre, visitas: p.n, nota: p.ayuda })), membresias_activadas: a.pagaron, origenes: a.fuentes.slice(0, 10), paginas: a.paginas, otros: a.otros, donde: "/admin/recorrido" };
+      return { periodo: { desde: p.desde, hasta: p.hasta }, se_mide_desde: SE_MIDE_DESDE, pasos: a.pasos.map((p) => ({ paso: p.nombre, visitas: p.n, nota: p.ayuda })), membresias_activadas: a.pagaron, origenes: a.fuentes.slice(0, 10), paginas: a.paginas, otros: a.otros, donde: "/admin/recorrido" };
     }
     case "laberinto": {
       const d = dias(e.dias, 7);

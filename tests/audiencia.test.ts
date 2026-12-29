@@ -35,7 +35,7 @@ test("audiencia: una carga sin señal no es una persona; dos páginas de la mism
   assert.equal(a.personas, 2); assert.equal(a.leyeronBlog, 1); assert.equal(a.terminaron, 1); assert.equal(a.pidieron, 1); assert.equal(a.sinConfirmar, 1);
   assert.deepEqual(a.porDia, [["2026-12-21", 1], ["2026-12-22", 1]]);
   assert.deepEqual(a.notas.get("x"), { personas: 1, terminaron: 1, pidieron: 1, fuentes: [["Google", 1]] });
-  assert.match(enPalabras(a, 7, 1, 0), /entraron 2 personas, sobre todo por Google\. 1 leyó el blog y 1 llegó al final de una nota\. Hubo 1 alta al noticiero y 0 prospectos nuevos/);
+  assert.match(enPalabras(a, "En los últimos 7 días", 1, 0), /entraron 2 personas, sobre todo por Google\. 1 leyó el blog y 1 llegó al final de una nota\. Hubo 1 alta al noticiero y 0 prospectos nuevos/);
 });
 
 test("audiencia: los navegadores dentro de Instagram, Facebook y TikTok son personas, no robots", () => {

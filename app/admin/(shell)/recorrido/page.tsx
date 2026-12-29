@@ -1,12 +1,11 @@
-import Link from "next/link";
-import { mayorFuga, recorridoEnPalabras } from "@/lib/audiencia/asistente";
-import { leerRecorrido } from "@/lib/audiencia/asistente-store";
-import { chipClassName } from "../_ui/Chip";
+import { mayorFuga, recorridoEnPalabras, SE_MIDE_DESDE } from "@/lib/audiencia/asistente";
+import { COLUMNAS_RECORRIDO, leerRecorrido } from "@/lib/audiencia/asistente-store";
+import { periodoDe } from "@/lib/audiencia/periodo";
 import EncabezadoContenido from "../_ui/Contenido";
 import { EmptyState } from "../_ui/EmptyState";
+import { Historial, Periodos } from "../_ui/Periodos";
 
 export const dynamic = "force-dynamic";
-const DIAS = [7, 30, 90];
 const caja = "min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5";
 const pct = (n: number, de: number) => (de ? `${n && n / de < 0.01 ? "<1" : Math.round((n / de) * 100)}%` : "—");
 
@@ -26,16 +25,15 @@ function Tabla({ titulo, nota, columnas, filas }: { titulo: string; nota?: strin
 
 /** Contenido → Asistente: qué pasa dentro de /asistente y sus páginas, paso por paso. */
 export default async function RecorridoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const q = await searchParams;
-  const dias = DIAS.includes(Number(q.dias)) ? Number(q.dias) : 7;
-  const r = await leerRecorrido(dias).catch(() => null);
-  const fuga = r && mayorFuga(r.pasos), abrio = r?.pasos[0].n ?? 0;
+  const p = periodoDe((await searchParams).ver), viejo = p.desde < SE_MIDE_DESDE;
+  const r = await leerRecorrido(p).catch(() => null);
+  const fuga = r && !viejo ? mayorFuga(r.pasos) : null, abrio = r?.pasos[0].n ?? 0;
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
     <EncabezadoContenido actual="/admin/recorrido">Desde que abren nasus.mx/asistente hasta que empiezan la prueba. Tus propias visitas no cuentan si entras desde un navegador donde ya abriste este panel.</EncabezadoContenido>
-    <div className="mb-5 flex gap-2">{DIAS.map((d) => <Link key={d} href={{ pathname: "/admin/recorrido", query: { dias: d } }} className={chipClassName(d === dias)}>{d} días</Link>)}</div>
+    <Periodos ruta="/admin/recorrido" p={p} />
     {!r ? <EmptyState title="No se pudo leer el recorrido" description="La base no respondió. Vuelve a intentar en un momento." /> : !abrio && !r.paginas.some((p) => p.abrieron) ? <EmptyState title="Sin visitas en este periodo" description="Cuando alguien abra /asistente o sus páginas, aquí verás hasta dónde llegó." /> : <>
-      <p className="mb-6 max-w-3xl text-lg font-semibold leading-7 text-zinc-950 sm:text-xl sm:leading-8">{recorridoEnPalabras(r, r.dias)}</p>
+      <p className="mb-6 max-w-3xl text-lg font-semibold leading-7 text-zinc-950 sm:text-xl sm:leading-8">{recorridoEnPalabras(r, p.etiqueta)}</p>
 
       <section className={`mb-5 ${caja}`}>
         <h2 className="text-sm font-semibold text-zinc-900">Hasta dónde llegan en /asistente</h2>
@@ -50,7 +48,7 @@ export default async function RecorridoPage({ searchParams }: { searchParams: Pr
             <p className="mt-1 text-xs text-zinc-600">{peor ? <b className="text-[#8f3d1c]">Aquí se va más gente: {fuga.seVan}% no llega a este paso. </b> : null}{p.ayuda}.</p>
           </li>;
         })}</ol>
-        <p className="mt-4 border-t border-zinc-100 pt-3 text-xs text-zinc-600">El % es sobre quienes abrieron la página. {r.dias < dias && "Se mide desde el 23 de diciembre de 2026: antes la página era otra. "}«Vieron su asistente o los planes» empezó a medirse el 29 de diciembre de 2026. Membresías activadas en el periodo: <b className="text-zinc-900">{r.pagaron}</b>.</p>
+        <p className="mt-4 border-t border-zinc-100 pt-3 text-xs text-zinc-600">El % es sobre quienes abrieron la página. {viejo && "Antes del 23 de diciembre de 2026 la página era otra y no se medía quién se quedaba: en esas fechas solo cuenta quien tocó algo. "}«Vieron su asistente o los planes» empezó a medirse el 29 de diciembre de 2026. Membresías activadas en el periodo: <b className="text-zinc-900">{r.pagaron}</b>.</p>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -64,5 +62,6 @@ export default async function RecorridoPage({ searchParams }: { searchParams: Pr
         </section>
       </div>
     </>}
+    {r && <Historial ruta="/admin/recorrido" columnas={COLUMNAS_RECORRIDO} filas={r.historial} elegido={p.clave} />}
   </div>;
 }

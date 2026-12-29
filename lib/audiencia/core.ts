@@ -65,7 +65,8 @@ export type Audiencia = {
   notas: Map<string, NotaAudiencia>;
 };
 
-export const diaMexico = (iso: string | Date): string => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(iso));
+const DIA_MX = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" });
+export const diaMexico = (iso: string | Date): string => DIA_MX.format(new Date(iso));
 
 /** Persona = HMAC de IP + día (o la sesión si no hay): quien vuelve otro día cuenta otra vez. */
 const quien = (e: Evento) => e.metadata?.visitante || `s:${e.session_id}`;
@@ -109,8 +110,8 @@ export function resumirAudiencia(eventos: Evento[], dias: string[]): Audiencia {
 
 const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`;
 /** La respuesta en una frase. La escribe el código, no la IA. */
-export function enPalabras(a: Audiencia, dias: number, altas: number, prospectos: number): string {
-  if (!a.personas) return `En ${dias} días no se confirmó ninguna persona en el sitio.${altas || prospectos ? ` Por WhatsApp: ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.` : ""}`;
+export function enPalabras(a: Audiencia, cuando: string, altas: number, prospectos: number): string {
+  if (!a.personas) return `${cuando} no se confirmó ninguna persona en el sitio.${altas || prospectos ? ` Por WhatsApp: ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.` : ""}`;
   const principal = a.origenes[0];
-  return `En ${dias} días ${a.personas === 1 ? "entró 1 persona" : `entraron ${a.personas} personas`}${principal ? `, sobre todo por ${principal[0] === "Directo" ? "enlace directo" : principal[0]}` : ""}. ${a.leyeronBlog ? `${n(a.leyeronBlog, "leyó", "leyeron")} el blog` : "Nadie leyó el blog"}${a.terminaron ? ` y ${n(a.terminaron, "llegó", "llegaron")} al final de una nota` : ""}. Hubo ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.`;
+  return `${cuando} ${a.personas === 1 ? "entró 1 persona" : `entraron ${a.personas} personas`}${principal ? `, sobre todo por ${principal[0] === "Directo" ? "enlace directo" : principal[0]}` : ""}. ${a.leyeronBlog ? `${n(a.leyeronBlog, "leyó", "leyeron")} el blog` : "Nadie leyó el blog"}${a.terminaron ? ` y ${n(a.terminaron, "llegó", "llegaron")} al final de una nota` : ""}. Hubo ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.`;
 }

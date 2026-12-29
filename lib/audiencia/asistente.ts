@@ -24,6 +24,7 @@ export function llegoPor(source: string | null, medium: string | null): string {
 
 /** Pasos que no son parte de la línea principal pero explican qué pasó. */
 const OTROS: Record<string, string> = {
+  giro: "Escogieron qué llevar (página anterior)", demo_mensaje: "Probaron la demo (página anterior)",
   ejemplo: "Tocaron un ejemplo", ejemplo_a_lo_mio: "Del ejemplo pasaron a lo suyo", mezcla: "Escribieron dos productos a la vez",
   estudio_visto: "Vieron el formulario del estudio", estudio_pedido: "Pidieron el estudio por correo", estudio_saltado: "Se saltaron el estudio",
   estudio_error: "Tuvieron un error al pedir el estudio", plan: "Escogieron un plan", registro_abierto: "Abrieron el registro con plan",
@@ -58,7 +59,7 @@ export function resumirAsistente(eventos: EventoAsistente[], pruebas: number): R
     else if (e.event_type === "asistente_paso" && principal) {
       const paso = e.metadata?.paso ?? "";
       reales.add(s); vistas[i].p.add(s);
-      if (["pregunta_negocio", "ejemplo", "simulador_inicio", "simulador_fin", "mezcla"].includes(paso)) conto.add(s);
+      if (["pregunta_negocio", "ejemplo", "simulador_inicio", "simulador_fin", "mezcla", "giro", "demo_mensaje"].includes(paso)) conto.add(s);
       if (paso === "simulador_fin") resultado.add(s);
       if (paso === "vio_asistente" || paso === "vio_plan") asistente.add(s);
       if (paso === "whatsapp" || paso === "registrado") { wa.add(s); vistas[i].w.add(s); }
@@ -89,14 +90,14 @@ export function resumirAsistente(eventos: EventoAsistente[], pruebas: number): R
   };
 }
 
-/** Desde aquí se sabe quién se quedó de verdad y existe el recorrido actual: antes, los pasos no son comparables. */
+/** Desde aquí se sabe quién se quedó y existe el recorrido actual: antes la página era otra (giro y demo) y no se señala fuga. */
 export const SE_MIDE_DESDE = "2026-12-23";
-/** Primer día (hora de México) y cuántos días reales cubre un periodo de `dias` que termina en `hoy`. */
-export function periodo(dias: number, hoy: string): { desde: string; dias: number } {
-  const ms = (d: string) => Date.parse(`${d}T00:00:00Z`);
-  const pedido = new Date(ms(hoy) - (dias - 1) * 86_400_000).toISOString().slice(0, 10);
-  const desde = pedido < SE_MIDE_DESDE ? SE_MIDE_DESDE : pedido;
-  return { desde, dias: Math.round((ms(hoy) - ms(desde)) / 86_400_000) + 1 };
+/** Reparte los eventos por el día en que empezó cada visita: así el total es la suma de sus días. */
+export function porVisita<T extends { event_type: string; session_id: string; created_at: string }>(eventos: T[], diaDe: (iso: string) => string): Map<string, T[]> {
+  const inicio = new Map<string, string>(), dias = new Map<string, T[]>();
+  for (const e of eventos) if (e.event_type === "page_view") { const a = inicio.get(e.session_id); if (!a || e.created_at < a) inicio.set(e.session_id, e.created_at); }
+  for (const e of eventos) { const i = inicio.get(e.session_id); if (!i) continue; const d = diaDe(i), l = dias.get(d); if (l) l.push(e); else dias.set(d, [e]); }
+  return dias;
 }
 
 /** Con menos visitas que esto no se señala una fuga: puede ser casualidad. */
@@ -115,9 +116,9 @@ export function mayorFuga(pasos: Paso[]): { de: Paso; a: Paso; seVan: number } |
 }
 
 /** La respuesta en una frase. La escribe el código, no la IA. */
-export function recorridoEnPalabras(r: Recorrido, dias: number): string {
+export function recorridoEnPalabras(r: Recorrido, cuando: string): string {
   const [abrio, real, conto, , , wa, prueba] = r.pasos;
-  if (!abrio.n) return `En ${dias} días nadie abrió la entrada de Nasus Assistant.`;
+  if (!abrio.n) return `${cuando} nadie abrió la entrada de Nasus Assistant.`;
   const f = r.fuentes[0], v = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-  return `En ${dias} días hubo ${v(abrio.n, "visita", "visitas")}, sobre todo por ${f.nombre === "Directo" ? "enlace directo" : f.nombre}. ${v(real.n, "se quedó", "se quedaron")}, ${v(conto.n, "contó su negocio o probó un ejemplo", "contaron su negocio o probaron un ejemplo")}, ${v(wa.n, "tocó WhatsApp o se registró", "tocaron WhatsApp o se registraron")} y ${v(prueba.n, "empezó la prueba", "empezaron la prueba")}.`;
+  return `${cuando} hubo ${v(abrio.n, "visita", "visitas")}, sobre todo por ${f.nombre === "Directo" ? "enlace directo" : f.nombre}. ${v(real.n, "se quedó", "se quedaron")}, ${v(conto.n, "contó su negocio o probó un ejemplo", "contaron su negocio o probaron un ejemplo")}, ${v(wa.n, "tocó WhatsApp o se registró", "tocaron WhatsApp o se registraron")} y ${v(prueba.n, "empezó la prueba", "empezaron la prueba")}.`;
 }

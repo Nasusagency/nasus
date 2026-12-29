@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { listarArticulos } from "@/lib/articulos/store";
 import { enPalabras } from "@/lib/audiencia/core";
-import { leerAudiencia } from "@/lib/audiencia/store";
-import { chipClassName } from "../_ui/Chip";
+import { periodoDe } from "@/lib/audiencia/periodo";
+import { COLUMNAS_AUDIENCIA, leerAudiencia } from "@/lib/audiencia/store";
 import EncabezadoContenido from "../_ui/Contenido";
 import { EmptyState } from "../_ui/EmptyState";
+import { Historial, Periodos } from "../_ui/Periodos";
 
 export const dynamic = "force-dynamic";
-const DIAS = [7, 30, 90];
 const corta = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 
 function Lista({ titulo, nota, filas, vacio }: { titulo: string; nota?: string; filas: Array<[string, number]>; vacio: string }) {
@@ -36,16 +36,15 @@ function PorDia({ dias }: { dias: Array<[string, number]> }) {
 }
 
 export default async function AudienciaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const q = await searchParams;
-  const dias = DIAS.includes(Number(q.dias)) ? Number(q.dias) : 7;
-  const a = await leerAudiencia(dias).catch(() => null);
+  const p = periodoDe((await searchParams).ver);
+  const a = await leerAudiencia(p).catch(() => null);
   const titulo = new Map(listarArticulos().map((x) => [x.slug, x.titulo]));
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
     <EncabezadoContenido actual="/admin/audiencia">Solo cuenta personas: alguien que estuvo unos segundos con la página abierta y la movió o la tocó. Quedan fuera los robots y tus propias visitas.</EncabezadoContenido>
-    <div className="mb-5 flex gap-2">{DIAS.map((d) => <Link key={d} href={{ pathname: "/admin/audiencia", query: { dias: d } }} className={chipClassName(d === dias)}>{d} días</Link>)}</div>
+    <Periodos ruta="/admin/audiencia" p={p} />
     {!a ? <EmptyState title="No se pudo leer la audiencia" description="Falta aplicar la migración 0099 o la base no respondió." /> : <>
-      <p className="mb-2 max-w-3xl text-lg font-semibold leading-7 text-zinc-950 sm:text-xl sm:leading-8">{enPalabras(a, dias, a.altas, a.prospectos)}</p>
+      <p className="mb-2 max-w-3xl text-lg font-semibold leading-7 text-zinc-950 sm:text-xl sm:leading-8">{enPalabras(a, p.etiqueta, a.altas, a.prospectos)}</p>
       <p className="mb-6 text-xs leading-5 text-zinc-500">{a.desde ? `Las personas se cuentan desde el ${corta(a.desde)}. Lo anterior solo eran cargas de página, que incluyen robots.` : "La medición de personas empieza al publicar este cambio; todavía no llega ninguna."}</p>
 
       <ol className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">{([
@@ -56,7 +55,7 @@ export default async function AudienciaPage({ searchParams }: { searchParams: Pr
         ["Prospectos nuevos", a.prospectos, "Entraron al CRM"],
       ] as const).map(([k, v, h]) => <li key={k} className="rounded-2xl border border-zinc-200 bg-white p-4 last:col-span-2 lg:last:col-span-1"><p className="text-xs text-zinc-600">{k}</p><p className="mt-1 text-2xl font-semibold text-zinc-950">{v}</p><p className="mt-1 text-[11px] leading-4 text-zinc-500">{h}</p></li>)}</ol>
 
-      <PorDia dias={a.porDia} />
+      {p.dias > 1 && <PorDia dias={a.porDia} />}
       <div className="grid gap-5 md:grid-cols-2">
         <Lista titulo="Por dónde llegaron" nota="«Directo»: escribieron la dirección o la app no dijo de dónde venían." filas={a.origenes} vacio="Todavía sin datos en este periodo." />
         <Lista titulo="Qué parte del sitio vieron" filas={a.secciones} vacio="Todavía sin datos en este periodo." />
@@ -72,6 +71,7 @@ export default async function AudienciaPage({ searchParams }: { searchParams: Pr
           <Link href="/admin/laberinto" className="mt-3 inline-block text-xs font-semibold text-[#76582f] underline underline-offset-4">Ver los robots en el Laberinto</Link>
         </section>
       </div>
+      <Historial ruta="/admin/audiencia" columnas={COLUMNAS_AUDIENCIA} filas={a.historial} elegido={p.clave} />
     </>}
   </div>;
 }

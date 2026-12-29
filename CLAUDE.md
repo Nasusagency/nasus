@@ -575,6 +575,7 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 - **El camino:** red social o Google → artículo → «Recibirla por WhatsApp» (`noticiero_click`, no es conversión comercial) → noticiero → ventas en el mismo chat.
 - Sin PII: `metadata` guarda nivel, origen y un HMAC de IP + día; nunca la IP. Lógica pura en `lib/audiencia/core.ts`, lectura en `store.ts`; Nasus IA la consulta con `audiencia`.
 
+- **Fechas (`lib/audiencia/periodo.ts`, `_ui/Periodos.tsx`):** Audiencia y Asistente usan `?ver=` = 7, 30, 90 (se recorren), `todo`, un mes o un día. El **historial día por día** es fijo: un día cerrado no cambia, y el total de un mes es la suma de sus días. Lo que no se medía sale «—», nunca 0. `acquisition_events` no se borra.
 - **Recorrido del Assistant (`/admin/recorrido`, pestaña «Asistente» de Contenido, `lib/audiencia/asistente.ts` puro + `asistente-store.ts`):** visitas a `/asistente` y hasta dónde llegan (se quedaron → contaron su negocio → vieron el resultado → vieron su asistente o los planes → WhatsApp → prueba), el paso donde se va más gente, por origen y por página (planes, manual, simulador, CRM, `/en`, guía). Cuenta sesiones con `page_view`: el equipo no la manda, así sus pruebas no se cuentan. Un paso nuevo de `trackAsistentePaso` se agrega a `resumirAsistente` u `OTROS`. Nasus IA: `recorrido_asistente`. Sin PII nueva.
 
 ### 10f. Google (Search Console) en el panel (`/admin/buscador`, dic-2026, migración 0108)

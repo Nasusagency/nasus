@@ -1,6 +1,7 @@
 import { listarArticulos, leerCola } from "@/lib/articulos/store";
 import { TEMAS } from "@/lib/articulos/core";
 import EncabezadoContenido from "../_ui/Contenido";
+import { periodoDe } from "@/lib/audiencia/periodo";
 import { leerAudiencia } from "@/lib/audiencia/store";
 import type { NotaAudiencia } from "@/lib/audiencia/core";
 import { EmptyState } from "../_ui/EmptyState";
@@ -30,7 +31,7 @@ function Visitas({ v, p }: { v: ResumenArticulo | undefined; p: NotaAudiencia | 
 
 export default async function ArticulosAdminPage() {
   const publicados = listarArticulos();
-  const [visitas, audiencia] = await Promise.all([visitasArticulos(), leerAudiencia(DIAS_VISITAS).catch(() => null)]);
+  const [visitas, audiencia] = await Promise.all([visitasArticulos(), leerAudiencia(periodoDe(String(DIAS_VISITAS))).catch(() => null)]);
   const pendientes = leerCola().filter((e) => !e.hecho);
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
