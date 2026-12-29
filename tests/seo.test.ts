@@ -21,3 +21,12 @@ test("el sitio principal ya no enseña nasus.lat ni hereda la dirección de Inic
   assert.doesNotMatch(readFileSync("app/layout.tsx", "utf8"), /canonical/);
   assert.doesNotMatch(readFileSync("app/page.tsx", "utf8").replace('"https://mundo.nasus.lat"', ""), /nasus\.lat/);
 });
+
+test("/crm-para-whatsapp: el botón comercial no abre una prueba y el de prueba sí", async () => {
+  const { WHATSAPP_PHRASES } = await import("@/lib/acquisition/whatsapp-phrases");
+  const { esIntencionPrueba, TEXTO_PRUEBA } = await import("@/lib/asistente/giro");
+  assert.equal(esIntencionPrueba(WHATSAPP_PHRASES.crm_agente), false);
+  assert.equal(esIntencionPrueba(TEXTO_PRUEBA), true);
+  const pagina = readFileSync("app/crm-para-whatsapp/page.tsx", "utf8");
+  assert.doesNotMatch(pagina, /\$\s?(140|235|1,?500|2,?500)\b/); // los precios salen de planes.ts
+});

@@ -8,7 +8,7 @@ modelo: claude
 estado: publicado
 ---
 
-Casi todas las empresas pequeñas y medianas que tienen un CRM comparten el mismo problema: el sistema solo sabe lo que alguien se acordó de capturar. Un vendedor cierra una llamada, promete enviar una propuesta, y el registro queda vacío hasta que tiene tiempo, si es que lo tiene. Un CRM con inteligencia artificial para pymes intenta resolver justo eso: que la información llegue al sistema como consecuencia del trabajo diario, no como una tarea extra.
+Casi todas las empresas pequeñas y medianas que tienen un CRM comparten el mismo problema: el sistema solo sabe lo que alguien se acordó de capturar. Un vendedor cierra una llamada, promete enviar una propuesta, y el registro queda vacío hasta que tiene tiempo, si es que lo tiene. Un [CRM para WhatsApp](/crm-para-whatsapp) con inteligencia artificial para pymes intenta resolver justo eso: que la información llegue al sistema como consecuencia del trabajo diario, no como una tarea extra.
 
 ## El problema de fondo: un CRM que depende de la captura manual
 

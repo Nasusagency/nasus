@@ -41,6 +41,7 @@
 |------|-------------|
 | `/` | Landing en **módulos** (Inicio, Productos, Servicios, Casos, Proceso, Contacto) con menú fijo. Un módulo visible a la vez; todos están en el HTML y se abren por hash (`/#casos`). Ver `app/_components/SiteShell.tsx` |
 | `/en` | Nasus Assistant en inglés: solo los planes (nada de proyectos a la medida). Textos en `lib/asistente/planes-en.ts`; precios, promociones y funciones salen de `planes.ts` (`tests/ingles.test.ts` avisa si falta traducir algo). Dice claro que el producto, el tablero y el soporte hoy son en español; los botones llegan al 1602 como prospecto (`cta_location = en_…`), nunca abren una prueba. El bot de ventas contesta en el idioma de la persona. Pendiente: dólares, facturación a extranjeros, aviso de privacidad en inglés y el producto en inglés |
+| `/crm-para-whatsapp` | Página de búsqueda «CRM para WhatsApp México»: qué hace el Assistant, precios (de `planes.ts`), preguntas y la diferencia con un agente a la medida. Lo que dice del número propio cambia solo con `wa_propio`. El botón de prueba es `asistente_crm`; el comercial, `crm_agente` |
 | `/validador` | Validador de documentos (requiere auth Supabase) |
 | `/facturas` | Extractor de facturas (requiere auth Supabase) |
 | `/asistente` | Entrada de Nasus Assistant: cuentas tu negocio o idea → 100 personas simuladas opinan → estudio por correo → tu asistente armado para ese negocio y el plan que le toca (ver §6 «Simulador de ideas» y «Perfil del negocio»). `/simulador` redirige aquí |

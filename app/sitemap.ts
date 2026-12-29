@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/asistente`, lastModified: PRINCIPALES, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/asistente/simulador`, lastModified: "2026-12-23", changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/asistente/planes`, lastModified: PRINCIPALES, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/crm-para-whatsapp`, lastModified: PRINCIPALES, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/en`, lastModified: "2026-12-21", changeFrequency: "monthly", priority: 0.7, alternates: { languages: { en: `${BASE}/en`, es: `${BASE}/asistente/planes` } } },
     { url: `${BASE}/asistente/manual`, lastModified: PRINCIPALES, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/validador`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },

@@ -1273,6 +1273,7 @@ export default function LandingPage() {
             <div className="flex flex-col items-start gap-4 md:items-end">
               <SocialIcons />
               <nav aria-label="Información legal" className="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-zinc-600">
+                <Link href="/crm-para-whatsapp" prefetch={false} className="transition-colors hover:text-zinc-400">CRM para WhatsApp</Link>
                 <Link href="/articulos" prefetch={false} className="transition-colors hover:text-zinc-400">Blog</Link>
                 <a href="/guia" className="transition-colors hover:text-zinc-400">Guía</a>
                 <a href="/investigacion/laberinto-de-nasus" className="transition-colors hover:text-zinc-400">Investigación</a>

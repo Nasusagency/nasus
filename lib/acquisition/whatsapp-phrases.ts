@@ -13,6 +13,8 @@ export const WHATSAPP_PHRASES: Record<string, string> = {
   link: "Hola Nasus, quiero platicar sobre un proyecto.",
   // «¿Solo necesitas una parte?»: desarrollo a la medida y consultoría. No abre una prueba del Assistant.
   medida: "Hola Nasus, quiero cotizar solo una parte a la medida para mi empresa.",
+  // «CRM para WhatsApp» (/crm-para-whatsapp): agente a la medida. No abre una prueba del Assistant.
+  crm_agente: "Hola Nasus, quiero un agente de IA que atienda el WhatsApp de mi empresa.",
   // Página en inglés (/en). Sin «trial», «free» ni «demo»: no deben abrir una prueba en español.
   en_general: "Hi Nasus, I'd like to use Nasus Assistant in English.",
   en_basica: "Hi Nasus, I'm interested in the Basic plan of Nasus Assistant in English.",
