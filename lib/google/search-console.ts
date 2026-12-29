@@ -1,9 +1,9 @@
 import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
-import { listarArticulos } from "@/lib/articulos/store";
+import sitemap from "@/app/sitemap";
 import { credenciales, redirectUri } from "./meet";
-import { SCOPE_SC, elegirSitio, estadoPagina, filas, periodos, type EstadoPagina, type Fila, type Sitio } from "./search-console-core";
+import { SCOPE_SC, elegirSitio, estadoPagina, filas, juntarPaginas, periodos, porVistas, tramo, type EstadoPagina, type Fila, type Sitio, type Totales } from "./search-console-core";
 
 /**
  * Search Console de nasus.mx en /admin/buscador. No guarda métricas: las pide a Google al abrir. El refresh token
@@ -13,7 +13,7 @@ const WM = "https://www.googleapis.com/webmasters/v3";
 const INSPECCION = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 const DOMINIO = "nasus.mx";
 const SITEMAP = `https://${DOMINIO}/sitemap.xml`;
-export const REVISAR_MAX = 25;
+const TRAMO = 20, A_LA_VEZ = 10;
 
 export function urlConsentimientoSc(state: string): string | null {
   const c = credenciales();
@@ -74,7 +74,6 @@ async function propiedad(token: string): Promise<string> {
   return s;
 }
 
-export interface Totales { clics: number; impresiones: number; posicion: number }
 export interface Resumen {
   dias: number; desde: string; hasta: string; actual: Totales; anterior: Totales;
   busquedas: Fila[]; paginas: Fila[]; sitemaps: Array<{ ruta: string; enviado: string | null; leido: string | null; errores: number; avisos: number }>;
@@ -85,14 +84,14 @@ export async function leerSearchConsole(dias: number): Promise<Lectura> {
   try {
     const token = await acceso(), sitio = encodeURIComponent(await propiedad(token)), p = periodos(dias);
     const consulta = ([startDate, endDate]: [string, string], dimensions: string[]) =>
-      pedir<{ rows?: Parameters<typeof filas>[0] }>(token, `${WM}/sites/${sitio}/searchAnalytics/query`, { method: "POST", body: { startDate, endDate, dimensions, rowLimit: 25 } });
+      pedir<{ rows?: Parameters<typeof filas>[0] }>(token, `${WM}/sites/${sitio}/searchAnalytics/query`, { method: "POST", body: { startDate, endDate, dimensions, rowLimit: 250 } });
     const [actual, anterior, busquedas, paginas, mapas] = await Promise.all([
       consulta(p.actual, []), consulta(p.anterior, []), consulta(p.actual, ["query"]), consulta(p.actual, ["page"]),
       pedir<{ sitemap?: Array<{ path: string; lastSubmitted?: string; lastDownloaded?: string; errors?: string; warnings?: string }> }>(token, `${WM}/sites/${sitio}/sitemaps`),
     ]);
     const total = (r: { rows?: Parameters<typeof filas>[0] }): Totales => filas(r.rows)[0] ?? { clics: 0, impresiones: 0, posicion: 0 };
     return { ok: true, datos: {
-      dias, desde: p.actual[0], hasta: p.actual[1], actual: total(actual), anterior: total(anterior), busquedas: filas(busquedas.rows), paginas: filas(paginas.rows),
+      dias, desde: p.actual[0], hasta: p.actual[1], actual: total(actual), anterior: total(anterior), busquedas: porVistas(filas(busquedas.rows)), paginas: porVistas(juntarPaginas(filas(paginas.rows))),
       sitemaps: (mapas.sitemap ?? []).map((m) => ({ ruta: m.path, enviado: m.lastSubmitted ?? null, leido: m.lastDownloaded ?? null, errores: Number(m.errors ?? 0), avisos: Number(m.warnings ?? 0) })),
     } };
   } catch (err) {
@@ -105,17 +104,16 @@ export async function enviarSitemap(): Promise<void> {
   await pedir(token, `${WM}/sites/${encodeURIComponent(sitio)}/sitemaps/${encodeURIComponent(SITEMAP)}`, { method: "PUT" });
 }
 
-/** Pregunta página por página (Google da 2,000 al día): las principales y los artículos más recientes. */
-export async function revisarIndexacion(): Promise<EstadoPagina[]> {
-  const token = await acceso(), siteUrl = await propiedad(token);
-  const base = `https://${DOMINIO}`;
-  const urls = [`${base}/`, `${base}/asistente`, `${base}/asistente/planes`, ...listarArticulos().map((a) => `${base}/articulos/${a.slug}`)].slice(0, REVISAR_MAX);
-  const salida: EstadoPagina[] = [];
-  for (let i = 0; i < urls.length; i += 5) {
-    salida.push(...await Promise.all(urls.slice(i, i + 5).map(async (url) => {
-      const r = await pedir<{ inspectionResult?: { indexStatusResult?: { verdict?: string; coverageState?: string } } }>(token, INSPECCION, { method: "POST", body: { inspectionUrl: url, siteUrl, languageCode: "es-MX" } }).catch(() => null);
-      return estadoPagina(url, r?.inspectionResult?.indexStatusResult);
+/** Pregunta página por página (Google da 2,000 al día) por todo el sitemap, lo más importante primero y por tramos. */
+export async function revisarIndexacion(desde: unknown): Promise<{ paginas: EstadoPagina[]; siguiente: number | null; total: number }> {
+  const token = await acceso(), [siteUrl, mapa] = await Promise.all([propiedad(token), sitemap()]);
+  const urls = mapa.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)).map((m) => m.url);
+  const { parte, siguiente } = tramo(urls, desde, TRAMO), paginas: EstadoPagina[] = [];
+  for (let i = 0; i < parte.length; i += A_LA_VEZ) {
+    paginas.push(...await Promise.all(parte.slice(i, i + A_LA_VEZ).map(async (url) => {
+      const r = await pedir<{ inspectionResult?: { inspectionResultLink?: string; indexStatusResult?: { verdict?: string; coverageState?: string } } }>(token, INSPECCION, { method: "POST", body: { inspectionUrl: url, siteUrl, languageCode: "es-MX" } }).catch(() => null);
+      return estadoPagina(url, r?.inspectionResult?.indexStatusResult, r?.inspectionResult?.inspectionResultLink);
     })));
   }
-  return salida;
+  return { paginas, siguiente, total: urls.length };
 }

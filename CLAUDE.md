@@ -580,8 +580,9 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 
 ### 10f. Google (Search Console) en el panel (`/admin/buscador`, dic-2026, migración 0108)
 
-- Quinta pestaña de «Contenido»: con qué búsquedas aparece nasus.mx, clics, veces que apareció y posición (7, 28 o 90 días contra el periodo anterior, terminando antier), páginas que traen gente, estado del sitemap con «Reenviar sitemap» y «Revisar indexación» (25 páginas: principales y artículos nuevos; solo al tocar el botón).
+- Quinta pestaña de «Contenido»: con qué búsquedas aparece nasus.mx, clics, veces que apareció y posición (7, 28 o 90 días contra el periodo anterior, terminando antier), páginas que traen gente, estado del sitemap con «Reenviar sitemap» y «Revisar todo el sitio» (todo el sitemap por tramos de 20, solo al tocar el botón; «Pedirla» abre esa página en Search Console).
 - `lib/google/search-console-core.ts` (puro) + `search-console.ts`. «Conectar» usa las mismas llaves y la **misma URL de regreso** que Meet (`/api/admin/google/callback`); la firma del `state` (`google-sc` o `google-meet`) dice de cuál es. Permiso aparte (`webmasters`) y secreto aparte en Vault (`google_sc_token_guardar/leer`). Requiere la «Google Search Console API» activada en Google Cloud.
+- La pantalla habla en páginas de Google («Página 7», `lugar()`), no en posiciones; empieza con `enPalabras` (texto del código, no de la IA), separa lo que buscan sin escribir «nasus» y junta la misma página con `?ref=` (`juntarPaginas`).
 - No se guardan métricas ni búsquedas: se piden a Google al abrir. Las búsquedas son texto de cualquiera: solo texto plano. Nasus IA las lee con `busquedas_google`, marcadas como datos. Google no permite pedir por API que indexe una página normal: eso se hace en Search Console.
 
 ### 12. Roadmap Inmediato

@@ -195,7 +195,7 @@ export async function ejecutarHerramienta(nombre: string, e: Entrada): Promise<u
       const r = await leerSearchConsole(diasSc(e.dias));
       if (!r.ok) return { error: r.motivo, donde: "/admin/buscador" };
       const d = r.datos;
-      return { desde: d.desde, hasta: d.hasta, total: d.actual, periodo_anterior: d.anterior, busquedas: d.busquedas.map((f) => ({ ...f, clave: corta(f.clave, 120) })), paginas: d.paginas };
+      return { desde: d.desde, hasta: d.hasta, total: d.actual, periodo_anterior: d.anterior, busquedas: d.busquedas.slice(0, 40).map((f) => ({ ...f, clave: corta(f.clave, 120) })), paginas: d.paginas.slice(0, 25) };
     }
     case "audiencia": {
       const p = periodoDe(String(e.ver ?? "")), a = await leerAudiencia(p);

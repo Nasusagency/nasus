@@ -10,10 +10,10 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) return new NextResponse(null, { status: 404 });
   if (!mismoOrigen(req)) return NextResponse.json({ mensaje: "Origen no permitido." }, { status: 403 });
-  const b = await req.json().catch(() => null) as { accion?: unknown } | null;
+  const b = await req.json().catch(() => null) as { accion?: unknown; desde?: unknown } | null;
   try {
     if (b?.accion === "sitemap") { await enviarSitemap(); return NextResponse.json({ ok: true }); }
-    if (b?.accion === "indexacion") return NextResponse.json({ paginas: await revisarIndexacion() });
+    if (b?.accion === "indexacion") return NextResponse.json(await revisarIndexacion(b.desde));
     return NextResponse.json({ mensaje: "Acción inválida." }, { status: 400 });
   } catch (err) {
     console.error("[search-console]", err instanceof ScError ? err.message : "error");
