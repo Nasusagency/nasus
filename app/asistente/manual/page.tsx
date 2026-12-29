@@ -11,7 +11,7 @@ import Escena, { PasoAnimado } from "@/app/_ui/Escena";
 import { ESCENA_MANUAL } from "@/lib/asistente/escenas";
 
 export const metadata: Metadata = {
-  title: "Manual de Nasus Assistant",
+  title: { absolute: "Manual de Nasus Assistant: qué hace y cómo usarlo" },
   description: "Todo lo que puede hacer Nasus Assistant: cómo escribirle, inventario, cobros, recordatorios, equipo, vincular tus cuentas sin programar, seguridad y recomendaciones.",
   alternates: { canonical: "/asistente/manual" },
 };

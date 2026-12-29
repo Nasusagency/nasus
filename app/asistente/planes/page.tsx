@@ -13,8 +13,8 @@ import { SIMULACIONES_MES } from "@/lib/simulador/planes";
 import { MIEMBROS_POR_PLAN } from "@/lib/asistente/core";
 
 export const metadata: Metadata = {
-  title: "Planes de Nasus Assistant",
-  description: "Básica, Pro y Pro Max: qué incluye cada plan, soporte, personas y reglas de la prueba de 5 días.",
+  title: { absolute: "Precios y planes de Nasus Assistant, CRM por WhatsApp" },
+  description: "Cuánto cuesta Nasus Assistant: planes Básica, Pro y Pro Max en pesos al mes, qué incluye cada uno y las reglas de la prueba de 5 días.",
   alternates: { canonical: "/asistente/planes", languages: { es: "/asistente/planes", en: "/en" } },
 };
 
@@ -33,8 +33,21 @@ export default async function PlanesAsistente() {
   const listas = await funcionesListas();
   const algoPronto = COMPARATIVA.some((f) => f.depende && !listas.has(f.depende));
   const precios = { basica: precioBasicaHoy(precioMensual() ?? PRECIO_BASICA_DEFAULT), pro: PRECIO_PRO, promax: PRECIO_PROMAX };
+  const producto = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Nasus Assistant",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web, WhatsApp",
+    url: "https://nasus.mx/asistente",
+    description: "CRM con IA por WhatsApp: inventario, ventas, cobros, clientes y recordatorios por texto, audio o foto.",
+    inLanguage: "es-MX",
+    publisher: { "@id": "https://nasus.mx/#organizacion" },
+    offers: PLANES.map((p) => ({ "@type": "Offer", name: p.nombre, price: String(precios[p.id]), priceCurrency: "MXN", url: "https://nasus.mx/asistente/planes" })),
+  };
   return (
     <main className="min-h-dvh bg-[#f6f3ec] px-5 py-8 text-[#0d0d14] sm:px-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(producto).replace(/</g, "\\u003c") }} />
       <PasoAnimado />
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between gap-4">

@@ -12,7 +12,10 @@ Disallow: /cliente/
 Disallow: /propuesta/
 Disallow: /pagar/
 Disallow: /demo/
+# Páginas públicas del Assistant; lo demás bajo /asistente/ son tableros privados.
 Allow: /asistente/planes
+Allow: /asistente/manual
+Allow: /asistente/simulador
 Disallow: /asistente/
 
 # Asistentes y buscadores de IA: acceso explícito a lo público.

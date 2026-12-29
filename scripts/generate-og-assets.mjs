@@ -30,7 +30,7 @@ const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"
   <text x="90" y="260" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="700" fill="${GOLD}">Nasus Agency</text>
   <text x="90" y="330" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="400" fill="#ffffff">Soluciones tecnológicas artesanales</text>
   <text x="90" y="390" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="400" fill="#ffffff">para empresas en escala</text>
-  <text x="90" y="540" font-family="'Courier New', monospace" font-size="28" fill="${CYAN}">nasus.lat</text>
+  <text x="90" y="540" font-family="'Courier New', monospace" font-size="28" fill="${CYAN}">nasus.mx</text>
 </svg>`;
 
 async function main() {

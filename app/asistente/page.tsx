@@ -12,7 +12,7 @@ import { POBLACION } from "@/lib/simulador/motor";
 import { PRECIO_BASICA_DEFAULT, precioBasicaHoy, type PlanId } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
-  title: "Nasus Assistant · Tu negocio por WhatsApp, a tu medida",
+  title: { absolute: "Nasus Assistant: CRM con IA por WhatsApp para tu negocio" },
   description: "Cuenta tu negocio o tu idea: 100 personas simuladas te dicen si te comprarían y ves el asistente que lo lleva por WhatsApp. Prueba gratis 5 días.",
   alternates: { canonical: "/asistente" },
 };

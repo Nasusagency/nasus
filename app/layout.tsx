@@ -62,7 +62,6 @@ export const metadata: Metadata = {
     "validar INE CURP RFC",
   ],
   metadataBase: new URL("https://nasus.mx"),
-  alternates: { canonical: "/" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -76,12 +75,10 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   manifest: "/site.webmanifest",
+  // Sin título ni descripción: cada página comparte los suyos, no los de Inicio.
   openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
     type: "website",
     siteName: "Nasus",
-    url: "https://nasus.mx",
     locale: "es_MX",
     images: [
       {
@@ -94,8 +91,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
     images: ["/og-image.png"],
   },
   ...(META_DOMAIN_VERIFICATION ? { other: { "facebook-domain-verification": META_DOMAIN_VERIFICATION } } : {}),

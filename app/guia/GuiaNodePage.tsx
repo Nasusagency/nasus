@@ -9,7 +9,7 @@ export function nodeMetadata(slug: string): Metadata {
   const node = guiaNode(slug);
   if (!node) return { title: "Página no encontrada", robots: { index: false } };
   return {
-    title: node.slug ? `${node.title} · Nasus` : "Guía de Nasus",
+    title: node.slug ? node.title : { absolute: "Guía de Nasus" },
     description: node.summary,
     alternates: { canonical: guiaHref(node.slug) },
     openGraph: { title: node.title, description: node.summary, url: `https://nasus.mx${guiaHref(node.slug)}` },

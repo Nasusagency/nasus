@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Escena from "@/app/_ui/Escena";
 import type { Dibujo } from "@/lib/articulos/portada";
@@ -44,6 +45,8 @@ const SECTION =
    ───────────────────────────────────────────────────────────────────────── */
 const WHATSAPP_URL = "https://wa.me/523329621602";
 const WHATSAPP_ASSISTANT = WHATSAPP_URL;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const SOCIAL_LINKS = [
   {
@@ -673,7 +676,7 @@ const SCHEMA_ORG = {
       "@type": "WebSite",
       "@id": "https://nasus.mx/#sitio",
       name: "Nasus",
-      alternateName: ["Nasus Assistant", "nasus.mx", "nasus.lat"],
+      alternateName: ["Nasus Assistant", "Nasus México", "nasus.mx"],
       url: "https://nasus.mx",
       inLanguage: "es-MX",
       publisher: { "@id": "https://nasus.mx/#organizacion" },
@@ -756,7 +759,7 @@ export default function LandingPage() {
               data-reveal
               className="mb-5 font-pixel text-[11px] uppercase tracking-[0.22em] text-[#00f2ff] max-md:text-[10px] max-md:tracking-[0.16em]"
             >
-              Nasus Assistant <span className="text-zinc-600">|</span> <span className={GOLD}>tu nuevo empleado por WhatsApp</span>
+              Nasus Assistant <span className="text-zinc-600">|</span> <span className={GOLD}>CRM con IA por WhatsApp</span>
             </p>
 
             <h1
@@ -880,7 +883,7 @@ export default function LandingPage() {
               WhatsApp funcionando, no solo descritos.
             </p>
             <span className="font-mono text-sm text-[#c4a882] transition-colors group-hover:text-[#00f2ff]">
-              Entrar a mundo.nasus.lat ↗
+              Entrar al mundo ↗
             </span>
           </a>
         </div>

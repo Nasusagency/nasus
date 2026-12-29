@@ -7,6 +7,8 @@ import { articulosParaSitemap } from "@/lib/asistente/articulos-store";
 
 const BASE = "https://nasus.mx";
 const UPDATED = "2026-11-23";
+/** Último cambio de fondo de las páginas principales: Google ignora las fechas que no son ciertas. */
+const PRINCIPALES = "2026-12-29";
 
 export const revalidate = 3600;
 
@@ -14,12 +16,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Artículos de negocios (Nasus Assistant · Pro Max). Si la base falla, el sitemap sale sin ellos.
   const clientes = await articulosParaSitemap().catch(() => []);
   return [
-    { url: `${BASE}/`, lastModified: UPDATED, changeFrequency: "weekly", priority: 1 },
-    { url: `${BASE}/asistente`, lastModified: UPDATED, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${BASE}/`, lastModified: PRINCIPALES, changeFrequency: "weekly", priority: 1 },
+    { url: `${BASE}/asistente`, lastModified: PRINCIPALES, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/asistente/simulador`, lastModified: "2026-12-23", changeFrequency: "monthly", priority: 0.7 },
-    { url: `${BASE}/asistente/planes`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/asistente/planes`, lastModified: PRINCIPALES, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/en`, lastModified: "2026-12-21", changeFrequency: "monthly", priority: 0.7, alternates: { languages: { en: `${BASE}/en`, es: `${BASE}/asistente/planes` } } },
-    { url: `${BASE}/asistente/manual`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/asistente/manual`, lastModified: PRINCIPALES, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/validador`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/facturas`, lastModified: UPDATED, changeFrequency: "monthly", priority: 0.8 },
     ...(PUBLICADA ? [

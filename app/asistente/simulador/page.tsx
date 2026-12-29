@@ -10,7 +10,7 @@ import { SIMULACIONES_MES } from "@/lib/simulador/planes";
 import { PLANES } from "@/lib/asistente/planes";
 
 export const metadata: Metadata = {
-  title: "Cómo funciona el simulador de ideas de Nasus",
+  title: { absolute: "Cómo funciona el simulador de ideas de Nasus" },
   description: "De dónde salen las personas, cómo decide cada una, qué cuentas se hacen y qué tanto se le puede creer: el método completo del simulador de Nasus Assistant.",
   alternates: { canonical: "/asistente/simulador" },
 };

@@ -1,6 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import type { Metadata } from "next";
 import PhotoValidatorForm from "@/components/photos/PhotoValidatorForm";
+
+export const metadata: Metadata = {
+  title: "Validador de fotografías oficiales",
+  description: "Verifica si tu fotografía cumple los requisitos para pasaporte mexicano, visa americana o credenciales escolares.",
+  alternates: { canonical: "/fotos" },
+};
 
 export default function FotosPage() {
   return (

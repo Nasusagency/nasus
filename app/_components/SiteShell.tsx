@@ -248,7 +248,7 @@ export default function SiteShell({
             >
               <span>
                 <span className="block font-display text-lg font-bold text-white">Mundo Nasus</span>
-                <span className="block font-mono text-[11px] text-zinc-500">Nasus Intelligence · mundo.nasus.lat</span>
+                <span className="block font-mono text-[11px] text-zinc-500">Nasus Intelligence · laboratorio interactivo</span>
               </span>
               <span aria-hidden="true" className="text-[#00f2ff]">↗</span>
             </a>
