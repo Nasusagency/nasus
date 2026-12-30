@@ -286,11 +286,13 @@ export type Acuerdo = {
   sabes: Partial<Record<Puesto, string>>;
   opciones: [OpcionAcuerdo, OpcionAcuerdo, OpcionAcuerdo];
   nadie: OpcionAcuerdo;
+  /** Lo que resuelve el becario si todos los puestos que firman están vacantes: lo prudente, nunca lo mejor. */
+  becario: 0 | 1 | 2;
 };
 
 export const ACUERDOS: Acuerdo[] = [
   {
-    id: "una-cosa", dia: 1, asunto: "Solo alcanza para una cosa", firman: ["deportiva", "patrocinios", "finanzas"],
+    id: "una-cosa", dia: 1, becario: 2, asunto: "Solo alcanza para una cosa", firman: ["deportiva", "patrocinios", "finanzas"],
     cuerpo: "Dirección deportiva pide $24,000 para gastos médicos del plantel. Patrocinios pide $22,000 para una lona en el estadio. No se pueden las dos.",
     sabes: {
       deportiva: "Sin la terapia, Cometa no llega al viernes. Él te pidió no contarlo. ¿Cuánto vas a decir para que te crean?",
@@ -305,7 +307,7 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { animo: -5, confianza: -3 }, paso: "Se fue el día. No hubo ni terapia ni lona, y tampoco una explicación." },
   },
   {
-    id: "boletos", dia: 2, asunto: "Doscientos boletos para la panadería", firman: ["patrocinios", "operaciones"],
+    id: "boletos", dia: 2, becario: 1, asunto: "Doscientos boletos para la panadería", firman: ["patrocinios", "operaciones"],
     cuerpo: "Patrocinios necesita 200 boletos de cortesía para los clientes de La Espiga. Operaciones controla cuántos lugares hay.",
     sabes: {
       patrocinios: "Ya los prometiste. Doña Mercedes se lo contó a sus clientes. Y nadie aquí lo sabe.",
@@ -319,7 +321,7 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { confianza: -5 }, paso: "Llegaron 40 clientes de la panadería a la taquilla a preguntar por sus boletos. Nadie supo qué decir." },
   },
   {
-    id: "karla", dia: 3, asunto: "¿Qué le decimos a Karla?", firman: ["prensa", "finanzas"],
+    id: "karla", dia: 3, becario: 1, asunto: "¿Qué le decimos a Karla?", firman: ["prensa", "finanzas"],
     cuerpo: "Hoy a las 8 sale la nota de Radio Barrio sobre el dinero del club. Prensa y Finanzas tienen que dar una sola respuesta.",
     sabes: {
       prensa: "Karla ya tiene la hoja de la nómina. Si le mienten, lo va a publicar también.",
@@ -333,7 +335,7 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { confianza: -6, aficion: -3 }, paso: "La nota salió con esta línea: «El club no respondió»." },
   },
   {
-    id: "no-alcanza", dia: 4, asunto: "Mañana se paga y no alcanza", firman: ["deportiva", "finanzas", "patrocinios", "prensa", "operaciones"], minimo: 3, forzoso: "finanzas",
+    id: "no-alcanza", dia: 4, becario: 1, asunto: "Mañana se paga y no alcanza", firman: ["deportiva", "finanzas", "patrocinios", "prensa", "operaciones"], minimo: 3, forzoso: "finanzas",
     cuerpo: "Mañana son $65,000 de nómina y $20,000 de luz y seguridad. No alcanza para todo. Hoy tienen que firmar al menos tres, y uno es Finanzas. No hay opción buena: escojan a quién le toca.",
     sabes: {
       deportiva: "Tavo ya te dijo: con media quincena, varios no juegan. Y él no los va a detener.",
@@ -350,7 +352,7 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { animo: -12, confianza: -10, bandera: "sinDecidir" }, paso: "Nadie quiso firmar. Mañana la gente va a llegar por su sobre y nadie sabe qué decirle." },
   },
   {
-    id: "cometa", dia: 5, asunto: "¿Juega Cometa?", firman: ["deportiva", "patrocinios"],
+    id: "cometa", dia: 5, becario: 1, asunto: "¿Juega Cometa?", firman: ["deportiva", "patrocinios"],
     cuerpo: "La gente viene a verlo a él. La doctora solo dice: «Decidan sabiendo todo».",
     sabes: {
       deportiva: "Tú sabes si hizo la terapia o no. Si no la hizo, se puede romper.",
@@ -364,7 +366,7 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { fuerza: -3, animo: -3, bandera: "cometaFuera" }, paso: "La alineación salió tarde y con su nombre tachado a mano." },
   },
   {
-    id: "ramiro", dia: 5, asunto: "Ramiro, el del almacén", firman: ["finanzas", "operaciones"],
+    id: "ramiro", dia: 5, becario: 2, asunto: "Ramiro, el del almacén", firman: ["finanzas", "operaciones"],
     cuerpo: "Hay que cerrar el tema de los recibos de gasolina antes de que acabe la semana. Junten lo que sabe cada quien.",
     sabes: {
       finanzas: "Los recibos no cuadran. Lo que no sabes es por qué.",

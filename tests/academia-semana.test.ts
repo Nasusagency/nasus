@@ -210,6 +210,29 @@ test("se puede jugar con menos de cinco y cambiar de celular sin perder lo que l
   assert.equal(entrar(e, "operaciones", "<b>", "x").e.jugadores.operaciones!.apodo, "b", "alguien puede llegar a media semana");
 });
 
+test("con una, dos o tres personas nada se atora: lo de los puestos vacíos lo resuelve el becario y nadie paga por no decidirlo", () => {
+  const L = [...LISTA_PUESTOS], grupos = [...L.map((a) => [a]), ...L.flatMap((a, i) => L.slice(i + 1).flatMap((b, k) => [[a, b], ...L.slice(i + k + 2).map((c) => [a, b, c])]))];
+  assert.equal(grupos.length, 25); let solos = 0;
+  for (const g of grupos) {
+    let e = crear("guia", 9, g);
+    for (let d = 0; d < 5; d++) {
+      e = abrirDia(e, T0).e; const hoy = e.dia; for (const p of g) e = ok(e, p, { a: "fichar", lugar: "oficina" });
+      for (const p of g) if (TURNOS[p][d].tarea.escribe) e = mandarEscrito(e, p, [true, true, true]).e; else e = ok(e, p, { a: "tarea", i: 1 });
+      for (const a of vista(e, g[0]).acuerdos) {
+        const mios = a.firman.map((f) => f.puesto).filter((q) => g.includes(q)); assert.ok(mios.length, `${g} ve «${a.asunto}» y nadie puede tomarlo`);
+        e = ok(e, mios[0], { a: "proponer", id: a.id, i: 1 });
+        for (const { puesto: q } of a.firman) { if (e.acuerdos[a.id].cerrado || q === mios[0]) continue; e = g.includes(q) ? ok(e, mios[0], { a: "codigo", id: a.id, de: q, codigo: e.jugadores[q]!.firma }) : ok(e, mios[0], { a: "becario", id: a.id, de: q }); }
+      }
+      assert.ok(vistaGuia(e).acuerdos.every((a) => a.cerrado)); for (const p of g) e = ok(e, p, { a: "reporte", contar: [0] });
+      assert.notEqual(e.fase, "abierto", `${g} día ${hoy}: no cerró solo`);
+      for (const a of vista(e, g[0]).acuerdos) { assert.ok(a.cerrado?.decidido, a.id); if (!a.firman.some((f) => g.includes(f.puesto))) { solos++; assert.match(a.cerrado.paso, /^Lo resolvió el becario\. /); } }
+    }
+    const f = vista(e, g[0]).final!; assert.equal(f.decididos, f.total, `${g}`); assert.ok(f.total >= 1 && (g.length < 3 || f.total >= 5), `${g} ${f.total}`); assert.ok(f.acuerdos.every((a) => a.eligio !== "Nadie decidió"));
+  }
+  assert.ok(solos > 10);
+  let e = abrirDia(crear("guia", 9, ["patrocinios"]), T0).e; e = cerrarDia(ok(e, "patrocinios", { a: "fichar", lugar: "casa" }), T0); assert.equal(e.acuerdos["una-cosa"].cerrado?.decidido, false, "si alguien podía decidirlo y no lo hizo, sí se cobra");
+});
+
 test("equilibrio: la semana cuidada queda mejor en todo; la fácil se cobra al final; y ninguna es gratis", () => {
   const N = 120, media = (m: Modo) => { let g = 0; let c = 0, a = 0, d = 0, an = 0, j = 0; for (let i = 1; i <= N; i++) { const e = semana(i * 7919, m); assert.equal(e.fase, "final"); if (e.partido!.nuestros > e.partido!.suyos) g++; c += e.confianza; a += e.aficion; an += e.animo; d += e.caja - e.deuda; j += e.jugadores.prensa!.jefe; } return { gana: g / N, confianza: c / N, aficion: a / N, animo: an / N, dinero: d / N, jefe: j / N }; };
   const bien = media(CUIDADA), mal = media(FACIL);

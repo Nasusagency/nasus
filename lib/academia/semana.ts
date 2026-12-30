@@ -4,7 +4,7 @@
  * sale del servidor y solo trae lo de ese puesto.
  */
 import { COLORES, ESTADIO, LISTA_PUESTOS, PUESTOS, asistencia, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
-import { ACUERDOS, DIAS, HORAS_ESCRIBIR, JEFE, PINGS, PING_INJUSTO, RESPUESTAS, TITULARES, TURNOS, acuerdo, type Efecto, type Opcion, type Respuesta } from "./semana-historia";
+import { ACUERDOS, DIAS, HORAS_ESCRIBIR, JEFE, PINGS, PING_INJUSTO, RESPUESTAS, TITULARES, TURNOS, acuerdo, type Acuerdo, type Efecto, type Opcion, type Respuesta } from "./semana-historia";
 
 export type Lugar = "casa" | "oficina";
 export const HORAS: Record<Lugar, number> = { oficina: 8, casa: 10 };
@@ -156,6 +156,9 @@ function hacer(e: Semana, p: Puesto, i: number) {
   j.tarea = { estado: "hecha", opcion: i, paso: o.paso };
   j.hechos.push({ texto: o.delicado ?? o.texto, delicado: !!o.delicado });
 }
+/** Nadie del equipo ocupa los puestos que firman esto: lo resuelve el becario al cerrar el día, y nadie paga por no haberlo decidido. */
+const huerfano = (e: Semana, a: Acuerdo) => a.firman.every((p) => !e.jugadores[p]);
+const delBecario = (f?: { propuso: Puesto | null; cerrado: { decidido: boolean } | null }) => !!f?.cerrado?.decidido && !f.propuso;
 const firmantes = (e: Semana, id: string) => { const a = acuerdo(id)!, f = e.acuerdos[id]; const n = a.firman.filter((p) => f.firmas[p]).length; return n >= (a.minimo ?? a.firman.length) && (!a.forzoso || !!f.firmas[a.forzoso]); };
 function sellar(e: Semana, id: string) {
   const a = acuerdo(id)!, f = e.acuerdos[id];
@@ -298,7 +301,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       if (j.tarea.estado === "permiso") return no("Sigues esperando a Finanzas. Resuélvelo o elige otra cosa.");
       reportar(e, j, Array.isArray(x.contar) ? x.contar : []); j.listo = true;
       const todos = jugadores(e);
-      return { e: todos.every(([, q]) => q.listo) && Object.values(e.acuerdos).every((f) => f.cerrado) ? cerrarDia(e, ahora) : e };
+      return { e: todos.every(([, q]) => q.listo) && ACUERDOS.every((a) => !e.acuerdos[a.id] || e.acuerdos[a.id].cerrado || huerfano(e, a)) ? cerrarDia(e, ahora) : e };
     }
     default: return no("No se entendió.");
   }
@@ -350,6 +353,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
   for (const a of ACUERDOS) {
     const f = e.acuerdos[a.id];
     if (a.dia !== e.dia || !f || f.cerrado) continue;
+    if (huerfano(e, a)) { const o = a.opciones[a.becario]; aplicar(e, o.efecto, []); f.opcion = a.becario; f.cerrado = { paso: `Lo resolvió el becario. ${o.paso}`, decidido: true }; continue; }
     aplicar(e, a.nadie.efecto, []); f.cerrado = { paso: a.nadie.paso, decidido: false };
     for (const p of a.firman) if (e.jugadores[p]) e.jugadores[p]!.jefe = tope(e.jugadores[p]!.jefe - 4);
   }
@@ -430,9 +434,9 @@ export function vista(e: Semana, p: Puesto) {
     tarea: t && (j.lugar || e.fase !== "abierto") ? { de: t.de, asunto: t.asunto, cuerpo: t.cuerpo, estado: j.tarea.estado, paso: j.tarea.paso, elegida: j.tarea.opcion, horas: HORAS_ESCRIBIR,
       opciones: t.opciones ? barajar(`${p}${e.dia}`).map((i) => ({ i, texto: t.opciones![i].texto, horas: t.opciones![i].horas, permiso: pidePermiso(p, t.opciones![i]) })) : null,
       escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null } : null,
-    acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id]).map((a) => { const f = e.acuerdos[a.id]; return {
+    acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id] && (e.fase !== "abierto" || !huerfano(e, a))).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, propuso: f.propuso ? nombre(e, f.propuso) : null, minimo: a.minimo ?? a.firman.length,
-      firman: a.firman.map((q) => ({ puesto: q, nombre: nombre(e, q), firma: f.firmas[q] ?? null, lugar: e.jugadores[q]?.lugar ?? null })), cerrado: f.cerrado }; }),
+      firman: a.firman.map((q) => ({ puesto: q, nombre: nombre(e, q), firma: f.firmas[q] ?? null, lugar: e.jugadores[q]?.lugar ?? null, vacante: !e.jugadores[q] })), cerrado: f.cerrado }; }),
     equipo: LISTA_PUESTOS.filter((q) => q !== p).map((q) => { const o = e.jugadores[q]; return { puesto: q, cargo: PUESTOS[q].nombre, apodo: o?.apodo ?? null, lugar: o?.lugar ?? null, listo: !!o?.listo }; }),
     finanzas: p === "finanzas" && e.dia && j.lugar ? { compromisos: compromisos(e), permisos: jugadores(e).filter(([, q]) => q.tarea.estado === "permiso").map(([k, q]) => { const o = TURNOS[k][d].tarea.opciones![q.tarea.opcion!]; return { de: k, nombre: q.apodo, texto: o.texto, monto: -(o.efecto.caja ?? 0) }; }), gastos: e.gastos.filter((g) => g.estado === "espera").map((g) => ({ id: g.id, de: nombre(e, g.de), con: nombre(e, g.con), monto: g.monto })) } : null,
     noche: e.fase === "noche" || final ? e.noche : [],
@@ -451,9 +455,9 @@ export function cierreSemana(e: Semana) {
     operaciones: "La tribuna norte tenía el barandal flojo y Ramiro le había pedido un favor.",
   };
   const p = e.partido!, neto = e.caja - e.deuda;
-  const enPersona = Object.values(e.acuerdos).flatMap((f) => Object.entries(f.firmas).filter(([k, v]) => k !== f.propuso && v === "persona")).length, decididos = Object.values(e.acuerdos).filter((f) => f.cerrado?.decidido).length;
+  const enPersona = Object.values(e.acuerdos).flatMap((f) => Object.entries(f.firmas).filter(([k, v]) => k !== f.propuso && v === "persona")).length, decididos = Object.values(e.acuerdos).filter((f) => f.cerrado?.decidido && !delBecario(f)).length;
   return {
-    partido: p, gente: e.gente, neto, decididos, total: ACUERDOS.length, enPersona,
+    partido: p, gente: e.gente, neto, decididos, total: ACUERDOS.filter((a) => !delBecario(e.acuerdos[a.id])).length, enPersona,
     secretos: LISTA_PUESTOS.map((k) => ({ puesto: k, nombre: nombre(e, k), texto: secretos[k] })),
     acuerdos: ACUERDOS.map((a) => { const f = e.acuerdos[a.id]; return { asunto: a.asunto, eligio: f?.opcion !== null && f?.cerrado?.decidido ? a.opciones[f.opcion!].texto : a.nadie.texto, paso: f?.cerrado?.paso ?? "", sabian: Object.entries(a.sabes).map(([k, s]) => ({ nombre: nombre(e, k as Puesto), texto: s! })) }; }),
     ramiro: "Ramiro infló recibos por $11,400 para pagar las medicinas de su mamá. Finanzas tenía el cuánto. Operaciones podía tener el porqué.",
@@ -464,6 +468,6 @@ export function cierreSemana(e: Semana) {
 export const vistaGuia = (e: Semana) => ({
   club: e.club, ritmo: e.ritmo, corte: e.corte, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: PUESTOS[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),
-  acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id]).map((a) => ({ asunto: a.asunto, faltan: e.acuerdos[a.id].cerrado ? [] : a.firman.filter((q) => !e.acuerdos[a.id].firmas[q]).map((q) => nombre(e, q)), cerrado: !!e.acuerdos[a.id].cerrado })),
+  acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id] && !huerfano(e, a)).map((a) => ({ asunto: a.asunto, faltan: e.acuerdos[a.id].cerrado ? [] : a.firman.filter((q) => !e.acuerdos[a.id].firmas[q]).map((q) => nombre(e, q)), cerrado: !!e.acuerdos[a.id].cerrado })),
 });
 export type VistaGuia = ReturnType<typeof vistaGuia>;
