@@ -1,0 +1,469 @@
+/**
+ * Academia · «La semana»: una semana de trabajo en El club, cada quien desde su celular. Reglas puras: sin red, sin base y
+ * sin IA. Cada acción recibe el estado y regresa uno nuevo; la hora llega como dato. Nadie ve todo: `vista` es lo único que
+ * sale del servidor y solo trae lo de ese puesto.
+ */
+import { COLORES, ESTADIO, LISTA_PUESTOS, PUESTOS, asistencia, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
+import { ACUERDOS, DIAS, HORAS_ESCRIBIR, JEFE, PINGS, PING_INJUSTO, RESPUESTAS, TITULARES, TURNOS, acuerdo, type Efecto, type Opcion, type Respuesta } from "./semana-historia";
+
+export type Lugar = "casa" | "oficina";
+export const HORAS: Record<Lugar, number> = { oficina: 8, casa: 10 };
+/** Desde este gasto, la tarea necesita el sí de Finanzas. */
+export const PERMISO = 8_000;
+export const COMIDA = { horas: 2, cuesta: 700 };
+export const AYUDA = 2;
+const NOMINA = 65_000, LUZ = 20_000, RENTA = 35_000, LAVANDERIA = 18_000, PRECIO = 50, CUPO_TOTAL = 3_000, CUPO_SIN_NORTE = 2_200;
+/** Hora de México todo el año (sin horario de verano). */
+const MX = 6 * 3_600_000, HORA = 3_600_000, DIA_MS = 86_400_000;
+const ABRE = 7;
+
+export type Forma = "persona" | "distancia" | "becario";
+export type Hecho = { texto: string; delicado: boolean };
+export type Aviso = { dia: number; de: string; texto: string };
+export type Jugador = {
+  apodo: string; llave: string; jefe: number; equipo: number;
+  /** Cuatro números que cambian cada día. Darlos en persona es firmar. */
+  firma: string; intentos: number;
+  lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
+  tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string };
+  ping: "" | "espera" | Respuesta;
+  hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
+  mintio: number; enCasa: number;
+};
+export type Firmado = { opcion: number | null; propuso: Puesto | null; firmas: Partial<Record<Puesto, Forma>>; cerrado: { paso: string; decidido: boolean } | null };
+export type Gasto = { id: string; dia: number; de: Puesto; con: Puesto; monto: number; estado: "espera" | "si" | "no" };
+export type Fase = "espera" | "abierto" | "noche" | "final";
+export type Semana = Medidas & {
+  v: 1; semilla: number; tiros: number; club: { nombre: string; color: string };
+  /** `real`: el día cierra y abre solo. `guia`: lo mueve quien guía. */
+  ritmo: "real" | "guia"; corte: number;
+  dia: number; fase: Fase; cierraEn: number | null; abreEn: number | null;
+  fuerza: number; deuda: number; banderas: string[];
+  jugadores: Partial<Record<Puesto, Jugador>>;
+  acuerdos: Record<string, Firmado>; gastos: Gasto[];
+  alAbrir: Medidas; diario: { dia: number; titular: string; nota: string }[]; noche: { texto: string; monto?: number }[];
+  partido: Partido | null; gente: number;
+};
+export type Paso = { e: Semana; error?: string };
+
+const tope = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+export const limpio = (s: unknown, max: number) => String(s ?? "").replace(/[\p{C}<>]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function azar(e: { semilla: number; tiros: number }): number {
+  let t = (e.semilla + 0x6d2b79f5 * ++e.tiros) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const medidas = (e: Medidas): Medidas => ({ caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza });
+const tiene = (e: Semana, b: string) => e.banderas.includes(b);
+const jugadores = (e: Semana) => LISTA_PUESTOS.flatMap((p) => e.jugadores[p] ? [[p, e.jugadores[p]!] as const] : []);
+const nombre = (e: Semana, p: Puesto) => e.jugadores[p]?.apodo || PUESTOS[p].nombre;
+const avisar = (e: Semana, p: Puesto, de: string, texto: string) => { const a = e.jugadores[p]?.avisos; if (a) { a.push({ dia: e.dia, de, texto }); if (a.length > 40) a.shift(); } };
+/** Lo que llega del celular es texto de cualquiera: solo sirve 0, 1 o 2. */
+const cual = (i: unknown): i is 0 | 1 | 2 => i === 0 || i === 1 || i === 2;
+
+export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo: unknown; corte: unknown; semilla: number }): Semana {
+  const corte = Number(p.corte), m = { caja: 120_000, aficion: 45, animo: 48, confianza: 50 };
+  return {
+    v: 1, semilla: p.semilla >>> 0, tiros: 0, club: { nombre: limpio(p.nombre, 24) || "Barrio Norte FC", color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
+    ritmo: p.ritmo === "guia" ? "guia" : "real", corte: Number.isInteger(corte) && corte >= 14 && corte <= 23 ? corte : 21,
+    dia: 0, fase: "espera", cierraEn: null, abreEn: null, ...m, fuerza: 0, deuda: 0, banderas: [], jugadores: {}, acuerdos: {}, gastos: [], alAbrir: m, diario: [], noche: [], partido: null, gente: 0,
+  };
+}
+
+export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: string): Paso {
+  const a = limpio(apodo, 16);
+  if (!LISTA_PUESTOS.includes(puesto) || !a) return { e: previo, error: "Escribe tu apodo y elige un puesto." };
+  if (previo.fase === "final") return { e: previo, error: "Esta semana ya terminó." };
+  const ya = previo.jugadores[puesto];
+  if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
+  const e = structuredClone(previo);
+  // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular.
+  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
+  if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
+  return { e };
+}
+export function liberar(previo: Semana, puesto: Puesto): Semana {
+  if (!previo.jugadores[puesto]) return previo;
+  const e = structuredClone(previo); e.jugadores[puesto]!.llave = ""; return e;
+}
+
+// ── El reloj ────────────────────────────────────────────────────────────────
+/** Medianoche en México del día en que cae `t`. */
+const medianoche = (t: number) => Math.floor((t - MX) / DIA_MS) * DIA_MS + MX;
+const habil = (t: number) => { const d = new Date(t - MX).getUTCDay(); return d > 0 && d < 6; };
+function cierre(e: Semana, ahora: number): number {
+  const hoy = medianoche(ahora) + e.corte * HORA;
+  // Quien empieza de noche tiene hasta el día siguiente: nadie estrena un día de media hora.
+  return hoy - ahora >= 2 * HORA ? hoy : hoy + DIA_MS;
+}
+function apertura(ahora: number): number { let m = medianoche(ahora) + DIA_MS; while (!habil(m)) m += DIA_MS; return m + ABRE * HORA; }
+
+function nuevoDia(e: Semana, j: Jugador) {
+  j.firma = String(Math.floor(1000 + azar(e) * 9000)); j.intentos = 0;
+  Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" } });
+  for (const p of j.pendientes) { j.jefe = tope(j.jefe + p.jefe); j.avisos.push({ dia: e.dia, de: JEFE, texto: p.texto }); }
+  j.pendientes = [];
+}
+/** Abre el día siguiente: periódico nuevo, firmas nuevas y todo lo que ayer quedó escondido. */
+export function abrirDia(previo: Semana, ahora: number): Paso {
+  if ((previo.fase !== "espera" && previo.fase !== "noche") || previo.dia >= DIAS.length) return { e: previo };
+  if (!jugadores(previo).length) return { e: previo, error: "Todavía no entra nadie." };
+  const e = structuredClone(previo);
+  e.dia++; e.fase = "abierto"; e.abreEn = null; e.cierraEn = e.ritmo === "real" ? cierre(e, ahora) : null;
+  const t = TITULARES.find((x) => x.dia === e.dia && (!x.si || tiene(e, x.si)));
+  if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota });
+  for (const [, j] of jugadores(e)) nuevoDia(e, j);
+  for (const a of ACUERDOS) if (a.dia === e.dia) e.acuerdos[a.id] = { opcion: null, propuso: null, firmas: {}, cerrado: null };
+  e.alAbrir = medidas(e); e.noche = [];
+  return { e };
+}
+/** Deja la semana lista para empezar sola el próximo lunes a las 7: así los días del juego caen en los de verdad. */
+export function programar(previo: Semana, ahora: number): Paso {
+  if (previo.fase !== "espera" || previo.ritmo !== "real") return { e: previo, error: "Esta semana ya empezó o la mueves tú." };
+  let m = medianoche(ahora) + ABRE * HORA;
+  while (m <= ahora || new Date(m - MX).getUTCDay() !== 1) m += DIA_MS;
+  return { e: { ...previo, abreEn: m } };
+}
+/** Pone la partida al corriente con la hora. Se llama en cada visita: no hace falta un reloj aparte. */
+export function alCorriente(e: Semana, ahora: number): Semana {
+  for (let i = 0; i < 12; i++) {
+    if (e.fase === "abierto" && e.cierraEn && ahora >= e.cierraEn) e = cerrarDia(e, e.cierraEn);
+    else if ((e.fase === "noche" || e.fase === "espera") && e.abreEn && ahora >= e.abreEn) {
+      const r = abrirDia(e, e.abreEn);
+      // Llegó el lunes y no había nadie: se queda en espera, no arranca sola cuando entre el primero.
+      if (r.error) return { ...e, abreEn: null };
+      e = r.e;
+    }
+    else break;
+  }
+  return e;
+}
+
+// ── Lo que hace cada quien ──────────────────────────────────────────────────
+function aplicar(e: Semana, x: Efecto, quienes: Puesto[]) {
+  e.caja += x.caja ?? 0; e.fuerza += x.fuerza ?? 0;
+  // Entre más alto, más cuesta subir; entre más bajo, menos queda por perder.
+  for (const k of ["aficion", "animo", "confianza"] as const) { const n = x[k] ?? 0; if (n) e[k] = tope(e[k] + Math.sign(n) * Math.max(1, Math.abs(n) * Math.min(1, (n > 0 ? 100 - e[k] : e[k]) / 85))); }
+  for (const p of quienes) { const j = e.jugadores[p]; if (j) { j.jefe = tope(j.jefe + (x.jefe ?? 0)); j.equipo = tope(j.equipo + (x.equipo ?? 0)); } }
+  if (x.bandera && !e.banderas.includes(x.bandera)) e.banderas.push(x.bandera);
+}
+/** El jefe aparece en cuanto ya gastaste dos horas en algo. */
+function gastar(j: Jugador, horas: number) { j.horas -= horas; if (!j.ping && j.lugar && HORAS[j.lugar] - j.horas >= 2) j.ping = "espera"; }
+function hacer(e: Semana, p: Puesto, i: number) {
+  const j = e.jugadores[p]!, o = TURNOS[p][e.dia - 1].tarea.opciones![i];
+  gastar(j, o.horas); aplicar(e, o.efecto, [p]);
+  j.tarea = { estado: "hecha", opcion: i, paso: o.paso };
+  j.hechos.push({ texto: o.delicado ?? o.texto, delicado: !!o.delicado });
+}
+const firmantes = (e: Semana, id: string) => { const a = acuerdo(id)!, f = e.acuerdos[id]; const n = a.firman.filter((p) => f.firmas[p]).length; return n >= (a.minimo ?? a.firman.length) && (!a.forzoso || !!f.firmas[a.forzoso]); };
+function sellar(e: Semana, id: string) {
+  const a = acuerdo(id)!, f = e.acuerdos[id];
+  if (f.cerrado || f.opcion === null || !firmantes(e, id)) return;
+  const o = a.opciones[f.opcion], quienes = a.firman.filter((p) => f.firmas[p]);
+  aplicar(e, o.efecto, quienes);
+  // Quien propone firma al proponer: el premio es que alguien más haya firmado de frente.
+  if (quienes.some((p) => p !== f.propuso && f.firmas[p] === "persona")) { e.animo = tope(e.animo + 2); for (const p of quienes) if (e.jugadores[p] && f.firmas[p] !== "becario") e.jugadores[p]!.equipo = tope(e.jugadores[p]!.equipo + 4); }
+  f.cerrado = { paso: o.paso, decidido: true };
+  for (const p of quienes) e.jugadores[p]?.hechos.push({ texto: `Acuerdo: ${o.texto}`, delicado: false });
+}
+/** Firma de otra persona, de frente: los dos en la oficina. Desde casa solo se firma a distancia. Con ocho errores al día se bloquea: no se adivina. */
+function vale(e: Semana, yo: Jugador, de: Puesto, codigo: unknown): string | null {
+  const j = e.jugadores[de];
+  if (!j?.llave) return "Ese puesto no lo tiene nadie.";
+  if (yo.lugar === "casa") return "Hoy trabajas desde casa: nadie te puede firmar de frente.";
+  if (j.lugar !== "oficina") return j.lugar ? `${j.apodo} trabaja hoy desde casa. Tiene que contestar desde su celular.` : `${j.apodo} no ha llegado hoy.`;
+  if (yo.intentos >= 8) return "Demasiados intentos hoy. Que firme desde su celular.";
+  if (String(codigo ?? "").trim() !== j.firma) { yo.intentos++; return `Esa no es la firma de ${j.apodo} de hoy.`; }
+  return null;
+}
+
+export type Accion =
+  | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
+  | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
+  | { a: "proponer"; id: string; i: number } | { a: "firmar"; id: string } | { a: "codigo"; id: string; de: Puesto; codigo: string } | { a: "becario"; id: string; de: Puesto }
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "reporte"; contar: number[] };
+
+export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
+  const no = (error: string): Paso => ({ e: previo, error });
+  if (previo.fase !== "abierto") return no("El día ya cerró.");
+  if (!previo.jugadores[p]) return no("Primero elige tu puesto.");
+  const e = structuredClone(previo), j = e.jugadores[p]!, t = TURNOS[p][e.dia - 1].tarea;
+  // Un código mal escrito cuenta como intento aunque la acción no pase.
+  const mal = (error: string): Paso => { const q = structuredClone(previo); q.jugadores[p]!.intentos = j.intentos; return { e: q, error }; };
+  const otro = (q: unknown): q is Puesto => LISTA_PUESTOS.includes(q as Puesto) && q !== p;
+  if (x.a === "fichar") {
+    if (j.lugar) return no("Ya llegaste hoy.");
+    if (x.lugar !== "casa" && x.lugar !== "oficina") return no("Elige casa u oficina.");
+    if (x.lugar === "casa" && sinCasa(j)) return no("Don Rubén hoy te quiere en la oficina.");
+    j.lugar = x.lugar; j.horas = HORAS[x.lugar];
+    if (x.lugar === "casa") { j.enCasa++; j.jefe = tope(j.jefe - 2); j.equipo = tope(j.equipo - 3); } else j.equipo = tope(j.equipo + 2);
+    return { e };
+  }
+  if (!j.lugar) return no("Primero di dónde trabajas hoy.");
+  // Finanzas puede contestar aunque ya haya entregado su día: si no, detiene a los demás.
+  if (x.a === "autorizar") {
+    const q = otro(x.de) ? e.jugadores[x.de] : null;
+    if (p !== "finanzas" || q?.tarea.estado !== "permiso") return no("Ya no hay nada que autorizar.");
+    if (x.si) { const o = TURNOS[x.de][e.dia - 1].tarea.opciones![q.tarea.opcion!]; if (q.horas < o.horas) { q.tarea = { estado: "libre", opcion: null, paso: "" }; avisar(e, x.de, j.apodo, "Te autoricé, pero ya no te alcanzan las horas."); } else { hacer(e, x.de, q.tarea.opcion!); avisar(e, x.de, j.apodo, "Autorizado. Guarda la factura."); } }
+    else { q.tarea = { estado: "libre", opcion: null, paso: "" }; q.equipo = tope(q.equipo - 1); j.equipo = tope(j.equipo - 2); avisar(e, x.de, j.apodo, "No puedo autorizar ese gasto. Si quieres, lo vemos en persona."); }
+    return { e };
+  }
+  if (x.a === "gasto") {
+    const g = e.gastos.find((y) => y.id === x.id && y.estado === "espera");
+    if (p !== "finanzas" || !g) return no("Ese recibo ya se resolvió.");
+    g.estado = x.si ? "si" : "no";
+    if (x.si) e.caja -= g.monto; else { if (g.de !== p) j.equipo = tope(j.equipo - 4); e.confianza = tope(e.confianza + 1); avisar(e, g.de, j.apodo, "Esa comida la pagas tú: no es gasto del club."); }
+    return { e };
+  }
+  if (j.listo) return no("Ya entregaste tu día.");
+  switch (x.a) {
+    case "tarea": {
+      const o = cual(x.i) ? t.opciones?.[x.i] : undefined;
+      if (!o || j.tarea.estado !== "libre") return no("Eso ya está resuelto.");
+      if (j.horas < o.horas) return no(`Eso toma ${o.horas} horas y te quedan ${j.horas}.`);
+      if (pidePermiso(p, o)) { if (!e.jugadores.finanzas?.llave) return no("Ese gasto lo autoriza Finanzas, y hoy nadie ocupa ese puesto."); j.tarea = { estado: "permiso", opcion: x.i, paso: "" }; return { e }; }
+      hacer(e, p, x.i); return { e };
+    }
+    case "retirar": if (j.tarea.estado !== "permiso") return no("No estás esperando nada."); j.tarea = { estado: "libre", opcion: null, paso: "" }; return { e };
+    case "permiso": {
+      if (j.tarea.estado !== "permiso") return no("No estás esperando nada.");
+      const err = vale(e, j, "finanzas", x.codigo); if (err) return mal(err);
+      if (j.horas < t.opciones![j.tarea.opcion!].horas) return no("Ya no te alcanzan las horas.");
+      hacer(e, p, j.tarea.opcion!); j.equipo = tope(j.equipo + 3); const f = e.jugadores.finanzas!; f.equipo = tope(f.equipo + 3);
+      return { e };
+    }
+    case "revisar": if (j.tarea.estado !== "revisar") return no("Eso ya está resuelto."); escrito(e, p, nivel(x.cumple)); return { e };
+    case "proponer": {
+      const a = acuerdo(x.id), f = e.acuerdos[x.id];
+      if (!a || a.dia !== e.dia || !f || f.cerrado || !cual(x.i)) return no("Ese acuerdo ya se cerró.");
+      if (!a.firman.includes(p)) return no("Ese acuerdo no lleva tu firma.");
+      // Cambiar la propuesta borra las firmas: nadie firma una cosa y le entregan otra.
+      f.opcion = x.i; f.propuso = p; f.firmas = { [p]: "persona" }; sellar(e, x.id); return { e };
+    }
+    case "firmar": case "codigo": case "becario": {
+      const a = acuerdo(x.id), f = e.acuerdos[x.id];
+      if (!a || a.dia !== e.dia || !f || f.cerrado) return no("Ese acuerdo ya se cerró.");
+      if (f.opcion === null) return no("Primero alguien tiene que proponer algo.");
+      if (!a.firman.includes(p)) return no("Ese acuerdo no lleva tu firma.");
+      if (x.a === "firmar") {
+        if (f.firmas[p]) return no("Ya firmaste.");
+        const cuesta = distancia(j);
+        if (j.horas < cuesta) return no("Ya no te quedan horas. Que te firmen en persona.");
+        gastar(j, cuesta); f.firmas[p] = "distancia";
+      } else {
+        if (!otro(x.de) || !a.firman.includes(x.de) || f.firmas[x.de]) return no("Esa firma no hace falta.");
+        if (!f.firmas[p]) return no("Primero firma tú.");
+        if (x.a === "becario") { if (e.jugadores[x.de]?.lugar) return no(`${nombre(e, x.de)} sí llegó hoy. Búscale.`); e.animo = tope(e.animo - 1); f.firmas[x.de] = "becario"; }
+        else { const err = vale(e, j, x.de, x.codigo); if (err) return mal(err); f.firmas[x.de] = "persona"; }
+      }
+      sellar(e, x.id); return { e };
+    }
+    case "comer": {
+      if (j.comio) return no("Ya comiste con alguien hoy.");
+      if (!otro(x.con)) return no("Elige con quién.");
+      if (j.horas < COMIDA.horas) return no("Ya no te da tiempo de salir a comer.");
+      const err = vale(e, j, x.con, x.codigo); if (err) return mal(err);
+      const q = e.jugadores[x.con]!;
+      gastar(j, COMIDA.horas); j.comio = true; j.equipo = tope(j.equipo + 5); q.equipo = tope(q.equipo + 5); e.animo = tope(e.animo + 1);
+      e.gastos.push({ id: `${e.dia}-${p}`, dia: e.dia, de: p, con: x.con, monto: COMIDA.cuesta, estado: "espera" });
+      // Entre taco y taco se sueltan las cosas: cada quien se lleva algo que el otro no ha dicho.
+      const cuenta = (de: Puesto, a: Puesto) => { const s = ACUERDOS.find((y) => y.dia === e.dia && y.sabes[de]); if (s) avisar(e, a, `Comiendo con ${nombre(e, de)}`, `Notaste que algo le preocupa de «${s.asunto}». Pregúntale qué es lo que no ha dicho.`); };
+      cuenta(x.con, p); cuenta(p, x.con);
+      return { e };
+    }
+    case "ayudar": {
+      const q = otro(x.a_quien) ? e.jugadores[x.a_quien] : null;
+      if (j.ayudo) return no("Ya ayudaste a alguien hoy.");
+      if (!q?.lugar || q.listo) return no("Esa persona no está trabajando ahorita.");
+      if (j.horas < AYUDA) return no("Ya no te quedan horas para eso.");
+      gastar(j, AYUDA); j.ayudo = true; q.horas += AYUDA; j.equipo = tope(j.equipo + 4); avisar(e, x.a_quien as Puesto, j.apodo, `Te eché la mano: tienes ${AYUDA} horas más.`);
+      j.hechos.push({ texto: `Ayudar a ${q.apodo}`, delicado: false }); return { e };
+    }
+    case "ping": {
+      if (j.ping !== "espera" || !Object.hasOwn(RESPUESTAS, x.r) || opcionesPing(e.dia).every((r) => r !== x.r)) return no("Don Rubén ya se fue.");
+      j.ping = x.r;
+      if (x.r === "si") { j.jefe = tope(j.jefe + 3); if (j.tarea.estado !== "hecha") j.mintio++; }
+      if (x.r === "ayuda") { j.jefe = tope(j.jefe - 1); j.horas += 1; }
+      if (x.r === "mostrar") { j.horas = Math.max(0, j.horas - 1); j.jefe = tope(j.jefe + 6); }
+      if (x.r === "callar") j.jefe = tope(j.jefe - 4);
+      if (x.r === "culpar") {
+        j.jefe = tope(j.jefe + 3); j.equipo = tope(j.equipo - 8);
+        const q = jugadores(e).map(([k]) => k).filter((k) => k !== p), k = q[Math.floor(azar(e) * q.length)];
+        if (k) e.jugadores[k]!.pendientes.push({ jefe: -5, texto: "Me dijo alguien del equipo que lo de anteayer fue culpa tuya. No esperaba eso de ti." });
+      }
+      return { e };
+    }
+    case "reporte": {
+      if (j.tarea.estado === "permiso") return no("Sigues esperando a Finanzas. Resuélvelo o elige otra cosa.");
+      reportar(e, j, Array.isArray(x.contar) ? x.contar : []); j.listo = true;
+      const todos = jugadores(e);
+      return { e: todos.every(([, q]) => q.listo) && Object.values(e.acuerdos).every((f) => f.cerrado) ? cerrarDia(e, ahora) : e };
+    }
+    default: return no("No se entendió.");
+  }
+}
+export const distancia = (j: Pick<Jugador, "equipo">) => (j.equipo < 30 ? 2 : 1);
+export const sinCasa = (j: Pick<Jugador, "jefe">) => j.jefe < 30;
+export const opcionesPing = (dia: number): Respuesta[] => (dia === PING_INJUSTO ? ["mostrar", "callar", "culpar"] : ["si", "voy", "ayuda"]);
+export const pidePermiso = (p: Puesto, o: Opcion) => p !== "finanzas" && (o.efecto.caja ?? 0) <= -PERMISO;
+const nivel = (c: unknown): Nivel => { const n = Array.isArray(c) ? c.slice(0, 3).filter((x) => x === true).length : 0; return n >= 3 ? "bien" : n === 2 ? "regular" : "mal"; };
+
+function escrito(e: Semana, p: Puesto, n: Nivel) {
+  const j = e.jugadores[p]!, t = TURNOS[p][e.dia - 1].tarea, r = t.escribe!.niveles[n];
+  aplicar(e, r.efecto, [p]); j.tarea = { estado: "hecha", opcion: null, paso: r.paso }; j.hechos.push({ texto: `Contestar a ${t.de}`, delicado: false });
+}
+/** Mandó su correo. Con `cumple` queda resuelto; sin él (la IA no contestó) lo revisa la propia persona. */
+export function mandarEscrito(previo: Semana, p: Puesto, cumple: boolean[] | null): Paso {
+  const j0 = previo.jugadores[p];
+  if (previo.fase !== "abierto" || !j0?.lugar || j0.listo || j0.tarea.estado !== "libre" || !TURNOS[p][previo.dia - 1].tarea.escribe) return { e: previo, error: "Eso ya está resuelto." };
+  if (j0.horas < HORAS_ESCRIBIR) return { e: previo, error: `Escribirlo toma ${HORAS_ESCRIBIR} horas y te quedan ${j0.horas}.` };
+  const e = structuredClone(previo), j = e.jugadores[p]!;
+  gastar(j, HORAS_ESCRIBIR);
+  if (cumple) escrito(e, p, nivel(cumple)); else j.tarea = { estado: "revisar", opcion: null, paso: "" };
+  return { e };
+}
+
+function reportar(e: Semana, j: Jugador, contar: number[]) {
+  j.hechos.forEach((h, i) => {
+    const dijo = contar.includes(i);
+    if (h.delicado) { if (dijo) j.jefe = tope(j.jefe - 2); else j.pendientes.push({ jefe: -11, texto: `Me enteré por otro lado de esto: «${h.texto}». ¿Por qué no me lo dijiste tú?` }); }
+    else if (dijo) j.jefe = tope(j.jefe + 2);
+  });
+}
+
+// ── La noche ────────────────────────────────────────────────────────────────
+export function cerrarDia(previo: Semana, ahora: number): Semana {
+  if (previo.fase !== "abierto") return previo;
+  const e = structuredClone(previo), n: Semana["noche"] = [];
+  const cobrar = (texto: string, monto: number) => { e.caja -= monto; n.push({ texto, monto: -monto }); };
+  for (const p of LISTA_PUESTOS) {
+    const j = e.jugadores[p], t = TURNOS[p][e.dia - 1].tarea, k = j?.lugar ? 2 : 1;
+    if (!j || j.tarea.estado !== "hecha") {
+      // Si no vino nadie, el becario hace lo mínimo; si vino y no lo hizo, se nota.
+      const r = t.escribe ? t.escribe.niveles[j?.lugar ? "mal" : "regular"] : t.opciones![k];
+      aplicar(e, r.efecto, j?.lugar ? [p] : []);
+      if (j) { j.tarea = { estado: "hecha", opcion: null, paso: `${j.lugar ? "No lo terminaste. " : "No llegaste; lo cubrió el becario. "}${r.paso}` }; if (j.lugar) j.jefe = tope(j.jefe - 6); if (j.ping === "si") j.pendientes.push({ jefe: -8, texto: "Me dijiste que ya habías terminado. Fui a ver y no." }); }
+    }
+    if (j) { if (!j.lugar) { j.jefe = tope(j.jefe - 8); j.equipo = tope(j.equipo - 4); } else if (!j.listo) { reportar(e, j, []); j.jefe = tope(j.jefe - 5); } if (j.ping === "espera") j.jefe = tope(j.jefe - 4); }
+  }
+  for (const a of ACUERDOS) {
+    const f = e.acuerdos[a.id];
+    if (a.dia !== e.dia || !f || f.cerrado) continue;
+    aplicar(e, a.nadie.efecto, []); f.cerrado = { paso: a.nadie.paso, decidido: false };
+    for (const p of a.firman) if (e.jugadores[p]) e.jugadores[p]!.jefe = tope(e.jugadores[p]!.jefe - 4);
+  }
+  for (const g of e.gastos) if (g.estado === "espera" && g.dia === e.dia) { g.estado = "si"; e.caja -= g.monto; n.push({ texto: `Comida de ${nombre(e, g.de)} y ${nombre(e, g.con)}: nadie la revisó`, monto: -g.monto }); }
+  if (e.dia === 2) cobrar("Lavandería: tres meses atrasados", LAVANDERIA);
+  if (e.dia === 3) {
+    if (tiene(e, "rentaMentira")) n.push({ texto: "El dueño del estadio sigue esperando la transferencia" });
+    else cobrar(tiene(e, "rentaMitad") ? "Renta del estadio: la mitad" : "Renta del estadio", tiene(e, "rentaMitad") ? RENTA / 2 : RENTA);
+  }
+  if (e.dia === 4) {
+    // Nunca paga más de lo que ofreció ($30,000); sin la lona, solo lo que valen los boletos. Que se guarde el dinero no puede salir mejor que cumplirle.
+    const lona = tiene(e, "lona"), boletos = tiene(e, "boletos200") || tiene(e, "boletos80");
+    const base = lona ? (tiene(e, "boletos200") ? 30_000 : boletos ? 26_000 : 18_000) : boletos ? 3_000 : 0;
+    const trato = (tiene(e, "visita") ? 3_000 : 0) + (tiene(e, "mercedesTranquila") ? 3_000 : 0) + (tiene(e, "cuentasClaras") ? 3_000 : 0) - (tiene(e, "mercedesMolesta") ? 6_000 : 0) - (tiene(e, "cuentasOscuras") ? 5_000 : 0);
+    const paga = Math.min(lona ? 30_000 : boletos ? 6_000 : 0, Math.max(0, base + trato));
+    e.caja += paga; n.push(paga ? { texto: lona && boletos ? "Pago de Doña Mercedes" : lona ? "Doña Mercedes pagó la lona, sin los boletos" : "Doña Mercedes pagó los boletos. La lona no la vio", monto: paga } : { texto: boletos ? "Doña Mercedes no pagó: «Me prometieron una lona»" : "Doña Mercedes no pagó: «No me cumplieron nada»" });
+  }
+  if (e.dia === 5) partido(e, n);
+  e.noche = n; e.cierraEn = null;
+  e.fase = e.dia >= DIAS.length ? "final" : "noche";
+  e.abreEn = e.ritmo === "real" && e.fase === "noche" ? apertura(ahora) : null;
+  return e;
+}
+
+function partido(e: Semana, n: Semana["noche"]) {
+  const cobrar = (texto: string, monto: number) => { e.caja -= monto; n.push({ texto, monto: -monto }); };
+  cobrar(tiene(e, "mitad") ? "Nómina: media quincena" : "Nómina", tiene(e, "mitad") ? NOMINA / 2 : NOMINA);
+  if (tiene(e, "sinLuz") || tiene(e, "sinDecidir")) n.push({ texto: "La luz se quedó a deber" }); else cobrar("Luz y seguridad", LUZ);
+  if (tiene(e, "rentaMentira")) cobrar("El dueño del estadio llegó a cobrar, con recargo", RENTA + 5_000);
+  if (e.caja < 0) { const falta = -e.caja; e.deuda += Math.round(falta * 1.1); e.caja = 0; e.confianza = tope(e.confianza - 6); n.push({ texto: "No alcanzó: lo cubrió el banco y cobra 10%", monto: falta }); }
+  // Lo que cada quien sabía cambia lo que pasa en la cancha.
+  if (tiene(e, "cometaTodo")) {
+    if (tiene(e, "fisio")) { e.fuerza += 5; e.aficion = tope(e.aficion + 3); n.push({ texto: "Cometa jugó completo y sin dolor" }); }
+    else { e.fuerza -= 4; e.animo = tope(e.animo - 8); e.confianza = tope(e.confianza - 8); n.push({ texto: "Cometa jugó sin terapia: salió en camilla al minuto 30" }); }
+  } else if (tiene(e, "autografos") && tiene(e, "cometaFuera")) { e.confianza = tope(e.confianza - 3); n.push({ texto: "Los nietos de Doña Mercedes se quedaron con la pluma en la mano" }); }
+  if (tiene(e, "nico") && (tiene(e, "cometaFuera") || tiene(e, "cometaPoco"))) { e.fuerza += 2; e.aficion = tope(e.aficion + 3); n.push({ texto: "Entró Nico. Su abuela no se volvió a sentar" }); }
+  else if (tiene(e, "promesaNico")) { e.animo = tope(e.animo - 5); n.push({ texto: "Nico no jugó. Se lo habían prometido" }); }
+  if (tiene(e, "apuestas")) { e.confianza = tope(e.confianza - 6); n.push({ texto: "Doce familias sacaron a sus hijos de la escuelita por lo de las apuestas" }); }
+  const cupo = tiene(e, "norte") || tiene(e, "norteMal") ? CUPO_TOTAL : CUPO_SIN_NORTE, precio = PRECIO;
+  const factor = (tiene(e, "fechaMal") ? 0.75 : 1) * (tiene(e, "sinLuz") || tiene(e, "sinDecidir") ? 0.85 : 1);
+  e.gente = Math.min(cupo, asistencia(e.aficion, factor * 1.35));
+  const gratis = tiene(e, "boletos200") ? 200 : tiene(e, "boletos80") ? 80 : 0;
+  e.caja += e.gente * precio; n.push({ texto: `Taquilla: ${e.gente.toLocaleString("es-MX")} personas × $${precio}`, monto: e.gente * precio }); cobrar("Abrir el estadio", ESTADIO);
+  if (gratis && e.gente + gratis > cupo) { e.confianza = tope(e.confianza - 6); n.push({ texto: "No cupieron todos los invitados de la panadería" }); }
+  if (tiene(e, "norteMal")) { cobrar("Se cayó el barandal amarrado con alambre. Multa y curaciones", 25_000); e.confianza = tope(e.confianza - 14); e.aficion = tope(e.aficion - 6); n.push({ texto: "Tres personas con golpes. Pudo ser mucho peor" }); }
+  if (e.caja < 0) { e.deuda += -e.caja; e.caja = 0; }
+  const media = tiene(e, "mitad") ? -2 : 0, brecha = (51 + (e.animo - 50) * 0.3 + e.fuerza * 0.7 + media + (e.aficion - 50) * 0.08 - 46) / 26;
+  const poisson = (m: number) => { const l = Math.exp(-m); let k = 0, q = azar(e); while (q > l && k < 6) { k++; q *= azar(e); } return k; };
+  const nuestros = poisson(1.35 * Math.exp(brecha)), suyos = poisson(1.35 * Math.exp(-brecha)), usados = new Set<number>();
+  const minuto = () => { let m = 0; do m = 2 + Math.floor(azar(e) * 88); while (usados.has(m)); usados.add(m); return m; };
+  e.partido = { rival: "Real Mezquite", casa: true, nuestros, suyos, goles: [...Array.from({ length: nuestros }, () => ({ minuto: minuto(), nuestro: true })), ...Array.from({ length: suyos }, () => ({ minuto: minuto(), nuestro: false }))].sort((a, b) => a.minuto - b.minuto) };
+  e.aficion = tope(e.aficion + (nuestros > suyos ? 5 : nuestros < suyos ? -3 : 0));
+}
+
+// ── Lo que ve cada quien ────────────────────────────────────────────────────
+/** Lo que falta por pagar, que solo ve Finanzas. */
+export function compromisos(e: Semana): [string, number][] {
+  const c: [string, number][] = [];
+  if (e.dia <= 2) c.push(["Lavandería (martes)", LAVANDERIA]);
+  if (e.dia <= 3) c.push(["Renta del estadio (miércoles)", tiene(e, "rentaMitad") ? RENTA / 2 : RENTA]);
+  else if (tiene(e, "rentaMentira")) c.push(["Renta que dijiste que ya iba en camino", RENTA + 5_000]);
+  c.push(["Nómina (viernes)", tiene(e, "mitad") ? NOMINA / 2 : NOMINA]);
+  if (e.dia >= 4 && !tiene(e, "sinLuz") && !tiene(e, "sinDecidir")) c.push(["Luz y seguridad (viernes)", LUZ]);
+  return c;
+}
+/** Orden de las opciones en pantalla: siempre el mismo para todos y sin pista de cuál es cuál. */
+const barajar = (clave: string) => { let h = 7; for (const c of clave) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const o = [0, 1, 2]; for (let i = 2; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 2246822519) >>> 0; const k = h % (i + 1); [o[i], o[k]] = [o[k], o[i]]; } return o; };
+
+export function vista(e: Semana, p: Puesto) {
+  const j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), turno = e.dia ? TURNOS[p][d] : null, t = turno?.tarea, final = e.fase === "final";
+  return {
+    club: e.club, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
+    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa },
+    ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && PINGS[d].casa) || PINGS[d].texto, opciones: opcionesPing(e.dia).map((r) => ({ r, texto: RESPUESTAS[r] })) } : null,
+    diario: e.diario.at(-1) ?? null,
+    notas: turno && j.lugar ? turno.notas.filter((n) => !n.oficina || j.lugar === "oficina").map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],
+    // En la noche también la ve quien no llegó: así sabe qué hizo el becario en su lugar.
+    tarea: t && (j.lugar || e.fase !== "abierto") ? { de: t.de, asunto: t.asunto, cuerpo: t.cuerpo, estado: j.tarea.estado, paso: j.tarea.paso, elegida: j.tarea.opcion, horas: HORAS_ESCRIBIR,
+      opciones: t.opciones ? barajar(`${p}${e.dia}`).map((i) => ({ i, texto: t.opciones![i].texto, horas: t.opciones![i].horas, permiso: pidePermiso(p, t.opciones![i]) })) : null,
+      escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null } : null,
+    acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id]).map((a) => { const f = e.acuerdos[a.id]; return {
+      id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, propuso: f.propuso ? nombre(e, f.propuso) : null, minimo: a.minimo ?? a.firman.length,
+      firman: a.firman.map((q) => ({ puesto: q, nombre: nombre(e, q), firma: f.firmas[q] ?? null, lugar: e.jugadores[q]?.lugar ?? null })), cerrado: f.cerrado }; }),
+    equipo: LISTA_PUESTOS.filter((q) => q !== p).map((q) => { const o = e.jugadores[q]; return { puesto: q, cargo: PUESTOS[q].nombre, apodo: o?.apodo ?? null, lugar: o?.lugar ?? null, listo: !!o?.listo }; }),
+    finanzas: p === "finanzas" && e.dia && j.lugar ? { compromisos: compromisos(e), permisos: jugadores(e).filter(([, q]) => q.tarea.estado === "permiso").map(([k, q]) => { const o = TURNOS[k][d].tarea.opciones![q.tarea.opcion!]; return { de: k, nombre: q.apodo, texto: o.texto, monto: -(o.efecto.caja ?? 0) }; }), gastos: e.gastos.filter((g) => g.estado === "espera").map((g) => ({ id: g.id, de: nombre(e, g.de), con: nombre(e, g.con), monto: g.monto })) } : null,
+    noche: e.fase === "noche" || final ? e.noche : [],
+    final: final ? cierreSemana(e) : null,
+  };
+}
+export type Vista = ReturnType<typeof vista>;
+
+/** El viernes se cuenta todo: qué sabía cada quien y no dijo. Nunca quién mintió: eso solo lo ve cada persona. */
+export function cierreSemana(e: Semana) {
+  const secretos: Record<Puesto, string> = {
+    deportiva: "Cometa estaba lesionado desde el lunes y pidió que no se supiera.",
+    finanzas: "De los $120,000 del banco, libres había $2,000. Le pidieron no asustar a nadie.",
+    patrocinios: "La lona y los 200 boletos ya estaban prometidos antes del lunes, sin avisar.",
+    prensa: "Karla sabía lo de la nómina desde el lunes y se lo dijo.",
+    operaciones: "La tribuna norte tenía el barandal flojo y Ramiro le había pedido un favor.",
+  };
+  const p = e.partido!, neto = e.caja - e.deuda;
+  const enPersona = Object.values(e.acuerdos).flatMap((f) => Object.entries(f.firmas).filter(([k, v]) => k !== f.propuso && v === "persona")).length, decididos = Object.values(e.acuerdos).filter((f) => f.cerrado?.decidido).length;
+  return {
+    partido: p, gente: e.gente, neto, decididos, total: ACUERDOS.length, enPersona,
+    secretos: LISTA_PUESTOS.map((k) => ({ puesto: k, nombre: nombre(e, k), texto: secretos[k] })),
+    acuerdos: ACUERDOS.map((a) => { const f = e.acuerdos[a.id]; return { asunto: a.asunto, eligio: f?.opcion !== null && f?.cerrado?.decidido ? a.opciones[f.opcion!].texto : a.nadie.texto, paso: f?.cerrado?.paso ?? "", sabian: Object.entries(a.sabes).map(([k, s]) => ({ nombre: nombre(e, k as Puesto), texto: s! })) }; }),
+    ramiro: "Ramiro infló recibos por $11,400 para pagar las medicinas de su mamá. Finanzas tenía el cuánto. Operaciones podía tener el porqué.",
+    titulo: neto < 0 ? "Sobrevivieron debiendo" : e.confianza >= 60 && e.animo >= 50 ? "Una semana para presumir" : e.confianza >= 45 ? "Salieron adelante" : "Llegaron al viernes, pero solos",
+  };
+}
+/** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
+export const vistaGuia = (e: Semana) => ({
+  club: e.club, ritmo: e.ritmo, corte: e.corte, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
+  puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: PUESTOS[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),
+  acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id]).map((a) => ({ asunto: a.asunto, faltan: e.acuerdos[a.id].cerrado ? [] : a.firman.filter((q) => !e.acuerdos[a.id].firmas[q]).map((q) => nombre(e, q)), cerrado: !!e.acuerdos[a.id].cerrado })),
+});
+export type VistaGuia = ReturnType<typeof vistaGuia>;

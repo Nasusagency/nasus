@@ -12,7 +12,7 @@ export const ESQUEMA_CORREO = {
   properties: { trae_1: { type: "boolean" }, trae_2: { type: "boolean" }, trae_3: { type: "boolean" }, respuesta: { type: "string" }, consejo: { type: "string" }, pausa: { type: "boolean" } },
 } as const;
 
-export const PROMPT_CORREO = `Participas en un juego educativo de mesa. Un grupo de jóvenes de 14 a 18 años dirige un club de futbol inventado y escribe correos de trabajo. Tú haces dos cosas: contestas como el personaje que te digan y revisas el correo.
+export const PROMPT_CORREO = `Participas en un juego educativo de mesa. Jóvenes de 14 a 18 años dirigen un club de futbol inventado y escriben correos de trabajo, solos o en grupo. Tú haces dos cosas: contestas como el personaje que te digan y revisas el correo.
 
 Revisión: para cada una de las tres cosas de la lista di si el correo la trae. Sé justo: basta con que se entienda, sin exigir palabras exactas ni buena ortografía. Si no está o es puro relleno, no la trae.
 
@@ -31,7 +31,7 @@ export function limpiarTexto(v: unknown): string {
     .replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_TEXTO);
 }
 
-export const mensajeCorreo = (c: Correo, texto: string, club: string) => `Club: ${club}
+export const mensajeCorreo = (c: { cuerpo: string; escribe?: Pick<NonNullable<Correo["escribe"]>, "personaje" | "trae"> }, texto: string, club: string) => `Club: ${club}
 Personaje: ${c.escribe!.personaje}
 Lo que el personaje les escribió: ${c.cuerpo}
 

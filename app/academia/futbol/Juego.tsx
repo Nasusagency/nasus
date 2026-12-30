@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Escena from "@/app/_ui/Escena";
 import type { Dibujo } from "@/lib/articulos/portada";
 import {
@@ -9,35 +9,20 @@ import {
   type Anotacion, type Estado, type Medidas, type Nivel, type Puesto, type Tactica,
 } from "@/lib/academia/futbol";
 import type { Lectura } from "@/lib/academia/correo-ia";
+import { Escudo, Rotulo, Tecla, Titulo, campo, display, tarjeta } from "../_ui/Piezas";
 import Cancha from "./Cancha";
 
 const GUARDADA = "nasus_academia_futbol", MIN = 25, MAX = 900;
-const display = "font-[family-name:var(--font-display)]";
-const tarjeta = "rounded-2xl border border-white/10 bg-[#0b0b12]";
-const campo = "w-full rounded-xl border-2 border-white/15 bg-[#050508] px-4 py-3 text-base text-[#f6f3ec] outline-none placeholder:text-zinc-600 focus:border-[#00f2ff]/70";
 const DIBUJO: Record<string, Dibujo> = {
   lavanderia: "moneda", camion: "camion", panaderia: "tienda", cometa: "balon", apuestas: "ticket", audio: "voz", "sin-uniformes": "playera", playeras: "playera", banco: "moneda", porra: "megafono", carretera: "camion",
   salida: "camion", lesion: "balon", familias: "personas", secundaria: "personas", "oferta-nico": "balon", concierto: "megafono", factura: "hoja", capitan: "chat", sobrecupo: "ticket", premio: "moneda", carta: "megafono",
 };
-
-const Tecla = ({ children, tono = "", className = "", ...p }: { children: ReactNode; tono?: "" | "papel" | "noche"; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
-  <button type="button" {...p} className={`mi-tecla ${tono && `mi-tecla--${tono}`} min-h-13 rounded-xl px-6 py-3 text-base font-bold sm:text-lg ${className}`}>{children}</button>;
-const Rotulo = ({ children, className = "" }: { children: ReactNode; className?: string }) => <p className={`font-pixel text-sm uppercase tracking-wide text-[#c4a882] ${className}`}>{children}</p>;
-const Titulo = ({ children }: { children: ReactNode }) => <h1 className={`${display} text-balance text-2xl font-bold leading-tight sm:text-4xl`}>{children}</h1>;
 
 const NOMBRES: [keyof Medidas, string][] = [["caja", "Caja"], ["aficion", "Afición"], ["animo", "Ánimo"], ["confianza", "Confianza"]];
 function Cambios({ d }: { d: Medidas }) {
   const hay = NOMBRES.filter(([k]) => d[k]);
   return <ul className="flex flex-wrap gap-2">{hay.map(([k, n]) => <li key={k} className={`rounded-lg border px-3 py-1.5 text-sm font-bold tabular-nums sm:text-base ${d[k] > 0 ? "border-[#00f2ff]/50 text-[#00f2ff]" : "border-[#c4a882]/50 text-[#c4a882]"}`}>{n} {d[k] > 0 ? "+" : "−"}{k === "caja" ? pesos(Math.abs(d[k])) : Math.abs(d[k])}</li>)}
     {!hay.length && <li className="text-sm text-zinc-400">Por ahora nada cambia en los números.</li>}</ul>;
-}
-
-function Escudo({ nombre, color, className = "" }: { nombre: string; color: string; className?: string }) {
-  const letras = nombre.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]+$/.test(p)).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || nombre[0]?.toUpperCase();
-  return <svg viewBox="0 0 12 14" shapeRendering="crispEdges" aria-hidden="true" className={className}>
-    <path d="M1 0h10v9h-1v2H9v1H7v1H5v-1H3v-1H2V9H1z" fill={color} /><path d="M2 1h8v7H9v2H8v1H7v1H5v-1H4v-1H3V8H2z" fill="#0b0b12" />
-    <text x="6" y="7.6" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={color} style={{ fontFamily: "var(--font-pixel)" }}>{letras}</text>
-  </svg>;
 }
 
 function Marcador({ e }: { e: Estado }) {

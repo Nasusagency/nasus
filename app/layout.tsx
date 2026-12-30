@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Chakra_Petch, Silkscreen, Space_Mono } from "next/font/google";
+import SinMenores from "./_components/SinMenores";
 import Analitica from "./_components/Analitica";
 import Script from "next/script";
 import { META_PIXEL_ID, metaPixelSnippet } from "@/lib/meta/pixel";
@@ -119,6 +120,7 @@ export default function RootLayout({
         <VoiceAssistant />
         <Analitica />
       </body>
+      <SinMenores>
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=AW-18354242244"
         strategy="afterInteractive"
@@ -146,6 +148,7 @@ t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
 y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
 })(window, document, "clarity", "script", "y72szzmdhx");`}
       </Script>
+      </SinMenores>
     </html>
   );
 }

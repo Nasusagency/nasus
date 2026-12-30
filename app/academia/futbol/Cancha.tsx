@@ -7,16 +7,16 @@ const W = 192, H = 104, DURA = 13_000;
 /** 4-3-3 mirando a la derecha; el rival es el espejo. */
 const PUESTOS: [number, number][] = [[10, 52], [38, 20], [34, 42], [34, 62], [38, 84], [66, 30], [62, 52], [66, 74], [94, 22], [98, 52], [94, 82]];
 
-/** El partido en pixeles: 90 minutos en 13 segundos. Los goles ya están decididos por las reglas; aquí solo se ven. */
-export default function Cancha({ partido, color, nombre, onFin }: { partido: Partido; color: string; nombre: string; onFin: () => void }) {
+/** El partido en pixeles: 90 minutos en 13 segundos. Los goles ya están decididos por las reglas; aquí solo se ven. Con `saltar` se va directo al marcador final. */
+export default function Cancha({ partido, color, nombre, onFin, saltar = false }: { partido: Partido; color: string; nombre: string; onFin: () => void; saltar?: boolean }) {
   const lienzo = useRef<HTMLCanvasElement>(null), fin = useRef(onFin);
   const [minuto, setMinuto] = useState(0);
   const [gol, setGol] = useState<"" | "nuestro" | "suyo">("");
   useEffect(() => { fin.current = onFin; });
   useEffect(() => {
     const x = lienzo.current?.getContext("2d");
-    if (!x || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const t = setTimeout(() => { setMinuto(90); fin.current(); }, 0);
+    if (!x || saltar || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = setTimeout(() => { setMinuto(90); setGol(""); fin.current(); }, 0);
       return () => clearTimeout(t);
     }
     let cuadro = 0, inicio = 0, desde = [96, 52], hacia = [96, 52], pase = 0, dura = 600, visto = -1, festejo = 0;
@@ -56,7 +56,7 @@ export default function Cancha({ partido, color, nombre, onFin }: { partido: Par
     };
     cuadro = requestAnimationFrame(pinta);
     return () => cancelAnimationFrame(cuadro);
-  }, [partido, color]);
+  }, [partido, color, saltar]);
 
   const van = (n: boolean) => partido.goles.filter((g) => g.nuestro === n && g.minuto <= minuto).length;
   return <div>

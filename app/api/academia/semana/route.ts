@@ -1,0 +1,39 @@
+import { isAdminRequest } from "@/lib/admin/require-admin";
+import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
+import { abrirDia, cerrarDia, liberar, nuevaSemana, programar, vistaGuia } from "@/lib/academia/semana";
+import { borrarSemana, conSemana, crearSemana, esCodigo, listaSemanas } from "@/lib/academia/semana-store";
+import { mismoOrigen } from "@/lib/simulador/flujo";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const nada = () => new Response("Not found", { status: 404 });
+const falla = (err: unknown) => { console.error("[academia] guia", err instanceof Error ? err.message.slice(0, 40) : "error"); return Response.json({ error: "No se pudo guardar. Intenta otra vez." }, { status: 502 }); };
+const lista = async () => Response.json({ semanas: (await listaSemanas()).map((s) => ({ codigo: s.codigo, ...vistaGuia(s.estado) })) });
+
+/** Panel de quien guía: solo sesión de admin (404 sin ella). */
+export async function GET(req: Request) {
+  if (!(await isAdminRequest(req))) return nada();
+  try { return await lista(); } catch (err) { return falla(err); }
+}
+export async function POST(req: Request) {
+  if (!(await isAdminRequest(req))) return nada();
+  if (!mismoOrigen(req)) return Response.json({ error: "origen" }, { status: 403 });
+  const b = await req.json().catch(() => null) as Record<string, unknown> | null;
+  try {
+    if (b?.a === "crear") {
+      await crearSemana(nuevaSemana({ nombre: b.nombre, color: b.color, ritmo: b.ritmo, corte: b.corte, semilla: Math.floor(Math.random() * 2 ** 32) }));
+      return await lista();
+    }
+    if (!esCodigo(b?.codigo)) return Response.json({ error: "datos" }, { status: 400 });
+    if (b.a === "borrar") { await borrarSemana(b.codigo); return await lista(); }
+    const r = await conSemana(b.codigo, (e) => {
+      if (b.a === "abrir") return abrirDia(e, Date.now());
+      if (b.a === "programar") return programar(e, Date.now());
+      if (b.a === "cerrar") return { e: cerrarDia(e, Date.now()) };
+      if (b.a === "liberar" && LISTA_PUESTOS.includes(b.puesto as Puesto)) return { e: liberar(e, b.puesto as Puesto) };
+      return { e, error: "No se entendió." };
+    });
+    if (!r) return Response.json({ error: "Esa partida ya no existe." }, { status: 404 });
+    return r.error ? Response.json({ error: r.error }, { status: 409 }) : await lista();
+  } catch (err) { return falla(err); }
+}
