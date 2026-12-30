@@ -6,7 +6,7 @@
  */
 
 /** Tableros, panel y páginas con enlace secreto: no son audiencia y su dirección no se registra. */
-const PRIVADAS = /^\/(admin|internal|cliente|propuesta|pagar|auth|login|baja|app|validador|facturas|fotos|f|n)(\/|$)/;
+const PRIVADAS = /^\/(admin|academia|internal|cliente|propuesta|pagar|auth|login|baja|app|validador|facturas|fotos|f|n)(\/|$)/;
 export const rutaPrivada = (ruta: string): boolean => PRIVADAS.test(ruta) || /^\/asistente\/[0-9a-f]{16,}/.test(ruta);
 
 export const SECCIONES = ["Blog", "Nasus Assistant", "Inicio", "Guía", "Investigación", "Legal"] as const;

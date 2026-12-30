@@ -27,6 +27,7 @@ const NAV: Array<{ grupo: string; ligas: Array<{ href: string; label: string; ic
   { grupo: "Producto", ligas: [
     { href: "/admin/asistente", label: "Assistant", icon: "⚡" },
     { href: "/admin/simulador", label: "Simulador", icon: "◌" },
+    { href: "/academia/futbol", label: "Academia", icon: "⚽︎" },
   ] },
   { grupo: "Dinero", ligas: [
     { href: "/admin/facturacion", label: "Facturación", icon: "§" },

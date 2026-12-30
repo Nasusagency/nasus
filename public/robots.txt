@@ -12,6 +12,7 @@ Disallow: /cliente/
 Disallow: /propuesta/
 Disallow: /pagar/
 Disallow: /demo/
+Disallow: /academia/
 # Páginas públicas del Assistant; lo demás bajo /asistente/ son tableros privados.
 Allow: /asistente/planes
 Allow: /asistente/manual
