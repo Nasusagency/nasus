@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!b || typeof b.a !== "string") return json({ error: "datos" }, 400);
   try {
     if (b.a === "entrar") {
-      if (!(await permitirUso("academia-entrar", ipDe(req.headers), 40, 3_600_000))) return muchos();
+      if (!(await permitirUso("academia-entrar", ipDe(req.headers), 200, 3_600_000))) return muchos(); // Holgado: un salón entero comparte la misma red.
       const llave = nuevaLlave(), p = b.puesto as Puesto, c = jar.get(galleta(codigo))?.value;
       const r = await conSemana(codigo, (e) => quienEs(e, c) ? { e, error: "En este celular ya hay alguien jugando." } : entrar(e, p, b.apodo, huella(llave)));
       if (!r) return noHay();

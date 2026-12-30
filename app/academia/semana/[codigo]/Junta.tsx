@@ -68,7 +68,9 @@ export function Invitacion({ a, v, sala, clave0 = "", hacer }: { a: Vista["acuer
   const va = async (que: Promise<string>) => setNo(await que);
   const quedar = () => { const q = 15 * 60_000, de = Math.ceil((Date.now() + 60_000) / q) * q; setHoras(Array.from({ length: 64 }, (_, i) => de + i * q).filter((h) => v.cierraEn && h < v.cierraEn)); };
   const caja = `mi-entra rounded-2xl border-2 p-4 sm:p-5 ${s && !s.empezo ? "border-[var(--club)] bg-[var(--club)]/10" : "border-white/15 bg-[#0b0b12]"}`;
-  if (s?.dentro) return <div className={caja}><p className="text-lg font-bold">Estás en esta junta</p><Tecla className="mt-3 w-full" onClick={() => va(sala.volver(a.id))}>Volver a la sala</Tecla></div>;
+  // La sala manda: la semana se entera unos segundos después. En computadora la junta ya está a un lado.
+  const aUnLado = !!sala.x && sala.mini;
+  if (sala.x?.j.id === a.id || s?.dentro) return <div className={caja}><p className="text-lg font-bold">Estás en esta junta</p>{aUnLado && <p className="mt-1 hidden text-base text-zinc-400 lg:block">La tienes a un lado. Puedes seguir trabajando mientras hablan.</p>}<Tecla className={`mt-3 w-full ${aUnLado ? "lg:hidden" : ""}`} onClick={() => va(sala.volver(a.id))}>Volver a la sala</Tecla></div>;
   if (s?.empezo) return <div className={caja}><p className="text-lg font-bold">{lista(s.gente)} ya {s.gente.length > 1 ? "están" : "está"} en junta</p><p className="mt-1 text-base text-zinc-400">Empezaron sin ti. Pregúntales en qué quedaron.</p></div>;
   return <div className={caja}>
     {s ? <>
@@ -221,7 +223,7 @@ function Hoja({ lado, children }: { lado: boolean; children: ReactNode }) {
     return () => { o.disconnect(); el.removeEventListener("scroll", f); };
   }, [el]);
   return <div className="relative min-h-0 flex-1"><div ref={setEl} tabIndex={-1} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-8 pt-3 outline-none @4xl:p-8"><div className="mi-entra mx-auto max-w-xl @2xl:max-w-2xl">{children}</div></div>
-    {mas && <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-20 items-end justify-center bg-gradient-to-t from-[#050508] to-transparent pb-2 @4xl:rounded-b-2xl"><button type="button" aria-label="Ver lo que sigue abajo" onClick={() => el?.scrollBy({ top: el.clientHeight * 0.7, behavior: "smooth" })} className="mi-press pointer-events-auto flex h-11 w-11 items-center justify-center"><svg viewBox="0 0 7 4" shapeRendering="crispEdges" fill="var(--club)" aria-hidden="true" className="h-4 w-7"><path d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg></button></div>}</div>;
+    {mas && <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-20 items-end justify-end bg-gradient-to-t from-[#050508] to-transparent pb-3 pr-3 @4xl:rounded-b-2xl"><button type="button" aria-label="Ver lo que sigue abajo" onClick={() => el?.scrollBy({ top: el.clientHeight * 0.7, behavior: "smooth" })} className="mi-press pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border-2 border-white/15 bg-[#12121b]"><svg viewBox="0 0 7 4" shapeRendering="crispEdges" fill="var(--club)" aria-hidden="true" className="h-4 w-7"><path d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg></button></div>}</div>;
 }
 /** La junta, como una reunión: las caras de un lado y lo que están haciendo del otro. En compu se puede dejar a un lado (`sala.mini`) y seguir trabajando; en el celular queda la barra. */
 export default function Junta({ sala, codigo, color }: { sala: Sala; codigo: string; color: string }) {

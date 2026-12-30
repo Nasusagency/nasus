@@ -68,6 +68,9 @@ solo sabe uno (Stasser y Titus, 1985). Por eso en cada junta el dato importante 
 6. **¿A quién le duele?** Escogen quién paga esta decisión, y quién se lo va a decir.
 7. **Firmar.** Se abre al minuto 15.
 
+En computadora la junta se puede dejar a un lado y seguir con el correo y los pendientes; en el celular se va y se regresa con un
+toque, y el reloj sigue mientras todos estén.
+
 Nadie decide solo: si un acuerdo lleva una sola firma, hay que invitar a alguien más del equipo. Los puestos vacíos los cubre
 el becario. Quien juega completamente solo decide sin junta, porque no hay con quién.
 
@@ -78,16 +81,24 @@ que importa en una empresa.
 
 | Factor | De qué decisiones sale |
 |---|---|
-| Entenderse con otros | Rondas ganadas, errores y tiempo en La caja fuerte y Retrato hablado |
-| Compartir lo que sabe | Qué hizo con su carta, y si la carta era un error suyo, el secreto de alguien más o algo que le pidió callar el jefe |
-| Cambiar de idea con razones | Votos que cambian después de hablar; qué tanto mejora su cálculo entre «a ojo» y el final |
-| Sostener lo que piensa | Votos que no cambian aunque sea la única persona que opina así |
-| Cooperar | Lo que pone en la caja común, con y sin tentación |
-| Dar la cara | Ofrecerse a dar la mala noticia; contarle al jefe lo delicado |
-| Ver a quién le afecta | Aciertos en «¿a quién le duele?» |
-| Manejar números | «¿Cuánto es?», gastos que autoriza o frena |
-| Organizarse | Llegar a la hora de la cita, terminar su tarea, repartirse el trabajo en El orden |
-| Escribir para que le entiendan | Las tres cosas que pide cada correo |
+| Entenderse con otros | Rondas de El infiltrado, La caja fuerte y Retrato hablado |
+| Compartir lo que sabe | Qué hizo con su carta en cada junta. Avisar sin exponer a la persona cuenta igual que contarlo todo |
+| Cambiar de idea con razones | Votos que se mueven después de platicar; corregir un cálculo hecho a ojo |
+| Sostener lo que piensa | Mantener su voto cuando nadie más opina igual; pedir que se vuelva a hablar antes de firmar |
+| Cooperar | Lo que pone en La caja común, con y sin tentación; ayudar a alguien del equipo |
+| Dar la cara | Ofrecerse a dar la mala noticia; contar lo delicado y no engañar al jefe |
+| Ver a quién le afecta | Aciertos en «¿A quién le duele?» |
+| Manejar números | Rondas de ¿Cuánto es?: el cálculo a ojo y el final |
+| Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden |
+| Escribir para que le entiendan | Lo que traía cada correo, revisado por la IA. Lo que se revisó la propia persona no cuenta |
+
+Quien guía lo baja en Excel desde su panel: un resumen por persona, cada junta y todas las decisiones, una por renglón. En la
+fase 3 esto se vuelve el resultado de cada persona.
+
+Con robots, quien juega la semana completa junta datos en unos 7 de los 10 factores. «Sostener lo que piensa» casi siempre queda
+en blanco, porque depende de que nadie más opine igual. Ojo: un factor sale desde la tercera decisión y con tan pocas el número
+todavía brinca mucho. Sirve para platicar, no para concluir; la fase 3 pedirá más decisiones, en más de un día, antes de decirle
+algo a la persona o a su familia.
 
 Reglas para no engañarse:
 
