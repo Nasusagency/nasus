@@ -26,7 +26,7 @@ export async function GET(req: Request, { params }: Ctx) {
     const r = await conSemana(codigo), p = r && quienEs(r.e, c);
     if (!p && !(await cabe(req))) return muchos();
     if (!r) return noHay();
-    return json(p ? { dentro: true, vista: vista(r.e, p) } : puerta(r.e));
+    return json(p ? { dentro: true, vista: vista(r.e, p, Date.now()) } : puerta(r.e));
   } catch (err) { return falla(err); }
 }
 
@@ -44,7 +44,7 @@ export async function POST(req: Request, { params }: Ctx) {
       if (!r) return noHay();
       if (r.error) return json({ error: r.error }, 409);
       jar.set(galleta(codigo), `${p}.${llave}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/academia/semana", maxAge: 45 * 86_400 });
-      return json({ dentro: true, vista: vista(r.e, p) });
+      return json({ dentro: true, vista: vista(r.e, p, Date.now()) });
     }
     let p: Puesto | null = null;
     const c = jar.get(galleta(codigo))?.value;
@@ -52,6 +52,6 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!p && !(await cabe(req))) return muchos();
     if (!r) return noHay();
     if (!p) return json(puerta(r.e), 401);
-    return json({ dentro: true, vista: vista(r.e, p), ...(r.error ? { error: r.error } : {}) }, r.error ? 409 : 200);
+    return json({ dentro: true, vista: vista(r.e, p, Date.now()), ...(r.error ? { error: r.error } : {}) }, r.error ? 409 : 200);
   } catch (err) { return falla(err); }
 }

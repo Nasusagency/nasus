@@ -1,0 +1,62 @@
+/** Robots que juegan juntas completas: cada uno con su manera de ser, para probar las reglas y lo que se mide. No es una prueba. */
+import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
+import type { Cuanto, Fuerte, Infiltrado, Orden, Retrato } from "@/lib/academia/juegos";
+import { abrirJunta, empezar, entrarJunta, jugar, mirar, preguntasDe, verJunta, type Carta, type Citados, type Jugada, type Junta, type VistaJunta } from "@/lib/academia/junta";
+import { DUELE } from "@/lib/academia/juegos-textos";
+import { acuerdo } from "@/lib/academia/semana-historia";
+
+export const SEG = 1_000, MIN = 60_000, T0 = Date.UTC(2027, 0, 4, 18);
+export const azar = (s: number) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const NOMBRES: Record<Puesto, string> = { deportiva: "Ana", finanzas: "Beto", patrocinios: "Caro", prensa: "Dani", operaciones: "Eli" };
+export const citados = (...puestos: Puesto[]): Citados => ({ puestos, nombres: NOMBRES, sinEsperar: "" });
+const bien = (r: { j: Junta; error?: string }, que: string): Junta => { if (r.error) throw new Error(`${que}: ${r.error}`); return r.j; };
+/** Cómo es cada quien, de 0 a 1: qué tan seguido atina, cuenta lo que sabe, pone para todos, se ofrece a dar la cara y se aferra a su voto. */
+export type Perfil = { tino: number; cuenta: number; coopera: number; cara: number; terco: number };
+export const NORMAL: Perfil = { tino: 0.75, cuenta: 0.5, coopera: 0.75, cara: 0.4, terco: 0.3 };
+/** Quienes firman y, si hace falta, invitados hasta juntar `n`. */
+export const grupo = (id: string, n: number) => { const f = acuerdo(id)!.firman; return [...f, ...LISTA_PUESTOS.filter((p) => !f.includes(p))].slice(0, n); };
+export function sala(id: string, g: Puesto[], semilla = 1, t = T0): Junta {
+  let j = abrirJunta({ id, dia: acuerdo(id)!.dia, semilla, hielo: preguntasDe(semilla, 0), p: g[0], nombre: NOMBRES[g[0]], lejos: false, ahora: t });
+  for (const p of g.slice(1)) j = bien(entrarJunta(j, p, j.clave, { nombre: NOMBRES[p], lejos: false }, t), `entrar ${p}`);
+  return j;
+}
+export const arranca = (id: string, g: Puesto[], semilla = 1, t = T0) => bien(empezar(sala(id, g, semilla, t), citados(...g), t), "empezar");
+
+/** Lo que haría una persona que sí habla con las demás: `d` es lo que se dicen en voz alta. */
+export function turno(j: Junta, v: VistaJunta, az: () => number, x0: Partial<Perfil> = {}): Jugada | null {
+  const p = v.yo, s = v.sello, x = v.juego, yo = { ...NORMAL, ...x0 }, { tino } = yo;
+  if (v.hielo && !v.hielo.senala) return v.hielo.mio ? null : { a: "senala", a_quien: j.gente[Math.floor(az() * j.gente.length)], s };
+  if (v.seguir === 0 && !v.listo) return { a: "listo", s };
+  if (x?.ver && x.gano === null) {
+    const d = j.juego.d, m = (y: Record<string, unknown>): Jugada => ({ a: "juega", ...y, s }), otro = j.gente.filter((q) => q !== p);
+    switch (x.ver.j) {
+      case "infiltrado": { const k = d as Infiltrado; if (x.ver.turno) return x.ver.turno === p ? m({ pista: true }) : null; if (x.ver.mio) return null; const bien = az() < tino; return m({ voto: x.ver.dos ? ((k.raro !== null) === bien ? "distinta" : "igual") : k.raro !== p && bien ? k.raro : otro[Math.floor(az() * otro.length)] }); }
+      case "orden": { const k = d as Orden, mal = k.mesa.findIndex((y, i) => y !== k.bien[i]); if (mal < 0 || az() > tino) return x.ver.listos.includes(p) ? null : m({ asi: true }); return az() < 0.5 ? m({ cambia: [mal, k.mesa.indexOf(k.bien[mal])] }) : null; }
+      case "cuanto": { const k = d as Cuanto; if (x.ver.van.includes(p) || x.ver.bien.includes(p)) return null; return m({ numero: x.ver.ojo ? Math.round(k.q.total * (0.3 + az() * 2)) : az() < tino ? k.q.total : k.q.total * 3 }); }
+      case "comun": if (x.ver.senala) return x.ver.miSena ? null : m({ senala: az() < 0.4 ? "nadie" : otro[Math.floor(az() * otro.length)] }); return x.ver.mio !== null ? null : m({ pone: az() < yo.coopera ? 10 : [0, 5][Math.floor(az() * 2)] });
+      case "fuerte": { const k = d as Fuerte; if (p !== k.abre) return null; const quedan = k.botones.filter((b) => !k.orden.slice(0, k.van).includes(b)); return m({ aprieta: az() < tino ? k.orden[k.van] : quedan[Math.floor(az() * quedan.length)] }); }
+      case "retrato": { const k = d as Retrato; if (!x.ver.rueda || p === k.testigo || x.ver.mio !== null) return null; return m({ elige: az() < tino ? k.era : Math.floor(az() * k.caras.length) }); }
+    }
+  }
+  if (v.cartas?.mia && !v.cartas.mia.puse) return { a: "carta", que: (az() < yo.cuenta ? "todo" : az() < 0.5 ? "parte" : "nada") as Carta, s };
+  if (v.cartas?.mia && v.cartas.mia.puse !== "todo" && v.cartas.mesa && az() < 0.02) return { a: "contar", s };
+  if (v.voto && !v.voto.mostrar && !v.voto.mio) { const antes = Object.values(j.voto.antes).map((y) => y!.o), mio = j.voto.antes[p], o = mio && az() < yo.terco ? mio.o : antes.length ? [0, 1, 2].sort((a, b) => antes.filter((y) => y === b).length - antes.filter((y) => y === a).length)[0] : Math.floor(az() * 3); return { a: "vota", o, sumo: az() < 0.3, s }; }
+  if (v.duele) { if (v.duele.mio === null) return { a: "duele", q: az() < tino * 0.8 ? DUELE[j.id].por[j.opcion!].a[0] : Math.floor(az() * 4), s }; if (v.duele.res && v.duele.miCara === null) return { a: "cara", si: az() < yo.cara, s }; }
+  if (v.firma?.abre && v.firma.firmaran.includes(p) && !v.firma.firmaron.includes(p)) return { a: "firma", s };
+  return null;
+}
+export type Ojo = (j: Junta, p: Puesto, v: VistaJunta, ahora: number) => void;
+/** Una junta completa: cada celular pregunta cada tres segundos, y su dueño tarda unos segundos en contestar. */
+export function junta(id: string, g: Puesto[], semilla: number, x: { ojo?: Ojo; apagado?: (p: Puesto, t: number) => boolean; perfil?: (p: Puesto) => Partial<Perfil>; hasta?: number; lento?: number } = {}) {
+  const az = azar(semilla ^ 0x5bd1e995), toca = new Map(g.map((p) => [p, 0])); let j = arranca(id, g, semilla), t = T0; const ev = [...(j.ev ?? [])];
+  for (; t < T0 + (x.hasta ?? 90 * MIN) && j.etapa !== "fin"; t += SEG) for (const [i, p] of g.entries()) {
+    if (!j.gente.includes(p) || x.apagado?.(p, t - T0) || (t / SEG + i) % 3) continue;
+    const m = mirar(j, p, t); if (m.guardar) { j = { ...m.j, ev: undefined }; ev.push(...(m.j.ev ?? [])); }
+    const v = verJunta(m.j, p, t, null); x.ojo?.(m.j, p, v, t);
+    if (t < toca.get(p)!) continue;
+    const q = turno(m.j, v, az, x.perfil?.(p)); if (!q) continue;
+    const r = bien(jugar(j, p, q, t), `${id} ${p} ${JSON.stringify(q)}`);
+    j = { ...r, ev: undefined }; ev.push(...(r.ev ?? [])); toca.set(p, t + (2 * SEG + az() * 9 * SEG) * (x.lento ?? 1));
+  }
+  return { j, t: t - T0, ev };
+}

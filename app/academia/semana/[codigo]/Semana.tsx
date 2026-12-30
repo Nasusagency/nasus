@@ -9,17 +9,29 @@ import { DIAS } from "@/lib/academia/dias";
 import Cancha from "../../futbol/Cancha";
 import Cara from "../../_ui/Cara";
 import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
+import { lista, opcion } from "./Juegos";
+import Junta, { Barra, Invitacion, useJunta, type Sala } from "./Junta";
 
 type Puerta = { dentro: false; club: { nombre: string; color: string }; terminada: boolean; puestos: { puesto: Puesto; libre: boolean }[] };
 type Lectura = { cumple: boolean[]; respuesta: string; consejo: string; trae: string[] };
-type Resp = Partial<Puerta> & { dentro?: boolean; vista?: Vista; error?: string; lectura?: Lectura; pausa?: boolean };
+type Resp = Partial<Puerta> & { dentro?: boolean; vista?: Vista; error?: string; lectura?: Lectura; pausa?: "tono" | "cuidado" };
 type Hacer = (x: Accion) => Promise<boolean>;
 type Firmas = Partial<Record<Puesto, string>>;
-const opcion = "mi-press w-full rounded-xl border-2 border-white/12 bg-[#12121b] p-4 text-left text-base font-bold leading-snug transition-colors hover:border-[var(--club)] disabled:opacity-45 sm:text-lg";
+/** La clave de una sala que alguien escaneó con la cámara. */
+type Escaneada = { id: string; clave: string } | null;
+/** Lo que se le contesta a quien escribió algo que no se puede mandar. Aquí nunca se dice que alguien más se enteró. */
+const PAUSA = {
+  tono: "Así no se lo puedes mandar. Escríbelo de otra forma.",
+  cuidado: "Esto suena a algo tuyo y es más importante que el juego. Platícalo hoy con alguien de confianza. También puedes llamar gratis, a cualquier hora, a la Línea de la Vida: 800 911 2000. Si hay peligro ahorita, marca 911.",
+};
 const enMx = (t: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", ...o }).format(t);
-const FORMA = { persona: "en persona", distancia: "a distancia", becario: "becario" };
+/** Cómo firmó cada quien, dicho para leerse de corrido. */
+function comoFue(a: Vista["acuerdos"][number], yo: Puesto): string {
+  const f = a.firman.filter((x) => x.forma), juntos = f.every((x) => x.forma === "persona"), quien = (x: (typeof f)[number]) => (x.puesto === yo ? "tú" : x.nombre);
+  return `${a.junta!.minutos} minutos juntos${juntos ? ", en persona" : ""}. ${f.length > 1 ? "Firmaron" : "Firmó"} ${lista(f.map((x) => (x.forma === "becario" ? `el becario por ${x.nombre}` : juntos ? quien(x) : `${quien(x)} ${x.forma === "persona" ? "en persona" : "por llamada"}`)))}.`;
+}
 
-/** Por qué hoy no se puede firmar de frente con esa persona; vacío si sí se puede. */
+/** Por qué hoy no se puede ir con esa persona a que firme; vacío si sí se puede. */
 function lejos(v: Vista, q: Puesto): string {
   const o = v.equipo.find((x) => x.puesto === q);
   return v.yo.lugar === "casa" ? "Hoy trabajas desde casa: solo se firma a distancia." : o?.lugar === "casa" ? `${o.apodo} trabaja desde casa: tiene que contestar desde su celular.` : "";
@@ -39,16 +51,17 @@ const Dice = ({ v, de, antes = "", children }: { v: Vista; de: string; antes?: s
 };
 const Avisos = ({ v }: { v: Vista }) => <ul className="grid gap-3">{v.yo.avisos.map((a, i) => <Dice key={i} v={v} de={a.de}>{a.texto}</Dice>)}</ul>;
 
-function Entrada({ p, firmas, entrar }: { p: Puerta; firmas: Firmas; entrar: (puesto: Puesto, apodo: string) => Promise<boolean> }) {
+function Entrada({ p, firmas, sala, entrar }: { p: Puerta; firmas: Firmas; sala: Escaneada; entrar: (puesto: Puesto, apodo: string) => Promise<boolean> }) {
   const [puesto, setPuesto] = useState<Puesto | null>(null), [apodo, setApodo] = useState(""), escaneadas = Object.entries(firmas) as [Puesto, string][];
   return <main className="mx-auto max-w-xl px-5 py-10">
     <Escudo {...p.club} className="h-24" /><h1 className={`${display} mt-5 text-4xl font-bold leading-tight`}>{p.club.nombre}</h1>
     {escaneadas.map(([k, c]) => <p key={k} className="mt-5 rounded-xl border-2 border-[#c4a882] p-4 text-base">Escaneaste la firma de {PUESTOS[k].nombre}: <b className="font-pixel text-xl">{c}</b>. Si ya estás jugando en otro navegador, escríbela ahí.</p>)}
+    {sala && <p className="mt-5 rounded-xl border-2 border-[#c4a882] p-4 text-base">Escaneaste una sala de juntas. Si ya estás jugando en otro navegador, escribe ahí estos números: <b className="font-pixel text-xl">{sala.clave}</b></p>}
     {p.terminada ? <p className="mt-3 text-lg text-zinc-400">Esta semana ya terminó.</p> : <><p className="mt-3 text-lg text-zinc-300">Hoy es tu primer día. ¿Cuál es tu puesto?</p>
       <div className="mt-6 grid gap-3">{p.puestos.map((x) => <button key={x.puesto} type="button" disabled={!x.libre} aria-pressed={puesto === x.puesto} onClick={() => setPuesto(x.puesto)} className={`${opcion} ${puesto === x.puesto ? "!border-[var(--club)]" : ""}`}>{PUESTOS[x.puesto].nombre}<span className="block text-sm font-normal text-zinc-400">{x.libre ? PUESTOS[x.puesto].hace : "Ocupado"}</span></button>)}</div>
       <form className="mt-6" onSubmit={(x) => { x.preventDefault(); if (puesto) void entrar(puesto, apodo); }}>
         <div className="flex items-end gap-3"><label className="block flex-1 text-base">Tu apodo<input value={apodo} maxLength={16} autoComplete="off" onChange={(x) => setApodo(x.target.value)} className={`${campo} mt-2`} /></label>{apodo.trim() && <Cara jugador={apodo.trim()} color={p.club.color} className="mi-entra h-[52px] w-[52px]" />}</div>
-        <p className="mt-2 text-sm text-zinc-400">Un apodo, no tu nombre completo.</p>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">Un apodo, no tu nombre completo. Quien guía la partida ve lo que decides y se entera si escribes algo que preocupe. Tus compañeros, no.</p>
         <Tecla type="submit" className="mt-5 w-full" disabled={!puesto || !apodo.trim()}>Empezar a trabajar</Tecla></form></>}
   </main>;
 }
@@ -72,15 +85,16 @@ function Llegada({ v, hacer }: { v: Vista; hacer: Hacer }) {
     <h2 className="mt-8 text-xl font-bold">¿Desde dónde trabajas hoy?</h2>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <button type="button" onClick={() => hacer({ a: "fichar", lugar: "oficina" })} className={`${opcion} overflow-hidden !p-0`}><Escena dibujo="personas" className="h-24 w-full" /><span className="block p-4">Oficina · 8 horas<span className="block text-sm font-normal text-zinc-400">Pierdes dos en el camino. Te enteras de lo que se dice y puedes arreglar las cosas de frente.</span></span></button>
-      <button type="button" disabled={v.yo.sinCasa} onClick={() => hacer({ a: "fichar", lugar: "casa" })} className={`${opcion} overflow-hidden !p-0`}><Escena dibujo="ventana" className="h-24 w-full" /><span className="block p-4">Casa · 10 horas<span className="block text-sm font-normal text-zinc-400">{v.yo.sinCasa ? "Hoy no: Don Rubén te quiere ver." : "Avanzas más en lo tuyo. Firmar cuesta horas y nadie te ve trabajar."}</span></span></button>
+      <button type="button" disabled={v.yo.sinCasa} onClick={() => hacer({ a: "fichar", lugar: "casa" })} className={`${opcion} overflow-hidden !p-0`}><Escena dibujo="ventana" className="h-24 w-full" /><span className="block p-4">Casa · 10 horas<span className="block text-sm font-normal text-zinc-400">{v.yo.sinCasa ? "Hoy no: Don Rubén te quiere ver." : "Avanzas más en lo tuyo. A las juntas entras por llamada, te cuestan horas y nadie te ve trabajar."}</span></span></button>
     </div>
   </main>;
 }
 
-function Hoy({ v, hacer, escribir, lectura, firmas }: { v: Vista; hacer: Hacer; escribir: (t: string) => Promise<string>; lectura: Lectura | null; firmas: Firmas }) {
+function Hoy({ v, hacer, escribir, lectura, firmas, juntas }: { v: Vista; hacer: Hacer; escribir: (t: string) => Promise<string>; lectura: Lectura | null; firmas: Firmas; juntas: ReactNode }) {
   const t = v.tarea!, [texto, setTexto] = useState(""), [mandando, setMandando] = useState(false), [nota, setNota] = useState(""), [marca, setMarca] = useState([false, false, false]);
   const finanzas = v.equipo.find((x) => x.puesto === "finanzas"), nombreF = finanzas?.apodo ?? "Finanzas", aDistancia = lejos(v, "finanzas") || (finanzas?.lugar ? "" : `${nombreF} no ha llegado hoy. Si llega, le va a aparecer tu petición.`);
   return <div className="grid gap-6">
+    {juntas}
     {v.yo.avisos.length > 0 && <Avisos v={v} />}
     <section><Rotulo>Solo tú lo sabes</Rotulo><ul className="mt-3 grid gap-3">{v.notas.map((n) => <Dice key={n.texto} v={v} de={n.de} antes={n.oficina ? "Se oye · " : ""}>{n.texto}</Dice>)}</ul></section>
     <section><Rotulo>Tu trabajo de hoy</Rotulo>
@@ -114,23 +128,22 @@ function Finanzas({ v, f, hacer }: { v: Vista; f: NonNullable<Vista["finanzas"]>
   </section>;
 }
 
-function Acuerdos({ v, hacer, firmas }: { v: Vista; hacer: Hacer; firmas: Firmas }) {
-  return <div className="grid gap-10">{v.acuerdos.map((a) => { const yo = a.firman.find((f) => f.puesto === v.yo.puesto), faltan = Math.max(1, a.minimo - a.firman.filter((f) => f.firma).length); return <section key={a.id}>
-    <Rotulo>{a.cerrado ? "Cerrado" : faltan > 1 ? `Faltan ${faltan} firmas` : "Falta 1 firma"}</Rotulo><h2 className={`${display} mt-1 text-2xl font-bold leading-tight`}>{a.asunto}</h2><p className="mt-2 text-base leading-relaxed text-zinc-200">{a.cuerpo}</p>
+function Acuerdos({ v, hacer, invitar }: { v: Vista; hacer: Hacer; invitar: (a: Vista["acuerdos"][number]) => ReactNode }) {
+  return <div className="grid gap-12">{v.acuerdos.map((a) => <section key={a.id}>
+    <Rotulo>{a.cerrado ? "Cerrado" : "Por acordar"}</Rotulo><h2 className={`${display} mt-1 text-2xl font-bold leading-tight`}>{a.asunto}</h2><p className="mt-2 text-base leading-relaxed text-zinc-200">{a.cuerpo}</p>
     {a.sabes && <div className="mt-4 rounded-xl border-l-4 border-[var(--club)] bg-white/[0.05] p-4"><p className="text-sm text-zinc-400">Solo tú sabes esto</p><p className="mt-1 text-base font-bold leading-relaxed">{a.sabes}</p></div>}
-    {a.cerrado ? <p className="mi-entra mt-4 border-l-4 border-[#00f2ff] pl-4 text-lg font-bold leading-snug">{a.opcion !== null && a.cerrado.decidido && <span className="block text-sm font-normal text-zinc-400">{a.opciones[a.opcion]}</span>}{a.cerrado.paso}</p> : <>
-      {a.propuso && <p className="mt-4 text-sm text-zinc-400">{a.propuso} propone la opción marcada. Si alguien la cambia, se firma de nuevo.</p>}
-      <div className="mt-3 grid gap-3">{a.opciones.map((o, i) => <button key={o} type="button" disabled={!a.mio || v.yo.listo} aria-pressed={a.opcion === i} onClick={() => a.opcion !== i && hacer({ a: "proponer", id: a.id, i })} className={`${opcion} ${a.opcion === i ? "!border-[var(--club)] bg-white/[0.08]" : ""}`}>{o}</button>)}</div>
-      {!a.mio && <p className="mt-3 text-sm text-zinc-400">No llevas firma aquí, pero puedes opinar.</p>}
-      {a.opcion !== null && a.mio && <ul className="mt-5 grid gap-3">{a.firman.map((f) => <li key={f.puesto} className={`${tarjeta} p-4`}><div className="flex items-center gap-3"><Cara jugador={f.nombre} color={v.club.color} className="h-10 w-10" /><span className="min-w-0 flex-1 font-bold">{f.nombre}</span><span className={`text-right text-sm ${f.firma ? "text-[#00f2ff]" : "text-zinc-400"}`}>{f.firma ? `Firmó ${f.puesto === v.yo.puesto ? "" : FORMA[f.firma]}` : f.lugar === "casa" ? "Falta · en casa" : f.lugar ? "Falta" : f.vacante ? "Puesto vacío" : "No ha llegado"}</span></div>
-        {!f.firma && f.puesto === v.yo.puesto && !v.yo.listo && <button type="button" onClick={() => hacer({ a: "firmar", id: a.id })} className={`${opcion} mt-3`}>Firmar desde aquí<span className="block text-sm font-normal text-zinc-400">Cuesta {v.yo.distancia === 1 ? "1 hora" : "2 horas"}.{v.yo.lugar === "oficina" && " De frente es gratis: dale tu firma a quien propuso."}</span></button>}
-        {!f.firma && f.puesto !== v.yo.puesto && yo?.firma && !v.yo.listo && (!f.lugar ? <button type="button" onClick={() => hacer({ a: "becario", id: a.id, de: f.puesto })} className="mt-2 min-h-11 text-sm text-zinc-300 underline">Que firme el becario en su lugar</button> : lejos(v, f.puesto) ? <p className="mt-2 text-sm text-zinc-400">{lejos(v, f.puesto)}</p> : <PedirFirma de={f.puesto} nombre={f.nombre} firmas={firmas} boton="Firmó conmigo" enviar={(codigo) => hacer({ a: "codigo", id: a.id, de: f.puesto, codigo })} />)}</li>)}</ul>}</>}
-  </section>; })}{!v.acuerdos.length && <p className="text-zinc-400">Hoy no hay nada que acordar.</p>}</div>;
+    {a.cerrado ? <><p className="mi-entra mt-4 border-l-4 border-[#00f2ff] pl-4 text-lg font-bold leading-snug">{a.opcion !== null && a.cerrado.decidido && <span className="block text-sm font-normal text-zinc-400">{a.opciones[a.opcion]}</span>}{a.cerrado.paso}</p>
+      {a.junta && <p className="mt-3 text-sm text-zinc-400">{comoFue(a, v.yo.puesto)}</p>}</>
+    : a.solo ? <><p className="mt-5 text-base text-zinc-300">Hoy no hay nadie más en la oficina: te toca decidir.</p><div className="mt-3 grid gap-3">{a.opciones.map((o, i) => <button key={o} type="button" onClick={() => hacer({ a: "decidir", id: a.id, i })} className={opcion}>{o}</button>)}</div></>
+    : <><p className="mt-5 text-sm text-zinc-400">Lo que está en juego</p><ul className="mt-2 grid gap-2">{a.opciones.map((o) => <li key={o} className={`${tarjeta} p-3 text-base leading-snug`}>{o}</li>)}</ul>
+      <p className="mt-4 text-sm text-zinc-400">{a.minimo ? `Firman al menos ${a.minimo} de` : "Firman"} {lista(a.firman.map((f) => `${f.puesto === v.yo.puesto ? "tú" : f.nombre}${f.vacante ? " (vacante)" : f.lugar ? "" : " (no ha llegado)"}`))}.</p>
+      <div className="mt-4">{invitar(a)}</div></>}
+  </section>)}{!v.acuerdos.length && <p className="text-zinc-400">Hoy no hay nada que acordar.</p>}</div>;
 }
 
 function Equipo({ v, hacer, firmas }: { v: Vista; hacer: Hacer; firmas: Firmas }) {
   const [con, setCon] = useState<Puesto | null>(null), enCasa = v.yo.lugar === "casa";
-  return <div><p className="text-base leading-relaxed text-zinc-300">{enCasa ? "Hoy trabajas desde casa: no hay comidas ni firmas de frente. Sí puedes echarle la mano a alguien." : "Salir a comer cuesta 2 horas y $700. Salgan de verdad: ahí es donde se cuentan las cosas."}</p>
+  return <div><p className="text-base leading-relaxed text-zinc-300">{enCasa ? "Hoy trabajas desde casa: no hay comidas. Sí puedes echarle la mano a alguien." : "Salir a comer cuesta 2 horas y $700. Salgan de verdad: ahí es donde se cuentan las cosas."}</p>
     <ul className="mt-5 grid gap-4">{v.equipo.map((q) => <li key={q.puesto} className={`${tarjeta} p-4`}><div className="flex items-center gap-3">{q.apodo ? <Cara jugador={q.apodo} color={v.club.color} /> : <span className="h-12 w-12 shrink-0 rounded-lg border-2 border-dashed border-white/20" />}<div className="min-w-0 flex-1"><p className="text-lg font-bold leading-tight">{q.apodo ?? "Vacante"}</p><p className="text-sm text-zinc-400">{q.cargo}</p></div><p className="text-right text-sm text-zinc-400">{q.listo ? "Ya terminó" : q.lugar === "oficina" ? "En la oficina" : q.lugar === "casa" ? "En casa" : q.apodo ? "No ha llegado" : ""}</p></div>
       {q.lugar && !v.yo.listo && <div className={`mt-3 grid gap-3 ${enCasa ? "" : "grid-cols-2"}`}>{!enCasa && <button type="button" disabled={v.yo.comio || v.yo.horas < 2 || q.lugar === "casa"} onClick={() => setCon(con === q.puesto ? null : q.puesto)} className={`${opcion} !text-sm`}>{q.lugar === "casa" ? "Está en casa" : v.yo.comio ? "Ya comiste" : "Ir a comer"}</button>}<button type="button" disabled={v.yo.ayudo || q.listo || v.yo.horas < 2} onClick={() => hacer({ a: "ayudar", a_quien: q.puesto })} className={`${opcion} !text-sm`}>{v.yo.ayudo ? "Ya ayudaste" : "Darle 2 horas"}</button></div>}
       {con === q.puesto && !v.yo.comio && <><p className="mt-3 text-sm text-zinc-400">Pídele su firma de hoy para que quede el recibo.</p><PedirFirma de={q.puesto} nombre={q.apodo!} firmas={firmas} boton="Vamos" enviar={async (codigo) => { const s = await hacer({ a: "comer", con: q.puesto, codigo }); if (s) setCon(null); return s; }} /></>}</li>)}</ul></div>;
@@ -142,13 +155,13 @@ function Yo({ v, codigo, hacer }: { v: Vista; codigo: string; hacer: Hacer }) {
   const barra = (n: string, x: number) => <div><p className="flex justify-between text-sm text-zinc-400"><span>{n}</span><b className="text-[#f6f3ec] tabular-nums">{x}</b></p><div className="mt-1 flex gap-[2px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2 flex-1" style={{ background: x > i * 10 + 4 ? (x < 35 ? "#c4a882" : "var(--club)") : "#22222e" }} />)}</div></div>;
   const pendiente = v.tarea?.estado !== "hecha", sinCerrar = v.acuerdos.some((a) => a.mio && !a.cerrado);
   return <div className="grid gap-8">
-    <section className={`${tarjeta} p-5 text-center`}>{v.yo.lugar === "casa" ? <><Rotulo>Hoy trabajas desde casa</Rotulo><p className="mt-3 text-base leading-relaxed text-zinc-300">Tu firma de frente no sirve hoy. Los acuerdos los firmas desde «Acuerdos», y cada uno te cuesta {v.yo.distancia === 1 ? "una hora" : "dos horas"}.</p></>
-      : <><Rotulo>Tu firma de hoy</Rotulo><p className="font-pixel mt-2 text-5xl tracking-[0.2em]">{v.yo.firma}</p>{qr && <img src={qr} alt="Código con tu firma de hoy" className="mx-auto mt-4 h-44 w-44" />}<p className="mt-4 text-sm leading-relaxed text-zinc-400">Dásela solo a quien ya te convenció, y de frente. Mañana cambia.</p></>}</section>
+    <section className={`${tarjeta} p-5 text-center`}>{v.yo.lugar === "casa" ? <><Rotulo>Hoy trabajas desde casa</Rotulo><p className="mt-3 text-base leading-relaxed text-zinc-300">Nadie puede pedirte la firma de frente. A las juntas entras por llamada, y cada una te cuesta {v.yo.distancia === 1 ? "una hora" : "dos horas"}.</p></>
+      : <><Rotulo>Tu firma de hoy</Rotulo><p className="font-pixel mt-2 text-5xl tracking-[0.2em]">{v.yo.firma}</p>{qr && <img src={qr} alt="Código con tu firma de hoy" className="mx-auto mt-4 h-44 w-44" />}<p className="mt-4 text-sm leading-relaxed text-zinc-400">{v.yo.puesto === "finanzas" ? "Autoriza gastos y comprueba comidas. Dásela solo a quien ya te convenció. Mañana cambia." : "Comprueba que fuiste a comer con alguien. Dásela de frente. Mañana cambia."}</p></>}</section>
     <section className="grid gap-4">{barra("Lo que piensa Don Rubén de ti", v.yo.jefe)}{barra("Lo que piensa el equipo de ti", v.yo.equipo)}</section>
     <section><Rotulo>Tu reporte del día</Rotulo>{v.yo.listo ? <p className="mt-3 text-base text-zinc-300">Ya lo entregaste. Falta que cierre el día.</p> : <>
       <p className="mt-2 text-base text-zinc-300">Don Rubén solo sabe lo que tú le cuentes. Marca qué le dices.</p>
       <div className="mt-3 grid gap-2">{v.yo.hechos.map((h, i) => <label key={i} className="flex gap-3 rounded-xl border border-white/10 p-3 text-base leading-snug"><input type="checkbox" checked={contar.includes(i)} onChange={() => setContar(contar.includes(i) ? contar.filter((x) => x !== i) : [...contar, i])} className="mt-1 h-5 w-5 shrink-0 accent-[#00f2ff]" /><span>{h.texto}{h.delicado && <span className="block text-sm text-[#c4a882]">No le va a gustar.</span>}</span></label>)}{!v.yo.hechos.length && <p className="text-sm text-zinc-500">Todavía no haces nada hoy.</p>}</div>
-      {(pendiente || sinCerrar) && <p className="mt-3 text-sm text-[#c4a882]">{pendiente ? "Tu trabajo de hoy sigue sin hacerse. " : ""}{sinCerrar ? "Hay un acuerdo sin cerrar." : ""}</p>}
+      {(pendiente || sinCerrar) && <p className="mt-3 text-sm text-[#c4a882]">{pendiente ? "Tu trabajo de hoy sigue sin hacerse. " : ""}{sinCerrar ? "Falta una junta: puedes entregar y luego ir, pero ve." : ""}</p>}
       <Tecla className="mt-4 w-full" onClick={() => { if ((pendiente || sinCerrar) && !seguro) setSeguro(true); else void hacer({ a: "reporte", contar }); }}>{seguro ? "Sí, terminar así" : "Terminar mi día"}</Tecla></>}</section>
   </div>;
 }
@@ -168,21 +181,21 @@ function Final({ v }: { v: Vista }) {
   return <main className="mx-auto max-w-3xl px-5 py-8"><Cancha partido={f.partido} color={v.club.color} nombre={v.club.nombre} saltar={visto} onFin={() => setVisto(true)} />
     {!visto ? <button type="button" onClick={() => setVisto(true)} className="mt-4 min-h-11 w-full text-sm text-zinc-500">Saltar al resultado</button> : <div className="mi-entra">
       <h1 className={`${display} mt-6 text-balance text-4xl font-bold leading-tight sm:text-5xl`}>{d > 0 ? "Ganaron." : d === 0 ? "Empataron." : "Perdieron."} {f.titulo}.</h1>
-      <p className="mt-3 text-lg text-zinc-300">Fueron {f.gente.toLocaleString("es-MX")} personas. {f.neto >= 0 ? `Quedan ${pesos(f.neto)}.` : `Deben ${pesos(-f.neto)}.`} Cerraron {f.decididos} de {f.total} acuerdos y {f.enPersona} {f.enPersona === 1 ? "firma fue" : "firmas fueron"} de frente.</p>
+      <p className="mt-3 text-lg text-zinc-300">Fueron {f.gente.toLocaleString("es-MX")} personas. {f.neto >= 0 ? `Quedan ${pesos(f.neto)}.` : `Deben ${pesos(-f.neto)}.`} Cerraron {f.decididos} de {f.total} acuerdos.{f.juntas > 0 && ` Se juntaron ${f.juntas === 1 ? "una vez" : `${f.juntas} veces`}, ${f.minutos} minutos en total${f.deFrente === f.juntas ? ", siempre de frente" : `, ${f.deFrente} de frente`}.`}</p>
       <Cuentas v={v} />
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Lo que nadie estaba diciendo</h2>
       <ul className="mt-4 grid gap-3">{f.secretos.map((s) => <li key={s.puesto} className={`${tarjeta} flex gap-3 p-4`}><Cara jugador={s.nombre} color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[var(--club)]">{s.nombre}</p><p className="mt-1 text-base leading-relaxed">{s.texto}</p></div></li>)}
         <li className={`${tarjeta} flex gap-3 p-4`}><Cara de="Ramiro" color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[#c4a882]">Ramiro</p><p className="mt-1 text-base leading-relaxed">{f.ramiro}</p></div></li></ul>
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Sus acuerdos, con todo sobre la mesa</h2>
       <div className="mt-4 grid gap-3">{f.acuerdos.map((a) => <details key={a.asunto} className={`${tarjeta} p-4`}><summary className="cursor-pointer text-lg font-bold">{a.asunto}<span className="block text-sm font-normal text-zinc-400">{a.eligio}</span></summary><p className="mt-3 text-base">{a.paso}</p><ul className="mt-3 grid gap-2 text-base text-zinc-300">{a.sabian.map((s) => <li key={s.nombre}><b className="text-[#f6f3ec]">{s.nombre} sabía:</b> {s.texto}</li>)}</ul></details>)}</div>
-      <h2 className={`${display} mt-12 text-3xl font-bold`}>Platíquenlo</h2><ol className="mt-4 grid gap-3 text-lg"><li>¿Qué sabías que los demás necesitaban? ¿Por qué no lo dijiste?</li><li>¿A quién le tocó pagar el jueves? ¿Lo harían igual?</li><li>¿Qué cambió cuando se vieron en persona?</li></ol>
+      <h2 className={`${display} mt-12 text-3xl font-bold`}>Platíquenlo</h2><ol className="mt-4 grid gap-3 text-lg"><li>¿Qué sabías que los demás necesitaban? ¿Por qué no lo dijiste?</li><li>¿A quién le tocó pagar el jueves? ¿Lo harían igual?</li><li>¿Qué supieron hasta que se sentaron a hablar?</li></ol>
       <p className="mt-8 text-sm leading-relaxed text-zinc-500">Solo tú ves esto: trabajaste {v.yo.enCasa} {v.yo.enCasa === 1 ? "día" : "días"} desde casa y {v.yo.mintio ? `le dijiste a Don Rubén que ya habías terminado sin ser cierto ${v.yo.mintio === 1 ? "una vez" : `${v.yo.mintio} veces`}` : "nunca le dijiste a Don Rubén que habías terminado sin ser cierto"}.</p></div>}</main>;
 }
 
 const PESTANAS = [["hoy", "Hoy"], ["acuerdos", "Acuerdos"], ["equipo", "Equipo"], ["yo", "Tú"]] as const;
 export default function Semana({ codigo }: { codigo: string }) {
-  const [r, setR] = useState<Resp | null>(null), [ver, setVer] = useState<(typeof PESTANAS)[number][0]>("hoy"), [error, setError] = useState(""), [aviso, setAviso] = useState(""), [lectura, setLectura] = useState<{ dia: number; l: Lectura } | null>(null), [firmas, setFirmas] = useState<Firmas>({}), [ocupado, setOcupado] = useState(false);
-  const url = `/api/academia/semana/${codigo}`, turno = useRef(0), enVuelo = useRef({ mandar: false, leer: false }), cada = useRef(1);
+  const [r, setR] = useState<Resp | null>(null), [ver, setVer] = useState<(typeof PESTANAS)[number][0]>("hoy"), [error, setError] = useState(""), [aviso, setAviso] = useState(""), [lectura, setLectura] = useState<{ dia: number; l: Lectura } | null>(null), [firmas, setFirmas] = useState<Firmas>({}), [escaneada, setEscaneada] = useState<Escaneada>(null), [ocupado, setOcupado] = useState(false);
+  const url = `/api/academia/semana/${codigo}`, turno = useRef(0), enVuelo = useRef({ mandar: false, leer: false }), cada = useRef(1), enSala = useRef(false);
   const pedir = useCallback(async (cuerpo?: unknown, a = url): Promise<Resp> => {
     const cual = cuerpo ? "mandar" : "leer";
     if (enVuelo.current.mandar || enVuelo.current[cual]) return {};
@@ -201,35 +214,53 @@ export default function Semana({ codigo }: { codigo: string }) {
     } catch { return { error: "Sin conexión. Intenta otra vez." }; }
     finally { enVuelo.current[cual] = false; }
   }, [url]);
+  // Al salir de una junta la semana ya cambió: se vuelve a leer.
+  const sala: Sala = useJunta(codigo, (e) => { if (e) setError(e); void pedir(); }), { entrar: entrarSala, volver: volverSala } = sala, abierta = !!sala.x && !sala.mini;
+  useEffect(() => { enSala.current = abierta; }, [abierta]);
   useEffect(() => {
-    // Escanearon la firma de alguien: se queda puesta y se quita de la barra.
-    const escaneo = () => { const m = /^#f=(\w+)\.(\d{4})$/.exec(location.hash); if (m && Object.hasOwn(PUESTOS, m[1])) { setFirmas({ [m[1]]: m[2] }); history.replaceState(null, "", location.pathname); setAviso(`Ya tienes la firma de ${PUESTOS[m[1] as Puesto].nombre}. Úsala donde la necesites.`); } };
+    // Escanearon la firma de alguien o una sala: se queda puesta y se quita de la barra.
+    const escaneo = () => { const q = /^#j=([a-z-]{3,20})\.(\d{4})$/.exec(location.hash); if (q) { setEscaneada({ id: q[1], clave: q[2] }); history.replaceState(null, "", location.pathname); } const m = /^#f=(\w+)\.(\d{4})$/.exec(location.hash); if (m && Object.hasOwn(PUESTOS, m[1])) { setFirmas({ [m[1]]: m[2] }); history.replaceState(null, "", location.pathname); setAviso(`Ya tienes la firma de ${PUESTOS[m[1] as Puesto].nombre}. Úsala donde la necesites.`); } };
     let k = 0;
-    const t0 = setTimeout(() => { escaneo(); void pedir().then((j) => { if (j.error) setError(j.error); }); }, 0);
-    const t = setInterval(() => { if (document.visibilityState === "visible" && cada.current && ++k % cada.current === 0) void pedir(); }, 6_000);
+    const t0 = setTimeout(() => { escaneo(); void pedir().then((j) => {
+      if (j.error) setError(j.error);
+      // Se recargó la página a media junta: los demás están esperando, así que regresa sola.
+      const a = j.vista?.fase === "abierto" && j.vista.acuerdos.find((x) => x.sala?.dentro); if (a) void volverSala(a.id);
+    }); }, 0);
+    const t = setInterval(() => { if (document.visibilityState === "visible" && cada.current && ++k % (enSala.current ? 5 : cada.current) === 0) void pedir(); }, 6_000);
     const vuelve = () => { if (document.visibilityState === "visible") void pedir(); };
     window.addEventListener("hashchange", escaneo); document.addEventListener("visibilitychange", vuelve);
     return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener("hashchange", escaneo); document.removeEventListener("visibilitychange", vuelve); };
-  }, [pedir]);
+  }, [pedir, volverSala]);
   useEffect(() => { if (!error) return; const t = setTimeout(() => setError(""), 6_000); return () => clearTimeout(t); }, [error]);
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 5_000); return () => clearTimeout(t); }, [aviso]);
-  const v = r?.vista, llama = v?.ping?.texto ?? "";
-  useEffect(() => { if (llama) navigator.vibrate?.([60, 40, 60]); }, [llama]);
+  const v = r?.vista, llama = v?.ping?.texto ?? "", espera = v?.fase === "abierto" && v.yo.lugar ? v.acuerdos.find((a) => !a.cerrado && a.sala && !a.sala.dentro && !a.sala.empezo && a.mio) : undefined, esperan = espera ? lista(espera.sala!.gente) : "";
+  useEffect(() => { if (llama || esperan) navigator.vibrate?.([60, 40, 60]); }, [llama, esperan]);
+  const puede = v?.fase === "abierto" && !!v.yo.lugar;
+  useEffect(() => {
+    // Con la clave escaneada entra directo, en cuanto ya haya llegado a trabajar.
+    if (!puede || !escaneada) return;
+    const t = setTimeout(() => { setEscaneada(null); void entrarSala(escaneada.id, escaneada.clave).then((e) => { if (e) setError(e); }); }, 0);
+    return () => clearTimeout(t);
+  }, [puede, escaneada, entrarSala]);
+  useEffect(() => { if (!abierta) return; document.documentElement.style.overflow = "hidden"; return () => { document.documentElement.style.overflow = ""; }; }, [abierta]);
   const mandar = async (cuerpo: unknown) => { if (enVuelo.current.mandar) return false; setOcupado(true); const j = await pedir(cuerpo); setOcupado(false); setError(j.error ?? ""); return !j.error; };
   const hacer: Hacer = (x) => mandar(x);
-  const escribir = async (texto: string) => { if (enVuelo.current.mandar) return ""; setOcupado(true); const j = await pedir({ texto }, `${url}/correo`); setOcupado(false); if (j.lectura && j.vista) setLectura({ dia: j.vista.dia, l: j.lectura }); return j.pausa ? "Antes de mandarlo, platícalo con quien guía y escríbelo de otra forma." : j.error ?? ""; };
+  const escribir = async (texto: string) => { if (enVuelo.current.mandar) return ""; setOcupado(true); const j = await pedir({ texto }, `${url}/correo`); setOcupado(false); if (j.lectura && j.vista) setLectura({ dia: j.vista.dia, l: j.lectura }); return j.pausa ? PAUSA[j.pausa] : j.error ?? ""; };
   const color = v?.club.color ?? r?.club?.color ?? "#00f2ff";
   const marco = (x: ReactNode) => <div className="min-h-dvh bg-[#050508] text-[#f6f3ec]" style={{ "--club": color } as CSSProperties}>
-    {ocupado && <div role="progressbar" aria-label="Enviando" className="ac-linea fixed inset-x-0 top-0 z-40 h-1 bg-[var(--club)]" />}{x}
+    {ocupado && <div role="progressbar" aria-label="Enviando" className="ac-linea fixed inset-x-0 top-0 z-40 h-1 bg-[var(--club)]" />}{sala.x && <Junta sala={sala} codigo={codigo} color={color} />}<div inert={abierta} className={sala.x && sala.mini ? "lg:pr-[26rem]" : ""}>{x}</div>
     {aviso && !error && <p role="status" className="mi-entra fixed inset-x-4 top-4 z-30 mx-auto max-w-lg rounded-xl border-2 border-[var(--club)] bg-[#12121b] p-4 text-base font-bold">{aviso}</p>}{error && <p role="alert" className="mi-entra fixed inset-x-4 top-4 z-30 mx-auto max-w-lg rounded-xl border-2 border-[#c4a882] bg-[#12121b] p-4 text-base font-bold">{error}</p>}
     <style>{`@keyframes ac-jefe{0%{transform:translateY(110%)}60%{transform:translateY(-6px)}100%{transform:none}}@keyframes ac-ojos{0%,95%,100%{opacity:1}97%{opacity:0}}@keyframes ac-linea{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}@media (prefers-reduced-motion:no-preference){.ac-jefe{animation:ac-jefe .5s cubic-bezier(.34,1.4,.64,1) both}.ac-ojos{animation:ac-ojos 5s linear infinite}.ac-linea{animation:ac-linea 1s ease-in-out infinite}}`}</style></div>;
   if (!r) return marco(<p className="p-10 text-center text-zinc-500"><span className="mi-anillo" /></p>);
-  if (!r.dentro || !v) return marco(r.puestos ? <Entrada p={r as Puerta} firmas={firmas} entrar={(puesto, apodo) => mandar({ a: "entrar", puesto, apodo })} /> : <p className="p-10 text-center text-lg">{r.error ?? "Esa partida no existe."}</p>);
+  if (!r.dentro || !v) return marco(r.puestos ? <Entrada p={r as Puerta} firmas={firmas} sala={escaneada} entrar={(puesto, apodo) => mandar({ a: "entrar", puesto, apodo })} /> : <p className="p-10 text-center text-lg">{r.error ?? "Esa partida no existe."}</p>);
   if (v.fase === "espera") return marco(<Espera v={v} />);
   if (v.fase === "final") return marco(<Final v={v} />);
   if (v.fase === "noche") return marco(<Noche key={v.dia} v={v} />);
   if (!v.yo.lugar) return marco(<Llegada v={v} hacer={hacer} />);
   const pend = { hoy: v.tarea?.estado !== "hecha" || !!v.finanzas?.permisos.length || !!v.finanzas?.gastos.length, acuerdos: v.acuerdos.some((a) => a.mio && !a.cerrado), equipo: false, yo: false };
+  const invitar = (a: Vista["acuerdos"][number]) => <Invitacion key={a.id} a={a} v={v} sala={sala} hacer={hacer} />;
+  // Primero lo que se tiene que firmar hoy. A quien no firma solo le aparece si ya hay alguien esperando.
+  const juntas = v.acuerdos.filter((a) => !a.cerrado && !a.solo && (a.mio || (a.sala && !a.sala.empezo) || a.sala?.dentro)), decide = v.acuerdos.filter((a) => a.solo && !a.cerrado);
   return marco(<>
     <header className="sticky top-0 z-10 border-b border-white/10 bg-[#050508] px-4 py-3"><div className="mx-auto max-w-2xl">
       <div className="flex items-center gap-3"><Escudo {...v.club} className="h-9" /><div className="min-w-0 flex-1"><p className="truncate leading-tight"><span className={`${display} text-lg font-bold`}>{DIAS[v.dia - 1]}</span></p><p className="truncate text-xs text-zinc-400">{PUESTOS[v.yo.puesto].nombre}</p></div>
@@ -238,13 +269,16 @@ export default function Semana({ codigo }: { codigo: string }) {
       <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] text-zinc-400"><span className="flex gap-3"><span>Afición <b className="text-[#f6f3ec]">{v.aficion}</b></span><span>Ánimo <b className="text-[#f6f3ec]">{v.animo}</b></span><span>Confianza <b className="text-[#f6f3ec]">{v.confianza}</b></span></span>{v.cierraEn && <span>cierra {enMx(v.cierraEn, { hour: "numeric" })}</span>}</p>
     </div></header>
     {/* Las cuatro secciones siguen montadas: cambiar de pestaña no borra el correo que se está escribiendo. */}
-    <main className={`mx-auto max-w-2xl px-4 pt-6 ${v.ping ? "pb-[31rem]" : "pb-32"}`}>
-      <div hidden={ver !== "hoy"} className="mi-entra"><Hoy v={v} hacer={hacer} escribir={escribir} lectura={lectura?.dia === v.dia ? lectura.l : null} firmas={firmas} /></div>
-      <div hidden={ver !== "acuerdos"} className="mi-entra"><Acuerdos v={v} hacer={hacer} firmas={firmas} /></div>
+    <main className={`mx-auto max-w-2xl px-4 pt-6 ${v.ping ? "pb-[31rem]" : "pb-48"}`}>
+      <div hidden={ver !== "hoy"} className="mi-entra"><Hoy v={v} hacer={hacer} escribir={escribir} lectura={lectura?.dia === v.dia ? lectura.l : null} firmas={firmas} juntas={juntas.length + decide.length > 0 && <section className="grid gap-5">
+        {juntas.map((a) => <div key={a.id}><Rotulo>{a.mio ? "Hoy se tienen que juntar" : "Hay junta"}</Rotulo><h2 className={`${display} mb-3 mt-1 text-2xl font-bold leading-tight`}>{a.asunto}</h2>{invitar(a)}</div>)}
+        {decide.map((a) => <button key={a.id} type="button" onClick={() => { setVer("acuerdos"); scrollTo({ top: 0 }); }} className={opcion}>Te toca decidir: {a.asunto}<span className="mt-1 block text-sm font-normal text-zinc-400">Hoy no hay nadie más en la oficina.</span></button>)}</section>} /></div>
+      <div hidden={ver !== "acuerdos"} className="mi-entra"><Acuerdos v={v} hacer={hacer} invitar={invitar} /></div>
       <div hidden={ver !== "equipo"} className="mi-entra"><Equipo v={v} hacer={hacer} firmas={firmas} /></div>
       <div hidden={ver !== "yo"} className="mi-entra"><Yo v={v} codigo={codigo} hacer={hacer} /></div></main>
-    <div className="fixed inset-x-0 bottom-0 z-20">
+    <div className={`fixed inset-x-0 bottom-0 z-20 ${sala.x && sala.mini ? "lg:right-[26rem]" : ""}`}>
       {v.ping && <div role="dialog" aria-label="Mensaje de Don Rubén" className="ac-jefe mx-auto max-w-2xl px-3 pb-3"><div className="rounded-2xl border-2 border-[#c4a882] bg-[#f6f3ec] p-4 text-[#0d0d14] shadow-[0_-10px_40px_#000]"><div className="flex items-center gap-3"><Cara de="Don Rubén" color={color} className="h-16 w-16" /><div className="min-w-0"><p className="text-sm font-bold text-[#94702f]">Don Rubén, tu jefe</p><p className={`${display} mt-1 text-xl font-bold leading-tight`}>{v.ping.texto}</p></div></div><div className="mt-3 grid gap-2">{v.ping.opciones.map((o) => <button key={o.r} type="button" onClick={() => hacer({ a: "ping", r: o.r })} className="mi-press min-h-11 rounded-lg border-2 border-[#0d0d14]/20 px-3 py-1 text-left text-base font-bold hover:border-[#0d0d14]">{o.texto}</button>)}</div></div></div>}
+      {sala.x ? <div className="lg:hidden"><Barra sala={sala} /></div> : espera && ver !== "hoy" && <button type="button" onClick={() => { setVer("hoy"); scrollTo({ top: 0 }); }} className="mi-entra flex min-h-14 w-full items-center gap-3 bg-[var(--club)] px-4 text-left font-bold text-[#050508]"><span aria-hidden="true" className="ac-ojos h-3 w-3 bg-[#050508]" /><span className="min-w-0 flex-1 truncate">{esperan} {espera.sala!.gente.length > 1 ? "te esperan" : "te espera"} en la sala</span><span>Ir</span></button>}
       <nav aria-label="Secciones" className="border-t border-white/10 bg-[#0b0b12] pb-[env(safe-area-inset-bottom)]"><ul className="mx-auto grid max-w-2xl grid-cols-4">{PESTANAS.map(([k, n]) => <li key={k}><button type="button" aria-current={ver === k ? "page" : undefined} onClick={() => { setVer(k); scrollTo({ top: 0 }); }} className={`relative min-h-14 w-full text-sm ${ver === k ? "font-bold text-[var(--club)]" : "text-zinc-400"}`}>{n}{pend[k] && <span aria-label="pendiente" className="absolute right-[18%] top-3 h-2 w-2 bg-[#c4a882]" />}</button></li>)}</ul></nav>
     </div>
   </>);

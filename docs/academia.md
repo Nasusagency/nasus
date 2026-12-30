@@ -1,0 +1,129 @@
+# Academia · plan por fases
+
+**Para qué existe.** Cada vez más gente va a llegar al trabajo sin saber platicar, debatir ni decidir con otros. Aquí se
+practica: se juega a llevar una empresa y, para que avance, hay que verse, hablar y ponerse de acuerdo. Saber la teoría no es
+lo mismo que haberlo hecho todos los días; esto es la parte de haberlo hecho.
+
+Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol` hasta que se decida publicarlo.
+
+## Las seis reglas (mandan sobre todo lo demás)
+
+1. **Se tienen que juntar.** Nada de «me conecto y me salgo». Para firmar algo hay que terminar un juego sencillo, estar juntos
+   al menos 15 minutos, contarse lo que cada quien sabe y ponerse de acuerdo.
+2. **El trabajo te busca.** Avisa, insiste y te llama. Puedes marcarle a alguien, que parezca reunión, y seguir trabajando
+   durante la llamada. En el celular se puede; en tableta o computadora se juega mejor.
+3. **Los avisos a un adulto no aparecen en el juego.** Interrumpen y cambian cómo se porta la gente.
+4. **Todo se mide.** Cada decisión deja un dato. Al final se sabe qué haces bien, qué te falta y con qué se demuestra.
+5. **Tres semanas y casi cualquier empresa.** Programado, sin IA donde se pueda: ni gasto ni errores. Tres niveles.
+6. **Casos reales y miles de simulaciones** en los niveles 2 y 3. Cada nivel se adapta al tiempo de la gente.
+
+## Los tres niveles
+
+| | 1 · Jugar | 2 · Aprender haciendo | 3 · Profesional |
+|---|---|---|---|
+| Para quién | Desde prepa, sin saber nada | Prepa avanzada y universidad | Por terminar la carrera, con licenciatura, maestría o doctorado |
+| Empresa | Inventada y divertida (un club, una agencia de influencers) | De verdad en todo menos el nombre: una farmacéutica que arranca o que hay que reestructurar | Un producto nuevo dentro de una empresa |
+| Con quién | De 3 a 5, casi siempre juntos | Equipos de 4 a 8 | Una persona y su tutor |
+| Tiempo | Tres semanas, media hora o una hora al día | Curso de verano: tres semanas intensas | Una o dos horas por semana |
+| Cómo se siente | Juegos y decisiones | Juntas con personajes de IA, más datos que cuidar, antes y después | Correos, tono, números. Cualquier descuido cuesta, como en la vida real |
+| IA | Ninguna | En las juntas y al revisar escritos | En casi todo, con una persona de experiencia que revisa |
+| Al final | Qué hiciste y qué te toca practicar | Lo mismo, comparado con el primer día | Portafolio con evidencia para el CV y plan de trabajo |
+
+## Fases
+
+| Fase | Qué queda | Estado |
+|---|---|---|
+| 1 · La semana | Cinco días, cinco puestos, cada quien en su celular y nadie con la historia completa | Hecha |
+| **2A · La junta** | Ningún acuerdo se firma sin reunirse: seis juegos, 15 minutos juntos, cartas sobre la mesa, voto a la vez y firma. Cada decisión queda guardada | Hecha en la rama |
+| 2B · La llamada | Voz y video dentro del juego, en una ventana que te deja seguir trabajando. Sin grabar | Sigue |
+| 2C · El trabajo te busca | Avisos al celular con la página cerrada, jefe insistente, citas a las que hay que llegar | |
+| 3 · Medir | El resultado de cada persona, lo que ve la familia o el tutor y la comparación entre semanas | |
+| 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | |
+| 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
+| 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
+
+Ninguna fase empieza sin probar la anterior con gente de verdad. La primera prueba es con adultos conocidos.
+
+## Fase 2A · La junta
+
+Está hecha contra un problema muy estudiado: en una reunión la gente habla de lo que todos ya saben y casi nunca saca lo que
+solo sabe uno (Stasser y Titus, 1985). Por eso en cada junta el dato importante lo trae una sola persona.
+
+1. **Entrar.** Quien abre la sala recibe cuatro números y se los tiene que decir a los demás. El reloj solo corre cuando están
+   todos; si alguien se sale, se detiene.
+2. **Romper el hielo.** Tres preguntas de risa. Todos señalan a la vez.
+3. **El juego** (hasta el minuto 10). Uno distinto por acuerdo:
+
+   | Juego | Qué hacen | Qué practica |
+   |---|---|---|
+   | El infiltrado | Una persona trae otra palabra y no lo sabe | Leer a la gente, hablar sin decir todo |
+   | El orden | Cada quien tiene reglas que los demás no ven | Organizarse, no acaparar |
+   | ¿Cuánto es? | A cada quien le llega un dato; alguno no sirve | Números, cambiar de idea con razones |
+   | La caja común | Poner para todos o quedárselo, a escondidas | Confianza, tentación, reclamar bien |
+   | La caja fuerte | Uno ve los botones y los demás el instructivo | Explicarse bajo presión |
+   | Retrato hablado | Describir de memoria una cara que viste segundos | Preguntar, no fiarse de una sola versión |
+
+4. **Cartas sobre la mesa.** Cada quien decide: contarlo todo, contar una parte o guardárselo. Los demás ven qué escogió.
+5. **Votar a la vez.** Si no coinciden, hablan y votan otra vez. Se vale «me sumo aunque yo haría otra cosa».
+6. **¿A quién le duele?** Escogen quién paga esta decisión, y quién se lo va a decir.
+7. **Firmar.** Se abre al minuto 15.
+
+Nadie decide solo: si un acuerdo lleva una sola firma, hay que invitar a alguien más del equipo. Los puestos vacíos los cubre
+el becario. Quien juega completamente solo decide sin junta, porque no hay con quién.
+
+## Qué se mide
+
+La base es el marco con el que la OCDE midió el trabajo en equipo en PISA 2015: entenderse, actuar y organizarse. Se le suma lo
+que importa en una empresa.
+
+| Factor | De qué decisiones sale |
+|---|---|
+| Entenderse con otros | Rondas ganadas, errores y tiempo en La caja fuerte y Retrato hablado |
+| Compartir lo que sabe | Qué hizo con su carta, y si la carta era un error suyo, el secreto de alguien más o algo que le pidió callar el jefe |
+| Cambiar de idea con razones | Votos que cambian después de hablar; qué tanto mejora su cálculo entre «a ojo» y el final |
+| Sostener lo que piensa | Votos que no cambian aunque sea la única persona que opina así |
+| Cooperar | Lo que pone en la caja común, con y sin tentación |
+| Dar la cara | Ofrecerse a dar la mala noticia; contarle al jefe lo delicado |
+| Ver a quién le afecta | Aciertos en «¿a quién le duele?» |
+| Manejar números | «¿Cuánto es?», gastos que autoriza o frena |
+| Organizarse | Llegar a la hora de la cita, terminar su tarea, repartirse el trabajo en El orden |
+| Escribir para que le entiendan | Las tres cosas que pide cada correo |
+
+Reglas para no engañarse:
+
+- Un factor se muestra con el número de decisiones que lo respaldan. Con pocas, se dice «todavía no alcanza para saberlo».
+- Se compara a la persona **consigo misma** entre semanas; nunca se hace una lista de mejores y peores.
+- No es una prueba psicológica ni un diagnóstico: es como un examen de inglés sin certificado. Dice qué hiciste y qué practicar.
+
+## Menores y adultos
+
+- Dentro del juego no aparece ningún aviso de que un adulto se enteró de algo. El tutor lo ve en su panel y decide cómo acercarse.
+- Lo que sí se dice, una sola vez y en una frase, es que quien guía puede ver sus decisiones. La familia lo acepta por escrito
+  antes de empezar. Esconderlo por completo rompería la confianza el día que se descubra, y con menores además no se puede.
+- Lo que alguien cuente y preocupe (que lo lastiman, que quiere hacerse daño) llega de inmediato al tutor, sin que nadie más del
+  equipo lo note.
+- Apodos, sin cuentas, correos ni teléfonos. Se borra solo a los 45 días.
+- Antes de abrirlo a menores: autorización de madre, padre o tutor y aviso de privacidad propio.
+
+## De dónde salen los casos (niveles 2 y 3)
+
+- Los casos de Harvard tienen derechos de autor y piden permiso hasta para copiarlos; no se adaptan. MIT Sloan publica los suyos
+  con licencia Creative Commons: antes de usar uno hay que revisar cuál variante trae y si permite cobrar.
+- Lo seguro es escribir los nuestros con **hechos públicos** (expedientes, informes, notas), con sus fuentes al final y sin
+  aparentar que una universidad nos avala. La idea de que cada puesto sepa algo distinto y choque con los demás sí es de todos:
+  Harvard la usa en su simulación del Everest.
+- Cada caso se juega solo miles de veces antes de que lo toque una persona: tiene que poder ganarse, no puede haber una jugada que
+  siempre gane y lo fácil tiene que cobrarse después.
+
+## Certificado
+
+El nivel 3 entrega evidencia de lo que la persona hizo. No se le llama certificación oficial: eso en México lo da el CONOCER, a
+través de una entidad acreditada y con un estándar registrado. Si el nivel 3 funciona, ese es el camino para que valga más.
+
+## Fuentes
+
+- Stasser y Titus (1985), *Pooling of Unshared Information in Group Decision Making*: <https://www.uni-muenster.de/imperia/md/content/psyifp/aeechterhoff/vorlesungkommunikation/stasser_titus_unsharedinfogroupdisc_jpsp1985.pdf>
+- OCDE, *How does PISA measure students' ability to collaborate?*: <https://www.oecd.org/education/how-does-pisa-measure-students-ability-to-collaborate_f21387f6-en>
+- Simulación del Everest (Harvard): <https://he.hbsp.harvard.edu/simulation-everest-20230925.html>
+- MIT Sloan, biblioteca de casos: <https://mitsloan.mit.edu/teaching-resources-library/about-teaching-resources-library>
+- CONOCER, guía de acreditación: <https://conocer.gob.mx/wp-content/uploads/2026/03/guia-para-la-acreditacion-inicial.pdf>

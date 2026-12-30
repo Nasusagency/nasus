@@ -2,15 +2,16 @@ import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
 import { LISTA_PUESTOS, type Puesto } from "./futbol";
+import { leerTodo } from "@/lib/supabase/paginar";
 import { alCorriente, type Paso, type Semana } from "./semana";
 
-/** Partidas de «La semana» (`academia_semanas`, 0110). Nunca escribe en consola lo que pasa en una partida. */
+/** Partidas de «La semana», con sus juntas y decisiones (0110). Nunca escribe en consola lo que pasa en una partida. */
 const LETRAS = "abcdefghjkmnpqrstuvwxyz23456789";
 export const esCodigo = (v: unknown): v is string => typeof v === "string" && /^[a-z2-9]{7}$/.test(v);
 export const huella = (llave: string) => createHash("sha256").update(llave).digest("hex");
 export const nuevaLlave = () => randomBytes(24).toString("base64url");
 export const galleta = (codigo: string) => `nasus_semana_${codigo}`;
-const base = () => { const c = createServiceClient(); if (!c) throw new Error("sin_base"); return c; };
+export const base = () => { const c = createServiceClient(); if (!c) throw new Error("sin_base"); return c; };
 
 export async function crearSemana(estado: Semana): Promise<string> {
   const codigo = Array.from({ length: 7 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
@@ -33,6 +34,13 @@ async function leer(codigo: string): Promise<{ estado: Semana; version: number }
   if (error) throw new Error(error.code || "leer");
   return data as { estado: Semana; version: number } | null;
 }
+/** Guarda la partida (o una junta) y sus decisiones en un solo paso. Falso = alguien más escribió en medio: hay que volver a leer. */
+export async function guardar(codigo: string, version: number, estado: { ev?: unknown[] }, junta: string | null = null): Promise<boolean> {
+  const { ev, ...limpio } = estado, { data, error } = await base().rpc("academia_guardar", { p_codigo: codigo, p_version: version, p_estado: limpio, p_junta: junta, p_eventos: ev ?? [] });
+  if (error) throw new Error(error.code || "guardar");
+  return data === true;
+}
+export const espera = (i: number) => new Promise((ok) => setTimeout(ok, 15 + Math.random() * 50 * (i + 1)));
 
 /**
  * Lee la partida, la pone al corriente con la hora y le aplica `hacer`. Si alguien más guardó en medio, vuelve a empezar
@@ -44,16 +52,23 @@ export async function conSemana(codigo: string, hacer?: (e: Semana) => Paso): Pr
     if (!f) return null;
     const hoy = alCorriente(f.estado, Date.now()), r = hacer ? hacer(hoy) : { e: hoy };
     if (r.e === f.estado) return r;
-    const { data, error } = await base().from("academia_semanas").update({ estado: r.e, version: f.version + 1, actualizada_at: new Date().toISOString() }).eq("codigo", codigo).eq("version", f.version).select("codigo");
-    if (error) throw new Error(error.code || "guardar");
-    if (data?.length) return r;
-    await new Promise((ok) => setTimeout(ok, 20 + Math.random() * 60 * (i + 1)));
+    if (await guardar(codigo, f.version, r.e)) return r;
+    await espera(i);
   }
   throw new Error("ocupada");
 }
 
 /** Quién es, según la cookie de ese celular. Se compara contra la huella guardada, no contra la llave. */
-export function quienEs(e: Semana, cookie: string | undefined): Puesto | null {
+export function quienCon(huellaDe: (p: Puesto) => unknown, cookie: string | undefined): Puesto | null {
   const [p, llave] = (cookie ?? "").split("."), puesto = LISTA_PUESTOS.find((x) => x === p);
-  return puesto && llave && e.jugadores[puesto]?.llave === huella(llave) ? puesto : null;
+  return puesto && llave && huellaDe(puesto) === huella(llave) ? puesto : null;
+}
+export const quienEs = (e: Semana, cookie: string | undefined) => quienCon((p) => e.jugadores[p]?.llave, cookie);
+
+export type Decision = { dia: number; junta: string | null; puesto: Puesto; tipo: string; dato: Record<string, number | string | boolean>; creado_at: string };
+/** Todas las decisiones de una partida, en orden. */
+export async function decisiones(codigo: string): Promise<Decision[]> {
+  const { data, error } = await leerTodo<Decision>((de, a) => base().from("academia_eventos").select("dia, junta, puesto, tipo, dato, creado_at").eq("codigo", codigo).order("id").range(de, a));
+  if (error) throw new Error((error as { code?: string }).code || "decisiones");
+  return data;
 }

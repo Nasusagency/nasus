@@ -1,6 +1,8 @@
+import type { Rostro } from "@/lib/academia/juegos";
+
 /** Caras de pixeles: los personajes de la historia siempre se ven igual y cada jugador sale de su apodo. Todas inventadas. */
 type Corte = "corto" | "largo" | "chongo" | "calvo" | "gorra" | "rizado" | "casco";
-type Rasgos = { piel: string; pelo: string; ropa: string; corte: Corte; tocado?: string; bigote?: true; barba?: true; lentes?: string; audifonos?: true; banda?: string; detalle?: string };
+type Rasgos = { piel: string; pelo: string; ropa: string; corte: Corte; tocado?: string; bigote?: true; barba?: true; lentes?: string; audifonos?: true; banda?: string; detalle?: string; cejas?: true };
 type Caja = [x: number, y: number, ancho: number, alto: number, color: string];
 const TINTA = "#0d0d14", CIAN = "#00f2ff", DORADO = "#c4a882", PAPEL = "#f6f3ec", CLUB = "club";
 const PIEL = ["#f1c9a5", "#e0b48c", "#c68a5e", "#a56a43", "#7a4a2c"], PELO = ["#1d1720", "#3a2418", "#6b4226", "#b5793a", "#8a2f2f"];
@@ -11,7 +13,7 @@ const CORTES: Record<Corte, (p: string, t: string) => Caja[]> = {
   chongo: (p) => [[5, 0, 2, 1, p], [4, 1, 4, 1, p], [2, 2, 8, 2, p], [2, 4, 1, 2, p], [9, 4, 1, 2, p]],
   calvo: (p) => [[2, 4, 1, 3, p], [9, 4, 1, 3, p]],
   gorra: (p, t) => [[3, 1, 6, 2, t], [2, 3, 9, 1, t], [2, 4, 1, 1, p], [9, 4, 1, 1, p]],
-  rizado: (p) => [[3, 1, 1, 1, p], [5, 1, 2, 1, p], [8, 1, 1, 1, p], [2, 2, 8, 2, p], [2, 4, 1, 1, p], [9, 4, 1, 1, p]],
+  rizado: (p) => [[3, 1, 1, 1, p], [5, 1, 2, 1, p], [8, 1, 1, 1, p], [2, 2, 8, 2, p], [1, 3, 1, 2, p], [10, 3, 1, 2, p], [2, 4, 1, 1, p], [9, 4, 1, 1, p]],
   casco: (_p, t) => [[4, 1, 4, 1, t], [2, 2, 8, 1, t], [1, 3, 10, 1, t]],
 };
 const GENTE: [RegExp, Rasgos][] = [
@@ -43,9 +45,15 @@ function deApodo(apodo: string): Rasgos {
   const h = suma(apodo.toLowerCase());
   return { piel: PIEL[h % 5], pelo: PELO[(h >>> 4) % 5], ropa: CLUB, corte: (["corto", "largo", "chongo", "rizado", "gorra"] as const)[(h >>> 8) % 5], tocado: PAPEL, ...((h >>> 12) % 4 === 0 ? { lentes: PAPEL } : {}) };
 }
+/** Las caras de Retrato hablado: colores que se pueden decir en voz alta y que no se confunden entre sí. */
+const DECIR = { pelo: ["#1d1720", "#7a4a24", "#e8c15a", "#c2452d", "#c9c9d4"], ropa: ["#d23b3b", "#2f6fe0", "#2fa85a", "#e8c15a", PAPEL, "#8a4bd0"], corte: ["corto", "largo", "chongo", "calvo", "gorra", "rizado"] } as const;
+const deRostro = (r: Rostro): Rasgos => ({
+  piel: PIEL[r.piel], pelo: DECIR.pelo[r.pelo], ropa: DECIR.ropa[r.ropa], corte: DECIR.corte[r.corte], tocado: "#3d4a7a", cejas: true,
+  ...(r.barba === 1 ? { bigote: true } : r.barba === 2 ? { barba: true } : {}), ...(r.lentes ? { lentes: r.lentes === 1 ? PAPEL : TINTA } : {}), ...(r.banda ? { banda: CIAN } : {}),
+});
 
-export default function Cara({ de = "", jugador, color, className = "h-12 w-12" }: { de?: string; jugador?: string | null; color: string; className?: string }) {
-  const r = jugador ? deApodo(jugador) : GENTE.find(([re]) => re.test(de))?.[1], marco = `shrink-0 rounded-lg bg-[#1a1a28] ${className}`;
+export default function Cara({ de = "", jugador, rostro, color, className = "h-12 w-12" }: { de?: string; jugador?: string | null; rostro?: Rostro; color: string; className?: string }) {
+  const r = rostro ? deRostro(rostro) : jugador ? deApodo(jugador) : GENTE.find(([re]) => re.test(de))?.[1], marco = `shrink-0 rounded-lg bg-[#1a1a28] ${className}`;
   if (!r) {
     const filas = COSAS.find(([re]) => re.test(de || "-"))![1];
     return <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true" className={marco}>{filas.flatMap((f, y) => [...f].map((c, x) => c === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={c === "#" ? DORADO : TINTA} />))}</svg>;
@@ -54,7 +62,7 @@ export default function Cara({ de = "", jugador, color, className = "h-12 w-12" 
   const cajas: Caja[] = [
     [2, 10, 8, 2, ropa], [1, 11, 10, 1, ropa], ...(r.detalle ? [[5, 10, 2, 2, r.detalle] as Caja] : []), [5, 9, 2, 1, r.piel], [3, 3, 6, 6, r.piel], [2, 5, 8, 2, r.piel],
     ...CORTES[r.corte](r.pelo, r.tocado ?? CIAN), ...(r.banda ? [[2, 3, 8, 1, r.banda] as Caja] : []),
-    ...(r.barba ? [[3, 7, 6, 2, r.pelo] as Caja] : []), ...(r.bigote ? [[4, 7, 4, 1, r.pelo] as Caja] : []), [5, r.bigote ? 8 : 7, 2, 1, boca],
+    ...(r.cejas ? [[4, 4, 1, 1, r.pelo], [7, 4, 1, 1, r.pelo]] as Caja[] : []), ...(r.barba ? [[3, 7, 6, 2, r.pelo] as Caja] : []), ...(r.bigote ? [[4, 7, 4, 1, r.pelo] as Caja] : []), [5, r.bigote ? 8 : 7, 2, 1, boca],
     ...(r.lentes ? [[3, 5, 6, 1, r.lentes] as Caja] : []),
     ...(r.audifonos ? [[3, 0, 6, 1, CIAN], [2, 1, 1, 2, CIAN], [9, 1, 1, 2, CIAN], [1, 4, 1, 3, CIAN], [10, 4, 1, 3, CIAN]] as Caja[] : []),
   ];

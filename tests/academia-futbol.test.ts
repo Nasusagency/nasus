@@ -113,10 +113,10 @@ test("correo con IA: el texto va limpio y delimitado, y una respuesta rara no pa
   assert.equal(limpiarTexto({}), ""); assert.equal(limpiarTexto("a".repeat(5000)).length, MAX_TEXTO);
   const m = mensajeCorreo(c, sucio, "X");
   assert.ok(m.trim().endsWith(`<correo>\n${sucio}\n</correo>`) && c.escribe!.trae.every((t) => m.includes(t)));
-  const ok = { trae_1: true, trae_2: false, trae_3: true, respuesta: "Va.", consejo: "Bien.", pausa: false };
-  assert.deepEqual(leerLectura(JSON.stringify(ok)), { cumple: [true, false, true], respuesta: "Va.", consejo: "Bien.", pausa: false });
-  assert.equal(leerLectura(JSON.stringify({ ...ok, pausa: true }))!.respuesta, "");
-  for (const s of [null, "x", "null", "{}", JSON.stringify({ ...ok, trae_2: "sí" }), JSON.stringify({ ...ok, respuesta: "" })]) assert.equal(leerLectura(s), null);
+  const ok = { trae_1: true, trae_2: false, trae_3: true, respuesta: "Va.", consejo: "Bien.", pausa: false, cuidado: false };
+  assert.deepEqual(leerLectura(JSON.stringify(ok)), { cumple: [true, false, true], respuesta: "Va.", consejo: "Bien.", pausa: false, cuidado: false });
+  assert.equal(leerLectura(JSON.stringify({ ...ok, pausa: true }))!.respuesta, ""); const c2 = leerLectura(JSON.stringify({ ...ok, cuidado: true }))!; assert.deepEqual([c2.pausa, c2.respuesta], [true, ""], "si algo preocupa, se detiene aunque no venga la pausa");
+  for (const s of [null, "x", "null", "{}", JSON.stringify({ ...ok, trae_2: "sí" }), JSON.stringify({ ...ok, respuesta: "" }), JSON.stringify({ ...ok, cuidado: undefined })]) assert.equal(leerLectura(s), null);
 });
 
 test("mientras se prueba es privado: sesión de admin, sin buscadores y sin medir a quien juega", () => {
