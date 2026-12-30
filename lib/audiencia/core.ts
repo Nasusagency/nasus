@@ -107,11 +107,3 @@ export function resumirAudiencia(eventos: Evento[], dias: string[]): Audiencia {
     notas: new Map([...nota].map(([s, n]) => [s, { personas: n.p.size, terminaron: n.t.size, pidieron: n.w.size, fuentes: orden(n.f) }])),
   };
 }
-
-const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`;
-/** La respuesta en una frase. La escribe el código, no la IA. */
-export function enPalabras(a: Audiencia, cuando: string, altas: number, prospectos: number): string {
-  if (!a.personas) return `${cuando} no se confirmó ninguna persona en el sitio.${altas || prospectos ? ` Por WhatsApp: ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.` : ""}`;
-  const principal = a.origenes[0];
-  return `${cuando} ${a.personas === 1 ? "entró 1 persona" : `entraron ${a.personas} personas`}${principal ? `, sobre todo por ${principal[0] === "Directo" ? "enlace directo" : principal[0]}` : ""}. ${a.leyeronBlog ? `${n(a.leyeronBlog, "leyó", "leyeron")} el blog` : "Nadie leyó el blog"}${a.terminaron ? ` y ${n(a.terminaron, "llegó", "llegaron")} al final de una nota` : ""}. Hubo ${n(altas, "alta", "altas")} al noticiero y ${n(prospectos, "prospecto nuevo", "prospectos nuevos")}.`;
-}

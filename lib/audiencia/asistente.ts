@@ -114,11 +114,3 @@ export function mayorFuga(pasos: Paso[]): { de: Paso; a: Paso; seVan: number } |
   }
   return peor;
 }
-
-/** La respuesta en una frase. La escribe el código, no la IA. */
-export function recorridoEnPalabras(r: Recorrido, cuando: string): string {
-  const [abrio, real, conto, , , wa, prueba] = r.pasos;
-  if (!abrio.n) return `${cuando} nadie abrió la entrada de Nasus Assistant.`;
-  const f = r.fuentes[0], v = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-  return `${cuando} hubo ${v(abrio.n, "visita", "visitas")}, sobre todo por ${f.nombre === "Directo" ? "enlace directo" : f.nombre}. ${v(real.n, "se quedó", "se quedaron")}, ${v(conto.n, "contó su negocio o probó un ejemplo", "contaron su negocio o probaron un ejemplo")}, ${v(wa.n, "tocó WhatsApp o se registró", "tocaron WhatsApp o se registraron")} y ${v(prueba.n, "empezó la prueba", "empezaron la prueba")}.`;
-}

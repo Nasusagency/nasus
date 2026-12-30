@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { listarArticulos } from "@/lib/articulos/store";
-import { enPalabras } from "@/lib/audiencia/core";
 import { periodoDe } from "@/lib/audiencia/periodo";
 import { COLUMNAS_AUDIENCIA, leerAudiencia } from "@/lib/audiencia/store";
 import EncabezadoContenido from "../_ui/Contenido";
@@ -41,11 +40,10 @@ export default async function AudienciaPage({ searchParams }: { searchParams: Pr
   const titulo = new Map(listarArticulos().map((x) => [x.slug, x.titulo]));
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-    <EncabezadoContenido actual="/admin/audiencia">Solo cuenta personas: alguien que estuvo unos segundos con la página abierta y la movió o la tocó. Quedan fuera los robots y tus propias visitas.</EncabezadoContenido>
+    <EncabezadoContenido actual="/admin/audiencia">Solo personas: sin robots ni tus visitas.</EncabezadoContenido>
     <Periodos ruta="/admin/audiencia" p={p} />
     {!a ? <EmptyState title="No se pudo leer la audiencia" description="Falta aplicar la migración 0099 o la base no respondió." /> : <>
-      <p className="mb-2 max-w-3xl text-lg font-semibold leading-7 text-zinc-950 sm:text-xl sm:leading-8">{enPalabras(a, p.etiqueta, a.altas, a.prospectos)}</p>
-      <p className="mb-6 text-xs leading-5 text-zinc-500">{a.desde ? `Las personas se cuentan desde el ${corta(a.desde)}. Lo anterior solo eran cargas de página, que incluyen robots.` : "La medición de personas empieza al publicar este cambio; todavía no llega ninguna."}</p>
+      <p className="mb-4 text-xs text-zinc-500">{a.desde ? `Se mide desde el ${corta(a.desde)}.` : "Todavía no llega ninguna persona."}</p>
 
       <ol className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">{([
         ["Entraron al sitio", a.personas, "Personas distintas por día"],
@@ -57,7 +55,7 @@ export default async function AudienciaPage({ searchParams }: { searchParams: Pr
 
       {p.dias > 1 && <PorDia dias={a.porDia} />}
       <div className="grid gap-5 md:grid-cols-2">
-        <Lista titulo="Por dónde llegaron" nota="«Directo»: escribieron la dirección o la app no dijo de dónde venían." filas={a.origenes} vacio="Todavía sin datos en este periodo." />
+        <Lista titulo="Por dónde llegaron" filas={a.origenes} vacio="Todavía sin datos en este periodo." />
         <Lista titulo="Qué parte del sitio vieron" filas={a.secciones} vacio="Todavía sin datos en este periodo." />
         <Lista titulo="Notas más leídas" filas={[...a.notas].filter(([, n]) => n.personas).map(([s, n]) => [titulo.get(s) ?? s, n.personas] as [string, number]).sort((x, y) => y[1] - x[1])} vacio="Nadie ha leído una nota en este periodo." />
         <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">

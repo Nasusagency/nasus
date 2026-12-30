@@ -88,7 +88,7 @@ export default async function LaberintoPage({ searchParams }: { searchParams: Pr
   const href = (next: { tipo?: string; dias?: number }) => ({ pathname: "/admin/laberinto", query: { ...((next.tipo ?? tipo) ? { tipo: next.tipo ?? tipo } : {}), dias: next.dias ?? days } });
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
-    <EncabezadoContenido actual="/admin/laberinto">Es una investigación sobre robots: qué piden los agentes en <a href="/guia" target="_blank" className="underline">/guia</a>, qué archivos leen y qué rutas buscan que no existen. Las personas se cuentan en Audiencia.</EncabezadoContenido>
+    <EncabezadoContenido actual="/admin/laberinto">Solo robots. Las personas se cuentan en Audiencia.</EncabezadoContenido>
     <div className="mb-5 flex gap-2">{([["visitas", "Visitas"], ["pruebas", "Pruebas controladas"], ["bitacora", "Bitácora diaria"]] as const).map(([v, label]) => <Link key={v} href={{ pathname: "/admin/laberinto", query: v === "visitas" ? {} : { vista: v } }} className={chipClassName(vista === v, "brand")}>{label}</Link>)}</div>
     {vista === "pruebas" ? <Pruebas rows={pruebas} /> : vista === "bitacora" ? <Bitacora rows={bitacora} /> : <>
     <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">{TIPOS.map(([v, label]) => <Link key={v} href={href({ tipo: v })} className={`${chipClassName(tipo === v, "brand")} shrink-0 whitespace-nowrap`}>{label}</Link>)}</div>
@@ -99,18 +99,18 @@ export default async function LaberintoPage({ searchParams }: { searchParams: Pr
         {[["Peticiones", data.total], ["Visitantes distintos (por día)", data.visitantes], ["Rutas inexistentes", data.noExisten.length], ["Agentes identificados", data.agentes.length]].map(([label, value]) => <div key={label as string} className="rounded-2xl border border-zinc-200 bg-white p-4"><p className="text-[10px] uppercase tracking-wider text-zinc-500">{label}</p><p className="mt-1 text-2xl font-semibold text-zinc-950">{value}</p></div>)}
       </div>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">{[
-        ["Agentes de usuario", data.roles.agentesUsuario, "Una persona le pidió algo a una IA (ChatGPT-User, Claude-User…). Solo este tráfico puede revelar una intención."],
-        ["Rastreadores de IA", data.roles.rastreadoresIa, "Indexan o entrenan de forma sistemática (GPTBot, ClaudeBot, OAI-SearchBot…). No persiguen la intención de nadie."],
-        ["404 pedidos por IA", data.roles.n404Ia, "Rutas inexistentes que pidió algún agente o rastreador de IA."],
+        ["Agentes de usuario", data.roles.agentesUsuario, "Una persona se lo pidió a su IA."],
+        ["Rastreadores de IA", data.roles.rastreadoresIa, "Indexan o entrenan solos."],
+        ["404 pedidos por IA", data.roles.n404Ia, "Rutas que no existen."],
       ].map(([label, value, hint]) => <div key={label as string} className="rounded-2xl border border-[#b89a72]/60 bg-white p-4"><p className="text-[10px] uppercase tracking-wider text-zinc-500">{label}</p><p className="mt-1 text-2xl font-semibold text-zinc-950">{value}</p><p className="mt-2 text-[10px] leading-snug text-zinc-500">{hint}</p></div>)}</div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Tabla title="Rutas que buscaron y no existen (404)" hint="La señal más valiosa: lo que esperaban encontrar." rows={data.noExisten} />
+        <Tabla title="Rutas que buscaron y no existen (404)" rows={data.noExisten} />
         <Tabla title="Ramas más visitadas de la guía" rows={data.ramas} />
-        <Tabla title="Agentes y bots" hint="Clasificados por el user agent que declaran." rows={data.agentes} />
+        <Tabla title="Agentes y bots" rows={data.agentes} />
         <Tabla title="Tipo de visitante" rows={data.porTipo} />
         <Tabla title="Archivos para agentes" hint="llms.txt, robots.txt y sitemap.xml." rows={data.archivos} />
-        <Tabla title="Caminos dentro de la guía" hint="Página de origen (ref) → página pedida." rows={data.caminos} />
-        <Tabla title="Búsquedas dentro del sitio (/buscar)" hint="Lo más cercano a la pregunta que alguien le hizo a su IA. Sin correos, teléfonos ni enlaces." rows={data.busquedas} />
+        <Tabla title="Caminos dentro de la guía" rows={data.caminos} />
+        <Tabla title="Búsquedas dentro del sitio (/buscar)" rows={data.busquedas} />
         <Tabla title="Sitios que enviaron visitas" rows={data.referers} limit={15} />
       </div>
       <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">

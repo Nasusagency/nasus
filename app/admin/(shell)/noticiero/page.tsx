@@ -18,7 +18,7 @@ export default async function NoticieroPage() {
   const titulo = (slug: string) => notas.find((n) => n.slug === slug)?.titulo ?? slug;
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-    <EncabezadoContenido actual="/admin/noticiero">Quien pide por WhatsApp la noticia que vio en tus redes o en el blog recibe la nota, tres pasos para aplicarla y queda en la lista. Sale cuando escribe SALIR. Si pide precios o cotizar, lo atiende ventas en el mismo chat.</EncabezadoContenido>
+    <EncabezadoContenido actual="/admin/noticiero">Quien pide una noticia recibe la nota y queda en la lista.</EncabezadoContenido>
 
     {!ajustes || !r ? <EmptyState title="No se pudo leer el noticiero" description="Falta aplicar la migración 0098 o la base no respondió." /> : <>
       <dl className="mb-6 grid grid-cols-3 gap-3">
@@ -43,7 +43,7 @@ export default async function NoticieroPage() {
 
     <section>
       <h2 className="mb-1 text-sm font-semibold text-zinc-900">Enlaces para tus publicaciones</h2>
-      <p className="mb-3 text-xs text-zinc-500">Abren WhatsApp con el pedido ya escrito, así se sabe qué nota quieren. Úsalos en historias, bio o anuncios.</p>
+      <p className="mb-3 text-xs text-zinc-500">Para historias, bio o anuncios.</p>
       <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white">{notas.slice(0, 12).map((a) => <li key={a.slug} className="flex items-center justify-between gap-4 p-4">
         <div className="min-w-0"><p className="text-sm text-zinc-900">{a.titulo}</p><p className="mt-1 text-[11px] text-zinc-500">{fecha(a.fecha)} · {a.tipo === "noticia" ? "Noticia" : "Artículo"} · {a.pasos.length ? "con pasos escritos" : "los pasos los arma la IA"}</p></div>
         <Copiar texto={enlacePublicacion(a)} />

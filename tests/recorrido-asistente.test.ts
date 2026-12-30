@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { diaMexico } from "@/lib/audiencia/core";
 import { INICIO, limites, periodoDe, porMes } from "@/lib/audiencia/periodo";
-import { llegoPor, mayorFuga, porVisita, recorridoEnPalabras, resumirAsistente, type EventoAsistente } from "@/lib/audiencia/asistente";
+import { llegoPor, mayorFuga, porVisita, resumirAsistente, type EventoAsistente } from "@/lib/audiencia/asistente";
 
 const ev = (event_type: string, session_id: string, landing_path = "/asistente", paso?: string, source: string | null = "tiktok", medium: string | null = null): EventoAsistente =>
   ({ event_type, session_id, landing_path, source, medium, metadata: paso ? { paso } : null });
@@ -17,7 +17,6 @@ test("recorrido: cada visita cuenta una vez por paso y WhatsApp no se duplica", 
   ], 1);
   assert.deepEqual(n(r), { abrio: 3, real: 2, conto: 1, resultado: 1, asistente: 1, whatsapp: 1, prueba: 1 });
   assert.deepEqual(r.fuentes, [{ nombre: "TikTok", abrieron: 2, interactuaron: 1, simularon: 0, whatsapp: 0 }, { nombre: "Anuncio de Meta", abrieron: 1, interactuaron: 1, simularon: 1, whatsapp: 1 }]);
-  assert.match(recorridoEnPalabras(r, "En los últimos 7 días"), /3 visitas, sobre todo por TikTok\. 2 se quedaron, 1 contó su negocio.*1 tocó WhatsApp.*1 empezó la prueba/);
 });
 
 test("recorrido: las pruebas del equipo (pasos sin carga de página) y los tableros no cuentan", () => {

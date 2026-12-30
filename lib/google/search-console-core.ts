@@ -52,21 +52,6 @@ export function juntarPaginas(f: Fila[]): Fila[] {
 
 export const llevaTuNombre = (busqueda: string) => /nasus/i.test(busqueda);
 
-const veces = (x: number, uno: string, varios: string) => `${x.toLocaleString("es-MX")} ${x === 1 ? uno : varios}`;
-
-/** La lectura en palabras la escribe el código, no la IA. */
-export function enPalabras(actual: Totales, anterior: Totales, busquedas: Fila[]): string[] {
-  if (!actual.impresiones) return ["En estos días nasus.mx no salió en Google, o Google todavía no publica los datos."];
-  const r = [`Saliste ${veces(actual.impresiones, "vez", "veces")} en Google y te dieron ${veces(actual.clics, "clic", "clics")}. ${anterior.impresiones ? `En los días anteriores fueron ${veces(anterior.impresiones, "vez", "veces")} y ${veces(anterior.clics, "clic", "clics")}.` : "De los días anteriores no hay datos."}`];
-  const nuevos = busquedas.filter((b) => !llevaTuNombre(b.clave));
-  if (nuevos.length) {
-    const cuenta = (n: string) => nuevos.filter((b) => lugar(b.posicion)?.nivel === n).length;
-    const primera = cuenta("primera"), cerca = cuenta("cerca");
-    r.push(`De ${veces(nuevos.length, "búsqueda", "búsquedas")} de gente que no escribió tu nombre, ${primera ? `${primera} te ${primera === 1 ? "enseña" : "enseñan"} en la primera página` : "ninguna te enseña en la primera página"}${cerca ? ` y ${cerca} en la segunda: ahí es donde menos falta para que te vean` : ""}.`);
-  }
-  return r;
-}
-
 export interface EstadoPagina { url: string; indexada: boolean | null; motivo: string; enlace: string | null }
 /** `enlace` lo da Google: abre esa página en Search Console, donde está «Solicitar indexación». */
 export function estadoPagina(url: string, r: { verdict?: string; coverageState?: string } | null | undefined, enlace?: string): EstadoPagina {

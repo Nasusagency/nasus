@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { leerSearchConsole } from "@/lib/google/search-console";
-import { DIAS_SC, diasSc, enPalabras, llevaTuNombre, lugar, type Fila } from "@/lib/google/search-console-core";
+import { DIAS_SC, diasSc, llevaTuNombre, lugar, type Fila } from "@/lib/google/search-console-core";
 import { chipClassName } from "../_ui/Chip";
 import EncabezadoContenido from "../_ui/Contenido";
 import { EmptyState } from "../_ui/EmptyState";
@@ -35,11 +35,11 @@ function Filas({ filas, que }: { filas: Fila[]; que: string }) {
   </table>;
 }
 
-function Tabla({ titulo, nota, filas, que }: { titulo: string; nota: string; filas: Fila[]; que: string }) {
+function Tabla({ titulo, nota, filas, que }: { titulo: string; nota?: string; filas: Fila[]; que: string }) {
   const resto = filas.slice(A_LA_VISTA);
   return <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4">
     <h2 className="text-sm font-semibold text-zinc-900">{titulo}</h2>
-    <p className="mt-1 text-xs text-zinc-500">{nota}</p>
+    {nota && <p className="mt-1 text-xs text-zinc-500">{nota}</p>}
     {filas.length ? <div className="mt-2"><Filas filas={filas.slice(0, A_LA_VISTA)} que={que} />
       {resto.length > 0 && <details className="mt-2"><summary className="cursor-pointer py-2 text-xs font-medium text-zinc-700">Ver las otras {n(resto.length)}</summary><Filas filas={resto} que={que} /></details>}
     </div> : <p className="mt-3 text-xs text-zinc-500">Todavía no hay ninguna en estos días.</p>}
@@ -53,33 +53,28 @@ export default async function BuscadorPage({ searchParams }: { searchParams: Pro
   const [titulo, detalle] = (!r.ok && MOTIVOS[r.motivo]) || ["Google no respondió", "Intenta otra vez en unos minutos."];
 
   return <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-    <EncabezadoContenido actual="/admin/buscador">Lo que Google sabe de nasus.mx: con qué búsquedas apareces, cuántos entran y qué páginas faltan por indexar.</EncabezadoContenido>
+    <EncabezadoContenido actual="/admin/buscador">Búsquedas, clics y páginas que faltan.</EncabezadoContenido>
     {q.google && REGRESO[q.google] && <p role="status" className="mb-4 rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-800">{REGRESO[q.google]}</p>}
 
     {!r.ok ? <><EmptyState title={titulo} description={detalle} /><div className="mt-4 text-center"><Conectar /></div></> : <>
       <div className="mb-5 flex gap-2">{DIAS_SC.map((d) => <Link key={d} href={{ pathname: "/admin/buscador", query: { dias: d } }} className={chipClassName(d === dias)}>{d} días</Link>)}</div>
-      <section className="mb-4 rounded-2xl border border-zinc-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-zinc-900">En pocas palabras</h2>
-        {enPalabras(r.datos.actual, r.datos.anterior, r.datos.busquedas).map((t) => <p key={t} className="mt-2 text-sm text-zinc-700">{t}</p>)}
-        <p className="mt-2 text-xs text-zinc-500">Del {fecha(r.datos.desde)} al {fecha(r.datos.hasta)}. Google publica con un par de días de retraso.</p>
-      </section>
       <dl className="mb-4 grid grid-cols-3 gap-3">
         {([["Saliste en Google", n(r.datos.actual.impresiones), n(r.datos.anterior.impresiones)], ["Clics", n(r.datos.actual.clics), n(r.datos.anterior.clics)], ["Dónde sales en promedio", pagina(r.datos.actual.posicion), pagina(r.datos.anterior.posicion)]] as const).map(([k, v, antes]) => <div key={k} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-3 sm:p-4">
           <dt className="text-xs text-zinc-500">{k}</dt><dd className="mt-1 text-lg font-semibold text-zinc-950 sm:text-2xl">{v}</dd><dd className="text-[11px] text-zinc-500">antes: {r.datos.anterior.impresiones ? antes : "sin datos"}</dd>
         </div>)}
       </dl>
-      <p className="mb-4 text-xs text-zinc-500">Cada página de Google trae unos 10 resultados. <span className={`rounded-full px-2 py-0.5 ${TONO.primera}`}>Página 1</span> te ven. <span className={`rounded-full px-2 py-0.5 ${TONO.cerca}`}>Página 2</span> estás cerca. <span className={`rounded-full px-2 py-0.5 ${TONO.lejos}`}>Página 3 o más</span> casi nadie llega ahí.</p>
+      <p className="mb-4 text-xs text-zinc-500">Del {fecha(r.datos.desde)} al {fecha(r.datos.hasta)}. En la página 1 de Google te ven; de la 3 en adelante, casi nadie.</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Tabla titulo="Gente que todavía no te conoce" nota="Saliste en su búsqueda sin que escribieran tu nombre. De aquí salen los clientes nuevos." que="Buscaron" filas={r.datos.busquedas.filter((b) => !llevaTuNombre(b.clave))} />
+        <Tabla titulo="Gente que todavía no te conoce" nota="Buscaron otra cosa y saliste tú." que="Buscaron" filas={r.datos.busquedas.filter((b) => !llevaTuNombre(b.clave))} />
         <div className="grid min-w-0 gap-4">
-          <Tabla titulo="Escribieron «nasus»" nota="Ya te conocen, o buscaban al personaje de League of Legends." que="Buscaron" filas={r.datos.busquedas.filter((b) => llevaTuNombre(b.clave))} />
-          <Tabla titulo="Qué páginas tuyas salen" nota="Incluye búsquedas que Google no enseña por privacidad, por eso no cuadra con las otras listas." que="Página" filas={r.datos.paginas} />
+          <Tabla titulo="Escribieron «nasus»" nota="Te buscaban a ti, o al personaje del juego." que="Buscaron" filas={r.datos.busquedas.filter((b) => llevaTuNombre(b.clave))} />
+          <Tabla titulo="Qué páginas tuyas salen" que="Página" filas={r.datos.paginas} />
         </div>
       </div>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4">
           <h2 className="text-sm font-semibold text-zinc-900">¿Están en Google?</h2>
-          <p className="mt-1 text-xs text-zinc-500">Le pregunta a Google por cada página del sitio, empezando por las más importantes. Tarda un par de minutos.</p>
+          <p className="mt-1 text-xs text-zinc-500">Revisa cada página. Tarda un par de minutos.</p>
           <Indexacion sitio="https://nasus.mx" />
         </section>
         <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4">

@@ -569,6 +569,7 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 ### 10e. Audiencia y papel de cada pieza (`/admin/audiencia`, dic-2026, migración 0099)
 
 - **Un solo papel por pieza** (una sola entrada del menú, «Contenido», con sus pestañas en `_ui/Contenido.tsx`): **Audiencia** = quién entró y qué hizo; **Blog** = lo que se publica; **Noticiero** = lo que se reparte por WhatsApp; **Laberinto** = qué hacen los robots de IA. Las personas se cuentan **solo** en Audiencia; no agregar otro contador de personas. El menú del panel va por grupos (Ventas, Marketing, Producto, Dinero, Sistema).
+- **Sin resúmenes en palabras** ni explicaciones largas en estas pantallas (pedido del dueño, 30-dic-2026): números, tablas y, si hace falta, una línea.
 - **Persona** = evento `lectura` de `acquisition_events`: la página estuvo visible 4 s y hubo un movimiento, toque o tecla real (`medirLectura` en `AcquisitionTracker.tsx`); `nivel = termino` si llegó al final de un artículo con 25 s. El user agent no basta: `articulo_visitas` marca «navegador» a robots que se hacen pasar por uno (dic-2026: 122 aperturas contra 24 cargas reales, 13 de ellas de un solo robot), por eso ahí solo se usan los robots.
 - No cuentan: robots declarados, páginas privadas (`rutaPrivada`: panel, tableros, propuestas, enlaces secretos; tampoco salen a Vercel Analytics), quien tiene sesión de admin ni un navegador que haya abierto el panel (`localStorage.nasus_equipo`).
 - **De dónde llegó** es de esa visita (no el primer contacto): `?de=noticiero` en los enlaces del noticiero, `?de=compartido` en «Compartir», UTM o dominio. Lo normaliza el servidor (`origenDe`).
@@ -582,7 +583,7 @@ ADMIN_JWT_SECRET           — Secret para firmar tokens JWT httpOnly
 
 - Quinta pestaña de «Contenido»: con qué búsquedas aparece nasus.mx, clics, veces que apareció y posición (7, 28 o 90 días contra el periodo anterior, terminando antier), páginas que traen gente, estado del sitemap con «Reenviar sitemap» y «Revisar todo el sitio» (todo el sitemap por tramos de 20, solo al tocar el botón; «Pedirla» abre esa página en Search Console).
 - `lib/google/search-console-core.ts` (puro) + `search-console.ts`. «Conectar» usa las mismas llaves y la **misma URL de regreso** que Meet (`/api/admin/google/callback`); la firma del `state` (`google-sc` o `google-meet`) dice de cuál es. Permiso aparte (`webmasters`) y secreto aparte en Vault (`google_sc_token_guardar/leer`). Requiere la «Google Search Console API» activada en Google Cloud.
-- La pantalla habla en páginas de Google («Página 7», `lugar()`), no en posiciones; empieza con `enPalabras` (texto del código, no de la IA), separa lo que buscan sin escribir «nasus» y junta la misma página con `?ref=` (`juntarPaginas`).
+- La pantalla habla en páginas de Google («Página 7», `lugar()`), no en posiciones; separa lo que buscan sin escribir «nasus» y junta la misma página con `?ref=` (`juntarPaginas`).
 - No se guardan métricas ni búsquedas: se piden a Google al abrir. Las búsquedas son texto de cualquiera: solo texto plano. Nasus IA las lee con `busquedas_google`, marcadas como datos. Google no permite pedir por API que indexe una página normal: eso se hace en Search Console.
 
 ### 12. Roadmap Inmediato

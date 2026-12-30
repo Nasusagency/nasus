@@ -35,7 +35,7 @@ export default async function ArticulosAdminPage() {
   const pendientes = leerCola().filter((e) => !e.hecho);
 
   return <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
-    <EncabezadoContenido actual="/admin/articulos">Cada madrugada (2 a. m., hora de CDMX) Claude revisa las noticias que Muse dejó en Drive y la cola de artículos, y abre un pull request por cada texto. Al aprobarlo en GitHub se publica. Las noticias caducan: apruébalas el mismo día. Con 5 o más artículos por aprobar, deja de escribir de la cola hasta que los revises.</EncabezadoContenido>
+    <EncabezadoContenido actual="/admin/articulos">Cada madrugada llegan textos nuevos a GitHub. Al aprobarlos se publican.</EncabezadoContenido>
 
     <div className="mb-8 flex flex-wrap gap-2 text-xs">
       <a href={PRS_ABIERTOS} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-primary ad-btn-md">Revisar y aprobar en GitHub ↗</a>
@@ -45,12 +45,11 @@ export default async function ArticulosAdminPage() {
 
     <section className="mb-8">
       <h2 className="mb-1 text-sm font-semibold text-zinc-900">Publicados ({publicados.length})</h2>
-      <p className="mb-3 text-xs text-zinc-500">{audiencia ? `En ${DIAS_VISITAS} días, ${audiencia.leyeronBlog} ${audiencia.leyeronBlog === 1 ? "persona leyó" : "personas leyeron"} el blog. No cuentan robots ni tus visitas.` : "Las lecturas no se pudieron leer (revisa la migración 0099)."} Las impresiones en Google (cuántas veces sale en resultados) se ven en Search Console.</p>
+      <p className="mb-3 text-xs text-zinc-500">{audiencia ? `En ${DIAS_VISITAS} días, ${audiencia.leyeronBlog} ${audiencia.leyeronBlog === 1 ? "persona leyó" : "personas leyeron"} el blog.` : "Las lecturas no se pudieron leer (revisa la migración 0099)."}</p>
       {publicados.length === 0
         ? <EmptyState title="Todavía no hay artículos publicados" description="El primero llega como pull request en GitHub; al hacer merge aparece aquí y en /articulos." />
         : <ul className="space-y-3">{publicados.map((a) => <li key={a.slug} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
           <a href={`/articulos/${a.slug}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-zinc-900 underline-offset-4 hover:underline">{a.titulo}</a>
-          <p className="mt-1 text-xs text-zinc-500">{a.descripcion}</p>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400">
             <span>{fecha(a.fecha)}</span>
             <span className={`rounded-md px-2 py-0.5 ${a.tipo === "noticia" ? "bg-cyan-50 text-cyan-800" : "bg-zinc-100 text-zinc-600"}`}>{a.tipo === "noticia" ? `Noticia · ${a.fuentes.length} ${a.fuentes.length === 1 ? "fuente" : "fuentes"}` : a.tema ? TEMAS[a.tema] : "Artículo"}</span>
@@ -63,7 +62,7 @@ export default async function ArticulosAdminPage() {
 
     <section>
       <h2 className="mb-1 text-sm font-semibold text-zinc-900">Siguientes en la cola ({pendientes.length})</h2>
-      <p className="mb-3 text-xs text-zinc-500">Se escriben en este orden, máximo uno por noche; se salta los que ya tienen un pull request abierto. Para cambiarlo, edita content/articulos/cola.json.</p>
+      <p className="mb-3 text-xs text-zinc-500">En este orden, máximo uno por noche.</p>
       {pendientes.length === 0
         ? <EmptyState title="La cola está vacía" description="Agrega palabras clave nuevas en content/articulos/cola.json o la tarea nocturna no tendrá qué escribir." compact />
         : <ol className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white">{pendientes.map((e, i) => <li key={e.palabraClave} className="flex gap-3 px-4 py-3 text-xs text-zinc-700"><span className="w-5 shrink-0 font-mono text-zinc-400">{i + 1}</span><span>{e.palabraClave}</span></li>)}</ol>}
