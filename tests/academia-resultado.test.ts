@@ -6,14 +6,14 @@ import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { FACTORES, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { CORTES, basica, cambio, estadoDe, momentos, resultado } from "@/lib/academia/resultado";
 import { claveFamilia, leerClave } from "@/lib/academia/resultado-store";
-import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Par, type Voz } from "@/lib/academia/resultado-textos";
+import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, MEJOR, PASO, PESO, QUIERE, type Par, type Voz } from "@/lib/academia/resultado-textos";
 import { compartir, entrar, liberar, nuevaSemana, vistaGuia, type Semana } from "@/lib/academia/semana";
 import { NOMBRES, azar, inventa, semana } from "./academia-robots";
 
 const F = Object.keys(FACTORES) as Factor[], club = { nombre: "Barrio Norte FC", color: "#00f2ff" };
 const hoja = (datos: Dato[], dias = 5, voz: Voz = "tu", puesto: Puesto = "finanzas") => resultado({ apodo: NOMBRES[puesto], puesto, club, guion: CLUB }, datos, dias, voz);
 const JEFE: Par[] = [CON_JEFE.pregunto(1), CON_JEFE.pregunto(6), CON_JEFE.reclamo(1), CON_JEFE.reclamo(3), ...([[0, 1], [1, 1], [0, 6], [1, 6], [2, 6], [6, 6]] as const).flatMap(([n, de]) => [CON_JEFE.faltaba(n, de), CON_JEFE.senalo(n, de), CON_JEFE.conto(n, de)])];
-const PARES: Par[] = [...JEFE, ...Object.values(DE_TALLERES).flatMap((x) => [x.bien, x.mal]), ...Object.values(ESTADOS), ...Object.values(MEJOR), ...Object.values(PASO), ...Object.values(DE_QUE), ...Object.values(CUANTAS).flatMap((f) => [f(1), f(7)]), ...F.flatMap((f) => [DICE[f].nombre, DICE[f].alto, DICE[f].medio, DICE[f].bajo])];
+const PARES: Par[] = [...JEFE, ...Object.values(PESO), ...Object.values(QUIERE), LE_FUE(1, 0, 0)!, LE_FUE(4, 2, 1)!, LE_FUE(0, 1, 9)!, ...Object.values(DE_TALLERES).flatMap((x) => [x.bien, x.mal]), ...Object.values(ESTADOS), ...Object.values(MEJOR), ...Object.values(PASO), ...Object.values(DE_QUE), ...Object.values(CUANTAS).flatMap((f) => [f(1), f(7)]), ...F.flatMap((f) => [DICE[f].nombre, DICE[f].alto, DICE[f].medio, DICE[f].bajo])];
 const CONSEJOS = [...EN_CASA, ...DEL_JEFE, ...F.flatMap((f) => [DICE[f].hazlo, DICE[f].casa])];
 
 test("los textos: a cada quien en su voz, sin diagnósticos, sin masculino ni femenino y sin llamarle mentira a nada", () => {
@@ -78,14 +78,14 @@ test("en los niveles 1 y 2, a quien juega solo le llega lo básico: lo que se le
     // Desde quien casi todo lo hace bien hasta quien casi nada.
     const flojo = s % 5, datos = semana(LISTA_PUESTOS, s, (q) => (q === p ? { tino: 1 - flojo * 0.24, cuenta: 1 - flojo * 0.24, coopera: 1 - flojo * 0.24, cara: 0.9 - flojo * 0.22, cumple: 1 - flojo * 0.2, verdad: 1 - flojo * 0.24, claro: 1 - flojo * 0.24 } : {}));
     const q = { apodo: "X", puesto: p, club, guion: CLUB }, b = basica(q, datos, 5), t = JSON.stringify(b), h = resultado(q, datos, 5, "tu");
-    assert.deepEqual(Object.keys(b).sort(), ["apodo", "cargo", "club", "convivio", "decisiones", "logros", "prueba"]); assert.deepEqual(Object.keys(b.convivio).sort(), ["juntas", "minutos", "personas"]);
+    assert.deepEqual(Object.keys(b).sort(), ["apodo", "cargo", "club", "convivio", "decisiones", "logros", "meta", "prueba"]); assert.deepEqual(Object.keys(b.convivio).sort(), ["juntas", "minutos", "personas"]);
     const mal = [...momentos(datos, p, CLUB).filter((x) => !x.bien).map((x) => x.dice[0]), ...F.flatMap((f) => [DICE[f].medio[0], DICE[f].bajo[0]]), ...ESTADOS.medio, ...ESTADOS.bajo, ...(h.jefe?.dice ?? []), ...h.faltan.map((x) => x.pista)];
     for (const x of mal) assert.ok(!t.includes(JSON.stringify(x).slice(1, -1)), x); assert.doesNotMatch(t, /\d de \d|"valor"|"nivel"|Bajó|practicar/);
     assert.ok(b.logros.length <= 3 && b.logros.every((x) => x.dice || x.momento)); if (b.logros.length) con++; else sin++;
     if (b.prueba) assert.ok(F.some((f) => DICE[f].hazlo === b.prueba)); assert.ok(b.prueba === (h.practicar[0]?.hazlo ?? null));
   }
   assert.ok(con > 120 && sin < 5, `con algo que contar: ${con}, sin nada: ${sin}`);
-  const nada = basica({ apodo: "X", puesto: "prensa", club, guion: CLUB }, [], 5); assert.deepEqual([nada.logros, nada.prueba, nada.decisiones], [[], null, 0]);
+  const nada = basica({ apodo: "X", puesto: "prensa", club, guion: CLUB }, [], 5); assert.deepEqual([nada.logros, nada.prueba, nada.decisiones, nada.meta], [[], null, 0, null]);
 });
 
 test("si el puesto pasa a otra persona, su resultado empieza de cero y el Excel dice quién hizo qué", async () => {

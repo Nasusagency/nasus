@@ -5,6 +5,7 @@
  * lo completo. Lo que escribió no sale en ningún lado.
  */
 import type { Factor } from "./medir";
+import type { Cambia, Porque } from "./porque";
 import type { TallerId } from "./talleres";
 
 export type Voz = "tu" | "su";
@@ -189,6 +190,23 @@ export const DEL_JEFE: Par = [
   "En el juego, Don Rubén presiona a propósito y a veces sin razón. Sirve para pensar qué haces cuando alguien te presiona así.",
   "En el juego, Don Rubén presiona a propósito y a veces sin razón: ahí se vale probar. No es para regañar; es para preguntarle qué haría si le pasara en un trabajo de verdad.",
 ];
+
+/** Qué pesó más cuando votó. Se cuenta, no se califica: ninguna razón vale más que otra. */
+export const PESO: Record<Porque, Par> = {
+  aqui: igual("Algo que contaron en la junta"), sabia: ["Algo que ya sabías", "Algo que ya sabía"], dinero: igual("El dinero"), gente: igual("A quién le afectaba"),
+  seguro: igual("Que fuera lo más seguro"), corazonada: igual("Una corazonada"), sumo: ["Te sumaste, aunque harías otra cosa", "Se sumó, aunque haría otra cosa"],
+};
+/** Lo que dijo, al terminar cada día, que cambiaría. */
+export const QUIERE: Record<Cambia, Par> = {
+  contar: ["Contar antes lo que sabes", "Contar antes lo que sabe"], preguntar: igual("Preguntar más antes de decidir"), escuchar: igual("Escuchar antes de contestar"),
+  defender: ["Defender más tu idea", "Defender más su idea"], orden: ["Organizarte mejor", "Organizarse mejor"], igual: ["Nada: lo harías igual", "Nada: lo haría igual"],
+};
+const juntas = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} y ${x.at(-1)}` : x[0]);
+/** Cómo le fue después con eso, según esa misma persona. Null si nunca hubo ocasión. */
+export const LE_FUE = (si: number, medias: number, no: number): Par | null => {
+  const de = (a: string, b: string, c: string) => juntas([[si, a], [medias, b], [no, c]].flatMap(([n, t]) => (n ? [`${veces(Number(n))} ${t}`] : [])));
+  return si + medias + no ? [`Después dijiste cómo te fue con eso: ${de("lo hiciste", "a medias", "no")}.`, `Después dijo cómo le fue con eso: ${de("lo hizo", "a medias", "no")}.`] : null;
+};
 
 /** Para quien acompaña a esa persona, antes de platicarlo. */
 export const EN_CASA: readonly string[] = [

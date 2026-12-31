@@ -6,6 +6,7 @@ import { abrirJunta, empezar, entrarJunta, jugar, mirar, preguntasDe, resultado,
 import type { Empresa } from "@/lib/academia/empresa-mundo";
 import { acuerdoDe, guionDe, origenDe, type Armado, type Origen } from "@/lib/academia/guion";
 import type { Dato } from "@/lib/academia/medir";
+import { CAMBIOS, FUE, porquesDe, type Cambia, type Fue } from "@/lib/academia/porque";
 import { RONDAS, type Datos } from "@/lib/academia/talleres";
 import { CACHADO, LISTA_QUES, type Excusa } from "@/lib/academia/tiki";
 import { abrirDia, actuar, cerrarDia, cerrarPorJunta, entrar, mandarEscrito, nuevaSemana, pidePermiso, vista, type Accion, type Semana } from "@/lib/academia/semana";
@@ -52,7 +53,7 @@ export function turno(j: Junta, v: VistaJunta, az: () => number, x0: Partial<Per
   }
   if (v.cartas?.mia && !v.cartas.mia.puse) return { a: "carta", que: (az() < yo.cuenta ? "todo" : az() < 0.5 ? "parte" : "nada") as Carta, s };
   if (v.cartas?.mia && v.cartas.mia.puse !== "todo" && v.cartas.mesa && az() < 0.02) return { a: "contar", s };
-  if (v.voto && !v.voto.mostrar && !v.voto.mio) { const antes = Object.values(j.voto.antes).map((y) => y!.o), mio = j.voto.antes[p], o = mio && az() < yo.terco ? mio.o : antes.length ? [0, 1, 2].sort((a, b) => antes.filter((y) => y === b).length - antes.filter((y) => y === a).length)[0] : Math.floor(az() * 3); return { a: "vota", o, sumo: az() < 0.3, s }; }
+  if (v.voto && !v.voto.mostrar && !v.voto.mio) { const antes = Object.values(j.voto.antes).map((y) => y!.o), mio = j.voto.antes[p], o = mio && az() < yo.terco ? mio.o : antes.length ? [0, 1, 2].sort((a, b) => antes.filter((y) => y === b).length - antes.filter((y) => y === a).length)[0] : Math.floor(az() * 3); const de = porquesDe(j.voto.vuelta), az2 = az(); return { a: "vota", o, porque: de.includes("sumo") && az2 < 0.3 ? "sumo" : de[Math.floor(az2 * 6)], s }; }
   if (v.duele) { if (v.duele.mio === null) return { a: "duele", q: az() < tino * 0.8 ? acuerdo(j.id, j.guion).duele.por[j.opcion!].a[0] : Math.floor(az() * 4), s }; if (v.duele.res && v.duele.miCara === null) return { a: "cara", si: az() < yo.cara, s }; }
   if (v.firma?.abre && v.firma.firmaran.includes(p) && !v.firma.firmaron.includes(p)) return { a: "firma", s };
   return null;
@@ -141,7 +142,7 @@ export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial
       const suyos = a.firman.filter((p) => van.includes(p)), x = [...suyos, ...van.filter((p) => !a.firman.includes(p))].slice(0, empresa ? Math.max(2, suyos.length) : 5); if (x.length < 2 || !suyos.length) continue;
       const r = junta(a.id, x, semilla * 9973 + (d + 5 * w) * 31 + a.id.length, { perfil: de, de: o }); datos.push(...r.ev.map((y) => ({ ...y, dia: d + 1 + 5 * w, junta: a.id }))); if (r.j.etapa === "fin") guarda(cerrarPorJunta(e, resultado(r.j), T0).e);
     }
-    for (const p of cumplen) if (e.fase === "abierto" && !e.jugadores[p]!.listo) haz(p, { a: "reporte", contar: e.jugadores[p]!.hechos.flatMap((h, i) => (!h.delicado || si(es(p).verdad) ? [i] : [])) });
+    for (const p of cumplen) if (e.fase === "abierto" && !e.jugadores[p]!.listo) haz(p, { a: "reporte", contar: e.jugadores[p]!.hechos.flatMap((h, i) => (!h.delicado || si(es(p).verdad) ? [i] : [])), cambia: (Object.keys(CAMBIOS) as Cambia[])[Math.floor(az() * 6)], fue: (Object.keys(FUE) as Fue[])[Math.floor(az() * 4)] });
     if (e.fase === "abierto") guarda(cerrarDia(e, T0));
   }
   return { e, datos };

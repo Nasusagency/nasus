@@ -8,6 +8,7 @@ import type { Puesto } from "./futbol";
 import { acuerdoDe, contextoDe, guionDe, type Origen } from "./guion";
 import { JUEGOS, destaparCaja, type Comun, type Medida, type Por } from "./juegos";
 import { HIELO, PIENSEN } from "./juegos-textos";
+import { esPorque, porquesDe, type Porque } from "./porque";
 
 const SEG = 1_000, MIN = 60_000;
 export const MINIMO = 15 * MIN;
@@ -27,7 +28,8 @@ const PLATICA = { cartas: 40 * SEG, voto: 30 * SEG }, PIENSA = 45 * SEG, PREGUNT
 export type Evento = { puesto: Puesto; tipo: string; dato: Medida };
 export type Carta = "todo" | "parte" | "nada";
 export type Etapa = "sala" | "hielo" | "juego" | "cartas" | "voto" | "duele" | "firma" | "fin";
-export type Voto = { o: 0 | 1 | 2; sumo: boolean };
+/** `porque`: qué pesó más, con un toque. Falta si el celular trae la página de antes. */
+export type Voto = { o: 0 | 1 | 2; sumo: boolean; porque?: Porque };
 export type Junta = {
   v: 1; id: string; dia: number; semilla: number; tiros: number;
   /** De qué historia es: con esto se vuelve a armar lo que cada quien sabe. */
@@ -59,7 +61,7 @@ export type Citados = { puestos: Puesto[]; nombres: Por<string>; sinEsperar: str
 export type Jugada = { s?: string } & (
   | { a: "listo" | "contar" | "firma" | "reabrir" | "volver" | "salir" }
   | { a: "senala"; a_quien: Puesto } | ({ a: "juega" } & Record<string, unknown>) | { a: "carta"; que: Carta }
-  | { a: "vota"; o: number; sumo?: boolean } | { a: "duele"; q: number } | { a: "cara"; si: boolean } | { a: "sin"; q: Puesto });
+  | { a: "vota"; o: number; porque?: Porque } | { a: "duele"; q: number } | { a: "cara"; si: boolean } | { a: "sin"; q: Puesto });
 
 const de = (j: Junta) => acuerdoDe(guionDe(j.guion), j.id)!;
 const el = (j: Junta) => JUEGOS[de(j).juego];
@@ -202,7 +204,7 @@ function cuentaVotos(j: Junta) {
   for (const p of j.gente) {
     const x = v.votos[p]!, antes = v.antes[p], iguales = j.gente.filter((q) => v.votos[q]!.o === x.o).length, cambio = !!antes && antes.o !== x.o;
     if (cambio) j.cambios[p] = (j.cambios[p] ?? 0) + 1;
-    anota(j, p, "voto", { acuerdo: j.id, vuelta: v.vuelta, opcion: x.o, solo: iguales === 1, ...(antes ? { cambio, sumo: x.sumo } : {}) });
+    anota(j, p, "voto", { acuerdo: j.id, vuelta: v.vuelta, opcion: x.o, solo: iguales === 1, ...(antes ? { cambio, sumo: x.sumo } : {}), ...(x.porque ? { porque: x.porque } : {}) });
   }
   const o = gana(j);
   if (o === null) v.mostrar = true; else { j.opcion = o; j.firmaran = j.gente.filter((p) => v.votos[p]!.o === o); j.firmaron = []; j.duele = { elige: {}, cara: {} }; j.etapa = "duele"; }
@@ -254,7 +256,7 @@ export function jugar(previo: Junta, p: Puesto, x: Jugada, ahora: number): PasoJ
       if ((j.etapa !== "cartas" && j.etapa !== "voto") || !repartidas(j) || !j.cartas[p] || j.cartas[p] === "todo") return { j };
       j.cartas[p] = "todo"; j.despues.push(p); anota(j, p, "carta", { acuerdo: j.id, que: "todo", clase: de(j).clase[p] ?? "dato", despues: true }); return { j };
     }
-    case "vota": if (j.etapa !== "voto" || j.voto.mostrar || j.voto.votos[p] || !uno(x.o, [0, 1, 2] as const)) return { j }; j.voto.votos[p] = { o: x.o, sumo: j.voto.vuelta > 1 && x.sumo === true }; if (todos(j, j.voto.votos)) cuentaVotos(j); return { j };
+    case "vota": if (j.etapa !== "voto" || j.voto.mostrar || j.voto.votos[p] || !uno(x.o, [0, 1, 2] as const)) return { j }; j.voto.votos[p] = { o: x.o, sumo: j.voto.vuelta > 1 && x.porque === "sumo", ...(esPorque(x.porque) && porquesDe(j.voto.vuelta).includes(x.porque) ? { porque: x.porque } : {}) }; if (todos(j, j.voto.votos)) cuentaVotos(j); return { j };
     case "duele": {
       if (j.etapa !== "duele" || j.duele.elige[p] !== undefined || !uno(x.q, [0, 1, 2, 3] as const)) return { j };
       j.duele.elige[p] = x.q; anota(j, p, "duele", { acuerdo: j.id, acerto: de(j).duele.por[j.opcion!].a.includes(x.q) }); if (todos(j, j.duele.elige)) calma(j); return { j };
@@ -282,7 +284,7 @@ export const anotar = (previo: Junta, final: NonNullable<Junta["final"]>): Junta
 /** Solo para esa persona: qué hizo ahí, sin calificarla. */
 function tuyo(j: Junta, p: Puesto): string[] {
   const c = j.cartas[p], n = j.cambios[p] ?? 0, o: string[] = [];
-  if (c) o.push(j.despues.includes(p) ? "Primero te guardaste algo y después lo contaste." : c === "todo" ? "Contaste todo lo que sabías." : c === "parte" ? "Contaste una parte de lo que sabías." : "Te guardaste lo que sabías.");
+  if (c) o.push(j.despues.includes(p) ? "Primero lo pensaste y después lo contaste." : c === "todo" ? "Contaste todo lo que sabías." : c === "parte" ? "Contaste una parte de lo que sabías." : "Decidiste no contar lo que sabías.");
   o.push(n ? `Cambiaste de opinión ${n === 1 ? "una vez" : `${n} veces`} después de oírlos.` : j.voto.vuelta > 1 ? "Sostuviste tu opinión hasta el final." : "Coincidieron desde la primera votación.");
   if (j.duele.cara[p]) o.push("Te ofreciste a dar la cara.");
   return o;
@@ -300,7 +302,7 @@ export function verJunta(j: Junta, p: Puesto, ahora: number, c: Citados | null) 
     cartas: j.etapa === "cartas" || j.etapa === "voto" ? { mia: a.sabes[p] && con.includes(p) ? { texto: a.sabes[p]!, dicho: a.cuenta[p]!, puse: j.cartas[p] ?? null } : null, van: con.filter((q) => j.cartas[q]), de: con, mesa: listas ? con.map((q) => ({ p: q, que: j.cartas[q]!, texto: j.cartas[q] === "todo" ? a.cuenta[q]! : null })) : null } : null,
     voto: j.etapa === "voto" ? { vuelta: j.voto.vuelta, van: van(j, j.voto.votos), mio: j.voto.votos[p] ?? null, mostrar: j.voto.mostrar ? j.voto.votos : null, minimo: a.minimo ? Math.min(a.minimo, firman(j).length) : null, forzoso: a.forzoso && j.gente.includes(a.forzoso) ? a.forzoso : null } : null,
     opcion: op,
-    duele: j.etapa === "duele" && op !== null ? { quienes: dt.quienes, van: van(j, j.duele.elige), mio: j.duele.elige[p] ?? null, res: todos(j, j.duele.elige) ? { elige: j.duele.elige, a: dt.por[op].a, porque: dt.por[op].porque } : null, vanCara: van(j, j.duele.cara), miCara: j.duele.cara[p] ?? null, cara: todos(j, j.duele.cara) ? j.gente.filter((q) => j.duele.cara[q]) : null } : null,
+    duele: j.etapa === "duele" && op !== null ? { votaron: j.voto.votos, quienes: dt.quienes, van: van(j, j.duele.elige), mio: j.duele.elige[p] ?? null, res: todos(j, j.duele.elige) ? { elige: j.duele.elige, a: dt.por[op].a, porque: dt.por[op].porque } : null, vanCara: van(j, j.duele.cara), miCara: j.duele.cara[p] ?? null, cara: todos(j, j.duele.cara) ? j.gente.filter((q) => j.duele.cara[q]) : null } : null,
     firma: j.etapa === "firma" ? { abre: j.juntos >= MINIMO, piensen: PIENSEN[(Math.floor(t / PIENSA) + j.semilla) % PIENSEN.length], firmaran: j.firmaran, firmaron: j.firmaron } : null,
     fin: j.etapa === "fin" ? { ...j.final!, minutos: Math.round(j.juntos / MIN), ganadas: x.ganadas, rondas: x.rondas, cara: j.gente.filter((q) => j.duele.cara[q]), firmaron: j.firmaron, tuyo: tuyo(j, p) } : null,
   };

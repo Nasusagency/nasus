@@ -7,7 +7,8 @@ import { nombreDia } from "./dias";
 import type { Puesto } from "./futbol";
 import { acuerdoDe, type Guion } from "./guion";
 import { JUEGOS, type JuegoId } from "./juegos";
-import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
+import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, MEJOR, PASO, PESO, QUIERE, type Estado, type Par, type Voz } from "./resultado-textos";
+import { esCambio, esPorque, type Cambia, type Porque } from "./porque";
 import { DE_TALLER, FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
 import { RONDAS, TALLERES, type TallerId } from "./talleres";
 
@@ -96,7 +97,14 @@ export function cambio(o: Ocasion[], dias: number): { sube: boolean; antes: Ocas
 const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : de in TALLERES ? TALLERES[de as TallerId].nombre : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
 const LISTA = Object.keys(FACTORES) as Factor[];
 /** Lo que se anota solo, sin que la persona haya decidido nada. */
-const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia"]);
+const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia", "reflexion"]);
+/** De mayor a menor, cuántas veces salió cada una. */
+const cuentaDe = <T extends string>(x: T[]) => [...new Set(x)].map((k) => ({ k, veces: x.filter((y) => y === k).length })).sort((a, b) => b.veces - a.veces);
+/** Lo que esa persona dijo de sí misma: por qué votó, qué cambiaría y cómo le fue después con eso. No se califica. */
+function susPalabras(mios: Dato[]) {
+  const piensa = mios.filter((x) => x.tipo === "reflexion"), fue = (k: string) => piensa.filter((x) => x.dato.fue === k).length;
+  return { peso: cuentaDe(mios.flatMap((x) => (x.tipo === "voto" && esPorque(x.dato.porque) ? [x.dato.porque as Porque] : []))), quiso: cuentaDe(piensa.flatMap((x) => (esCambio(x.dato.cambia) ? [x.dato.cambia as Cambia] : []))), hizo: fue("si"), fue: LE_FUE(fue("si"), fue("medias"), fue("no")) };
+}
 
 /** Qué le contestó a Don Rubén y qué le contó, en frases. Vacío si nunca le preguntó nada. */
 function conJefe(mios: Dato[]): Par[] {
@@ -135,7 +143,7 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const resto = sabidas.filter((x) => x.estado !== "alto" && !fuertes.some((y) => y.f === x.f)).reverse(), bajos = resto.filter((x) => x.estado === "bajo");
   const practicar = (bajos.length ? bajos.slice(0, 2) : resto.slice(0, 1)).map((x) => ({ ...tarjeta(x, false), hazlo: DICE[x.f].hazlo, casa: DICE[x.f].casa }));
   const juntas = mios.filter((x) => x.tipo === "junta_termina"), entro = mios.filter((x) => x.tipo === "junta_empieza"), con = (x: Dato) => datos.filter((y) => y.tipo === "junta_empieza" && y.junta === x.junta && y.dia === x.dia && y.puesto !== p), minutos = (t: string) => mios.filter((x) => x.tipo === t).reduce((s, x) => s + (Number(x.dato.min) || 0), 0);
-  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia"), jefe = conJefe(mios).map((x) => x[i]);
+  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia"), jefe = conJefe(mios).map((x) => x[i]), dijo = susPalabras(mios);
   return {
     voz, apodo: q.apodo, club: q.club, cuenta: q.guion.cuenta, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
     /** Lo que más importa aquí: cuánto habló y con cuánta gente. */
@@ -148,6 +156,8 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
       return { dia: nombreDia(d + 1), momentos: o.map((x) => ({ texto: x.dice[i], en: x.en, bien: x.bien })) };
     }).filter((x) => x.momentos.length),
     jefe: jefe.length ? { dice: jefe, sirve: DEL_JEFE[i] } : null,
+    /** Dicho por esa persona: qué pesó más en cada votación y qué cambiaría al terminar cada día. */
+    peso: dijo.peso.map((x) => ({ texto: PESO[x.k][i], veces: x.veces })), quiso: dijo.quiso.map((x) => ({ texto: QUIERE[x.k][i], veces: x.veces })), fue: dijo.fue?.[i] ?? null,
     dias, casa: voz === "su" ? EN_CASA : [],
   };
 }
@@ -163,7 +173,9 @@ export function basica(q: Quien, datos: Dato[], dias: number) {
     const y = buenos.find((x) => x.f === f);
     return { f, nombre: DICE[f].nombre[0], dice: altos.includes(f) ? DICE[f].alto[0] : null, momento: y ? { dia: nombreDia(y.dia), en: y.en, texto: y.dice[0] } : null };
   });
-  const { minutos, minLlamadas, juntas, personas } = h.convivio;
-  return { apodo: h.apodo, club: h.club, cargo: h.cargo, decisiones: h.decisiones, convivio: { minutos: minutos + minLlamadas, juntas, personas }, logros, prueba: h.practicar[0]?.hazlo ?? null };
+  const { minutos, minLlamadas, juntas, personas } = h.convivio, desde = datos.findLastIndex((x) => x.puesto === q.puesto && x.tipo === "relevo"), dijo = susPalabras(datos.slice(desde + 1).filter((x) => x.puesto === q.puesto)), meta = dijo.quiso.find((x) => x.k !== "igual");
+  return { apodo: h.apodo, club: h.club, cargo: h.cargo, decisiones: h.decisiones, convivio: { minutos: minutos + minLlamadas, juntas, personas }, logros, prueba: h.practicar[0]?.hazlo ?? null,
+    /** Su propia meta, la que más repitió, y cuántas veces dijo que la cumplió. */
+    meta: meta ? { texto: QUIERE[meta.k][0], hizo: dijo.hizo } : null };
 }
 export type HojaBasica = ReturnType<typeof basica>;

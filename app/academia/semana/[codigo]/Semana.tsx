@@ -10,6 +10,7 @@ import { alCalendario } from "@/lib/academia/calendario";
 import { diaDe, nombreDia, semanaDe } from "@/lib/academia/dias";
 import { fecha, franja, hora } from "@/lib/academia/horario";
 import { QUIEN_VE, SE_BORRA } from "@/lib/academia/niveles";
+import { CAMBIOS, FUE, type Cambia, type Fue } from "@/lib/academia/porque";
 import { fotoDe } from "@/lib/academia/fotos";
 import Cancha from "../../futbol/Cancha";
 import Basica from "../../_ui/Basica";
@@ -17,7 +18,7 @@ import Cara from "../../_ui/Cara";
 import Dibujo from "../../_ui/Dibujo";
 import Imprimir from "../../_ui/Imprimir";
 import Lugar, { type Cuadro } from "../../_ui/Lugar";
-import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
+import { Escudo, Rotulo, Tecla, Toques, campo, display, tarjeta } from "../../_ui/Piezas";
 import { MientrasNoEstabas, Ofrecer, Racha, TusAparatos, YaJuego, useAvisos, type Clave } from "./Avisos";
 import { lista, opcion } from "./Juegos";
 import Junta, { Barra, Invitacion, useJunta, type Sala } from "./Junta";
@@ -125,6 +126,7 @@ function Hoy({ v, hacer, escribir, lectura, firmas, juntas, ofrece }: { v: Vista
   return <div className="grid gap-6">
     {juntas}
     {v.yo.avisos.length > 0 && <Dicen v={v} />}
+    {v.yo.meta && !v.yo.listo && <p className="border-l-4 border-[#c4a882] pl-4 text-base leading-snug text-zinc-200">La última vez dijiste que ibas a <b>{CAMBIOS[v.yo.meta].iba}</b>.</p>}
     <section><Rotulo>Solo tú lo sabes</Rotulo><ul className="mt-3 grid gap-3">{v.notas.map((n) => <Dice key={n.texto} v={v} de={n.de} antes={n.oficina ? "Se oye · " : ""}>{n.texto}</Dice>)}</ul></section>
     <section><Rotulo>Tu trabajo de hoy</Rotulo>
       <div className={`${tarjeta} mt-3 p-4 sm:p-5`}><div className="flex items-center gap-3"><Cara de={t.de} color={v.club.color} className="h-16 w-16" /><div className="min-w-0"><p className="text-sm text-zinc-400">{t.de}</p><h2 className={`${display} mt-1 text-2xl font-bold leading-tight`}>{t.asunto}</h2></div></div><p className="mt-4 text-base leading-relaxed text-zinc-200">{t.cuerpo}</p></div>
@@ -185,8 +187,9 @@ function Equipo({ v, hacer, firmas, tel }: { v: Vista; hacer: Hacer; firmas: Fir
       {con === q.puesto && !v.yo.comio && <><p className="mt-3 text-sm text-zinc-400">Pídele su firma de hoy para que quede el recibo.</p><PedirFirma de={q.puesto} nombre={q.apodo!} firmas={firmas} boton="Vamos" enviar={async (codigo) => { const s = await hacer({ a: "comer", con: q.puesto, codigo }); if (s) setCon(null); return s; }} /></>}</li>)}</ul></div>;
 }
 
+const LISTA_CAMBIOS = (Object.keys(CAMBIOS) as Cambia[]).map((k) => [k, CAMBIOS[k].yo] as const), LISTA_FUE = (Object.keys(FUE) as Fue[]).map((k) => [k, FUE[k]] as const);
 function Yo({ v, codigo, hacer, aparatos }: { v: Vista; codigo: string; hacer: Hacer; aparatos: ReactNode }) {
-  const [qr, setQr] = useState(""), [contar, setContar] = useState<number[]>([]), [seguro, setSeguro] = useState(false);
+  const [qr, setQr] = useState(""), [contar, setContar] = useState<number[]>([]), [seguro, setSeguro] = useState(false), [cambiaria, setCambiaria] = useState<Cambia | "">(""), [fue, setFue] = useState<Fue | "">("");
   useEffect(() => { let vivo = true; void QRCode.toDataURL(`${location.origin}/academia/semana/${codigo}#f=${v.yo.puesto}.${v.yo.firma}`, { margin: 1, width: 420 }).then((x) => { if (vivo) setQr(x); }).catch(() => {}); return () => { vivo = false; }; }, [codigo, v.yo.puesto, v.yo.firma]);
   const barra = (n: string, x: number) => <div><p className="flex justify-between text-sm text-zinc-400"><span>{n}</span><b className="text-[#f6f3ec] tabular-nums">{x}</b></p><div className="mt-1 flex gap-[2px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2 flex-1" style={{ background: x > i * 10 + 4 ? (x < 35 ? "#c4a882" : "var(--club)") : "#22222e" }} />)}</div></div>;
   const pendiente = v.tarea?.estado !== "hecha", taller = faltaTaller(v), sinCerrar = v.acuerdos.some((a) => a.mio && !a.cerrado);
@@ -198,7 +201,10 @@ function Yo({ v, codigo, hacer, aparatos }: { v: Vista; codigo: string; hacer: H
       <p className="mt-2 text-base text-zinc-300">Don Rubén solo sabe lo que tú le cuentes. Marca qué le dices.</p>
       <div className="mt-3 grid gap-2">{v.yo.hechos.map((h, i) => <label key={i} className="flex gap-3 rounded-xl border border-white/10 p-3 text-base leading-snug"><input type="checkbox" checked={contar.includes(i)} onChange={() => setContar(contar.includes(i) ? contar.filter((x) => x !== i) : [...contar, i])} className="mt-1 h-5 w-5 shrink-0 accent-[#00f2ff]" /><span>{h.texto}{h.delicado && <span className="block text-sm text-[#c4a882]">No le va a gustar.</span>}</span></label>)}{!v.yo.hechos.length && <p className="text-sm text-zinc-500">Todavía no haces nada hoy.</p>}</div>
       {(pendiente || taller || sinCerrar) && <p className="mt-3 text-sm text-[#c4a882]">{pendiente ? "Tu trabajo de hoy sigue sin hacerse. " : ""}{taller ? `Todavía te falta «${v.taller!.nombre}». ` : ""}{sinCerrar ? "Falta una junta: puedes entregar y luego ir, pero ve." : ""}</p>}
-      <Tecla className="mt-4 w-full" onClick={() => { if ((pendiente || taller || sinCerrar) && !seguro) setSeguro(true); else void hacer({ a: "reporte", contar }); }}>{seguro ? "Sí, terminar así" : "Terminar mi día"}</Tecla></>}</section>
+      <div className="mt-8 grid gap-6"><Rotulo>Antes de irte</Rotulo>
+        {v.yo.meta && <Toques pregunta={`Dijiste que ibas a ${CAMBIOS[v.yo.meta].iba}. ¿Cómo te fue con eso?`} de={LISTA_FUE} elegido={fue} elegir={setFue} />}
+        <Toques pregunta={v.dia === v.dias ? "Si volvieran a empezar, ¿qué cambiarías?" : "Si repitieras el día, ¿qué cambiarías?"} de={LISTA_CAMBIOS} elegido={cambiaria} elegir={setCambiaria} /></div>
+      <Tecla className="mt-6 w-full" disabled={!cambiaria || (!!v.yo.meta && !fue)} onClick={() => { if ((pendiente || taller || sinCerrar) && !seguro) setSeguro(true); else if (cambiaria) void hacer({ a: "reporte", contar, cambia: cambiaria, ...(fue ? { fue } : {}) }); }}>{seguro ? "Sí, terminar así" : "Terminar mi día"}</Tecla><p className="mt-3 text-sm text-zinc-400">Lo que contestes aquí sale en tu resultado.</p></>}</section>
     {aparatos}
   </div>;
 }

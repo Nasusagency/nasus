@@ -15,6 +15,7 @@ import { horarioDe, type NumNivel } from "./niveles";
 import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
+import { esCambio, esFue, type Cambia, type Fue } from "./porque";
 import { AVANZA, AVANZA_BECARIO, HORAS_TALLER, RONDAS, type Datos, type Taller } from "./talleres";
 import { CACHADO, HORA, LISTA_QUES, QUES, TANDAS, cachan, deHoy, publica, seguidores, type Excusa, type Que, type Tiki } from "./tiki";
 
@@ -73,6 +74,8 @@ export type Jugador = {
   racha?: number;
   /** El día en que le pidió a Don Rubén que no le escribiera. */
   calla?: number;
+  /** Lo que dijo que cambiaría la próxima vez, y qué día lo dijo. */
+  meta?: { que: Exclude<Cambia, "igual">; dia: number };
 };
 export type Firmado = {
   opcion: number | null; firmas: Partial<Record<Puesto, Forma>>;
@@ -149,7 +152,7 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
   // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular. Si entra otra persona, sigue con el trabajo pero lo que opinaban de la anterior no le toca.
-  if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
+  if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; delete e.jugadores[puesto]!.meta; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
   e.jugadores[puesto] = ya ? { ...e.jugadores[puesto]!, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [] };
   if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
   return { e };
@@ -359,7 +362,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta | Excusa } | { a: "ve" } | { a: "publica"; que: Que; i: number; con?: Puesto; codigo?: string } | { a: "gusta"; id: string } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta | Excusa } | { a: "ve" } | { a: "publica"; que: Que; i: number; con?: Puesto; codigo?: string } | { a: "gusta"; id: string } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[]; cambia?: Cambia; fue?: Fue } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -530,6 +533,10 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       if (j.tarea.estado === "permiso") return no("Sigues esperando a Finanzas. Resuélvelo o elige otra cosa.");
       const dice = Array.isArray(x.contar) ? x.contar : [], delicados = j.hechos.flatMap((h, i) => (h.delicado ? [i] : []));
       reportar(e, j, dice); j.listo = true; apunta(e, p, "reporte", { hechos: j.hechos.length, delicados: delicados.length, contados: delicados.filter((i) => dice.includes(i)).length });
+      if (esCambio(x.cambia)) {
+        apunta(e, p, "reflexion", { cambia: x.cambia, ...(j.meta && esFue(x.fue) ? { dijo: j.meta.que, fue: x.fue } : {}) });
+        if (x.cambia === "igual") delete j.meta; else j.meta = { que: x.cambia, dia: e.dia };
+      }
       return { e: talVezCerrar(e, ahora) };
     }
     default: return no("No se entendió.");
@@ -655,7 +662,9 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir,
     /** Cuánto va del pedido grande y cuánto llevaba cuando abrió el día. */
     pedido: g.pedido ? { ...g.pedido(e), antes: g.pedido({ ...e, fuerza: e.alAbrir.fuerza ?? e.fuerza }).van } : null,
-    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
+    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0),
+      /** Lo que dijo la última vez que cambiaría. */
+      meta: j.meta && j.meta.dia < e.dia ? j.meta.que : null },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
     ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && g.pings[d].casa) || g.pings[d].texto, opciones: opcionesPing(e).map((r): { r: Respuesta | Excusa; texto: string } => ({ r, texto: RESPUESTAS[r] })) }

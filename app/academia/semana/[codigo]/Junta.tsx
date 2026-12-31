@@ -7,8 +7,9 @@ import type { VistaJunta } from "@/lib/academia/junta";
 import type { RespuestaJunta } from "@/lib/academia/junta-store";
 import type { Accion, Vista } from "@/lib/academia/semana";
 import type { Puesto } from "@/lib/academia/futbol";
+import { PORQUES, porquesDe, type Porque } from "@/lib/academia/porque";
 import Cara from "../../_ui/Cara";
-import { Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
+import { Rotulo, Tecla, Toques, campo, display, tarjeta } from "../../_ui/Piezas";
 import { Caritas, Destape, Esperan, Ronda, lista, nombreDe, opcion, reloj, useVan, type Manda } from "./Juegos";
 import { EnJunta, Franja, Video, cuadros, useDespierta, type Tel } from "./Llamada";
 import Icono from "../../_ui/Icono";
@@ -155,19 +156,22 @@ function Cartas(p: P) {
       : <p className="mt-5 text-lg font-bold">A ti no te contaron nada de esto. Prepárate para preguntar.</p>)}
     {!c.mesa ? <p role="status" className="mt-4 min-h-6 text-base text-zinc-400">{(!m || m.puse) && `Falta ${lista(c.de.filter((q) => !c.van.includes(q) && q !== v.yo).map((q) => nombreDe(v, q)))}…`}</p> : <Mesa {...p} />}</>;
 }
+/** Por qué votó así, para ponerlo junto a su nombre. */
+const razon = (x?: { porque?: Porque }) => (x?.porque ? PORQUES[x.porque].corto : "");
 function Voto(p: P) {
-  const { v, color, manda } = p, x = v.voto!, [sumo, setSumo] = useState(false), [o, setO] = useState<number | null>(null), marcada = x.mio?.o ?? o;
+  const { v, color, manda } = p, x = v.voto!, [porque, setPorque] = useState<Porque | "">(""), [o, setO] = useState<number | null>(null), marcada = x.mio?.o ?? o;
   return <><Rotulo>{x.vuelta > 1 ? `Votación ${x.vuelta}` : "A votar"}</Rotulo><Grande>{x.mostrar ? "Todavía no coinciden" : v.asunto}</Grande>
-    <p className="mt-2 text-base leading-relaxed text-zinc-300">{x.mostrar ? "Que cada quien diga por qué. Luego votan otra vez." : `Se ve hasta que voten todos. ${x.minimo ? `Hacen falta ${x.minimo} de acuerdo${x.forzoso ? `, y ${x.forzoso === v.yo ? "tú tienes" : `${nombreDe(v, x.forzoso)} tiene`} que estar entre quienes firman` : ""}.` : "Tienen que coincidir quienes llevan firma."}`}</p>
+    <p className="mt-2 text-base leading-relaxed text-zinc-300">{x.mostrar ? "Vean qué pesó más para cada quien y platíquenlo. Luego votan otra vez." : `Se ve hasta que voten todos. ${x.minimo ? `Hacen falta ${x.minimo} de acuerdo${x.forzoso ? `, y ${x.forzoso === v.yo ? "tú tienes" : `${nombreDe(v, x.forzoso)} tiene`} que estar entre quienes firman` : ""}.` : "Tienen que coincidir quienes llevan firma."}`}</p>
     <div className="mt-5 grid gap-3">{v.opciones.map((t, i) => { const de = x.mostrar ? v.gente.filter((g) => x.mostrar![g.p]?.o === i) : []; return <button key={t} type="button" disabled={!!x.mio || !!x.mostrar} aria-pressed={marcada === i} onClick={() => setO(i)} className={`${opcion} ${x.mostrar ? "!opacity-100" : ""} ${marcada === i ? Marcada : ""}`}><span className="flex gap-3"><span className="font-pixel text-xl leading-tight text-[var(--club)]">{LETRAS[i]}</span><span className="min-w-0">{t}</span></span>
-      {de.length > 0 && <span className="mt-3 flex flex-wrap gap-2">{de.map((g) => <span key={g.p} className="flex items-center gap-1.5 text-sm font-normal text-zinc-300"><Cara jugador={g.nombre} color={color} className="h-8 w-8" />{g.p === v.yo ? "Tú" : g.nombre}{x.mostrar![g.p]!.sumo ? " (se suma)" : ""}</span>)}</span>}</button>; })}</div>
-    {!x.mostrar && !x.mio && <>{x.vuelta > 1 && <label className="mt-4 flex min-h-11 items-center gap-3 text-base"><input type="checkbox" checked={sumo} onChange={() => setSumo(!sumo)} className="h-5 w-5 shrink-0 accent-[#00f2ff]" />Me sumo, aunque yo haría otra cosa</label>}<Tecla className="mt-4 w-full" disabled={o === null} onClick={() => o !== null && manda({ a: "vota", o, sumo })}>Este es mi voto</Tecla></>}
+      {de.length > 0 && <span className="mt-3 flex flex-wrap gap-2">{de.map((g) => <span key={g.p} className="flex items-center gap-1.5 text-sm font-normal text-zinc-300"><Cara jugador={g.nombre} color={color} className="h-8 w-8" /><span>{g.p === v.yo ? "Tú" : g.nombre}{razon(x.mostrar![g.p]) && <span className="text-[var(--club)]">: {razon(x.mostrar![g.p])}</span>}</span></span>)}</span>}</button>; })}</div>
+    {!x.mostrar && !x.mio && <>{o !== null && <Toques className="mi-entra mt-6" pregunta="¿Qué pesó más?" de={porquesDe(x.vuelta).map((k) => [k, PORQUES[k].yo] as const)} elegido={porque} elegir={setPorque} />}<Tecla className="mt-5 w-full" disabled={o === null || !porque} onClick={() => o !== null && porque && manda({ a: "vota", o, porque })}>Este es mi voto</Tecla></>}
     {!x.mostrar && <Esperan v={v} van={x.van} />}
     {v.cartas?.mesa && v.cartas.mesa.length > 0 && <details open={!!x.mostrar} className="mt-6"><summary className="min-h-11 cursor-pointer py-3 text-base text-zinc-400">Lo que ya se dijo</summary><Mesa {...p} /></details>}</>;
 }
 function Duele({ v, color, manda }: P) {
-  const d = v.duele!, r = d.res;
+  const d = v.duele!, r = d.res, porques = v.gente.filter((g) => d.votaron[g.p]?.o === v.opcion && razon(d.votaron[g.p]));
   return <><Rotulo>Quedaron en esto</Rotulo><p className="mt-2 border-l-4 border-[var(--club)] pl-4 text-lg font-bold leading-snug">{v.opciones[v.opcion!]}</p>
+    {!r && porques.length > 0 && <p className="mt-2 pl-5 text-sm leading-relaxed text-zinc-400">{porques.map((g) => `${g.p === v.yo ? "Tú" : g.nombre}: ${razon(d.votaron[g.p])}`).join(". ")}.</p>}
     <Grande>{r ? "Le toca pagar a…" : "¿A quién le va a doler más?"}</Grande>
     {!r ? <><div className="mt-5 grid gap-3">{d.quienes.map((q, i) => <button key={q} type="button" disabled={d.mio !== null} aria-pressed={d.mio === i} onClick={() => manda({ a: "duele", q: i })} className={`${opcion} ${d.mio === i ? Marcada : ""}`}>{q}</button>)}</div><Esperan v={v} van={d.van} /></> : <>
       <div className="mi-pop mt-4 rounded-xl border-2 border-[#00f2ff] bg-[#00f2ff]/5 p-4"><p className="text-xl font-bold leading-snug">{lista(r.a.map((i) => d.quienes[i]))}</p><p className="mt-1 text-base leading-relaxed text-zinc-200">{r.porque}</p></div>

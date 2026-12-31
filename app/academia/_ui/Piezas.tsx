@@ -7,6 +7,10 @@ export const campo = "[color-scheme:dark] w-full rounded-xl border-2 border-whit
 
 export const Tecla = ({ children, tono = "", className = "", ...p }: { children: ReactNode; tono?: "" | "papel" | "noche"; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
   <button type="button" {...p} className={`mi-tecla ${tono && `mi-tecla--${tono}`} min-h-13 rounded-xl px-6 py-3 text-base font-bold sm:text-lg ${className}`}>{children}</button>;
+/** Una pregunta que se contesta con un toque. */
+export function Toques<T extends string>({ pregunta, de, elegido, elegir, className = "" }: { pregunta: string; de: readonly (readonly [T, string])[]; elegido: T | ""; elegir: (x: T) => void; className?: string }) {
+  return <fieldset className={className}><legend className="text-lg font-bold leading-snug">{pregunta}</legend><div className="mt-3 flex flex-wrap gap-2">{de.map(([k, t]) => <button key={k} type="button" aria-pressed={elegido === k} onClick={() => elegir(k)} className={`mi-press min-h-11 rounded-xl border-2 px-4 py-2 text-left text-base leading-snug transition-colors ${elegido === k ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/15 hover:border-white/40"}`}>{t}</button>)}</div></fieldset>;
+}
 export const Rotulo = ({ children, className = "" }: { children: ReactNode; className?: string }) => <p className={`font-pixel text-sm uppercase tracking-wide text-[#c4a882] ${className}`}>{children}</p>;
 export const Titulo = ({ children }: { children: ReactNode }) => <h1 className={`${display} text-balance text-2xl font-bold leading-tight sm:text-4xl`}>{children}</h1>;
 
