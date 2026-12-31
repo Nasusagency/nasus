@@ -80,7 +80,7 @@ el becario. Quien juega completamente solo decide sin junta, porque no hay con q
 - Mientras hablan se puede seguir trabajando: en computadora la llamada va a un lado; en el celular, en una tira. Se puede sumar a
   más gente, hasta cinco, y pasarla de un aparato a otro.
 - La junta también se puede hacer por video. Quien llega a la sala se suma con un toque.
-- La voz y el video van directo de un celular a otro. No pasan por Nasus ni se graban. Se guarda quién habló con quién y cuánto.
+- La voz y el video van directo de un celular a otro. No pasan por Nasus ni se graban. Se guarda quién habló, cuánto y con cuántas personas.
 
 ## Fase 2C · El trabajo te busca
 
