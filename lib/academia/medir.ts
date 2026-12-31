@@ -18,13 +18,13 @@ export const FACTORES = {
   cooperar: ["Cooperar", "Lo que pone en La caja común, con y sin tentación, y El trueque"],
   cara: ["Dar la cara", "Ofrecerse a dar la mala noticia, contar lo delicado y no engañar al jefe"],
   afecta: ["Ver a quién le afecta", "Aciertos en «¿A quién le duele?»"],
-  numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla"],
-  organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta y La carga"],
+  numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla; en Operaciones, La carga"],
+  organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta"],
   escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA; lo que se revisó la propia persona no cuenta. En Tiki Taka, contar su video claro y sin prometer de más. En Redes, El titular y El video"],
 } as const;
 export type Factor = keyof typeof FACTORES;
 /** De qué factor dice algo cada minijuego. Encontrar las piezas que salieron mal no dice nada de estos diez: solo se guarda. */
-export const DE_TALLER: Partial<Record<TallerId, Factor>> = { mezcla: "numeros", caja: "numeros", facturas: "numeros", memoria: "entenderse", necesita: "entenderse", titular: "escribir", video: "escribir", ruta: "organizarse", carga: "organizarse" };
+export const DE_TALLER: Partial<Record<TallerId, Factor>> = { mezcla: "numeros", caja: "numeros", facturas: "numeros", memoria: "entenderse", necesita: "entenderse", titular: "escribir", video: "escribir", ruta: "organizarse", carga: "numeros" };
 /** Con menos decisiones que estas, o todas en un mismo día, todavía no alcanza para saberlo. */
 export const SUFICIENTES = 4, DIAS_DISTINTOS = 2;
 

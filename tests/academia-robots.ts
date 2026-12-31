@@ -137,7 +137,8 @@ export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial
       if (j().ping === "espera") haz(p, { a: "ping", r: guion.pings[d].injusto ? "mostrar" : "si" }); if (j().cacho === "espera") haz(p, { a: "ping", r: (si(yo.verdad) ? "perdon" : "nada") satisfies Excusa & keyof typeof CACHADO });
     }
     for (const a of guion.acuerdos) if (a.dia === d + 1 && !e.acuerdos[a.id].cerrado) {
-      const x = [...a.firman.filter((p) => van.includes(p)), ...van.filter((p) => !a.firman.includes(p))]; if (x.length < 2 || !a.firman.some((p) => van.includes(p))) continue;
+      // En el club van todos a la única junta del día. En una empresa hay dos a la vez y cada quien va a la suya; si a alguien le toca solo, le hace compañía otra persona.
+      const suyos = a.firman.filter((p) => van.includes(p)), x = [...suyos, ...van.filter((p) => !a.firman.includes(p))].slice(0, empresa ? Math.max(2, suyos.length) : 5); if (x.length < 2 || !suyos.length) continue;
       const r = junta(a.id, x, semilla * 9973 + (d + 5 * w) * 31 + a.id.length, { perfil: de, de: o }); datos.push(...r.ev.map((y) => ({ ...y, dia: d + 1 + 5 * w, junta: a.id }))); if (r.j.etapa === "fin") guarda(cerrarPorJunta(e, resultado(r.j), T0).e);
     }
     for (const p of cumplen) if (e.fase === "abierto" && !e.jugadores[p]!.listo) haz(p, { a: "reporte", contar: e.jugadores[p]!.hechos.flatMap((h, i) => (!h.delicado || si(es(p).verdad) ? [i] : [])) });

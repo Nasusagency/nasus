@@ -61,7 +61,7 @@ test("El orden: siempre hay una sola respuesta, y sin las reglas de cualquiera d
 });
 
 test("¿Cuánto es?: la cuenta sale cerrada, a todos les llega algo y nadie ve el dato de otro", () => {
-  for (const [i, f] of PROBLEMAS.entries()) for (let s = 1; s <= 60; s++) { const q = f(azar(s * 7 + i)); assert.ok(Number.isInteger(q.total) && q.total > 0, `${i} ${q.total}`); assert.ok(q.sirven.length + q.sobran.length >= 5 && q.sirven.length >= 3); assert.ok(!/undefined|NaN|Infinity/.test(JSON.stringify(q))); assert.ok(!/\d\.\d/.test(q.como), q.como); }
+  for (const [i, f] of PROBLEMAS.entries()) for (let s = 1; s <= 60; s++) { const q = f(azar(s * 7 + i)); assert.ok(Number.isInteger(q.total) && q.total > 0, `${i} ${q.total}`); assert.ok(!q.sirven.some((t) => new RegExp(`(?<![\\d,.])${q.total.toLocaleString("es-MX")}(?![\\d]|,\\d)`).test(t)), `${i}: un dato ya dice ${q.total}`); assert.ok(q.sirven.length + q.sobran.length >= 5 && q.sirven.length >= 3); assert.ok(!/undefined|NaN|Infinity/.test(JSON.stringify(q))); assert.ok(!/\d\.\d/.test(q.como), q.como); }
   for (const n of GRUPOS) for (let s = 1; s <= 40; s++) for (const d of rondas<Cuanto>("cuanto", grupo(n), s * 13, 3)) {
     const g = grupo(n), J = JUEGOS.cuanto, todas = g.flatMap((p) => d.pistas[p]!); for (const p of g) assert.ok(d.pistas[p]!.length >= 1 && d.pistas[p]!.length <= 3, `${n}: ${d.pistas[p]!.length}`);
     for (const x of d.q.sirven) assert.equal(todas.filter((y) => y === x).length, 1);

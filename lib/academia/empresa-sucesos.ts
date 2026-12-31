@@ -123,7 +123,7 @@ export function problemasDe(x: Mundo): ((az: Az) => Problema)[] {
         sirven: [`Hoy entraron ${e} personas`, `Una de cada ${k} compró algo`, `Cada venta deja $${d} de ganancia`], sobran: ["La tienda abre a las diez", "Llovió un ratito en la tarde", "Dos personas entraron a preguntar la hora"] };
     },
     (az) => {
-      const km = de(az, [40, 60, 80]), r = de(az, [8, 10]), l = km * 5 / r;
+      const km = de(az, [40, 80, 120]), r = de(az, [8, 10]), l = km * 5 / r;
       return { pregunta: `¿Cuánto combustible gasta ${transporte} en una semana?`, unidad: "$", total: l * 24, como: `${km} × 5 = ${km * 5} kilómetros. Entre ${r} son ${M(l)} litros, a $24 cada uno.`,
         sirven: [`Beto recorre ${km} kilómetros al día`, "Trabaja 5 días a la semana", `Rinde ${r} kilómetros por litro`, "El litro cuesta $24"], sobran: ["Beto oye siempre la misma canción", "Hace unas 14 paradas al día"] };
     },
@@ -153,7 +153,7 @@ export function problemasDe(x: Mundo): ((az: Az) => Problema)[] {
         sirven: [`Gasta ${k} kilowatts por hora`, `Trabaja ${h} horas al día`, "Al mes trabaja 20 días", "Cada kilowatt cuesta $3"], sobran: ["Bertha tiene 22 años", "El recibo llega el día 5"] };
     },
     (az) => {
-      const r = de(az, [10_000, 12_000]), s = de(az, [35_000, 38_000]), l = de(az, [55_000, 60_000]) - r - s, total = (r + s + l) / 5;
+      const r = de(az, [8_000, 9_000]), s = de(az, [35_000, 36_000]), l = de(az, [50_000, 60_000]) - r - s, total = (r + s + l) / 5;
       return { pregunta: "¿Cuánto cuesta tener abierto un solo día?", unidad: "$", total, como: `$${M(r)} + $${M(s)} + $${M(l)} = $${M(r + s + l)} a la semana. Entre 5 días.`,
         sirven: [`La renta son $${M(r)} a la semana`, `Los sueldos son $${M(s)} a la semana`, `Luz, agua y lo demás: $${M(l)} a la semana`, "Se abre 5 días a la semana"], sobran: ["El local mide 90 metros", "Los domingos descansan todos"] };
     },
@@ -173,12 +173,12 @@ export function problemasDe(x: Mundo): ((az: Az) => Problema)[] {
         sirven: [`Hoy se hicieron ${n}`, `${m} de cada 100 salen mal`, `${r} ya están apartad${g}s`], sobran: ["Revisar toma una hora", "Ayer salieron mal nueve", "Lupe firma cada caja"] };
     },
     (az) => {
-      const p = de(az, [2_000, 4_000, 5_000]), k = de(az, [20, 50]), d = de(az, [30, 40]), l = de(az, [500, 1_000]);
+      const p = de(az, [2_000, 4_000, 5_000]), k = de(az, [20, 50]), d = de(az, [30, 40]), l = de(az, [300, 500]);
       return { pregunta: "¿Cuánto va a dejar el puesto de la fiesta?", unidad: "$", total: p / k * d - l, como: `${M(p)} ÷ ${k} = ${p / k} ventas. A $${d} son $${M(p / k * d)}, menos $${M(l)} del lugar.`,
         sirven: [`Van a ir ${M(p)} personas`, `Una de cada ${k} compra`, `Cada venta deja $${d}`, `El lugar cuesta $${M(l)}`], sobran: ["La música empieza a las seis", "El puesto de junto vende helados"] };
     },
     (az) => {
-      const c = de(az, [20_000, 30_000, 40_000]), i = de(az, [10, 20]), y = de(az, [5_000, 8_000]);
+      const c = de(az, [20_000, 30_000, 40_000]), i = de(az, [10, 20]), y = de(az, [5_000, 9_000]);
       return { pregunta: "¿Cuánto falta por pagarle al banco?", unidad: "$", total: c + c * i / 100 - y, como: `$${M(c)} más ${i}% son $${M(c + c * i / 100)}. Menos los $${M(y)} que ya se pagaron.`,
         sirven: [`El banco prestó $${M(c)}`, `Cobra ${i}% por prestarlo`, `Ya se le pagaron $${M(y)}`], sobran: ["El gerente usa corbata de patitos", "Prestó el dinero un martes", "Regaló una pluma"] };
     },
@@ -196,6 +196,46 @@ export function problemasDe(x: Mundo): ((az: Az) => Problema)[] {
       const m = de(az, [2, 3]), q = de(az, [120, 180, 240]), c = de(az, [15, 20]), n = q * m / 60;
       return { pregunta: `¿Cuánto cuesta el trabajo de hacer ${q} ${cosas}?`, unidad: "$", total: n * c * 4, como: `${q} × ${m} = ${q * m} minutos, que son ${n} horas. A $${c * 4} la hora.`,
         sirven: [`${cada} toma ${m} minutos`, `Hay que hacer ${q}`, `La hora de trabajo se paga a $${c * 4}`], sobran: ["El material se paga aparte", "Bertha hace una pausa a las doce", "El récord es de Mari"] };
+    },
+    (az) => {
+      const n = de(az, [6, 7, 8]), r = de(az, [5, 10]), h = de(az, [3, 4]);
+      return { pregunta: "¿Cuántas personas tienen que quedarse para acabar hoy?", unidad: "personas", total: n, como: `En ${h} horas cada quien hace ${r} × ${h} = ${r * h}. ${n * r * h} ÷ ${r * h}.`,
+        sirven: [`Faltan ${n * r * h} piezas`, `Cada persona hace ${r} por hora`, `Quedan ${h} horas`], sobran: ["En el taller hay 11 bancos", "Toño quiere poner música", "La cena corre por cuenta de Don Rubén"] };
+    },
+    (az) => {
+      const c = de(az, [20, 30, 40, 60]);
+      return { pregunta: "¿A cuánto hay que vender la pieza?", unidad: "$", total: c * 1.5, como: `La mitad de $${c} son $${c / 2}. $${c} + $${c / 2}.`,
+        sirven: [`Hacerla cuesta $${c}`, "Se quiere ganar la mitad de lo que cuesta hacerla"], sobran: ["El de enfrente la vende sin factura", "La etiqueta es amarilla", "Hace tres años que no sube"] };
+    },
+    (az) => {
+      const v = de(az, [4, 6, 8]), k = de(az, [5, 10]), c = de(az, [10, 20]);
+      return { pregunta: "¿Cuántos viajes tiene que hacer Beto?", unidad: "viajes", total: v, como: `${k} cajas de ${c} son ${k * c} por viaje. ${M(v * k * c)} ÷ ${k * c}.`,
+        sirven: [`Hay que llevar ${M(v * k * c)} ${cosas}`, `En cada caja caben ${c}`, `En ${transporte} caben ${k} cajas`], sobran: ["Cada viaje toma media hora", "Beto desayuna a las siete", "Las cajas llevan un listón"] };
+    },
+    (az) => {
+      const p = de(az, [8, 9, 10]), s = de(az, [3_000, 4_000]), y = de(az, [10_000, 13_000]);
+      return { pregunta: "¿Cuánto falta juntar para la nómina?", unidad: "$", total: p * s - y, como: `${p} × $${M(s)} = $${M(p * s)}. Menos los $${M(y)} que ya hay.`,
+        sirven: [`Cobran ${p} personas`, `A cada una le tocan $${M(s)}`, `Ya hay $${M(y)} apartados`], sobran: ["Se paga en viernes", "A Chela le gusta que le paguen en efectivo", "El mes pasado se pagó tarde"] };
+    },
+    (az) => {
+      const m = de(az, [3, 6, 9]), s = de(az, [500, 1_000]);
+      return { pregunta: "¿En cuántos meses se paga sola la máquina nueva?", unidad: "meses", total: m, como: `Ahorra $${M(s)} × 4 = $${M(s * 4)} al mes. $${M(m * s * 4)} ÷ $${M(s * 4)}.`,
+        sirven: [`La máquina nueva cuesta $${M(m * s * 4)}`, `Ahorra $${M(s)} a la semana`, "Cada mes son 4 semanas"], sobran: ["Solo la hay en verde", "Bertha se va a poner celosa", "La garantía es de dos años"] };
+    },
+    (az) => {
+      const p = de(az, [40, 50, 60]), d = de(az, [4, 5, 7]), a = de(az, [15, 25, 35]);
+      return { pregunta: "¿Cuántas piezas hay que hacer mañana para quedar al corriente?", unidad: "piezas", total: p + a, como: `Mañana deben ir ${p} × ${d + 1} = ${p * (d + 1)}. Menos las ${p * d - a} que ya están.`,
+        sirven: [`El plan es hacer ${p} al día`, `Ya pasaron ${d} días`, `Van ${p * d - a} hechas`], sobran: ["Ayer se fue la luz un rato", "El pedido lleva moño", "Rafa promete llegar temprano"] };
+    },
+    (az) => {
+      const k = de(az, [30, 40]), b = de(az, [35, 45]), r = de(az, [10, 20]), e = de(az, [100, 160]);
+      return { pregunta: "¿Cuánto se ahorra comprando el material de mayoreo?", unidad: "$", total: k * r - e, como: `Se ahorran $${r} por caja: ${k} × $${r} = $${k * r}. Menos $${e} de traerlas.`,
+        sirven: [`Hacen falta ${k} cajas de material`, `En la tienda cuestan $${b + r} cada una`, `De mayoreo, $${b}`, `Traerlas de allá cuesta $${e}`], sobran: ["El que vende de mayoreo cuenta chistes", "La tienda cierra a las ocho"] };
+    },
+    (az) => {
+      const e = de(az, [2, 3, 4]), s = de(az, [10, 12]), c = de(az, [5, 8]);
+      return { pregunta: "¿Cuánto cuesta regalar una muestra a cada salón?", unidad: "$", total: e * s * c, como: `${e} escuelas × ${s} salones = ${e * s} muestras. A $${c} cada una.`,
+        sirven: [`Son ${e} escuelas`, `Cada escuela tiene ${s} salones`, `Hacer una muestra cuesta $${c}`], sobran: ["En cada salón hay 30 personas", "El recreo es a las once", "Una directora ya dijo que sí"] };
     },
   ];
 }

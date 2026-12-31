@@ -86,7 +86,7 @@ export const PROBLEMAS: readonly ((az: Az) => Problema)[] = [
       sirven: [`Son ${j} jugadores`, "Cada quien necesita dos: local y visita", `Cada uniforme cuesta $${p}`, `El taller hace ${d}% de descuento`], sobran: ["Los números van en la espalda", "El taller tarda diez días"] };
   },
   (az) => {
-    const j = de(az, [20, 24, 30, 40]);
+    const j = de(az, [20, 24, 30, 36]);
     return { pregunta: "¿Cuántos garrafones de agua se toman en la semana?", unidad: "garrafones", total: j * 2 * 5 / 20, como: `${j} × 2 × 5 = ${M(j * 10)} litros. Entre 20 son ${j / 2} garrafones.`,
       sirven: [`Entrenan ${j} personas`, "Cada quien toma 2 litros al día", "Se entrena 5 días", "A cada garrafón le caben 20 litros"], sobran: ["Cada garrafón cuesta $45", "Los martes hace más calor"] };
   },
@@ -107,8 +107,8 @@ export const PROBLEMAS: readonly ((az: Az) => Problema)[] = [
   },
   (az) => {
     const b = de(az, [500, 1000]), q = de(az, [3, 4]), p = de(az, [10, 20]), v = b * q / 5;
-    return { pregunta: "¿Cuánto dejó la rifa ya con todo pagado?", unidad: "$", total: v * p - 2_000, como: `${q} de cada 5 son ${M(v)} boletos. A $${p} son $${M(v * p)}, menos el premio.`,
-      sirven: [`Se imprimieron ${M(b)} boletos`, `Se vendieron ${q} de cada 5`, `Cada boleto costó $${p}`, "El premio costó $2,000"], sobran: ["El premio fue una bicicleta", "Ganó el boleto 214"] };
+    return { pregunta: "¿Cuánto dejó la rifa ya con todo pagado?", unidad: "$", total: v * p - 1_800, como: `${q} de cada 5 son ${M(v)} boletos. A $${p} son $${M(v * p)}, menos el premio.`,
+      sirven: [`Se imprimieron ${M(b)} boletos`, `Se vendieron ${q} de cada 5`, `Cada boleto costó $${p}`, "El premio costó $1,800"], sobran: ["El premio fue una bicicleta", "Ganó el boleto 214"] };
   },
   (az) => {
     const l = de(az, [50, 75, 100]), c = de(az, [300, 400]), m = l * 2, k = m * 2 / 25;

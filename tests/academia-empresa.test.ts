@@ -71,8 +71,18 @@ test("veintisiete acuerdos: cada quien sabe una parte, tienen su juego y ninguna
   }
   assert.ok(Object.values(cuantos).every((n) => n >= 12), JSON.stringify(cuantos)); assert.equal(new Set(G.acuerdos.map((a) => a.juego)).size, 10, "salen los diez juegos");
   const calientan = G.acuerdos.flatMap((a, i) => preguntasDe(5, i)); assert.equal(calientan.length, 81); assert.equal(new Set(calientan).size, 81, "en tres semanas no se repite ninguna pregunta");
+  // Cada quien juega los diez, nunca el mismo dos días seguidos, y ¿Cuánto es? en dos días o más: con uno solo no se podría decir nada de sus números.
+  for (const p of LISTA_PUESTOS) { const suyos = G.acuerdos.filter((a) => a.firman.includes(p)).sort((a, b) => a.dia - b.dia); assert.equal(new Set(suyos.map((a) => a.juego)).size, 10, p); assert.ok(suyos.every((a, i) => a.juego !== suyos[i + 1]?.juego), p); assert.ok(suyos.filter((a) => a.juego === "cuanto").length >= 2, p); }
   // Si un juego sale en varias juntas, a cada una le toca su parte del montón.
   for (const j of new Set(G.acuerdos.map((a) => a.juego))) { const partes = G.acuerdos.filter((a) => a.juego === j).map((a) => contextoDe(G, a.id).parte); assert.deepEqual(partes, partes.map((_, i) => [i, partes.length])); }
+});
+
+test("los problemas de ¿Cuánto es? salen cerrados, cada quien tiene un dato y ninguno trae la respuesta", () => {
+  for (const emp of [UNA, E("paletas", "luna", "deuda"), ...PROPIAS]) { const { problemas } = guionDe({ semilla: 9, empresa: emp }); assert.equal(problemas.length, 24); const preguntas = new Set<string>();
+    for (const [i, f] of problemas.entries()) for (let s = 1; s <= 40; s++) { const q = f(azar(s * 7 + i)), n = q.total.toLocaleString("es-MX"), suelta = new RegExp(`(?<![\\d,.])${n.replace(".", "\\.")}(?![\\d]|[,.]\\d)`);
+      if (s === 1) preguntas.add(q.pregunta); assert.ok(Number.isInteger(q.total) && q.total > 0, `${i}: ${q.total}`); assert.ok(q.sirven.length >= 2 && q.sobran.length >= 2 && q.sirven.length + q.sobran.length >= 5, `${i}`);
+      const dato = q.sirven.find((t) => suelta.test(t)); assert.ok(!dato, `${i}: «${dato}» ya dice ${n}`); for (const t of [q.pregunta, q.como, ...q.sirven, ...q.sobran]) assert.ok(!/undefined|NaN|\d\.\d/.test(t), t); }
+    assert.equal(preguntas.size, 24); }
 });
 
 test("lo que pasa después tiene de dónde salir: cada consecuencia viene de algo que se pudo decidir antes", () => {

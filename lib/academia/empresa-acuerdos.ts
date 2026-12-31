@@ -14,7 +14,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
   return [
     // ── Semana 1 · Que no cierre ──────────────────────────────────────────────
     {
-      id: "bertha", dia: 1, juego: "cuanto", becario: 1, asunto: "Bertha hace un ruido", firman: ["deportiva", "operaciones"],
+      id: "bertha", dia: 1, juego: "fuerte", becario: 1, asunto: "Bertha hace un ruido", firman: ["deportiva", "operaciones"],
       cuerpo: `Bertha es ${x.maquina} del taller y tiene 22 años. Desde la mañana truena en cada vuelta, y el pedido de la fiesta depende de ella. Hay que decidir qué se hace hoy.`,
       sabes: {
         deportiva: "Lupe te dijo en voz baja: «Así empezó la otra máquina, y a los cuatro días se murió». No quiere asustar a nadie.",
@@ -106,7 +106,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [2, 3], porque: "Las tiendas chicas pagan completo, y Don Rubén ve $10,000 que ya no regresan." }, { a: [0], porque: "Quien cobra el viernes no sabe si va a haber dinero." }, { a: [1], porque: "La cadena consiguió mucho menos de lo que pedía." }] },
     },
     {
-      id: "lote-malo", dia: 3, juego: "retrato", becario: 1, asunto: "Salió mal un lote", firman: ["deportiva", "prensa", "operaciones"],
+      id: "lote-malo", dia: 3, juego: "cuanto", becario: 1, asunto: "Salió mal un lote", firman: ["deportiva", "prensa", "operaciones"],
       cuerpo: `Ayer salieron a la calle ${x.piezas(4)} ${cosas} que ${x.falla}. Son poc${o}s, pero ya están en casa de la gente.`,
       sabes: {
         deportiva: `L${o}s viste antes de que salieran. Pensaste que no era para tanto.`,
@@ -317,7 +317,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [0], porque: "El taller va a trabajar un día completo con gente viendo." }, { a: [1], porque: "Quien ya pagó sigue con la duda: nadie le enseñó nada." }, { a: [2], porque: "Los vecinos solo preguntaron, y ahora les da miedo hablar." }] },
     },
     {
-      id: "no-alcanzamos", dia: 9, juego: "fuerte", becario: 1, asunto: "Vamos muy justos", firman: ["deportiva", "patrocinios", "operaciones"],
+      id: "no-alcanzamos", dia: 9, juego: "cuanto", becario: 1, asunto: "Vamos muy justos", firman: ["deportiva", "patrocinios", "operaciones"],
       cuerpo: "Falta una semana para la fiesta. Si algo más sale mal, no se completa el pedido. Hay que decidir hoy cómo se acelera.",
       sabes: {
         deportiva: "En el taller ya se quedan hasta las nueve sin avisar. Dos se duermen parados. Lupe te pidió no decirlo.",
@@ -417,7 +417,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [2], porque: "El taller tiene que esperar un sí antes de empezar." }, { a: [0], porque: "Le llega un regalo y no sabe que su idea está en todas las cajas." }, { a: [0, 1], porque: "Van a ver su dibujo en la tienda, firmado por alguien más." }] },
     },
     {
-      id: "salieron-mal", dia: 12, juego: "mentira", becario: 0, asunto: `${x.piezas(20)} salieron mal`, firman: ["finanzas", "patrocinios", "operaciones"],
+      id: "salieron-mal", dia: 12, juego: "retrato", becario: 0, asunto: `${x.piezas(20)} salieron mal`, firman: ["finanzas", "patrocinios", "operaciones"],
       cuerpo: `De lo que ya estaba listo para la fiesta, hay ${x.piezas(20)} que ${x.falla}. Faltan tres días.`,
       sabes: {
         finanzas: "Si entregan incompleto sin avisar, la multa es de $10,000. Si avisan antes, no hay multa. Está en la página 4.",
