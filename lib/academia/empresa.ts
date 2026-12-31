@@ -13,7 +13,7 @@ import { redes } from "./empresa-redes";
 import { listasDe, pingsDe, problemasDe, titularesDe } from "./empresa-sucesos";
 import { ventas } from "./empresa-ventas";
 import type { Medidas, Puesto } from "./futbol";
-import type { Cierre, Efecto, Guion, LineaNoche } from "./guion";
+import type { Acuerdo, Cierre, Efecto, Guion, LineaNoche } from "./guion";
 import type { Semana } from "./semana";
 
 const RENTA = 12_000, NOMINA = 38_000, MATERIAL = 21_000, IMPUESTOS = 5_000, PEDIDO = 80_000, MULTA = 10_000;
@@ -36,8 +36,9 @@ function cuentasDe(x: Mundo): Cuenta[] {
   const c = (dia: number, si: string, texto: string, ef: Cuenta["x"], no?: string): Cuenta => ({ dia, si: si.split(" "), texto, x: ef, ...(no ? { no: no.split(" ") } : {}) });
   const Transporte = Mayus(x.transporte), Clienta = Mayus(x.clienta);
   return [
-    c(3, "viejosNuevos", `Una clienta supo que lo «nuevo» tenía un año. Hubo 40 devoluciones`, { caja: -2_000, confianza: -6, aficion: -2 }),
+    c(3, "viejosNuevos", `Una clienta supo que lo «nuevo» no era nuevo. Hubo ${x.piezas(4)} devoluciones`, { caja: -2_000, confianza: -6, aficion: -2 }),
     c(4, "proveedorBarato", "Lo que vendió el barato salió malo. Se tiró casi la mitad", { caja: -4_000, confianza: -2, fuerza: -3 }),
+    c(4, "proveedorNadie", `${x.proveedor} trajo el material, cobró todo y cobró de más`, { caja: -20_000, fuerza: -2 }),
     c(5, "resenas", "La red borró diez reseñas iguales y puso un aviso en su página", { aficion: -3, confianza: -4 }),
     c(5, "fotoFalsa", "Vino la señora que quería conocer el ventanal. No hay ventanal", { confianza: -4 }),
     c(5, "rentaMentira", "El dueño del local vino por su renta, con recargo", { caja: -13_500, confianza: -2 }),
@@ -53,6 +54,7 @@ function cuentasDe(x: Mundo): Cuenta[] {
     c(8, "seguidores", "Se esfumaron los 5,000 seguidores que no existían", { aficion: -5 }),
     c(9, "berthaParche", "El parche de Bertha aguantó hasta hoy", { caja: -9_000, fuerza: -3, animo: -1 }),
     c(9, "betoCallado", "El vecino subió el video del golpe", { confianza: -6, aficion: -1 }),
+    c(9, "proveedorBarato", `${x.proveedor} vino por los $18,000 que le debía la tía. Esta vez trajo un abogado`, { caja: -18_000, confianza: -2 }),
     c(10, "pedidoExtra", "La escuela recogió su pedido y pagó", { caja: 15_000, confianza: 2 }),
     c(10, "sinAceite", "Bertha se calentó de más. Se perdió medio día", { caja: -1_500, fuerza: -3 }),
     c(11, "arriesgaron ruta", "Beto se sabía el camino: llegó con frío y con todo completo", { confianza: 3, animo: 3 }),
@@ -61,13 +63,16 @@ function cuentasDe(x: Mundo): Cuenta[] {
     c(11, "sinPapeles", "El material sin papeles se echó a perder. Hubo que tirarlo", { caja: -9_000, fuerza: -5, confianza: -2 }),
     c(12, "sinAdmitir", `La mamá del niño le contó todo a ${x.reportera}`, { aficion: -6, confianza: -11 }),
     c(12, "lista", `${x.rival} supo quién compró su lista de clientes. Hay multa`, { caja: -12_000, confianza: -6 }),
+    c(12, "inspectoraVerdad", "Terminaron de arreglar las nueve cosas de la lista", { caja: -5_000 }),
     c(13, "retiroDia", "Apareció otro igual. Era de otro día", { caja: -5_000, confianza: -5 }),
     c(13, "dibujoRobado", `El papá de ${x.nina} puso los dos dibujos juntos. Es el mismo sol`, { aficion: -4, confianza: -9 }),
     c(13, "fiado", "Cerró la tienda a la que le fiaron", { caja: -2_500 }),
     c(14, "dibujoRegalo", `${x.nina} vio su dibujo en la caja y preguntó por qué no dice su nombre`, { confianza: -3 }),
     c(14, "cableViejo", "Al cable de Bertha le salió una chispa. Lupe la apagó con su mandil", { caja: -5_000, fuerza: -6, animo: -3 }, "prestaron"),
+    c(14, "cableCinta", "Se despegó la cinta del cable. Bertha estuvo parada dos horas", { fuerza: -2 }, "prestaron"),
     c(14, "tia", "Alguien trabajó toda la noche en el taller. Dejó una taza de café y todo en orden", { fuerza: 5 }),
     // ── La fiesta ──
+    c(15, "extrasDebe", "Las horas extra que habían quedado anotadas", { caja: -4_000 }),
     c(15, "entregarAsi", "En plena fiesta salieron los malos. La ciudad pagó menos", { caja: -MULTA, aficion: -4, confianza: -10 }),
     c(15, "masRapido", "La ciudad pagó menos: no quedaron como los de antes", { caja: -MULTA, confianza: -3 }, "entregarAsi"),
     c(15, "giganteGrande maqueta", "Destaparon la pieza gigante y cinco mil personas se callaron", { caja: 22_000, aficion: 10, animo: 5 }),
@@ -89,13 +94,15 @@ function cuentasDe(x: Mundo): Cuenta[] {
 /** Lo que entra a la tienda en un día: más gente si los conocen, más compras si les creen. */
 function tienda(e: E, x: Mundo) {
   const barato = tiene(e, "bajaron") && e.dia >= 4 && e.dia < 10, entra = 3_700 + 89 * e.aficion + 49 * e.confianza;
-  const precio = Math.round(x.precio * (barato ? 0.65 : 1)), piezas = Math.max(1, Math.round(entra * (barato ? 1.5 : 1) / x.precio));
+  const precio = Math.round(x.precio * (barato ? 0.65 : 1)), piezas = Math.max(1, Math.round(entra * (barato ? 1.65 : 1) / x.precio));
   return { piezas, precio, venta: piezas * precio, gasto: Math.round(piezas * x.precio * 0.3) };
 }
 /** Lo que avanza el pedido en un día. Con el ánimo abajo, el taller va despacio; la primera semana casi no se avanza. */
 const avance = (e: E) => (e.dia <= 5 ? 2 : 7) * (0.6 + e.animo / 125);
 
-function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[]) {
+function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acuerdos: readonly Acuerdo[]) {
+  // Lo que nadie se juntó a decidir le cuesta a todos: el taller no sabe qué hacer y espera.
+  for (const a of acuerdos) if (a.dia === e.dia && e.acuerdos[a.id]?.cerrado?.como === "nadie") { e.fuerza -= 3; e.confianza = tope(e.confianza - 1); n.push({ texto: `Nadie decidió «${a.asunto}». El taller se quedó esperando` }); }
   const mueve = (texto: string, monto: number) => { e.caja += monto; n.push({ texto, monto }); };
   const t = tienda(e, x), raya = NOMINA + (tiene(e, "lupeAumento") ? 3_000 : 0);
   if (e.dia < DIAS) { mueve(`La tienda: ${t.piezas.toLocaleString("es-MX")} ${x.cosas} a ${x.$(t.precio)}`, t.venta); mueve("Material y luz del día", -t.gasto); }
@@ -139,7 +146,7 @@ function fiesta(e: E, mueve: (texto: string, monto: number) => void, n: LineaNoc
 }
 const pedido = (e: E, x: Mundo) => ({ van: Math.round(x.lote * Math.max(0, Math.min(100, e.fuerza)) / 100), de: x.lote });
 
-function compromisos(e: E): [string, number][] {
+function compromisos(e: E, x: Mundo): [string, number][] {
   const c: [string, number][] = [], s = Math.ceil(e.dia / 5), hoy = (e.dia - 1) % 5 + 1, raya = NOMINA + (tiene(e, "lupeAumento") ? 3_000 : 0);
   if (hoy <= 3) c.push(["Renta (miércoles)", s === 1 && tiene(e, "rentaPartes") ? RENTA / 2 : RENTA]);
   else if (s === 1 && tiene(e, "rentaMentira")) c.push(["La renta que dijeron que ya iba en camino", RENTA + 1_500]);
@@ -149,6 +156,8 @@ function compromisos(e: E): [string, number][] {
   if (e.dia > 5 && e.dia <= 8 && tiene(e, "nominaMitad")) c.push(["La otra mitad de la nómina (miércoles)", raya / 2]);
   if (e.dia > 5 && e.dia <= 8 && tiene(e, "nominaTaller")) c.push(["El sueldo de ustedes cinco (miércoles)", 8_000]);
   if (e.dia > 2 && e.dia <= 7 && tiene(e, "proveedorMitad")) c.push(["La otra mitad del proveedor (martes)", 9_000]);
+  if (e.dia > 2 && e.dia <= 9 && tiene(e, "proveedorBarato")) c.push([`Lo que la tía le quedó a deber a ${x.proveedor}`, 18_000]);
+  if (e.dia > 10 && tiene(e, "extrasDebe")) c.push(["Las horas extra que quedaron anotadas (viernes)", 4_000]);
   if (e.dia >= 8 && e.dia <= 14 && !tiene(e, "impuestos")) c.push([s === 2 ? "Impuestos (el otro jueves)" : "Impuestos (jueves)", IMPUESTOS]);
   return c;
 }
@@ -181,7 +190,7 @@ function cierre(e: E, x: Mundo): Cierre {
 }
 
 export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string): Guion {
-  const x = mundoDe(empresa, nombre), q = genteDe(x), cuentas = cuentasDe(x), { m, debe } = EMPIEZA[x.problema];
+  const x = mundoDe(empresa, nombre), q = genteDe(x), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x), { m, debe } = EMPIEZA[x.problema];
   return {
     tipo: "empresa", semilla, jefe: q.jefe, dias: DIAS, empieza: m, ...(debe ? { debe } : {}),
     puestos: {
@@ -190,7 +199,7 @@ export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string
     } satisfies Record<Puesto, { nombre: string; hace: string }>,
     barras: { aficion: "Fama", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario", termina: "Terminó la fiesta",
     turnos: { deportiva: producto(x, q), finanzas: finanzas(x, q), patrocinios: ventas(x, q), prensa: redes(x, q), operaciones: operaciones(x, q) },
-    acuerdos: acuerdosDe(x), titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
-    pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas), compromisos, cierre: (e) => cierre(e, x),
+    acuerdos, titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
+    pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos), compromisos: (e) => compromisos(e, x), cierre: (e) => cierre(e, x),
   };
 }

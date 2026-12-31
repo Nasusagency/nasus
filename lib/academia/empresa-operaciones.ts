@@ -4,12 +4,12 @@ import { arma, elige, n, o, oye, type Gente } from "./empresa-piezas";
 import type { Dia } from "./guion";
 
 export function operaciones(x: Mundo, q: Gente): readonly Dia[] {
-  const { cosas, uno, material } = x, g = x.o, transporte = x.transporte;
+  const { cosas, uno } = x, g = x.o, transporte = x.transporte;
   return [
     {
       notas: [n(q.beto, "Yo cargo, manejo y entrego. Nadie me pregunta nunca nada. Qué bueno que llegaste."), oye("En el taller", "Lupe se le quedó viendo a Bertha. Dijo que la otra máquina hacía ese mismo ruidito.")],
       tarea: elige("La bodega", "200 cajas sin nombre", "Una dice «material». Otra dice «esto no es material». Nadie sabe qué hay en las demás.",
-        o("Abrirlas todas, contarlas y ponerles nombre", 5, { fuerza: 2, caja: 1_000, bandera: "bodega" }, `Había más ${material.replace(/^(el|la) /, "")} de lo que creían, unas luces de fiesta y un gato. El gato se queda.`),
+        o("Abrirlas todas, contarlas y ponerles nombre", 5, { fuerza: 2, caja: 1_000, bandera: "bodega" }, `Había más ${x.mat} de lo que creían, unas luces de fiesta y un gato. El gato se queda.`),
         o("Contar solo lo que se usa diario", 2, { fuerza: 1 }, "Ya sabes qué hay en la primera fila."),
         o("Ponerles «varios» a todas", 1, { fuerza: -1 }, "Ahora hay 200 cajas que dicen «varios».", "Nadie sabe qué hay en la bodega")),
     },
@@ -112,7 +112,7 @@ export function operaciones(x: Mundo, q: Gente): readonly Dia[] {
       notas: [n("El electricista", `Lo de ${x.rival} fue un cable pelado. Oiga, el de ustedes está igualito.`)],
       tarea: elige("El cable de Bertha", "Está pelado", "Tiene 22 años, como ella. Cambiarlo cuesta $2,500 y son tres horas sin máquina.",
         o("Cambiarlo hoy: $2,500", 3, { caja: -2_500, fuerza: 1, bandera: "cable" }, "El electricista te lo enseñó: estaba a un día de quemarse. Te lo llevaste de recuerdo."),
-        o("Ponerle cinta", 1, {}, "La cinta es negra y el cable también. Casi no se nota. Casi."),
+        o("Ponerle cinta", 1, { bandera: "cableCinta" }, "La cinta es negra y el cable también. Casi no se nota. Casi."),
         o("Aguanta hasta el viernes", 1, { bandera: "cableViejo" }, "Huele poquito a quemado. Poquito.", "El cable de Bertha está pelado y se sigue usando")),
     },
     {

@@ -14,7 +14,7 @@ export function producto(x: Mundo, q: Gente): readonly Dia[] {
     {
       notas: [n(q.lupe, "Qué bueno que llegaste. Todos dicen «la empresa», pero somos ocho personas y Bertha. Hoy te enseño."), oye("Junto a la cafetera", "Ventas anda feliz con el contrato de la fiesta. Nadie lo ha leído completo.")],
       tarea: elige(q.lupe, `Primero haz ${uno}`, `Lupe lleva 22 años haciendo ${cosas}. Te puso un mandil enfrente: «Quien decide cómo se hacen, primero hace ${uno}».`,
-        o(`Hacerl${g} completo, de principio a fin`, 5, { fuerza: 1, animo: 3, equipo: 1 }, `Te quedó chuec${g}. Lupe l${g} puso en una repisa: «Así empezamos todos».`),
+        o(`Hacerl${g} complet${g}, de principio a fin`, 5, { fuerza: 1, animo: 3, equipo: 1 }, `Te quedó chuec${g}. Lupe l${g} puso en una repisa: «Así empezamos todos».`),
         o("Pedirle que te explique y tomar notas", 2, { fuerza: 1 }, "Llenaste tres hojas. Una se manchó de grasa: es la que más vas a usar."),
         o("Decirle que lo tuyo es decidir, no hacer", 1, { animo: -3 }, "«Ah», dijo Lupe. Y colgó el mandil.", "Le dijiste a Lupe que lo tuyo no era aprender a hacerlo")),
     },

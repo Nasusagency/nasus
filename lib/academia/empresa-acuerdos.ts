@@ -10,7 +10,7 @@ import type { Acuerdo } from "./guion";
 const TODOS: Acuerdo["firman"] = ["deportiva", "finanzas", "patrocinios", "prensa", "operaciones"];
 
 export function acuerdosDe(x: Mundo): Acuerdo[] {
-  const { cosas, las, o, uno } = x, l = `l${o}s`, come = x.familia === "come", Clienta = Mayus(x.clienta), Material = x.material;
+  const { cosas, las, o, uno } = x, l = `l${o}s`, come = x.familia === "come", Clienta = Mayus(x.clienta), Material = x.mat;
   return [
     // ── Semana 1 · Que no cierre ──────────────────────────────────────────────
     {
@@ -48,7 +48,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
       ],
       nadie: { texto: "Nadie decidió", efecto: { confianza: -2, animo: -1 }, paso: "Las cajas se quedaron en medio del pasillo. Todos las brincaron." },
       duele: { quienes: [`Quien se ${l} lleva a su casa`, "La tienda que iba a pasar", "Don Rubén", "Los del taller"], por: [
-        { a: [0], porque: "Van a pagar precio completo por algo que no es nuevo." }, { a: [1, 2], porque: "La tienda se va con las manos vacías y a Don Rubén no le entra ni un peso." }, { a: [2], porque: "Don Rubén contaba con cobrarlos completos." }] },
+        { a: [0], porque: "Van a pagar precio completo por algo que no es nuevo." }, { a: [1, 2], porque: "La tienda se va con las manos vacías y a Don Rubén no le entra ni un peso." }, { a: [2], porque: `Don Rubén contaba con cobrar${l} complet${o}s.` }] },
     },
     {
       id: "anuncio", dia: 2, juego: "escala", becario: 2, asunto: "¿Qué prometemos en el anuncio?", firman: ["patrocinios", "prensa"],
@@ -83,7 +83,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { texto: "La mitad hoy y la mitad el martes", efecto: { caja: -9_000, bandera: "proveedorMitad" }, paso: "Lo apuntó en su libreta y se las enseñó. «Aquí los veo el martes»." },
         { texto: "Cambiarlo por el más barato", efecto: { caja: -6_000, confianza: -3, bandera: "proveedorBarato" }, paso: "Cerró la puerta despacio. Lo del nuevo llegó en la noche y sí, huele raro." },
       ],
-      nadie: { texto: "Nadie decidió", efecto: { fuerza: -3, animo: -3 }, paso: "Se fue como llegó. El taller paró a las cuatro de la tarde." },
+      nadie: { texto: "Nadie decidió", efecto: { fuerza: -3, animo: -3, bandera: "proveedorNadie" }, paso: "Se fue como llegó. El taller paró a las cuatro de la tarde." },
       duele: { quienes: [`${x.proveedor}, el proveedor`, "Quien cobra el viernes", `Quien compra ${las}`, "Beto"], por: [
         { a: [1], porque: "Ese dinero también hace falta para pagarle a la gente el viernes." }, { a: [0], porque: "Lleva meses esperando y le piden esperar otra vez." }, { a: [0, 2], porque: "Él se queda sin cliente y sin su dinero, y nadie sabe cómo va a salir lo nuevo." }] },
     },
@@ -101,7 +101,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { texto: "No: que paguen completo el miércoles", efecto: { bandera: "pagoCompleto" }, paso: "Se hizo un silencio largo. «Bueno. El miércoles»." },
         { texto: "La mitad hoy, con 10% de descuento", efecto: { caja: 13_500, bandera: "pagoMitad" }, paso: "Regatearon dos veces. Al final mandaron $13,500 y una carita seria." },
       ],
-      nadie: { texto: "Nadie decidió", efecto: { confianza: -2, bandera: "pagoCompleto" }, paso: "Nadie les regresó la llamada. Van a pagar cuando les toque." },
+      nadie: { texto: "Nadie decidió", efecto: { confianza: -4, bandera: "pagoCompleto" }, paso: "Nadie les regresó la llamada. Van a pagar cuando les toque." },
       duele: { quienes: ["Quien cobra el viernes", "La cadena de tiendas", "Las tiendas chicas", "Don Rubén"], por: [
         { a: [2, 3], porque: "Las tiendas chicas pagan completo, y Don Rubén ve $10,000 que ya no regresan." }, { a: [0], porque: "Quien cobra el viernes no sabe si va a haber dinero." }, { a: [1], porque: "La cadena consiguió mucho menos de lo que pedía." }] },
     },
@@ -120,7 +120,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { texto: "Cambiárselo solo a quien reclame", efecto: { caja: -1_500, confianza: -2, bandera: "soloReclamos" }, paso: "Reclamaron tres. Los demás lo platicaron con sus vecinos." },
         { texto: "No decir nada", efecto: { bandera: "callaron" }, paso: "El día terminó tranquilo. Demasiado." },
       ],
-      nadie: { texto: "Nadie decidió", efecto: { confianza: -4 }, paso: "Cada quien pensó que otro iba a contestar. La clienta volvió a escribir, ahora con mayúsculas." },
+      nadie: { texto: "Nadie decidió", efecto: { confianza: -4, bandera: "callaron" }, paso: "Cada quien pensó que otro iba a contestar. La clienta volvió a escribir, ahora con mayúsculas." },
       duele: { quienes: [`Quien ya ${l} tiene en su casa`, "Beto", "Don Rubén", "Los del taller"], por: [
         { a: [1, 2], porque: "Beto va a caminar toda la tarde y Don Rubén va a pagar los cambios." }, { a: [0], porque: "Quien no reclame se queda con algo que no sirve." }, { a: [0], porque: "Lo van a descubrir en su casa, sin que nadie les avise." }] },
     },
@@ -189,7 +189,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
     // ── Semana 2 · Que nos conozcan ───────────────────────────────────────────
     {
       id: "material", dia: 6, juego: "escala", becario: 1, asunto: "Más barato y sin papeles", firman: ["deportiva", "finanzas"],
-      cuerpo: `Llegó un señor con una muestra: ${Material} a mitad de precio. No trae papeles y no sabe decir de dónde viene. Son $10,000 de ahorro en el pedido de la fiesta.`,
+      cuerpo: `Llegó un señor con una muestra de ${Material} a mitad de precio. No trae papeles y no sabe decir de dónde viene. Son $10,000 de ahorro en el pedido de la fiesta.`,
       sabes: {
         deportiva: "Tú no le encontraste nada malo. Pero Lupe la olió, no dijo nada y se salió del taller.",
         finanzas: "Don Rubén ya le dijo que sí por teléfono. Te pidió que pareciera idea de ustedes.",
@@ -247,7 +247,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
       cuerpo: `Una escuela quiere ${x.piezas(15)} ${cosas} para este viernes y paga $15,000. El taller ya va justo con lo de la fiesta.`,
       sabes: {
         deportiva: "Si lo aceptan, lo de la fiesta se atrasa dos días. Lupe te hizo la cuenta en una servilleta y te pidió no asustar a nadie.",
-        finanzas: `De esos $15,000 quedan $6,000: ${Material} y las horas cuestan $9,000.`,
+        finanzas: `De esos $15,000 quedan $6,000: el material y las horas cuestan $9,000.`,
         patrocinios: "Ya les dijiste que sí. Ayer, por teléfono, de la emoción.",
       },
       cuenta: { deportiva: "Lupe hizo la cuenta: si lo aceptamos, lo de la fiesta se atrasa dos días.", finanzas: "De esos $15,000 solo nos quedan $6,000.", patrocinios: "Yo ya les dije que sí. Ayer, por teléfono, de la emoción." },
@@ -355,7 +355,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { texto: "Recoger solo lo de ese día", efecto: { caja: -5_000, fuerza: -2, confianza: 4, bandera: "retiroDia" }, paso: `Regresaron casi tod${o}s. Del resto, nadie está seguro.` },
         { texto: "Decir «estamos investigando» y seguir vendiendo", efecto: { confianza: -9, aficion: -3, bandera: "sinAdmitir" }, paso: "La mamá leyó el mensaje dos veces y guardó el celular." },
       ],
-      nadie: { texto: "Nadie decidió", efecto: { confianza: -12, aficion: -4, animo: -4 }, paso: "No hubo respuesta. La mamá escribió otra vez. Luego ya no." },
+      nadie: { texto: "Nadie decidió", efecto: { confianza: -9, aficion: -3, animo: -4, bandera: "sinAdmitir" }, paso: "No hubo respuesta. La mamá escribió otra vez. Luego ya no." },
       duele: { quienes: ["El niño y su mamá", "Otras familias que ya compraron", "Quien cobra hoy", "Don Rubén"], por: [
         { a: [2, 3], porque: "Son $14,000 que hoy también hacen falta para la nómina." }, { a: [1], porque: "Quien compró otro día se queda con la duda." }, { a: [0, 1], porque: "Nadie les dijo si le puede pasar a alguien más." }] },
     },
@@ -408,7 +408,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
       cuenta: { deportiva: `Ya lo usé en la muestra que vio ${x.clienta}, y no le dije de quién era.`, prensa: "Su papá preguntó si nos llegó. Lleva una semana sin respuesta." },
       clase: { deportiva: "error", prensa: "dato" },
       opciones: [
-        { texto: "Pedirle permiso y poner su nombre en la caja", efecto: { confianza: 5, aficion: 3, bandera: "dibujoPermiso" }, paso: `Su papá mandó un audio. Se oye a ${x.nina} gritando en el patio.` },
+        { texto: "Pedirle permiso y poner su nombre en la caja", efecto: { confianza: 4, aficion: 2, fuerza: -1, bandera: "dibujoPermiso" }, paso: `Su papá mandó un audio. Se oye a ${x.nina} gritando en el patio.` },
         { texto: "Usarlo y mandarle un regalo", efecto: { confianza: -1, bandera: "dibujoRegalo" }, paso: "Llegó una caja a su casa. No decía por qué." },
         { texto: "Cambiarle un poco y decir que es de ustedes", efecto: { bandera: "dibujoRobado" }, paso: "Le quitaron el sol de la esquina. Se sigue notando." },
       ],
@@ -427,7 +427,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
       cuenta: { finanzas: "Si avisamos antes, no hay multa. Si no avisamos, son $10,000.", patrocinios: `Yo le juré a ${x.clienta} que todo iba perfecto. Fue ayer.`, operaciones: "Se pueden rehacer en dos noches, pero Lupe ya no aguanta de sueño." },
       clase: { finanzas: "dato", patrocinios: "error", operaciones: "ajeno" },
       opciones: [
-        { texto: `Avisar hoy: entregan ${x.piezas(80)} y el resto después`, efecto: { fuerza: -8, confianza: 5, bandera: "avisaronFalta" }, paso: "«Prefiero saberlo hoy que el viernes», dijo. Y lo anotó en su lista." },
+        { texto: `Avisar hoy: entregan ${x.piezas(80)} y el resto después`, efecto: { fuerza: -8, confianza: 3, bandera: "avisaronFalta" }, paso: "«Prefiero saberlo hoy que el viernes», dijo. Y lo anotó en su lista." },
         { texto: "Rehacerlo de noche, pagando doble: $8,000", efecto: { caja: -8_000, animo: -6, bandera: "rehicieron" }, paso: "Lupe trajo café. A las cuatro de la mañana alguien contó un chiste malísimo y no podían parar de reírse." },
         { texto: `Entregar todo así: entre tant${o}s, no se nota`, efecto: { bandera: "entregarAsi" }, paso: "Las cajas malas quedaron hasta abajo." },
       ],
@@ -464,7 +464,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
       cuenta: { finanzas: "Sesenta días sin cobrar no los aguantamos.", patrocinios: "Me dijeron que esas condiciones las ponen siempre, y que casi nadie pregunta si se pueden cambiar.", prensa: "Cuatro tiendas chicas viven de vender lo nuestro. Si firmamos, se quedan sin nada." },
       clase: { finanzas: "dato", patrocinios: "ajeno", prensa: "dato" },
       opciones: [
-        { texto: "Firmar como está", efecto: { caja: 12_000, confianza: -4, bandera: "anualTal" }, paso: "Dieron $12,000 de adelanto. Don Rubén enmarcó la copia. Finanzas hizo la cuenta otra vez, y luego otra." },
+        { texto: "Firmar como está", efecto: { caja: 10_000, confianza: -5, aficion: -2, bandera: "anualTal" }, paso: "Dieron $10,000 de adelanto. Don Rubén enmarcó la copia. Finanzas hizo la cuenta otra vez, y luego otra." },
         { texto: "Pedir cambios: venderle a todos y cobrar en 15 días", efecto: { caja: 6_000, confianza: 3, bandera: "anualNegociado" }, paso: "Lo leyeron dos veces. «Nadie nos lo había pedido». Y firmaron, con $6,000 de adelanto." },
         { texto: "No firmar", efecto: { bandera: "anualNo" }, paso: "Siguen siendo de todos y de nadie." },
       ],

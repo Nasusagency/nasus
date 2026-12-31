@@ -84,7 +84,7 @@ export function finanzas(x: Mundo, q: Gente): readonly Dia[] {
       notas: [n(q.jefe, "Si preguntan por lo del niño, no hay dinero para recoger nada. ¿Estamos?")],
       tarea: elige("La libreta de las horas", "Las horas extra no están anotadas", "Seis personas se quedaron tarde toda la semana. En la libreta no dice nada, y hoy se paga.",
         o("Preguntarle a cada quien y pagarlas: $4,000", 3, { caja: -4_000, animo: 6, confianza: 1 }, "Alguien dijo menos horas de las que hizo. Lupe la corrigió."),
-        o("Anotarlas para la próxima semana", 1, { animo: -1 }, "Quedó escrito. Por lo menos quedó escrito."),
+        o("Anotarlas y pagarlas el otro viernes", 1, { animo: -1, bandera: "extrasDebe" }, "Quedó escrito. Por lo menos quedó escrito."),
         o("«Eso ya va incluido»", 1, { animo: -7 }, "Hoy salieron todos a las seis en punto.", "No se pagaron las horas extra")),
     },
     {

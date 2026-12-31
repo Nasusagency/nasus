@@ -34,11 +34,11 @@ export const GIROS: readonly Giro[] = [
   giro("pasteles", "pasteles", "los", "come", "pastel", "la harina", "la batidora", "se hunden del centro", "A un niño le cayó mal uno y pasó la noche con dolor de panza.", "un pastel de cinco pisos", "partir uno de cada charola", 300, 200),
   giro("patinetas", "patinetas", "las", "usa", "patineta", "la madera", "la prensa", "truenan al primer salto", "A un niño se le zafó una rueda y se raspó la rodilla.", "una patineta para veinte personas", "subirse a cada una y saltar", 600, 100),
   giro("tenis", "tenis", "los", "usa", "tenis", "la suela", "la cosedora", "se despegan con el agua", "A un niño se le despegó la suela en la escalera y se raspó las manos.", "un tenis del tamaño de un coche", "caminar una hora con cada par", 700, 200),
-  giro("videojuegos", "videojuegos", "los", "aparato", "control", "la tarjeta electrónica", "la ensambladora", "se congelan en el nivel tres", "A un niño se le calentó el control en la mano.", "una consola del tamaño de un cuarto", "jugar diez minutos con cada uno", 500, 200),
+  giro("videojuegos", "videojuegos", "los", "aparato", "control", "el plástico", "la ensambladora", "se congelan en el nivel tres", "A un niño se le calentó el control en la mano.", "una consola del tamaño de un cuarto", "jugar diez minutos con cada uno", 500, 200),
   giro("peluches", "peluches", "los", "juega", "peluche", "la tela", "la cosedora", "se abren de las costuras", "Un niño le arrancó un ojo de botón y casi se lo traga.", "un oso de seis metros", "jalarles las orejas a todos", 250, 500),
   giro("chocolates", "chocolates", "los", "come", "chocolate", "el cacao", "la mezcladora", "salen blancos y duros", "Un niño encontró un pedacito de plástico en el suyo.", "un chocolate de media tonelada", "probar uno de cada charola", 40, 1_000),
   giro("sombreros", "sombreros", "los", "usa", "sombrero", "el fieltro", "la planchadora", "se encogen con la lluvia", "A un niño se le atoró el suyo en un barandal y se raspó el brazo.", "un sombrero de ocho metros", "mojar uno de cada caja", 350, 200),
-  giro("robots", "robots", "los", "aparato", "robot", "el motor", "la soldadora", "caminan para atrás", "Uno le pellizcó el dedo a un niño.", "un robot de cuatro metros", "ponerlos a caminar uno por uno", 900, 100),
+  giro("robots", "robots", "los", "aparato", "robot", "el metal", "la soldadora", "caminan para atrás", "Uno le pellizcó el dedo a un niño.", "un robot de cuatro metros", "ponerlos a caminar uno por uno", 900, 100),
   giro("velas", "velas", "las", "usa", "vela", "la cera", "la mezcladora", "se apagan a los cinco minutos", "Una hizo una flama muy alta y asustó a un niño.", "una vela de tres metros", "prender una de cada caja", 60, 1_000),
   giro("jabones", "jabones", "los", "usa", "jabon", "el aceite", "la mezcladora", "no hacen espuma", "A un niño le salieron ronchas en las manos.", "un jabón de una tonelada", "lavarse las manos con uno de cada caja", 45, 1_000),
   giro("comics", "cómics", "los", "usa", "libro", "el papel", "la imprenta", "pierden las hojas", "A un niño la tinta le dejó las manos moradas y con comezón.", "un cómic de cinco metros", "abrir uno de cada paquete hasta el final", 90, 500),
@@ -50,7 +50,7 @@ const DE_FAMILIA: Record<Familia, (o: string) => Omit<Cosa, "cosas" | "art">> = 
   come: (o) => ({ dibujo: "caja", material: "la materia prima", maquina: "la mezcladora", falla: "se echan a perder antes de tiempo", susto: `A un niño le cayó mal un${o} y pasó la noche con dolor de panza.`, gigante: "una versión gigante, del tamaño de una casa", prueba: `probar un${o} de cada caja`, precio: 50, lote: 1_000 }),
   usa: (o) => ({ dibujo: "caja", material: "la materia prima", maquina: "la cortadora", falla: "se rompen al primer día", susto: `A un niño se le rompió un${o} y se raspó la mano.`, gigante: "una versión gigante, del tamaño de una casa", prueba: `usar un${o} de cada caja todo el día`, precio: 300, lote: 200 }),
   juega: (o) => ({ dibujo: "caja", material: "la materia prima", maquina: "la cortadora", falla: "se desarman con nada", susto: `A un niño se le zafó una pieza chiquita de un${o} y casi se la traga.`, gigante: "una versión gigante, del tamaño de una casa", prueba: `jugar con un${o} de cada caja`, precio: 150, lote: 500 }),
-  aparato: (o) => ({ dibujo: "caja", material: "la tarjeta electrónica", maquina: "la ensambladora", falla: "se apagan de la nada", susto: `A un niño se le calentó un${o} en la mano.`, gigante: "una versión gigante, del tamaño de una casa", prueba: `prenderl${o}s un${o} por un${o}`, precio: 600, lote: 100 }),
+  aparato: (o) => ({ dibujo: "caja", material: "el plástico", maquina: "la ensambladora", falla: "se apagan de la nada", susto: `A un niño se le calentó un${o} en la mano.`, gigante: "una versión gigante, del tamaño de una casa", prueba: `prenderl${o}s un${o} por un${o}`, precio: 600, lote: 100 }),
 };
 export const FAMILIAS: readonly { id: Familia; nombre: string }[] = [{ id: "come", nombre: "Se come o se toma" }, { id: "usa", nombre: "Se usa o se pone" }, { id: "juega", nombre: "Es para jugar o para una fiesta" }, { id: "aparato", nombre: "Es un aparato" }];
 
@@ -98,6 +98,8 @@ export type Mundo = Cosa & Sitio & {
   nombre: string; problema: ProblemaId; familia: Familia;
   /** «los globos», «las velas». */
   las: string;
+  /** El material sin artículo: «queda hule para dos días». */
+  mat: string;
   /** Para que rot-o-s y nuev-a-s salgan bien. */
   o: "o" | "a"; uno: "uno" | "una";
   /** Tantas piezas del pedido grande, de cada cien. */
@@ -117,7 +119,7 @@ export function mundoDe(e: Empresa, nombre: string): Mundo {
   };
   const { cosas, dibujo, material, maquina, falla, susto, gigante, prueba, precio, lote } = cosa, { ciudad, pais, en, de, tormenta, fiesta, comida, transporte, clienta, reportera, rival, inspectora, proveedor, nina } = sitio;
   return { cosas, art, dibujo, material, maquina, falla, susto, gigante, prueba, precio, lote, ciudad, pais, en, de, clima, tormenta, fiesta, comida, transporte, clienta, reportera, rival, inspectora, proveedor, nina,
-    nombre, problema: e.problema, familia, las: `${art} ${cosas}`, o, uno: o === "a" ? "una" : "uno", piezas: (p) => num(lote * p / 100), $: (n) => `$${num(n)}` };
+    nombre, problema: e.problema, familia, las: `${art} ${cosas}`, mat: material.replace(/^(el|la) /, ""), o, uno: o === "a" ? "una" : "uno", piezas: (p) => num(lote * p / 100), $: (n) => `$${num(n)}` };
 }
 
 // ── Lo que llega del panel ──────────────────────────────────────────────────
