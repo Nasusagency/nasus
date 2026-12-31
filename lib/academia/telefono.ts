@@ -140,7 +140,7 @@ export class Telefono {
 
   private async manda(b: Record<string, unknown>): Promise<RespuestaLinea | { error: string } | null> {
     this.turno++;
-    try { const r = await fetch(this.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, s: this.s }), signal: AbortSignal.timeout(12_000), keepalive: b.a === "colgar" }); return await r.json() as RespuestaLinea | { error: string }; }
+    try { const r = await fetch(this.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...b, s: this.s }), signal: AbortSignal.timeout(12_000), keepalive: b.a === "colgar" || b.a === "fuera" }); return await r.json() as RespuestaLinea | { error: string }; }
     catch { return null; }
   }
   private async hacer(b: Record<string, unknown>) { const r = await this.manda(b); if (r && "enLinea" in r) this.recibe(r); }
@@ -148,7 +148,8 @@ export class Telefono {
     try { return (await fetch(this.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: "senal", s: this.s, ...x }), signal: AbortSignal.timeout(12_000) })).ok; } catch { return false; }
   }
 
-  private despierta = () => { if (document.visibilityState === "visible") void this.vuelta(); };
+  /** Al irse a otra cosa o apagar la pantalla, el servidor se entera luego luego: desde ahí se le busca por fuera. */
+  private despierta = () => { if (document.visibilityState === "visible") void this.vuelta(); else void this.manda({ a: "fuera" }); };
   private async vuelta() {
     clearTimeout(this.reloj); const n = ++this.ronda; await this.mira();
     if (n === this.ronda && this.yo) this.reloj = setTimeout(() => void this.vuelta(), this.cada());
@@ -157,7 +158,7 @@ export class Telefono {
   private async mira() {
     if (this.leyendo || !this.yo) return;
     this.leyendo = true; const n = this.turno;
-    try { const r = await fetch(`${this.url}?s=${this.s}&v=${this.visto}`, { cache: "no-store", signal: AbortSignal.timeout(8_000) }); if (r.ok) { const v = await r.json() as RespuestaLinea; if (n === this.turno) this.recibe(v); } }
+    try { const r = await fetch(`${this.url}?s=${this.s}&v=${this.visto}${document.visibilityState === "visible" ? "" : "&o=1"}`, { cache: "no-store", signal: AbortSignal.timeout(8_000) }); if (r.ok) { const v = await r.json() as RespuestaLinea; if (n === this.turno) this.recibe(v); } }
     catch { /* sin señal: se vuelve a preguntar */ } finally { this.leyendo = false; }
   }
   private recibe(v: RespuestaLinea) {

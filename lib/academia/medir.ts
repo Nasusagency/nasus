@@ -2,6 +2,7 @@
  * Academia · qué se puede decir de cada persona a partir de lo que decidió. Puro y sin IA: diez factores de 0 a 100, cada uno
  * con cuántas decisiones lo respaldan; con pocas no se dice nada. No es una prueba psicológica: es lo que hizo aquí.
  */
+import type { AvisoDado } from "./avisos-store";
 import type { Celda, HojaXlsx } from "@/lib/excel/escribir";
 import { LISTA_PUESTOS, PUESTOS, type Puesto } from "./futbol";
 import type { Medida } from "./juegos";
@@ -66,8 +67,12 @@ export function medir(datos: Dato[], p: Puesto): Resultado {
 
 const hora = (t?: string) => (t ? new Date(Date.parse(t) - 6 * 3_600_000).toISOString().slice(0, 16).replace("T", " ") : "");
 const palabra = (v: unknown): Celda => (typeof v === "boolean" ? (v ? "sí" : "no") : typeof v === "number" ? v : v === undefined ? "" : String(v));
-/** El libro que baja quien guía: resumen por persona, cada junta y todas las decisiones, una por renglón. */
-export function hojas(club: string, apodos: Partial<Record<Puesto, string>>, datos: Dato[]): HojaXlsx[] {
+/** Por qué se le buscó a alguien con la página cerrada. */
+const BUSCO: Record<string, string> = { llamada: "Le marcaron", fuera: "Se salió de una junta", sala: "Le esperaban en la sala", permiso: "Le pedían autorizar un gasto", cita: "Quedaron de verse", recado: "Le contestaron algo", dia: "Empezó o terminó el día", jefe: "Don Rubén preguntó por su trabajo" };
+const minutos = (x: AvisoDado) => (x.volvio_at ? Math.max(0, Math.round((Date.parse(x.volvio_at) - Date.parse(x.creado_at)) / 6_000) / 10) : null);
+const mitad = (x: number[]) => (x.length ? x.sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)] : null);
+/** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
+export function hojas(club: string, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = []): HojaXlsx[] {
   const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${PUESTOS[p].nombre})`);
   const claves = [...new Set(datos.flatMap((x) => Object.keys(x.dato)))].filter((k) => k !== "acuerdo").sort(), fin = datos.filter((x) => x.tipo === "junta_termina"), juntas = [...new Set(fin.map((x) => x.junta))];
   return [
@@ -80,5 +85,8 @@ export function hojas(club: string, apodos: Partial<Record<Puesto, string>>, dat
       ...juntas.map((id): Celda[] => { const x = fin.filter((y) => y.junta === id), d = x[0].dato; return [acuerdo(id ?? "")?.asunto ?? id, x[0].dia, n(d.min), n(d.rondas), n(d.ganadas), n(d.vueltas), x.map((y) => `${apodos[y.puesto] ?? PUESTOS[y.puesto].nombre}${y.dato.firmo ? "" : " (no firmó)"}`).join(", ")]; })] },
     { nombre: "Decisiones", anchos: [6, 17, 16, 24, 22, 16, ...claves.map(() => 13)], filas: [["Día", "Hora (México)", "Apodo", "Puesto", "Acuerdo", "Qué hizo", ...claves],
       ...datos.map((x): Celda[] => [x.dia, hora(x.creado_at), apodos[x.puesto] ?? "", PUESTOS[x.puesto].nombre, String(x.junta ?? x.dato.acuerdo ?? ""), x.tipo, ...claves.map((k) => palabra(x.dato[k]))])] },
+    { nombre: "Avisos", anchos: [34, 17, 16, 24, 34, 18], filas: [["Solo de quien los prendió. Lo que tardó en volver se cuenta desde que salió el aviso."], [], ["", ...quien],
+      ["Avisos que le llegaron", ...gente.map((p) => avisos.filter((x) => x.puesto === p).length)], ["Minutos en volver (lo más normal)", ...gente.map((p): Celda => mitad(avisos.filter((x) => x.puesto === p).map(minutos).filter((x) => x !== null)))], [],
+      ["Por qué se le buscó", "Hora (México)", "Apodo", "Puesto", "Día", "Minutos en volver"], ...avisos.map((x): Celda[] => [BUSCO[x.clase] ?? x.clase, hora(x.creado_at), apodos[x.puesto] ?? "", PUESTOS[x.puesto].nombre, x.dia, minutos(x) ?? "no volvió"])] },
   ];
 }

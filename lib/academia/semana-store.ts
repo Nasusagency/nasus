@@ -59,7 +59,7 @@ export async function conSemana(codigo: string, hacer?: (e: Semana) => Paso): Pr
 }
 
 /** Una junta, o las llamadas de la partida (id `linea`), con lo mínimo de su semana. */
-export type Sala<T> = { dia: number; fase: string; llaves: Partial<Record<Puesto, string>>; estado: T | null; version: number };
+export type Sala<T> = { dia: number; fase: string; llaves: Partial<Record<Puesto, string[]>>; estado: T | null; version: number };
 /**
  * Lee una sala, le aplica `hacer` y la guarda con sus decisiones. Dos toques a la vez nunca se pisan: el segundo vuelve a leer.
  * `guardar: false` = no valió la pena escribirlo. Regresa null si no existe la partida y "nadie" si la cookie no es de ahí.
@@ -80,12 +80,12 @@ export async function conSala<T extends { ev?: object[] }, R extends { x: T | nu
   throw new Error("ocupada");
 }
 
-/** Quién es, según la cookie de ese celular. Se compara contra la huella guardada, no contra la llave. */
-export function quienCon(huellaDe: (p: Puesto) => unknown, cookie: string | undefined): Puesto | null {
+/** Quién es, según la cookie de ese aparato. Se compara contra las huellas guardadas, no contra la llave. */
+export function quienCon(huellas: (p: Puesto) => (string | undefined)[] | undefined, cookie: string | undefined): Puesto | null {
   const [p, llave] = (cookie ?? "").split("."), puesto = LISTA_PUESTOS.find((x) => x === p);
-  return puesto && llave && huellaDe(puesto) === huella(llave) ? puesto : null;
+  return puesto && llave && huellas(puesto)?.includes(huella(llave)) ? puesto : null;
 }
-export const quienEs = (e: Semana, cookie: string | undefined) => quienCon((p) => e.jugadores[p]?.llave, cookie);
+export const quienEs = (e: Semana, cookie: string | undefined) => quienCon((p) => { const j = e.jugadores[p]; return j?.llave ? [j.llave, ...(j.otras ?? [])] : undefined; }, cookie);
 
 export type Decision = { dia: number; junta: string | null; puesto: Puesto; tipo: string; dato: Record<string, number | string | boolean>; creado_at: string };
 /** Todas las decisiones de una partida, en orden. */

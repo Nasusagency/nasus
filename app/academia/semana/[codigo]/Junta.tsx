@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { calendario } from "@/lib/academia/calendario";
 import type { VistaJunta } from "@/lib/academia/junta";
 import type { RespuestaJunta } from "@/lib/academia/junta-store";
 import type { Accion, Vista } from "@/lib/academia/semana";
@@ -59,6 +60,11 @@ export function useJunta(codigo: string, alSalir: (error: string) => void) {
 export type Sala = ReturnType<typeof useJunta>;
 
 // ── Invitación: en «Hoy» y en «Acuerdos» ────────────────────────────────────
+/** La cita en el calendario de su celular, con aviso diez minutos antes. */
+function alCalendario(a: Vista["acuerdos"][number], club: string) {
+  const enlace = location.origin + location.pathname, u = URL.createObjectURL(new Blob([calendario({ id: `${location.pathname.split("/").at(-1)}-${a.id}-${a.cita!.hora}`, titulo: `Junta: ${a.asunto}`, donde: club, desde: a.cita!.hora, enlace, ahora: Date.now() })], { type: "text/calendar" })), l = document.createElement("a");
+  l.href = u; l.download = "junta.ics"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 30_000);
+}
 export function Invitacion({ a, v, sala, clave0 = "", hacer }: { a: Vista["acuerdos"][number]; v: Vista; sala: Sala; clave0?: string; hacer: (x: Accion) => Promise<boolean> }) {
   const [clave, setClave] = useState(""), [no, setNo] = useState(""), [horas, setHoras] = useState<number[] | null>(null), c = clave || clave0, s = a.sala;
   const va = async (que: Promise<string>) => setNo(await que);
@@ -79,7 +85,8 @@ export function Invitacion({ a, v, sala, clave0 = "", hacer }: { a: Vista["acuer
       <p className="text-base leading-relaxed text-zinc-200">{a.mio ? "Esto se firma en junta: siéntense juntos y abre la sala." : "No llevas firma aquí, pero puedes entrar a opinar o ayudar a que se junten."}</p>
       <Tecla className="mt-4 w-full" disabled={sala.ocupado} onClick={() => va(sala.abrir(a.id))}>Abrir la sala</Tecla>
       {v.cierraEn && (a.cita ? <div className="mt-4 border-t border-white/10 pt-4"><p className="text-base font-bold">{a.cita.de === v.yo.apodo ? "Quedaste" : `${a.cita.de} quiere verse`} a las {enMx(a.cita.hora)}</p><p className="mt-1 text-sm text-zinc-400">{a.cita.van.length > 1 ? `Van ${lista(a.cita.van)}.` : "Nadie más ha contestado."}{a.cita.no.length ? ` No ${a.cita.no.length > 1 ? "pueden" : "puede"} ${lista(a.cita.no)}.` : ""}</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">{([[true, "Ahí llego"], [false, "No puedo"]] as const).map(([k, t]) => <button key={t} type="button" aria-pressed={a.cita!.mia === k} onClick={() => hacer({ a: "cita", id: a.id, va: k })} className={`${opcion} !p-3 text-center !text-base ${a.cita!.mia === k ? "!border-[var(--club)] !bg-white/[0.08]" : ""}`}>{t}</button>)}</div></div>
+        <div className="mt-3 grid grid-cols-2 gap-3">{([[true, "Ahí llego"], [false, "No puedo"]] as const).map(([k, t]) => <button key={t} type="button" aria-pressed={a.cita!.mia === k} onClick={() => hacer({ a: "cita", id: a.id, va: k })} className={`${opcion} !p-3 text-center !text-base ${a.cita!.mia === k ? "!border-[var(--club)] !bg-white/[0.08]" : ""}`}>{t}</button>)}</div>
+        {a.cita.mia && <button type="button" onClick={() => alCalendario(a, v.club.nombre)} className="mt-2 min-h-11 w-full text-base text-zinc-300 underline">Agregar a mi calendario</button>}</div>
         : horas ? horas.length ? <label className="mt-4 block border-t border-white/10 pt-4 text-base">¿A qué hora se ven?<select defaultValue="" onChange={(e) => { const h = Number(e.target.value); if (h) void hacer({ a: "citar", id: a.id, hora: h }).then(() => setHoras(null)); }} className={`${campo} mt-2`}><option value="" disabled>Escoge la hora</option>{horas.map((h) => <option key={h} value={h}>{enMx(h)}</option>)}</select></label> : <p className="mt-3 text-sm text-zinc-400">Ya casi cierra el día: júntense ahorita.</p>
         : <button type="button" onClick={quedar} className="mt-3 min-h-11 w-full text-base text-zinc-300 underline">Quedar a una hora</button>)}
     </>}

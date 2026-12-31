@@ -1,6 +1,6 @@
 import "server-only";
 import { LISTA_PUESTOS, type Puesto } from "./futbol";
-import { colgar, contestar, esSesion, marcarA, mirarLinea, noContesto, verLinea, verse, vistas, type Linea, type PasoLinea, type VistaLinea } from "./linea";
+import { EN_FRENTE, colgar, contestar, esSesion, marcarA, mirarLinea, noContesto, seFue, verLinea, verse, vistas, type Linea, type PasoLinea, type VistaLinea } from "./linea";
 import { base, conSala, conSemana, quienEs } from "./semana-store";
 import { permitirUso } from "@/lib/seguridad/limites";
 
@@ -34,10 +34,15 @@ async function recados(codigo: string, p: Puesto, s: string, visto: number): Pro
   return data as Senal[];
 }
 
-/** Cómo va: quién me marca, con quién hablo y qué me mandaron los otros celulares para conectarnos. */
-export async function verLlamadas(codigo: string, cookie: string | undefined, s: string, visto: number): Promise<RespuestaLinea | "nadie" | null> {
-  const ahora = Date.now(), x = await con(codigo, cookie, (l, p) => mirarLinea(l, p, s, ahora));
+/**
+ * Cómo va: quién me marca, con quién hablo y qué me mandaron los otros celulares para conectarnos. `enfrente`: tiene la página a
+ * la vista. `volvio` se llama cuando regresa después de un rato: sirve para medir cuánto tarda desde que se le avisó.
+ */
+export async function verLlamadas(codigo: string, cookie: string | undefined, s: string, visto: number, enfrente = true, volvio?: (p: Puesto) => void): Promise<RespuestaLinea | "nadie" | null> {
+  let regresa = false;
+  const ahora = Date.now(), x = await con(codigo, cookie, (l, p) => { regresa = enfrente && ahora - (l?.ve?.[p] ?? 0) >= EN_FRENTE; return mirarLinea(l, p, s, ahora, enfrente); });
   if (!x || x === "nadie") return x;
+  if (regresa) volvio?.(x.p);
   const v = verLinea(x.r.l, x.p, s, ahora);
   return { ...v, senales: v.llamada?.aqui ? await recados(codigo, x.p, s, visto) : [] };
 }
@@ -72,6 +77,7 @@ export async function hacerLlamada(codigo: string, cookie: string | undefined, b
   else if (b.a === "no") hacer = (l, p) => noContesto(l, p, b.id, ahora);
   else if (b.a === "colgar") hacer = (l, p) => colgar(l, p, s, ahora);
   else if (b.a === "vistas") hacer = (l, p) => vistas(l, p);
+  else if (b.a === "fuera") hacer = (l, p) => seFue(l, p, ahora);
   if (!hacer) return "datos";
   const x = await con(codigo, cookie, hacer); if (!x || x === "nadie") return x;
   const v = verLinea(x.r.l, x.p, s, ahora);

@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
+import { avisa, conAvisos, olvidar } from "@/lib/academia/avisos-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { abrirDia, cerrarDia, liberar, nuevaSemana, programar, vistaGuia } from "@/lib/academia/semana";
 import { borrarSemana, conSemana, crearSemana, esCodigo, listaSemanas } from "@/lib/academia/semana-store";
@@ -8,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const nada = () => new Response("Not found", { status: 404 });
 const falla = (err: unknown) => { console.error("[academia] guia", err instanceof Error ? err.message.slice(0, 40) : "error"); return Response.json({ error: "No se pudo guardar. Intenta otra vez." }, { status: 502 }); };
-const lista = async () => Response.json({ semanas: (await listaSemanas()).map((s) => ({ codigo: s.codigo, ...vistaGuia(s.estado) })) });
+const lista = async () => { const s = await listaSemanas(), avisos = await conAvisos(s.map((x) => x.codigo)); return Response.json({ semanas: s.map((x) => ({ codigo: x.codigo, avisos: avisos[x.codigo] ?? [], ...vistaGuia(x.estado) })) }); };
 
 /** Panel de quien guía: solo sesión de admin (404 sin ella). */
 export async function GET(req: Request) {
@@ -34,6 +36,9 @@ export async function POST(req: Request) {
       return { e, error: "No se entendió." };
     });
     if (!r) return Response.json({ error: "Esa partida ya no existe." }, { status: 404 });
-    return r.error ? Response.json({ error: r.error }, { status: 409 }) : await lista();
+    if (r.error) return Response.json({ error: r.error }, { status: 409 });
+    const codigo = b.codigo; if (b.a === "liberar") await olvidar(codigo, b.puesto as Puesto);
+    after(() => avisa(codigo));
+    return await lista();
   } catch (err) { return falla(err); }
 }

@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { avisa, avisaCadaRato } from "@/lib/academia/avisos-store";
 import { hacerEnSala, verSala, type RespuestaJunta } from "@/lib/academia/junta-store";
 import { acuerdo } from "@/lib/academia/semana-historia";
 import { esCodigo, galleta } from "@/lib/academia/semana-store";
@@ -21,7 +23,12 @@ async function contestar(req: Request, r: RespuestaJunta | "nadie" | null) {
 export async function GET(req: Request, { params }: Ctx) {
   const { codigo } = await params, id = new URL(req.url).searchParams.get("id") ?? "";
   if (!esCodigo(codigo) || !acuerdo(id)) return noHay();
-  try { return await contestar(req, await verSala(codigo, id, (await cookies()).get(galleta(codigo))?.value)); } catch (err) { return falla(err); }
+  try {
+    const r = await verSala(codigo, id, (await cookies()).get(galleta(codigo))?.value);
+    // A alguien se le apagó la pantalla o se salió: el reloj está detenido y hay que buscarle ya, no en la siguiente vuelta.
+    if (r && r !== "nadie" && r.dentro && r.junta.etapa !== "fin" && r.junta.gente.some((g) => g.falta)) after(() => avisaCadaRato(codigo));
+    return await contestar(req, r);
+  } catch (err) { return falla(err); }
 }
 export async function POST(req: Request, { params }: Ctx) {
   const { codigo } = await params;
@@ -29,5 +36,9 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!mismoOrigen(req)) return json({ error: "origen" }, 403);
   const b = await req.json().catch(() => null) as (Record<string, unknown> & { a: string }) | null;
   if (!b || typeof b.a !== "string" || typeof b.id !== "string" || !acuerdo(b.id)) return json({ error: "datos" }, 400);
-  try { return await contestar(req, await hacerEnSala(codigo, b.id, (await cookies()).get(galleta(codigo))?.value, b)); } catch (err) { return falla(err); }
+  try {
+    const r = await hacerEnSala(codigo, b.id, (await cookies()).get(galleta(codigo))?.value, b);
+    if (["abrir", "entrar", "salir"].includes(b.a) && r && r !== "nadie" && !r.error) after(() => avisa(codigo));
+    return await contestar(req, r);
+  } catch (err) { return falla(err); }
 }

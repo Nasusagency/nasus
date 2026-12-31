@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { avisa, volvio } from "@/lib/academia/avisos-store";
 import { esSesion } from "@/lib/academia/linea";
 import { hacerLlamada, verLlamadas, type RespuestaLinea } from "@/lib/academia/linea-store";
 import { esCodigo, galleta } from "@/lib/academia/semana-store";
@@ -20,10 +22,10 @@ async function contestar(req: Request, r: RespuestaLinea | "nadie" | "datos" | n
 
 /** Las llamadas entre compañeros. La cookie dice quién es; `s` distingue este celular de otro de la misma persona. */
 export async function GET(req: Request, { params }: Ctx) {
-  const { codigo } = await params, q = new URL(req.url).searchParams, s = q.get("s"), visto = Number(q.get("v") ?? 0);
+  const { codigo } = await params, q = new URL(req.url).searchParams, s = q.get("s"), visto = Number(q.get("v") ?? 0), enfrente = !q.has("o");
   if (!esCodigo(codigo)) return noHay();
   if (!esSesion(s) || !Number.isSafeInteger(visto) || visto < 0) return json({ error: "datos" }, 400);
-  try { return await contestar(req, await verLlamadas(codigo, (await cookies()).get(galleta(codigo))?.value, s, visto)); } catch (err) { return falla(err); }
+  try { return await contestar(req, await verLlamadas(codigo, (await cookies()).get(galleta(codigo))?.value, s, visto, enfrente, (p) => after(() => volvio(codigo, p)))); } catch (err) { return falla(err); }
 }
 export async function POST(req: Request, { params }: Ctx) {
   const { codigo } = await params;
@@ -31,5 +33,9 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!mismoOrigen(req)) return json({ error: "origen" }, 403);
   const b = await req.json().catch(() => null) as (Record<string, unknown> & { a: string; s: string }) | null;
   if (!b || typeof b.a !== "string" || !esSesion(b.s)) return json({ error: "datos" }, 400);
-  try { return await contestar(req, await hacerLlamada(codigo, (await cookies()).get(galleta(codigo))?.value, b)); } catch (err) { return falla(err); }
+  try {
+    const r = await hacerLlamada(codigo, (await cookies()).get(galleta(codigo))?.value, b);
+    if (b.a === "marcar" && r && typeof r !== "string" && !r.error) after(() => avisa(codigo));
+    return await contestar(req, r);
+  } catch (err) { return falla(err); }
 }

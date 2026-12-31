@@ -3,10 +3,17 @@ import { notFound } from "next/navigation";
 import { esCodigo } from "@/lib/academia/semana-store";
 import Semana from "./Semana";
 
-export const metadata: Metadata = { title: "El club", robots: { index: false, follow: false }, referrer: "same-origin" };
+type Props = { params: Promise<{ codigo: string }> };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { codigo } = await params;
+  return {
+    title: "El club", robots: { index: false, follow: false }, referrer: "same-origin", manifest: `/academia/semana/${encodeURIComponent(codigo)}/manifest.webmanifest`,
+    icons: { icon: "/academia/icono-192.png", apple: "/academia/apple-touch-icon.png" }, appleWebApp: { capable: true, title: "La semana", statusBarStyle: "black" },
+  };
+}
 
 /** Entrada desde el celular de cada quien. Lo que ve cada puesto lo decide la API. */
-export default async function Page({ params }: { params: Promise<{ codigo: string }> }) {
+export default async function Page({ params }: Props) {
   const { codigo } = await params;
   if (!esCodigo(codigo)) notFound();
   return <Semana codigo={codigo} />;

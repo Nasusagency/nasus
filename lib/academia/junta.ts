@@ -29,6 +29,8 @@ export type Etapa = "sala" | "hielo" | "juego" | "cartas" | "voto" | "duele" | "
 export type Voto = { o: 0 | 1 | 2; sumo: boolean };
 export type Junta = {
   v: 1; id: string; dia: number; semilla: number; tiros: number;
+  /** A qué hora abrieron la sala. */
+  abrio: number;
   /** Cuatro números para entrar: quien abre la sala los tiene que decir. */
   clave: string; intentos: Por<number>;
   gente: Puesto[]; quien: Por<{ nombre: string; lejos: boolean }>; visto: Por<number>; fuera: Puesto[];
@@ -76,7 +78,7 @@ const nueva = (n: number): Junta["voto"] => ({ vuelta: n, votos: {}, antes: {}, 
 
 export function abrirJunta(x: { id: string; dia: number; semilla: number; hielo: number[]; p: Puesto; nombre: string; lejos: boolean; ahora: number }): Junta {
   const j: Junta = {
-    v: 1, id: x.id, dia: x.dia, semilla: x.semilla >>> 0, tiros: 0, clave: "", intentos: {}, gente: [x.p], quien: { [x.p]: { nombre: x.nombre, lejos: x.lejos } }, visto: { [x.p]: x.ahora }, fuera: [],
+    v: 1, id: x.id, dia: x.dia, semilla: x.semilla >>> 0, tiros: 0, abrio: x.ahora, clave: "", intentos: {}, gente: [x.p], quien: { [x.p]: { nombre: x.nombre, lejos: x.lejos } }, visto: { [x.p]: x.ahora }, fuera: [],
     juntos: 0, a: x.ahora, inicio: null, etapa: "sala", desde: 0, listos: [], primero: null, hielo: { preguntas: x.hielo.slice(0, PREGUNTAS), n: 0, senala: {} },
     juego: { n: -1, d: null, previa: null, usadas: [], gano: null, ganadas: 0, rondas: 0, destape: false }, cartas: {}, despues: [], voto: nueva(1), cambios: {}, duele: { elige: {}, cara: {} }, opcion: null, firmaran: [], firmaron: [], final: null,
   };

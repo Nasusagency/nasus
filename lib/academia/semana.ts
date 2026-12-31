@@ -4,37 +4,46 @@
  * sale del servidor y solo trae lo de ese puesto.
  */
 import { COLORES, ESTADIO, LISTA_PUESTOS, PUESTOS, asistencia, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
+import { ULTIMAS, solo, ultimas } from "./compania";
+import { DIA_MS, MX, medianoche } from "./dias";
+import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
 import { ACUERDOS, DIAS, HORAS_ESCRIBIR, JEFE, PINGS, PING_INJUSTO, RESPUESTAS, TITULARES, TURNOS, acuerdo, type Acuerdo, type Efecto, type Opcion, type Respuesta } from "./semana-historia";
 
+export { solo };
 export type Lugar = "casa" | "oficina";
 export const HORAS: Record<Lugar, number> = { oficina: 8, casa: 10 };
 /** Desde este gasto, la tarea necesita el sí de Finanzas. */
 export const PERMISO = 8_000;
 export const COMIDA = { horas: 2, cuesta: 700 };
 export const AYUDA = 2;
-/** Horas antes del cierre en que ya no se espera a quien no llegó. */
-const ULTIMAS = 3;
 /** Si dio la hora y estaban en junta, el día los espera este rato. */
 const ESPERA = 40 * 60_000;
 const NOMINA = 65_000, LUZ = 20_000, RENTA = 35_000, LAVANDERIA = 18_000, PRECIO = 50, CUPO_TOTAL = 3_000, CUPO_SIN_NORTE = 2_200;
-/** Hora de México todo el año (sin horario de verano). */
-const MX = 6 * 3_600_000, HORA = 3_600_000, DIA_MS = 86_400_000;
-const ABRE = 7;
+const HORA = 3_600_000, ABRE = 7;
+/** Cuántos aparatos más puede tener abiertos la misma persona, además del primero. */
+const OTROS = 3;
 
 export type Forma = "persona" | "distancia" | "becario";
 export type Hecho = { texto: string; delicado: boolean };
 export type Aviso = { dia: number; de: string; texto: string };
 export type Jugador = {
   apodo: string; llave: string; jefe: number; equipo: number;
+  /** Las huellas de sus otros aparatos: el mismo puesto en el celular y en la computadora. */
+  otras?: string[];
   /** Cuatro números que cambian cada día. Darlos de frente autoriza un gasto o comprueba una comida. */
   firma: string; intentos: number;
   lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
-  tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string };
+  /** `desde`: a qué hora le pidió permiso a Finanzas. */
+  tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string; desde?: number };
   ping: "" | "espera" | Respuesta;
   hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
   mintio: number; enCasa: number;
+  /** Días seguidos en que llegó y entregó su día. */
+  racha?: number;
+  /** El día en que le pidió a Don Rubén que no le escribiera. */
+  calla?: number;
 };
 export type Firmado = {
   opcion: number | null; firmas: Partial<Record<Puesto, Forma>>;
@@ -50,7 +59,7 @@ export type Semana = Medidas & {
   v: 1; semilla: number; tiros: number; club: { nombre: string; color: string };
   /** `real`: el día cierra y abre solo. `guia`: lo mueve quien guía. */
   ritmo: "real" | "guia"; corte: number;
-  dia: number; fase: Fase; cierraEn: number | null; abreEn: number | null;
+  dia: number; fase: Fase; cierraEn: number | null; abreEn: number | null; abrioEn?: number;
   fuerza: number; deuda: number; banderas: string[];
   jugadores: Partial<Record<Puesto, Jugador>>;
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
@@ -98,18 +107,25 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
   // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular.
-  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
+  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave, otras: [] } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
   if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
   return { e };
 }
 export function liberar(previo: Semana, puesto: Puesto): Semana {
   if (!previo.jugadores[puesto]) return previo;
-  const e = structuredClone(previo); e.jugadores[puesto]!.llave = ""; return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; return e;
+}
+/** El mismo puesto en otro aparato. Se quedan los últimos que se agregaron. */
+export function sumarAparato(previo: Semana, puesto: Puesto, llave: string): Semana {
+  if (!previo.jugadores[puesto]?.llave) return previo;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.otras = [...(j.otras ?? []), llave].slice(-OTROS); return e;
+}
+/** Cierra los demás aparatos de esa persona: solo queda el que lo pidió. */
+export function soloEste(previo: Semana, puesto: Puesto, llave: string): Semana {
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = llave; j.otras = []; return e;
 }
 
 // ── El reloj ────────────────────────────────────────────────────────────────
-/** Medianoche en México del día en que cae `t`. */
-const medianoche = (t: number) => Math.floor((t - MX) / DIA_MS) * DIA_MS + MX;
 const habil = (t: number) => { const d = new Date(t - MX).getUTCDay(); return d > 0 && d < 6; };
 function cierre(e: Semana, ahora: number): number {
   const hoy = medianoche(ahora) + e.corte * HORA;
@@ -129,7 +145,7 @@ export function abrirDia(previo: Semana, ahora: number): Paso {
   if ((previo.fase !== "espera" && previo.fase !== "noche") || previo.dia >= DIAS.length) return { e: previo };
   if (!jugadores(previo).length) return { e: previo, error: "Todavía no entra nadie." };
   const e = structuredClone(previo);
-  e.dia++; e.fase = "abierto"; e.abreEn = null; e.cierraEn = e.ritmo === "real" ? cierre(e, ahora) : null;
+  e.dia++; e.fase = "abierto"; e.abreEn = null; e.abrioEn = ahora; e.cierraEn = e.ritmo === "real" ? cierre(e, ahora) : null;
   const t = TITULARES.find((x) => x.dia === e.dia && (!x.si || tiene(e, x.si)));
   if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota });
   for (const [, j] of jugadores(e)) nuevoDia(e, j);
@@ -180,12 +196,6 @@ function hacer(e: Semana, p: Puesto, i: number) {
 /** Nadie del equipo ocupa los puestos que firman esto: lo resuelve el becario al cerrar el día, y nadie paga por no haberlo decidido. */
 const huerfano = (e: Semana, a: Acuerdo) => a.firman.every((p) => !e.jugadores[p]);
 const delBecario = (f?: Firmado) => f?.cerrado?.como === "becario";
-/** Quien juega sin compañía decide sin junta: con un solo jugador, o si ya casi cierra el día y nadie más llegó. */
-export function solo(e: Semana, p: Puesto, ahora: number): boolean {
-  const otros = jugadores(e).filter(([k, j]) => k !== p && j.llave);
-  return !otros.length || (ultimas(e, ahora) && otros.every(([, j]) => !j.lugar));
-}
-const ultimas = (e: Semana, ahora: number) => e.ritmo === "real" && !!e.cierraEn && ahora >= e.cierraEn - ULTIMAS * HORA;
 /** A quién hay que esperar para empezar una junta. */
 export function citados(e: Semana, id: string, ahora: number): Citados {
   const ya = ultimas(e, ahora), h = e.cierraEn ? new Date(e.cierraEn - ULTIMAS * HORA - MX).getUTCHours() : 0;
@@ -250,7 +260,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "reporte"; contar: number[] };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -260,6 +270,8 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
   // Un código mal escrito cuenta como intento aunque la acción no pase.
   const mal = (error: string): Paso => { const q = structuredClone(previo); q.jugadores[p]!.intentos = j.intentos; return { e: q, error }; };
   const otro = (q: unknown): q is Puesto => LISTA_PUESTOS.includes(q as Puesto) && q !== p;
+  // No le cuesta nada ni Don Rubén se ofende: es para poder descansar.
+  if (x.a === "calla") { j.calla = x.si === true ? e.dia : 0; return { e }; }
   if (x.a === "fichar") {
     if (j.lugar) return no("Ya llegaste hoy.");
     if (x.lugar !== "casa" && x.lugar !== "oficina") return no("Elige casa u oficina.");
@@ -314,7 +326,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       const o = cual(x.i) ? t.opciones?.[x.i] : undefined;
       if (!o || j.tarea.estado !== "libre") return no("Eso ya está resuelto.");
       if (j.horas < o.horas) return no(`Eso toma ${o.horas} horas y te quedan ${j.horas}.`);
-      if (pidePermiso(p, o)) { if (!e.jugadores.finanzas?.llave) return no("Ese gasto lo autoriza Finanzas, y hoy nadie ocupa ese puesto."); j.tarea = { estado: "permiso", opcion: x.i, paso: "" }; return { e }; }
+      if (pidePermiso(p, o)) { if (!e.jugadores.finanzas?.llave) return no("Ese gasto lo autoriza Finanzas, y hoy nadie ocupa ese puesto."); j.tarea = { estado: "permiso", opcion: x.i, paso: "", desde: ahora }; return { e }; }
       hacer(e, p, x.i); return { e };
     }
     case "retirar": if (j.tarea.estado !== "permiso") return no("No estás esperando nada."); j.tarea = { estado: "libre", opcion: null, paso: "" }; return { e };
@@ -408,7 +420,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
   const cobrar = (texto: string, monto: number) => { e.caja -= monto; n.push({ texto, monto: -monto }); };
   for (const p of LISTA_PUESTOS) {
     const j = e.jugadores[p], t = TURNOS[p][e.dia - 1].tarea, k = j?.lugar ? 2 : 1;
-    if (j) apunta(e, p, "dia", { llego: !!j.lugar, termino: j.tarea.estado === "hecha", entrego: j.listo });
+    if (j) { apunta(e, p, "dia", { llego: !!j.lugar, termino: j.tarea.estado === "hecha", entrego: j.listo }); j.racha = j.lugar && j.listo ? (j.racha ?? 0) + 1 : 0; }
     if (!j || j.tarea.estado !== "hecha") {
       // Si no vino nadie, el becario hace lo mínimo; si vino y no lo hizo, se nota.
       const r = t.escribe ? t.escribe.niveles[j?.lugar ? "mal" : "regular"] : t.opciones![k];
@@ -493,7 +505,9 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
   const j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), turno = e.dia ? TURNOS[p][d] : null, t = turno?.tarea, final = e.fase === "final";
   return {
     club: e.club, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
-    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa },
+    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
+    /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
+    buscado: mensajes(e, p, ahora),
     ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && PINGS[d].casa) || PINGS[d].texto, opciones: opcionesPing(e.dia).map((r) => ({ r, texto: RESPUESTAS[r] })) } : null,
     diario: e.diario.at(-1) ?? null,
     notas: turno && j.lugar ? turno.notas.filter((n) => !n.oficina || j.lugar === "oficina").map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],

@@ -41,7 +41,9 @@ test("lo que se mide distingue a quien actúa distinto, y no se mueve en lo que 
 
 test("el libro: resumen, juntas y una decisión por renglón, con apodos y sin fórmulas", () => {
   const datos = semana(3, () => NORMAL), h = hojas("=2+2 FC", Object.fromEntries(LISTA_PUESTOS.map((p) => [p, `A-${p}`])), datos.map((x) => ({ ...x, creado_at: "2027-01-05T03:30:00Z" })));
-  assert.deepEqual(h.map((x) => x.nombre), ["Resumen", "Juntas", "Decisiones"]); assert.equal(h[0].filas.filter((x) => F.some((f) => FACTORES[f][0] === x[0])).length, F.length * 2); assert.equal(h[1].filas.length, 1 + 6); assert.equal(h[2].filas.length, 1 + datos.length);
+  assert.deepEqual(h.map((x) => x.nombre), ["Resumen", "Juntas", "Decisiones", "Avisos"]); assert.equal(h[0].filas.filter((x) => F.some((f) => FACTORES[f][0] === x[0])).length, F.length * 2); assert.equal(h[1].filas.length, 1 + 6); assert.equal(h[2].filas.length, 1 + datos.length);
   assert.equal(h[2].filas[1][1], "2027-01-04 21:30", "hora de México"); for (const x of h) for (const y of x.filas) for (const z of y) assert.ok(z === null || z === undefined || ["string", "number"].includes(typeof z), typeof z);
+  const av = (puesto: "prensa" | "finanzas", clase: string, t: string, volvio_at: string | null) => ({ puesto, clase, dia: 2, aparatos: 1, creado_at: `2027-01-12T${t}Z`, volvio_at }), b = hojas("X", { prensa: "Ana", finanzas: "Beto" }, [], [av("prensa", "jefe", "16:00:00", "2027-01-12T16:12:30Z"), av("prensa", "sala", "18:00:00", "2027-01-12T18:02:00Z"), av("prensa", "jefe", "19:00:00", null)]).at(-1)!;
+  assert.equal(b.nombre, "Avisos"); assert.deepEqual(b.filas[3], ["Avisos que le llegaron", 0, 3]); assert.deepEqual(b.filas[4].slice(1), [null, 2]); assert.deepEqual([0, 1, 2, 4, 5].map((i) => b.filas[7][i]), ["Don Rubén preguntó por su trabajo", "2027-01-12 10:00", "Ana", 2, 12.5]); assert.equal(b.filas[9][5], "no volvió");
   const solo = hojas("X", { prensa: "Ana" }, []); assert.equal(solo[1].filas.length, 1); assert.equal(solo[0].filas[4].length, 3);
 });

@@ -13,6 +13,8 @@ export const TIMBRA = 40 * SEG;
 export const SE_CORTO = 20 * SEG;
 /** Tiene la semana abierta quien dio señales hace menos de esto. */
 export const EN_LINEA = 70 * SEG;
+/** Está viendo la página quien la tuvo enfrente hace menos de esto: a esa persona no hace falta avisarle por fuera. */
+export const EN_FRENTE = 40 * SEG;
 /** Cada cuánto se anota que alguien sigue ahí: seguido si está hablando, poco si solo tiene la página abierta. */
 const LATIDO = { llamada: 6 * SEG, abierta: 25 * SEG };
 /** Más de esto en diez minutos ya es molestar. */
@@ -31,7 +33,12 @@ export type Llamada = {
 };
 export type Motivo = "no" | "sola" | "ocupado";
 export type Perdida = { de: Puesto; a: Puesto; hora: number; como: Motivo; vista: boolean };
-export type Linea = { v: 1; n: number; aqui: Por<number>; llamadas: Llamada[]; perdidas: Perdida[]; ev?: Evento[] };
+export type Linea = {
+  v: 1; n: number;
+  /** Cuándo dio señales la semana abierta de cada quien, y cuándo la tuvo enfrente: con la pantalla apagada o en otra pestaña no cuenta. */
+  aqui: Por<number>; ve?: Por<number>;
+  llamadas: Llamada[]; perdidas: Perdida[]; ev?: Evento[];
+};
 export type PasoLinea = { l: Linea; error?: string; guardar?: boolean };
 
 export const nuevaLinea = (): Linea => ({ v: 1, n: 0, aqui: {}, llamadas: [], perdidas: [] });
@@ -79,13 +86,19 @@ function alDia(l: Linea, ahora: number): boolean {
 const copia = (l: Linea | null): Linea => (l ? structuredClone(l) : nuevaLinea());
 
 /** Alguien preguntó cómo va: se anota que tiene la semana abierta y, si está hablando desde ese celular, que sigue ahí. */
-export function mirarLinea(previo: Linea | null, p: Puesto, s: string, ahora: number): PasoLinea {
+export function mirarLinea(previo: Linea | null, p: Puesto, s: string, ahora: number, enfrente = false): PasoLinea {
   const l = copia(previo), x = suya(l, p), g = x?.gente[p]; let vale = false;
   if (ahora - (l.aqui[p] ?? 0) >= LATIDO.abierta) { l.aqui[p] = ahora; vale = true; }
+  if (enfrente && ahora - (l.ve?.[p] ?? 0) >= LATIDO.abierta) { l.ve = { ...l.ve, [p]: ahora }; vale = true; }
   if (g && g.s === s) { vale ||= ahora - g.visto >= LATIDO.llamada; g.visto = Math.max(g.visto, ahora); }
   return { l, guardar: alDia(l, ahora) || vale };
 }
 
+/** Apagó la pantalla o se fue a otra cosa: desde este momento hay que avisarle. */
+export function seFue(previo: Linea | null, p: Puesto, ahora: number): PasoLinea {
+  const l = copia(previo), antes = l.ve?.[p] ?? 0; if (!antes || ahora - antes > EN_FRENTE) return { l, guardar: false };
+  l.ve = { ...l.ve, [p]: ahora - EN_FRENTE }; return { l };
+}
 /** Le marca a alguien. Si ya está en una llamada, lo suma a la que tiene. `ocupado` dice por qué no se le puede interrumpir. */
 export function marcar(previo: Linea | null, p: Puesto, s: string, a: Puesto, ahora: number, ocupado = ""): PasoLinea {
   const l = copia(previo); alDia(l, ahora); l.aqui[p] = ahora;
