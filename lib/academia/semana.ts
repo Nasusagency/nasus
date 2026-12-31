@@ -13,6 +13,7 @@ import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, 
 import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
+import { AVANZA, AVANZA_BECARIO, HORAS_TALLER, RONDAS, type Datos, type Taller } from "./talleres";
 
 export { solo };
 export type Lugar = "casa" | "oficina";
@@ -54,6 +55,13 @@ export type Jugador = {
   lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
   /** `desde`: a qué hora le pidió permiso a Finanzas. `trajo`: cuáles de las tres cosas llevaba el correo que armó. */
   tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string; desde?: number; trajo?: boolean[] };
+  /**
+   * El minijuego de hoy, si ya lo abrió. `n`: en qué ronda va (con RONDAS ya acabó). `pista`: ya se equivocó una vez en esta.
+   * `ya`: se aprendió el pedido y dejó de verlo. `antes`: cómo le fue en la ronda anterior.
+   */
+  taller?: { n: number; puntos: number; pista?: string; ya?: true; antes?: { bien: boolean; texto: string } };
+  /** Qué le contestó a quien se asomó hoy. */
+  visita?: { opcion: number; paso: string };
   ping: "" | "espera" | Respuesta;
   hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
   mintio: number; enCasa: number;
@@ -168,7 +176,7 @@ export function soloEste(previo: Semana, puesto: Puesto, llave: string): Semana 
 function nuevoDia(e: Semana, j: Jugador) {
   const de = guionDe(e).jefe;
   j.firma = String(Math.floor(1000 + azar(e) * 9000)); j.intentos = 0;
-  Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" } });
+  Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" }, taller: undefined, visita: undefined });
   for (const p of j.pendientes) { j.jefe = tope(j.jefe + p.jefe); j.avisos.push({ dia: e.dia, de, texto: p.texto }); }
   j.pendientes = [];
 }
@@ -331,7 +339,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -417,6 +425,22 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       if (j.horas < HORAS_ESCRIBIR) return no(`Escribirlo toma ${HORAS_ESCRIBIR} horas y te quedan ${j.horas}.`);
       gastar(j, HORAS_ESCRIBIR); armado(e, p, f); return { e };
     }
+    case "taller": {
+      const w = guionDe(e).taller?.(p, e.dia), s = j.taller; if (!w || (s && s.n >= RONDAS)) return no("Ya terminaste por hoy.");
+      if (!s) { if (j.horas < HORAS_TALLER) return no(`Eso toma ${HORAS_TALLER} horas y te quedan ${j.horas}.`); if (x.abre !== true) return no("Primero ábrelo."); gastar(j, HORAS_TALLER); j.taller = { n: 0, puntos: 0 }; return { e }; }
+      const q = w.ronda(s.n); if (q.datos.t === "memoria" && !s.ya) { if (x.ya !== true) return no("Primero apréndete el pedido."); s.ya = true; delete s.antes; return { e }; }
+      const c = q.revisa(x.r), intentos = s.pista === undefined ? 1 : 2; if (!c) return no("Falta algo en tu respuesta.");
+      delete s.ya; delete s.antes;
+      // La primera vez se le dice en qué fijarse; a la segunda se le explica y sigue.
+      if (!c.bien && intentos === 1) { s.pista = c.pista; return { e }; }
+      delete s.pista; s.puntos += c.bien ? (intentos === 1 ? 1 : 0.6) : 0; s.antes = { bien: c.bien, texto: q.porque }; s.n++;
+      apunta(e, p, "taller", { cual: w.id, ronda: s.n, acerto: c.bien, intentos }); if (s.n >= RONDAS) termina(e, p, w); return { e };
+    }
+    case "visita": {
+      const w = seAsoma(e, p), o = Number.isInteger(x.i) ? w?.opciones[x.i] : undefined; if (!w || !o || j.visita) return no("Ya se fue.");
+      if (j.horas < o.horas) return no(`Eso toma ${o.horas === 1 ? "una hora" : `${o.horas} horas`} y te quedan ${j.horas}.`);
+      if (o.horas) gastar(j, o.horas); aplicar(e, o.efecto, [p]); j.visita = { opcion: x.i, paso: o.paso }; apunta(e, p, "visita", { cual: w.id, opcion: x.i }); return { e };
+    }
     case "comer": {
       if (j.comio) return no("Ya comiste con alguien hoy.");
       if (!otro(x.con)) return no("Elige con quién.");
@@ -461,6 +485,10 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
     default: return no("No se entendió.");
   }
 }
+/** Acabó su minijuego, o se acabó el día a la mitad: cuenta lo que lleva. */
+function termina(e: Semana, p: Puesto, w: Taller) { const j = e.jugadores[p]!; aplicar(e, w.gana(j.taller!.puntos / RONDAS), [p]); j.hechos.push({ texto: w.nombre, delicado: false }); }
+/** Alguien se asoma en cuanto terminó su pendiente o su minijuego: ni al llegar ni a media cuenta. */
+const seAsoma = (e: Semana, p: Puesto) => { const j = e.jugadores[p]!; return j.lugar && (j.tarea.estado === "hecha" || (j.taller?.n ?? 0) >= RONDAS) ? guionDe(e).visita?.(p, e.dia, j.lugar === "casa") ?? null : null; };
 export const distancia = (j: Pick<Jugador, "equipo">) => (j.equipo < 30 ? 2 : 1);
 export const sinCasa = (j: Pick<Jugador, "jefe">) => j.jefe < 30;
 export const opcionesPing = (e: Semana): Respuesta[] => (guionDe(e).pings[Math.max(0, e.dia - 1)].injusto ? ["mostrar", "callar", "culpar"] : ["si", "voy", "ayuda"]);
@@ -513,6 +541,8 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
       aplicar(e, r.efecto, j?.lugar ? [p] : []);
       if (j) { j.tarea = { estado: "hecha", opcion: null, paso: `${j.lugar ? "No lo terminaste. " : "No llegaste; lo cubrió el becario. "}${r.paso}` }; if (j.lugar) j.jefe = tope(j.jefe - 6); if (j.ping === "si") j.pendientes.push({ jefe: -8, texto: "Me dijiste que ya habías terminado. Fui a ver y no." }); }
     }
+    const w = g.taller?.(p, e.dia), s = j?.taller;
+    if (w && !j?.lugar) e.fuerza += AVANZA_BECARIO; else if (w && s?.n && s.n < RONDAS) termina(e, p, w);
     if (j) { if (!j.lugar) { j.jefe = tope(j.jefe - 8); j.equipo = tope(j.equipo - 4); } else if (!j.listo) { reportar(e, j, []); j.jefe = tope(j.jefe - 5); } if (j.ping === "espera") j.jefe = tope(j.jefe - 4); }
   }
   for (const a of losDeHoy(e)) {
@@ -534,6 +564,22 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
 /** Orden de las opciones en pantalla: siempre el mismo para todos y sin pista de cuál es cuál. */
 const barajar = (clave: string) => { let h = 7; for (const c of clave) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const o = [0, 1, 2]; for (let i = 2; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 2246822519) >>> 0; const k = h % (i + 1); [o[i], o[k]] = [o[k], o[i]]; } return o; };
 
+/** El minijuego como se ve: solo la ronda que toca y nunca la respuesta. */
+function verTaller(e: Semana, p: Puesto) {
+  const g = guionDe(e), j = e.jugadores[p]!, w = e.dia ? g.taller?.(p, e.dia) : undefined, s = j.taller; if (!w || !j.lugar) return null;
+  // El pedido de memoria: primero lo oye y después llena la nota, pero nunca las dos cosas juntas.
+  const van = s && s.n < RONDAS ? w.ronda(s.n).datos : null, datos: Datos | null = van?.t === "memoria" ? (s!.ya ? { ...van, dice: null } : { ...van, campos: null }) : van, de = g.pedido?.(e).de ?? 0;
+  return {
+    nombre: w.nombre, hace: w.hace, horas: HORAS_TALLER, rondas: RONDAS, van: s ? s.n : null, puntos: s?.puntos ?? 0, pista: s?.pista ?? null, antes: s?.antes ?? null, datos,
+    /** Cuántas piezas del pedido deja listas: las que puede dejar o, si ya acabó, las que dejó. */
+    piezas: Math.round(de * AVANZA * (s && s.n >= RONDAS ? s.puntos / RONDAS : 1) / 100), paso: s && s.n >= RONDAS ? w.paso(s.puntos / RONDAS) : null,
+  };
+}
+function verVisita(e: Semana, p: Puesto) {
+  const w = e.dia ? seAsoma(e, p) : null, ya = e.jugadores[p]!.visita; if (!w || (!ya && e.fase !== "abierto")) return null;
+  return { de: w.de, dice: w.dice, sabes: w.sabes ?? null, opciones: ya ? [] : revuelve(dado(e.semilla, `visita ${p}${e.dia}`), w.opciones.map((o, i) => ({ i, texto: o.texto, horas: o.horas }))), dijiste: ya ? w.opciones[ya.opcion].texto : null, paso: ya?.paso ?? null };
+}
+
 export function vista(e: Semana, p: Puesto, ahora = 0) {
   const g = guionDe(e), j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), hoy = e.dia ? g.turnos[p][d] : null, t = hoy?.tarea, final = e.fase === "final";
   return {
@@ -554,6 +600,7 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
       escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null,
       // Las frases van revueltas y sin decir cuál sirve. Lo que hacía falta se ve después de mandarlo.
       arma: t.arma ? { pide: t.arma.pide, ...FRASES, frases: revuelve(dado(e.semilla, `${p}${e.dia}`), t.arma.frases.map((_, i) => i)).map((i) => ({ i, texto: t.arma!.frases[i][0] })), faltaba: j.tarea.trajo ? t.arma.trae.map((texto, i) => ({ texto, si: j.tarea.trajo![i] })) : null } : null } : null,
+    taller: verTaller(e, p), visita: verVisita(e, p),
     acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, minimo: a.minimo ?? null,
       solo: a.firman.includes(p) && e.fase === "abierto" && solo(e, p, ahora), sala: f.sala && !f.cerrado ? { dentro: f.sala.gente.includes(p), gente: f.sala.gente.map((q) => nombre(e, q)), empezo: !!f.sala.inicio } : null,

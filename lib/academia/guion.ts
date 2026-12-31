@@ -7,6 +7,8 @@ import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
 import type { Az, Contexto, JuegoId } from "./juegos";
 import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
 import type { Semana } from "./semana";
+import type { Taller } from "./talleres";
+import type { Visita } from "./visitas";
 import { CLUB } from "./club";
 import { guionDeEmpresa } from "./empresa";
 import { nombreSugerido } from "./empresa-mundo";
@@ -75,6 +77,10 @@ export type Guion = {
   /** Las listas y las cuentas de los juegos de la junta, con cosas de esta historia. */
   listas: readonly Lista[]; problemas: readonly ((az: Az) => Problema)[];
   pings: readonly Ping[];
+  /** El minijuego de cada puesto, uno al día. Sin esto, el puesto solo tiene su pendiente. */
+  taller?: (p: Puesto, dia: number) => Taller;
+  /** Quién se asoma sin avisar cuando ya hizo algo. `casa`: hoy trabaja desde ahí. */
+  visita?: (p: Puesto, dia: number, casa: boolean) => Visita;
   /** Lo que se cobra y se paga al cerrar cada día, y cómo termina todo el último. Cambia `e` y anota en `n`. */
   noche: (e: Semana, n: LineaNoche[]) => void;
   /** Lo que falta por pagar, que solo ve Finanzas. */

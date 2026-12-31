@@ -12,6 +12,8 @@ import { producto } from "./empresa-producto";
 import { redes } from "./empresa-redes";
 import { listasDe, pingsDe, problemasDe, titularesDe } from "./empresa-sucesos";
 import { ventas } from "./empresa-ventas";
+import { tallerDe } from "./talleres";
+import { visitaDe } from "./visitas";
 import type { Medidas, Puesto } from "./futbol";
 import type { Acuerdo, Cierre, Efecto, Guion, LineaNoche } from "./guion";
 import type { Semana } from "./semana";
@@ -93,12 +95,12 @@ function cuentasDe(x: Mundo): Cuenta[] {
 
 /** Lo que entra a la tienda en un día: más gente si los conocen, más compras si les creen. */
 function tienda(e: E, x: Mundo) {
-  const barato = tiene(e, "bajaron") && e.dia >= 4 && e.dia < 10, entra = 3_700 + 89 * e.aficion + 49 * e.confianza;
+  const barato = tiene(e, "bajaron") && e.dia >= 4 && e.dia < 10, entra = 1_600 + 89 * e.aficion + 49 * e.confianza;
   const precio = Math.round(x.precio * (barato ? 0.65 : 1)), piezas = Math.max(1, Math.round(entra * (barato ? 1.65 : 1) / x.precio));
   return { piezas, precio, venta: piezas * precio, gasto: Math.round(piezas * x.precio * 0.3) };
 }
-/** Lo que avanza el pedido en un día. Con el ánimo abajo, el taller va despacio; la primera semana casi no se avanza. */
-const avance = (e: E) => (e.dia <= 5 ? 2 : 7) * (0.6 + e.animo / 125);
+/** Lo que avanza solo el pedido en un día: con el ánimo abajo, el taller va despacio, y la primera semana casi nada. Lo demás lo ponen los minijuegos de cada quien. */
+const avance = (e: E) => (e.dia <= 5 ? 1.2 : 3.3) * (0.6 + e.animo / 125);
 
 function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acuerdos: readonly Acuerdo[]) {
   // Lo que nadie se juntó a decidir le cuesta a todos: el taller no sabe qué hacer y espera.
@@ -124,6 +126,8 @@ function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acue
   if (e.dia === 14) { if (tiene(e, "impuestos")) n.push({ texto: "Los impuestos ya estaban apartados" }); else mueve(tiene(e, "sinImpuestos") ? "Los impuestos, con recargo por no leer el aviso" : "Los impuestos", -(IMPUESTOS + (tiene(e, "sinImpuestos") ? 4_000 : 0))); }
   if (e.dia % 5 === 0 && e.dia > 5) mueve("Nómina", -raya);
   if (e.dia < DIAS) e.fuerza += avance(e); else fiesta(e, mueve, n, x);
+  // El entusiasmo y el enojo se van pasando solos.
+  if (e.dia < DIAS) e.animo = tope(e.animo + (50 - e.animo) * 0.08);
   for (const c of cuentas) {
     if (c.dia !== e.dia || !c.si.every((b) => tiene(e, b)) || c.no?.some((b) => tiene(e, b))) continue;
     if (c.x.caja) mueve(c.texto, c.x.caja); else n.push({ texto: c.texto });
@@ -200,6 +204,7 @@ export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string
     barras: { aficion: "Fama", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario", termina: "Terminó la fiesta",
     turnos: { deportiva: producto(x, q), finanzas: finanzas(x, q), patrocinios: ventas(x, q), prensa: redes(x, q), operaciones: operaciones(x, q) },
     acuerdos, titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
+    taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => visitaDe(x, semilla, p, dia, casa),
     pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos), compromisos: (e) => compromisos(e, x), cierre: (e) => cierre(e, x),
   };
 }
