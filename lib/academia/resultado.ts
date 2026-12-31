@@ -60,6 +60,7 @@ export function momentos(datos: Dato[], p: Puesto, guion: Guion): Momento[] {
       case "jefe": if (d[0].respuesta === "voy" || d[0].respuesta === "ayuda") pon("cara", true, 2, PASO.todavia); else if (d[0].respuesta === "mostrar" || d[0].respuesta === "callar") pon("cara", true, 3, PASO.noCulpo); break;
       case "ayuda": pon("cooperar", true, 5, PASO.ayudo); break;
       case "correo": { if (d[0].reviso !== "ia" && d[0].reviso !== "frases") break; const n = [d[0].uno, d[0].dos, d[0].tres].filter((y) => y === true).length; if (n === 3) pon("escribir", true, 4, PASO.completo); else if (n < 2) pon("escribir", false, 2, PASO.incompleto); break; }
+      case "publica": if (d[0].texto === "claro") pon("escribir", true, 2, PASO.claro); else if (d[0].texto === "exagerado") pon("escribir", false, 2, PASO.deMas); break;
       case "puntual": { const t = Math.max(...d.map((y) => Number(y.tarde) || 0)); if (t <= 5) pon("organizarse", true, 1, PASO.aTiempo); else if (t > 15) pon("organizarse", false, 2, CUANTAS.tarde(t)); break; }
       case "dia": { const x = d[0]; if (!x.llego) pon("organizarse", false, 3, PASO.falto); else if (!x.termino || !x.entrego) pon("organizarse", false, 2, PASO.sinEntregar); else pon("organizarse", true, 1, PASO.entrego); break; }
       case "taller": {

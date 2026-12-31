@@ -35,6 +35,12 @@ test("cada decisión cuenta como lo que es", () => {
   for (const raro of [d("ronda", {}), d("voto", {}), d("otra", { x: 1 }), d("carta", {}), d("ronda", { juego: "cuanto" }), d("puntual", { tarde: "x" })]) for (const { f, v: x } of evidencias([raro], "prensa")) assert.ok(F.includes(f) && x >= 0 && x <= 1, JSON.stringify(raro));
 });
 
+test("contar un video también es escribir: claro vale, soso a medias y prometer de más no", () => {
+  const x = (dia: number, texto: string): Dato => ({ dia, junta: null, puesto: "operaciones", tipo: "publica", dato: { que: "hacer", texto, moda: false, vio: 0, con: false, vistas: 900 } });
+  assert.deepEqual(["claro", "soso", "exagerado"].map((t) => evidencias([x(1, t)], "operaciones").map((e) => [e.f, e.v])), [[["escribir", 1]], [["escribir", 0.5]], [["escribir", 0]]]);
+  const m = medir([x(1, "claro"), x(2, "claro"), x(3, "claro"), x(4, "soso")], "operaciones").escribir; assert.deepEqual([m.de, m.dias], [4, 4]); assert.ok(m.valor! > 80);
+});
+
 test("los votos: moverse, sostenerse o quedarse con la mayoría no son lo mismo", () => {
   /** Cada texto es una votación: qué escogió cada quien, y con `+` si se suma aunque haría otra cosa. «prensa» va primero. */
   const quienes: Puesto[] = ["prensa", "finanzas", "deportiva"], vota = (j: string, ...x: string[]) => x.flatMap((r, i) => { const o = r.split(" "), antes = x[i - 1]?.split(" "); return o.map((y, k) => d("voto", { vuelta: i + 1, opcion: Number(y[0]), solo: o.filter((z) => z[0] === y[0]).length === 1, ...(antes ? { cambio: antes[k][0] !== y[0], sumo: y.includes("+") } : {}) }, j, quienes[k])); });
@@ -63,6 +69,8 @@ test("lo que se mide distingue a quien actúa distinto, y no se mueve en lo que 
 test("el libro: resumen, juntas y una decisión por renglón, con apodos y sin fórmulas", () => {
   const datos = juntas(3, () => NORMAL), h = hojas("=2+2 FC", CLUB, Object.fromEntries(LISTA_PUESTOS.map((p) => [p, `A-${p}`])), datos.map((x) => ({ ...x, creado_at: "2027-01-05T03:30:00Z" })));
   assert.deepEqual(h.map((x) => x.nombre), ["Resumen", "Juntas", "Decisiones", "Avisos"]); assert.equal(h[0].filas.filter((x) => F.some((f) => FACTORES[f][0] === x[0])).length, F.length * 3); assert.equal(h[1].filas.length, 1 + 6); assert.equal(h[2].filas.length, 1 + datos.length);
+  // El número de la opción no le dice nada a quien abre el libro: al lado va lo que decía.
+  const que = h[2].filas[0].indexOf("Qué escogió"); for (const [i, x] of datos.entries()) assert.equal(!!h[2].filas[i + 1][que], typeof x.dato.opcion === "number", JSON.stringify(x)); const votos = new Set(datos.flatMap((x, i) => (x.tipo === "voto" ? [h[2].filas[i + 1][que]] : []))); assert.ok(votos.size > 3);
   assert.equal(h[2].filas[1][1], "2027-01-04 21:30", "hora de México"); for (const x of h) for (const y of x.filas) for (const z of y) assert.ok(z === null || z === undefined || ["string", "number"].includes(typeof z), typeof z);
   const av = (puesto: "prensa" | "finanzas", clase: string, t: string, volvio_at: string | null) => ({ puesto, clase, dia: 2, aparatos: 1, creado_at: `2027-01-12T${t}Z`, volvio_at }), b = hojas("X", CLUB, { prensa: "Ana", finanzas: "Beto" }, [], [av("prensa", "jefe", "16:00:00", "2027-01-12T16:12:30Z"), av("prensa", "sala", "18:00:00", "2027-01-12T18:02:00Z"), av("prensa", "jefe", "19:00:00", null)]).at(-1)!;
   assert.equal(b.nombre, "Avisos"); assert.deepEqual(b.filas[3], ["Avisos que le llegaron", 0, 3]); assert.deepEqual(b.filas[4].slice(1), [null, 2]); assert.deepEqual([0, 1, 2, 4, 5].map((i) => b.filas[7][i]), ["Don Rubén preguntó por su trabajo", "2027-01-12 10:00", "Ana", 2, 12.5]); assert.equal(b.filas[9][5], "no volvió");

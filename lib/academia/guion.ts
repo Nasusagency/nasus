@@ -31,7 +31,11 @@ export type Escrito = { pide: string; trae: [string, string, string]; personaje:
  * `paja` no estorba ni ayuda y `mal` echa a perder el correo.
  */
 export type Armado = { pide: string; trae: [string, string, string]; frases: readonly (readonly [texto: string, que: 0 | 1 | 2 | "paja" | "mal"])[]; niveles: Record<Nivel, { efecto: Efecto; paso: string }> };
-export type Tarea = { de: string; asunto: string; cuerpo: string; opciones?: readonly [Opcion, Opcion, Opcion]; escribe?: Escrito; arma?: Armado };
+export type Tarea = {
+  de: string; asunto: string; cuerpo: string; opciones?: readonly [Opcion, Opcion, Opcion]; escribe?: Escrito; arma?: Armado;
+  /** Qué opción queda si nadie llegó (lo mínimo, la del becario) y cuál si llegó y no la hizo. De fábrica, la 1 y la 2. */
+  sin?: readonly [nadie: number, floja: number];
+};
 /** Mensaje privado al llegar. Los de `oficina` solo los oye quien fue; con `si`, solo aparece cuando antes pasó eso. */
 export type Nota = { de: string; texto: string; oficina?: true; si?: string };
 export type Dia = { notas: readonly Nota[]; tarea: Tarea };

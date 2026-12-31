@@ -2,7 +2,7 @@
  * Academia · la llamada, del lado del navegador. Cada celular se conecta directo con cada uno de los demás (hasta cuatro) y por ahí
  * van la voz y el video: no pasan por nuestro servidor ni se graban. Aquí no hay React; `cambio` avisa cuando hay algo que pintar.
  */
-import { LISTA_PUESTOS, type Puesto } from "./futbol";
+import { LISTA_PUESTOS, type Puesto } from "./puestos";
 import type { Senal } from "./linea-store";
 
 export type Recado = { para: Puesto; s2: string; tipo: "ofrece" | "acepta"; n: number; sdp: string };

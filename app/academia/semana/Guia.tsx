@@ -4,7 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 import { nombreSugerido } from "@/lib/academia/empresa-mundo";
-import { COLORES, pesos } from "@/lib/academia/futbol";
+import { COLORES, pesos } from "@/lib/academia/puestos";
 import { nombreDia } from "@/lib/academia/dias";
 import { NIVELES, fecha, franja, hora, horarioDe } from "@/lib/academia/horario";
 import type { VistaGuia } from "@/lib/academia/semana";

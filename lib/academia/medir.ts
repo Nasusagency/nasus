@@ -20,7 +20,7 @@ export const FACTORES = {
   afecta: ["Ver a quién le afecta", "Aciertos en «¿A quién le duele?»"],
   numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla"],
   organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta y La carga"],
-  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA. Lo que se revisó la propia persona no cuenta. En Redes, El titular y El video"],
+  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA; lo que se revisó la propia persona no cuenta. En Tiki Taka, contar su video claro y sin prometer de más. En Redes, El titular y El video"],
 } as const;
 export type Factor = keyof typeof FACTORES;
 /** De qué factor dice algo cada minijuego. Encontrar las piezas que salieron mal no dice nada de estos diez: solo se guarda. */
@@ -94,6 +94,7 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
       case "puntual": { const t = n(d.tarde); pon("organizarse", t <= 5 ? 1 : t <= 15 ? 0.5 : 0); break; }
       case "dia": pon("organizarse", (si(d.llego) + si(d.termino) + si(d.entrego)) / 3); break;
       case "taller": { const f = DE_TALLER[d.cual as TallerId]; if (f) pon(f, !d.acerto ? 0 : d.intentos === 1 ? 1 : 0.6); break; }
+      case "publica": pon("escribir", d.texto === "claro" ? 1 : d.texto === "soso" ? 0.5 : 0); break;
       case "correo": if (d.reviso === "ia" || d.reviso === "frases") pon("escribir", (si(d.uno) + si(d.dos) + si(d.tres)) / 3); break;
     }
   }
@@ -118,6 +119,12 @@ const palabra = (v: unknown): Celda => (typeof v === "boolean" ? (v ? "sí" : "n
 const BUSCO: Record<string, string> = { llamada: "Le marcaron", fuera: "Se salió de una junta", sala: "Le esperaban en la sala", permiso: "Le pedían autorizar un gasto", cita: "Quedaron de verse", recado: "Le contestaron algo", dia: "Empezó o terminó el día", jefe: "Don Rubén preguntó por su trabajo" };
 const minutos = (x: AvisoDado) => (x.volvio_at ? Math.max(0, Math.round((Date.parse(x.volvio_at) - Date.parse(x.creado_at)) / 6_000) / 10) : null);
 const mitad = (x: number[]) => (x.length ? x.sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)] : null);
+/** Lo que escogió, con sus palabras: el número solo no le dice nada a quien abre el libro. */
+function escogio(g: Guion, x: Dato): string {
+  const i = x.dato.opcion, a = x.junta ?? x.dato.acuerdo; if (typeof i !== "number") return "";
+  const de = x.tipo === "tarea" ? g.turnos[x.puesto][x.dia - 1]?.tarea.opciones : x.tipo === "visita" ? [false, true].map((casa) => g.visita?.(x.puesto, x.dia, casa)).find((w) => w?.id === x.dato.cual)?.opciones : a ? acuerdoDe(g, String(a))?.opciones : undefined;
+  return de?.[i]?.texto ?? "";
+}
 /** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
 export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = []): HojaXlsx[] {
   const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
@@ -133,8 +140,8 @@ export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, str
     ] },
     { nombre: "Juntas", anchos: [30, 6, 10, 10, 10, 12, 60], filas: [["Acuerdo", "Día", "Minutos juntos", "Rondas", "Ganadas", "Votaciones", "Quiénes estuvieron"],
       ...juntas.map((id): Celda[] => { const x = fin.filter((y) => y.junta === id), d = x[0].dato; return [acuerdoDe(g, id ?? "")?.asunto ?? id, x[0].dia, n(d.min), n(d.rondas), n(d.ganadas), n(d.vueltas), x.map((y) => `${era.get(y)}${y.dato.firmo ? "" : " (no firmó)"}`).join(", ")]; })] },
-    { nombre: "Decisiones", anchos: [6, 17, 16, 24, 22, 16, ...claves.map(() => 13)], filas: [["Día", "Hora (México)", "Apodo", "Puesto", "Acuerdo", "Qué hizo", ...claves],
-      ...datos.map((x): Celda[] => [x.dia, hora(x.creado_at), era.get(x)!, g.puestos[x.puesto].nombre, String(x.junta ?? x.dato.acuerdo ?? ""), x.tipo, ...claves.map((k) => palabra(x.dato[k]))])] },
+    { nombre: "Decisiones", anchos: [6, 17, 16, 24, 22, 16, 48, ...claves.map(() => 13)], filas: [["Día", "Hora (México)", "Apodo", "Puesto", "Acuerdo", "Qué hizo", "Qué escogió", ...claves],
+      ...datos.map((x): Celda[] => [x.dia, hora(x.creado_at), era.get(x)!, g.puestos[x.puesto].nombre, String(x.junta ?? x.dato.acuerdo ?? ""), x.tipo, escogio(g, x), ...claves.map((k) => palabra(x.dato[k]))])] },
     { nombre: "Avisos", anchos: [34, 17, 16, 24, 34, 18], filas: [["Solo de quien los prendió. Lo que tardó en volver se cuenta desde que salió el aviso."], [], ["", ...quien],
       ["Avisos que le llegaron", ...gente.map((p) => avisos.filter((x) => x.puesto === p).length)], ["Minutos en volver (lo más normal)", ...gente.map((p): Celda => mitad(avisos.filter((x) => x.puesto === p).map(minutos).filter((x) => x !== null)))], [],
       ["Por qué se le buscó", "Hora (México)", "Apodo", "Puesto", "Día", "Minutos en volver"], ...avisos.map((x): Celda[] => [BUSCO[x.clase] ?? x.clase, hora(x.creado_at), apodos[x.puesto] ?? "", g.puestos[x.puesto].nombre, x.dia, minutos(x) ?? "no volvió"])] },

@@ -4,18 +4,9 @@
  * inventario, facturas y correos. El dinero, los marcadores y las consecuencias los calcula el código, nunca la IA.
  */
 import { CORREOS, RANURAS, type Correo, type Efecto } from "./futbol-historia";
+import { COLORES, LISTA_PUESTOS, pesos, type Puesto } from "./puestos";
 
-export const PUESTOS = {
-  deportiva: { nombre: "Dirección deportiva", hace: "Jugadores y cancha" },
-  finanzas: { nombre: "Finanzas", hace: "El dinero" },
-  patrocinios: { nombre: "Patrocinios", hace: "Vender y negociar" },
-  prensa: { nombre: "Prensa", hace: "Lo que dice el club" },
-  operaciones: { nombre: "Operaciones", hace: "Camiones, uniformes, estadio" },
-} as const;
-export type Puesto = keyof typeof PUESTOS;
-export const LISTA_PUESTOS = Object.keys(PUESTOS) as Puesto[];
-
-export const COLORES = ["#00f2ff", "#c4a882", "#f2545b", "#7bd88f", "#a78bfa", "#ff9f43"] as const;
+export * from "./puestos";
 export const JORNADAS = 6;
 export const CUPO = 3000;
 export const ESTADIO = 8000;
@@ -67,7 +58,6 @@ export type Estado = Medidas & {
   partido: Partido | null; corte: Corte | null; bitacora: Anotacion[];
 };
 
-export const pesos = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n)).toLocaleString("es-MX")}`;
 const tope = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 const limpio = (s: unknown, max: number) => String(s ?? "").replace(/[\p{C}<>]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
 

@@ -54,7 +54,7 @@ test("quince días por puesto: opciones que caben, un correo por semana y una sa
     assert.equal(G.turnos[p].length, 15); let correos = 0;
     for (const [i, d] of G.turnos[p].entries()) {
       const { opciones: o, arma, escribe } = d.tarea; assert.equal([o, arma, escribe].filter(Boolean).length, 1, `${p} ${i}`); assert.ok(d.notas.length, `${p} ${i} tiene algo privado`);
-      if (o) { assert.ok(o.every((x) => x.horas >= 1 && x.horas <= 6), `${p} ${i}`); assert.ok(!pidePermiso(p, o[1]) && !o[1].delicado, `${p} ${i}: el becario no gasta de más ni hace trampa`); }
+      if (o) { assert.ok(o.every((x) => x.horas >= 1 && x.horas <= 6), `${p} ${i}`); const [nadie, floja] = d.tarea.sin!; assert.ok(!pidePermiso(p, o[nadie]) && !o[nadie].delicado, `${p} ${i}: el becario no gasta de más ni hace trampa`); assert.notEqual(nadie, floja); }
       if (arma) { correos++; assert.equal(new Set(arma.frases.map(([t]) => t)).size, arma.frases.length); for (const q of [0, 1, 2]) assert.equal(arma.frases.filter(([, y]) => y === q).length, 1, `${p} ${i}`); assert.ok(arma.frases.filter(([, y]) => y === "mal").length >= 1 && arma.frases.length <= 8); }
     }
     assert.equal(correos, 2, p); assert.equal(G.turnos[p].filter((d) => d.tarea.escribe).length, 0, "una empresa no gasta IA");

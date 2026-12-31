@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { quienEs, huella } from "@/lib/academia/semana-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
@@ -298,6 +299,27 @@ test("las pantallas de la junta no cargan respuestas, y en el juego no aparece q
   const pausa = /const PAUSA = \{[\s\S]*?\n\};/.exec(semana)![0]; assert.match(pausa, /800 911 2000/); assert.ok(!/guía|avis|tutor|papá|mamá/i.test(pausa));
   assert.equal(semana.match(/se entera si escribes algo que preocupe/g)?.length, 1);
   assert.match(readFileSync("app/api/academia/semana/datos/route.ts", "utf8"), /if \(!\(await isAdminRequest\(req\)\)\) return new Response\("Not found", \{ status: 404 \}\)/);
+});
+
+/** Todo lo que baja un navegador al abrir esa pantalla: sigue cada import hasta el final. Los de tipos no cuentan, desaparecen al construir. */
+function carga(f: string, ya = new Set<string>()): Set<string> {
+  if (ya.has(f)) return ya; ya.add(f); const c = readFileSync(f, "utf8");
+  for (const [, a, b] of c.matchAll(/^(?:import|export)\s+(?!type\b)(?:[^;"]*?from\s+)?"([^"]+)"|\bimport\("([^"]+)"\)/gm)) {
+    const de = a ?? b, base = de.startsWith("@/") ? de.slice(2) : de.startsWith(".") ? join(dirname(f), de) : null, real = base && [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((x) => existsSync(x) && statSync(x).isFile());
+    if (real) carga(real, ya);
+  }
+  return ya;
+}
+
+test("ninguna pantalla baja la historia, las respuestas ni las reglas: ni directo ni por medio de otro archivo", () => {
+  const tsx = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? tsx(`${d}/${x.name}`) : x.name.endsWith(".tsx") ? [`${d}/${x.name}`] : [])), pantallas = tsx("app/academia").filter((f) => !f.startsWith("app/academia/futbol/") && readFileSync(f, "utf8").includes('"use client"'));
+  assert.ok(pantallas.length >= 14, String(pantallas.length)); const libres = ["azar", "calendario", "dias", "dibujos", "horario", "malla", "puestos", "telefono"];
+  for (const f of pantallas) {
+    const de = [...carga(f)].filter((x) => x.startsWith("lib/academia/")).map((x) => x.slice(13, -3)), extra = de.filter((x) => !libres.includes(x));
+    // El panel de quien guía arma la empresa ahí mismo: solo carga los giros y los lugares, sin nada de lo que va a pasar.
+    assert.deepEqual(extra.filter((x) => !(x === "empresa-mundo" && !f.includes("[codigo]"))), [], f);
+  }
+  assert.ok([...carga("app/api/academia/semana/route.ts")].some((x) => /empresa-acuerdos/.test(x)), "la prueba sí sabe seguir los imports");
 });
 
 test("privado: quien guía entra con sesión de admin, nada se indexa y en la academia no cargan píxeles", () => {

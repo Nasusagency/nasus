@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { pesos } from "@/lib/academia/futbol";
+import { pesos } from "@/lib/academia/puestos";
 import type { Accion, Vista } from "@/lib/academia/semana";
 import type { Datos } from "@/lib/academia/talleres";
 import Cara from "../../_ui/Cara";

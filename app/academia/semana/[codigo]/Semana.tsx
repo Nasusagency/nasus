@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Escena from "@/app/_ui/Escena";
-import { PUESTOS, pesos, type Puesto } from "@/lib/academia/futbol";
+import { PUESTOS, pesos, type Puesto } from "@/lib/academia/puestos";
 import type { Accion, Vista } from "@/lib/academia/semana";
 import type { Entrega } from "@/lib/academia/resultado-store";
 import { alCalendario } from "@/lib/academia/calendario";

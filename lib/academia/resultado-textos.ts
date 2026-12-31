@@ -90,9 +90,9 @@ export const DICE: Record<Factor, Dice> = {
   },
   escribir: {
     nombre: ["Escribir para que te entiendan", "Escribir para que le entiendan"],
-    alto: ["Tus correos traían todo lo que hacía falta.", "Sus correos traían todo lo que hacía falta."],
-    medio: ["Tus correos se entienden, pero les faltó una parte.", "Sus correos se entienden, pero les faltó una parte."],
-    bajo: ["A tus correos les faltó lo importante.", "A sus correos les faltó lo importante."],
+    alto: ["Tus mensajes traían todo lo que hacía falta.", "Sus mensajes traían todo lo que hacía falta."],
+    medio: ["Tus mensajes se entienden, pero les faltó una parte.", "Sus mensajes se entienden, pero les faltó una parte."],
+    bajo: ["A tus mensajes les faltó lo importante.", "A sus mensajes les faltó lo importante."],
     hazlo: "Antes de mandar un mensaje, revisa que diga qué pasó, qué necesitas y para cuándo.",
     casa: "Pídele que escriba por ti un mensaje de verdad: una invitación, una queja o una duda.",
   },
@@ -136,6 +136,8 @@ export const PASO = {
   noCuenta: ["Tus cálculos a ojo quedaron lejos.", "Sus cálculos a ojo quedaron lejos."],
   completo: ["Tu correo traía todo lo que hacía falta.", "Su correo traía todo lo que hacía falta."],
   incompleto: ["A tu correo le faltó lo importante.", "A su correo le faltó lo importante."],
+  claro: ["Contaste tu video tal como era, sin prometer de más.", "Contó su video tal como era, sin prometer de más."],
+  deMas: ["El texto de tu video prometía más de lo que había.", "El texto de su video prometía más de lo que había."],
   aTiempo: ["Llegaste a tiempo a la cita.", "Llegó a tiempo a la cita."],
   falto: ["Ese día no llegaste.", "Ese día no llegó."],
   sinEntregar: ["No alcanzaste a entregar tu día.", "No alcanzó a entregar su día."],
@@ -166,7 +168,7 @@ export const DE_TALLERES: Partial<Record<TallerId, { bien: Par; mal: Par }>> = {
 /** De qué salió cada punto. Los juegos y las juntas ya traen su nombre. */
 const JEFE: Par = ["Con Don Rubén, tu jefe", "Con su jefe en el juego"];
 export const DE_QUE: Record<string, Par> = {
-  dia: ["Tu trabajo del día", "Su trabajo del día"], puntual: igual("Una cita"), correo: ["Tu correo", "Su correo"],
+  dia: ["Tu trabajo del día", "Su trabajo del día"], puntual: igual("Una cita"), correo: ["Tu correo", "Su correo"], publica: ["El video que subiste", "El video que subió"],
   // Los dos dicen lo mismo a propósito: así no se sabe por fuera qué le dijo ni qué se guardó.
   jefe: JEFE, reporte: JEFE,
 };

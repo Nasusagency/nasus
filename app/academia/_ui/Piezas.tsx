@@ -11,7 +11,7 @@ export const Rotulo = ({ children, className = "" }: { children: ReactNode; clas
 export const Titulo = ({ children }: { children: ReactNode }) => <h1 className={`${display} text-balance text-2xl font-bold leading-tight sm:text-4xl`}>{children}</h1>;
 
 export function Escudo({ nombre, color, className = "" }: { nombre: string; color: string; className?: string }) {
-  const letras = nombre.split(/\s+/).filter((p) => p.length > 2 || /^[A-Z]+$/.test(p)).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || nombre[0]?.toUpperCase();
+  const letras = nombre.split(/\s+/).filter((p) => !/^(del|las|los)$/i.test(p) && (p.length > 2 || /^[A-Z]+$/.test(p))).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || nombre[0]?.toUpperCase();
   return <svg viewBox="0 0 12 14" shapeRendering="crispEdges" aria-hidden="true" className={className}>
     <path d="M1 0h10v9h-1v2H9v1H7v1H5v-1H3v-1H2V9H1z" fill={color} /><path d="M2 1h8v7H9v2H8v1H7v1H5v-1H4v-1H3V8H2z" fill="#0b0b12" />
     <text x="6" y="7.6" textAnchor="middle" fontSize="4.6" fontWeight="700" fill={color} style={{ fontFamily: "var(--font-pixel)" }}>{letras}</text>

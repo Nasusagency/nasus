@@ -17,7 +17,8 @@ import { nocheTiki, type Red } from "./tiki";
 import { redDe } from "./tiki-textos";
 import { visitaDe } from "./visitas";
 import type { Medidas, Puesto } from "./futbol";
-import type { Acuerdo, Cierre, Efecto, Guion, LineaNoche } from "./guion";
+import type { Acuerdo, Cierre, Dia, Efecto, Guion, LineaNoche } from "./guion";
+import type { Pago } from "./juegos-textos";
 import type { Semana } from "./semana";
 
 /** Cuánto se le pasa cada noche a quien pensaba algo de ti. */
@@ -198,14 +199,23 @@ function cierre(e: E, x: Mundo): Cierre {
   };
 }
 
-/** Ni la mejor opción ni a quién le duele pueden salir siempre en el mismo lugar: en tres semanas cualquiera se daría cuenta. */
-function revueltas(semilla: number, a: Acuerdo): Acuerdo {
-  const az = dado(semilla, `opciones ${a.id}`), o = revuelve(az, [0, 1, 2]), q = revuelve(az, [0, 1, 2, 3]), tres = <T,>(x: readonly [T, T, T]) => o.map((i) => x[i]) as [T, T, T];
-  return { ...a, opciones: tres(a.opciones), becario: o.indexOf(a.becario) as 0 | 1 | 2, duele: { quienes: q.map((i) => a.duele.quienes[i]) as [string, string, string, string], por: tres(a.duele.por).map((p) => ({ ...p, a: p.a.map((i) => q.indexOf(i)) })) as unknown as Acuerdo["duele"]["por"] } };
+/**
+ * Los textos están escritos en orden: primero lo que cuesta y al final lo fácil. Aquí se revuelven, distinto en cada partida: ni en la
+ * pantalla ni en lo que viaja al navegador puede estar siempre en el mismo lugar la opción que conviene, a quién le duele o la frase que sirve.
+ */
+const tres = <T,>(x: readonly [T, T, T], o: readonly number[]) => o.map((i) => x[i]) as [T, T, T];
+function acuerdoRevuelto(semilla: number, a: Acuerdo): Acuerdo {
+  const az = dado(semilla, `opciones ${a.id}`), o = revuelve(az, [0, 1, 2]), q = revuelve(az, [0, 1, 2, 3]);
+  return { ...a, opciones: tres(a.opciones, o), becario: o.indexOf(a.becario) as 0 | 1 | 2, duele: { quienes: q.map((i) => a.duele.quienes[i]) as [string, string, string, string], por: tres(a.duele.por, o).map((p): Pago => ({ ...p, a: p.a.map((i) => q.indexOf(i)) })) as [Pago, Pago, Pago] } };
+}
+function diaRevuelto(semilla: number, clave: string, d: Dia): Dia {
+  const t = d.tarea, o = revuelve(dado(semilla, `tarea ${clave}`), [0, 1, 2]);
+  if (t.opciones) return { ...d, tarea: { ...t, opciones: tres(t.opciones, o), sin: [o.indexOf(1), o.indexOf(2)] } };
+  return t.arma ? { ...d, tarea: { ...t, arma: { ...t.arma, frases: revuelve(dado(semilla, `frases ${clave}`), t.arma.frases) } } } : d;
 }
 
 export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string): Guion {
-  const x = mundoDe(empresa, nombre), q = genteDe(x), red = redDe(x, semilla), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x).map((a) => revueltas(semilla, a)), { m, debe } = EMPIEZA[x.problema];
+  const x = mundoDe(empresa, nombre), q = genteDe(x), red = redDe(x, semilla), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x).map((a) => acuerdoRevuelto(semilla, a)), turno = (p: Puesto, dias: readonly Dia[]) => dias.map((d, i) => diaRevuelto(semilla, `${p}${i + 1}`, d)), { m, debe } = EMPIEZA[x.problema];
   return {
     tipo: "empresa", semilla, jefe: q.jefe, dias: DIAS, empieza: m, ...(debe ? { debe } : {}),
     puestos: {
@@ -215,9 +225,9 @@ export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string
     barras: { aficion: "Fama", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario", termina: "Terminó la fiesta", ultimo: `Hoy es ${x.fiesta}`,
     cuenta: `es una empresa inventada que vende ${x.cosas} ${x.en}. La heredó alguien que no sabía nada del negocio y había tres semanas para sacarla adelante.`,
     cuadro: { lugar: empresa.lugar, clima: x.clima, dibujo: x.dibujo, cosas: x.cosas },
-    turnos: { deportiva: producto(x, q), finanzas: finanzas(x, q), patrocinios: ventas(x, q), prensa: redes(x, q), operaciones: operaciones(x, q) },
+    turnos: { deportiva: turno("deportiva", producto(x, q)), finanzas: turno("finanzas", finanzas(x, q)), patrocinios: turno("patrocinios", ventas(x, q)), prensa: turno("prensa", redes(x, q)), operaciones: turno("operaciones", operaciones(x, q)) },
     acuerdos, titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
-    taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => visitaDe(x, semilla, p, dia, casa), tiki: red,
+    taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => { const w = visitaDe(x, semilla, p, dia, casa); return { ...w, opciones: revuelve(dado(semilla, `asoma ${w.id}`), w.opciones) }; }, tiki: red,
     pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos, red), compromisos: (e) => compromisos(e, x), cierre: (e) => cierre(e, x),
   };
 }

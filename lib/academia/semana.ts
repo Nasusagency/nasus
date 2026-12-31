@@ -569,7 +569,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
   if (previo.fase !== "abierto") return previo;
   const e = structuredClone(previo), n: Semana["noche"] = [], g = guionDe(e);
   for (const p of LISTA_PUESTOS) {
-    const j = e.jugadores[p], t = turno(e, p).tarea, k = j?.lugar ? 2 : 1;
+    const j = e.jugadores[p], t = turno(e, p).tarea, k = (t.sin ?? [1, 2])[j?.lugar ? 1 : 0];
     if (j) { apunta(e, p, "dia", { llego: !!j.lugar, termino: j.tarea.estado === "hecha", entrego: j.listo }); j.racha = j.lugar && j.listo ? (j.racha ?? 0) + 1 : 0; }
     if (!j || j.tarea.estado !== "hecha") {
       // Si no vino nadie, el becario hace lo mínimo; si vino y no lo hizo, se nota.
