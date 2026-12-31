@@ -74,6 +74,11 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        // Academia: las videollamadas entre compañeros usan la cámara. En el resto del sitio sigue cerrada.
+        source: "/academia/:path*",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" }],
+      },
+      {
         // Demos compartidas con prospectos: no se indexan.
         source: "/demo/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

@@ -58,6 +58,28 @@ export async function conSemana(codigo: string, hacer?: (e: Semana) => Paso): Pr
   throw new Error("ocupada");
 }
 
+/** Una junta, o las llamadas de la partida (id `linea`), con lo mínimo de su semana. */
+export type Sala<T> = { dia: number; fase: string; llaves: Partial<Record<Puesto, string>>; estado: T | null; version: number };
+/**
+ * Lee una sala, le aplica `hacer` y la guarda con sus decisiones. Dos toques a la vez nunca se pisan: el segundo vuelve a leer.
+ * `guardar: false` = no valió la pena escribirlo. Regresa null si no existe la partida y "nadie" si la cookie no es de ahí.
+ */
+export async function conSala<T extends { ev?: object[] }, R extends { x: T | null; error?: string; guardar?: boolean }>(
+  codigo: string, id: string, cookie: string | undefined, hacer: (x: T | null, p: Puesto) => R, diaDe?: (x: T) => number,
+): Promise<{ p: Puesto; s: Sala<T>; r: R } | "nadie" | null> {
+  for (let i = 0; i < 12; i++) {
+    const { data, error } = await base().rpc("academia_sala", { p_codigo: codigo, p_junta: id });
+    if (error) throw new Error(error.code || "sala");
+    const s = data as Sala<T> | null; if (!s) return null;
+    const p = quienCon((q) => s.llaves[q], cookie); if (!p) return "nadie";
+    const r = hacer(s.estado, p);
+    if (!r.x || r.guardar === false || r.x === s.estado) return { p, s, r };
+    if (await guardar(codigo, s.version, { ...r.x, ev: r.x.ev?.map((y) => ({ ...y, dia: diaDe ? diaDe(r.x!) : s.dia })) }, id)) return { p, s, r };
+    await espera(i);
+  }
+  throw new Error("ocupada");
+}
+
 /** Quién es, según la cookie de ese celular. Se compara contra la huella guardada, no contra la llave. */
 export function quienCon(huellaDe: (p: Puesto) => unknown, cookie: string | undefined): Puesto | null {
   const [p, llave] = (cookie ?? "").split("."), puesto = LISTA_PUESTOS.find((x) => x === p);

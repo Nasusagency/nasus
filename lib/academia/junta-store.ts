@@ -2,34 +2,21 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import type { Puesto } from "./futbol";
 import { SIN, abrirJunta, anotar, entrarJunta, empezar, jugar, mirar, preguntasDe, resultado, verJunta, type Junta, type Jugada, type VistaJunta } from "./junta";
-import { base, conSemana, espera, guardar, quienCon, quienEs } from "./semana-store";
+import { conSala, conSemana, quienEs, type Sala } from "./semana-store";
 import { cerrarPorJunta, citados, llegoAJunta, marcarSala, puedeJunta, type Semana } from "./semana";
 import { ACUERDOS } from "./semana-historia";
 
 /** Las juntas de cada partida (`academia_juntas`, 0110). Nunca escribe en consola lo que pasa en una junta. */
-type Sala = { dia: number; fase: string; llaves: Partial<Record<Puesto, string>>; estado: Junta | null; version: number };
 export type RespuestaJunta =
   | { dentro: true; junta: VistaJunta; error?: string }
   /** Alguien ya abrió la sala, o todavía nadie. */
   | { dentro: false; puerta: { gente: string[]; empezo: boolean } | null; cerrado?: boolean; error?: string };
 type Hecho = { j: Junta | null; error?: string; guardar?: boolean };
-
-async function leer(codigo: string, id: string): Promise<Sala | null> {
-  const { data, error } = await base().rpc("academia_sala", { p_codigo: codigo, p_junta: id });
-  if (error) throw new Error(error.code || "sala");
-  return data as Sala | null;
-}
-/** Lee la junta, le aplica `hacer` y la guarda con sus decisiones. Dos toques a la vez nunca se pisan: el segundo vuelve a leer. */
-async function conJunta(codigo: string, id: string, cookie: string | undefined, hacer: (j: Junta | null, p: Puesto) => Hecho): Promise<{ p: Puesto; s: Sala; r: Hecho } | "nadie" | null> {
-  for (let i = 0; i < 12; i++) {
-    const s = await leer(codigo, id); if (!s) return null;
-    const p = quienCon((q) => s.llaves[q], cookie); if (!p) return "nadie";
-    const r = hacer(s.estado, p);
-    if (!r.j || r.guardar === false || r.j === s.estado) return { p, s, r };
-    if (await guardar(codigo, s.version, { ...r.j, ev: r.j.ev?.map((x) => ({ ...x, dia: r.j!.dia })) }, id)) return { p, s, r };
-    await espera(i);
-  }
-  throw new Error("ocupada");
+type Leida = { p: Puesto; s: Sala<Junta>; r: Hecho };
+async function conJunta(codigo: string, id: string, cookie: string | undefined, hacer: (j: Junta | null, p: Puesto) => Hecho): Promise<Leida | "nadie" | null> {
+  const x = await conSala<Junta, { x: Junta | null; error?: string; guardar?: boolean }>(codigo, id, cookie, (j, p) => { const { j: k, ...r } = hacer(j, p); return { x: k, ...r }; }, (j) => j.dia);
+  if (!x || x === "nadie") return x;
+  const { x: j, ...r } = x.r; return { p: x.p, s: x.s, r: { j, ...r } };
 }
 const cual = (id: string) => ACUERDOS.findIndex((a) => a.id === id);
 const marca = (codigo: string, id: string, j: Junta | null) => conSemana(codigo, (e) => ({ e: marcarSala(e, id, j?.gente.length ? { gente: j.gente, inicio: j.inicio } : null) }));
@@ -44,7 +31,7 @@ async function llevar(codigo: string, id: string, cookie: string | undefined, j:
   const x = await conJunta(codigo, id, cookie, (k) => k?.final?.estado === "falta" ? { j: anotar(k, final) } : { j: k, guardar: false });
   return x && x !== "nadie" && x.r.j ? x.r.j : anotar(j, final);
 }
-async function responder(codigo: string, id: string, cookie: string | undefined, x: { p: Puesto; s: Sala; r: Hecho }, ahora: number, e?: Semana): Promise<RespuestaJunta> {
+async function responder(codigo: string, id: string, cookie: string | undefined, x: Leida, ahora: number, e?: Semana): Promise<RespuestaJunta> {
   const { p, s, r } = x, error = r.error ? { error: r.error } : {};
   let j = r.j;
   if (!j || !j.gente.includes(p)) return { dentro: false, puerta: j && !sola(j, ahora) ? { gente: j.gente.map((q) => j!.quien[q]!.nombre), empezo: j.etapa !== "sala" } : null, ...error };
