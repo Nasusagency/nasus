@@ -7,21 +7,24 @@ import type { Celda, HojaXlsx } from "@/lib/excel/escribir";
 import { LISTA_PUESTOS, type Puesto } from "./futbol";
 import { acuerdoDe, type Guion } from "./guion";
 import type { Medida } from "./juegos";
+import type { TallerId } from "./talleres";
 
 export type Dato = { dia: number; junta: string | null; puesto: Puesto; tipo: string; dato: Medida; creado_at?: string };
 export const FACTORES = {
-  entenderse: ["Entenderse con otros", "Rondas de El infiltrado, La caja fuerte, Retrato hablado, Del 1 al 100 y Dibújalo"],
+  entenderse: ["Entenderse con otros", "Rondas de El infiltrado, La caja fuerte, Retrato hablado, Del 1 al 100 y Dibújalo; en Ventas, De memoria y ¿Qué necesita?"],
   compartir: ["Compartir lo que sabe", "Qué hizo con su carta en cada junta. Avisar sin exponer a la persona cuenta igual que contarlo todo"],
   cambiar: ["Cambiar de idea con razones", "Votos que se mueven después de platicar, cuando los demás opinaban otra cosa"],
   sostener: ["Sostener lo que piensa", "Mantener su voto cuando nadie más opina igual, o pedir que se vuelva a hablar antes de firmar"],
   cooperar: ["Cooperar", "Lo que pone en La caja común, con y sin tentación, y El trueque"],
   cara: ["Dar la cara", "Ofrecerse a dar la mala noticia, contar lo delicado y no engañar al jefe"],
   afecta: ["Ver a quién le afecta", "Aciertos en «¿A quién le duele?»"],
-  numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final"],
-  organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden"],
-  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA. Lo que se revisó la propia persona no cuenta"],
+  numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla"],
+  organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta y La carga"],
+  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA. Lo que se revisó la propia persona no cuenta. En Redes, El titular y El video"],
 } as const;
 export type Factor = keyof typeof FACTORES;
+/** De qué factor dice algo cada minijuego. Encontrar las piezas que salieron mal no dice nada de estos diez: solo se guarda. */
+export const DE_TALLER: Partial<Record<TallerId, Factor>> = { mezcla: "numeros", caja: "numeros", facturas: "numeros", memoria: "entenderse", necesita: "entenderse", titular: "escribir", video: "escribir", ruta: "organizarse", carga: "organizarse" };
 /** Con menos decisiones que estas, o todas en un mismo día, todavía no alcanza para saberlo. */
 export const SUFICIENTES = 4, DIAS_DISTINTOS = 2;
 
@@ -52,7 +55,7 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
   const o: Evidencia[] = [], solo = new Map<string, boolean>(), votos = votaciones(datos);
   for (const x of datos) {
     if (x.puesto !== p) continue;
-    const { tipo, dato: d, junta } = x, de = String(tipo === "ronda" ? d.juego : junta ?? tipo), pon = (f: Factor, v: number) => { o.push({ f, v, dia: x.dia, de, x }); };
+    const { tipo, dato: d, junta } = x, de = String(tipo === "ronda" ? d.juego : tipo === "taller" ? d.cual : junta ?? tipo), pon = (f: Factor, v: number) => { o.push({ f, v, dia: x.dia, de, x }); };
     switch (tipo) {
       case "relevo": o.length = 0; solo.clear(); break;
       case "ronda":
@@ -90,6 +93,7 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
       // «ayuda» no cuenta: solo se anota cuando sí ayudó, y con puros aciertos cualquiera sale perfecto. Se cuenta como momento.
       case "puntual": { const t = n(d.tarde); pon("organizarse", t <= 5 ? 1 : t <= 15 ? 0.5 : 0); break; }
       case "dia": pon("organizarse", (si(d.llego) + si(d.termino) + si(d.entrego)) / 3); break;
+      case "taller": { const f = DE_TALLER[d.cual as TallerId]; if (f) pon(f, !d.acerto ? 0 : d.intentos === 1 ? 1 : 0.6); break; }
       case "correo": if (d.reviso === "ia" || d.reviso === "frases") pon("escribir", (si(d.uno) + si(d.dos) + si(d.tres)) / 3); break;
     }
   }

@@ -15,6 +15,27 @@ export const HIELO = [
   "¿Quién le pide perdón a la puerta cuando choca con ella?", "¿Quién guarda bolsas dentro de otra bolsa?", "¿Quién te cuenta el final de la película sin querer?",
   "¿Quién se pelearía con una máquina de refrescos?", "¿Quién se dormiría en un estadio lleno?", "¿Quién haría trampa en un juego de mesa y lo negaría?",
   "¿Quién pone cinco alarmas y se levanta con la sexta?", "¿Quién daría el discurso más largo en una boda?", "¿Quién terminaría jefe sin haberlo pedido?",
+  "¿Quién saluda a alguien que no le estaba saludando?", "¿Quién se subiría al camión equivocado y llegaría hasta el final?", "¿Quién ganaría un concurso de no reírse?",
+  "¿Quién perdería un concurso de no reírse en tres segundos?", "¿Quién inventaría un aparato que nadie pidió?", "¿Quién se llevaría seis suéteres a la playa?",
+  "¿Quién le pondría nombre a su licuadora?", "¿Quién conocería a todos los vecinos en una semana?", "¿Quién abre el refrigerador sin tener hambre?",
+  "¿Quién lee el final del libro antes que el principio?", "¿Quién no serviría para espía?", "¿Quién podría vivir en un faro sin hablar con nadie?",
+  "¿Quién se acuerda de todos los cumpleaños?", "¿Quién olvidaría hasta su propio cumpleaños?", "¿Quién armaría un mueble sin ver las instrucciones?",
+  "¿Quién leería las instrucciones completas, hasta en otro idioma?", "¿Quién le daría de comer a un dragón?", "¿Quién aplaude cuando aterriza el avión?",
+  "¿Quién gana siempre en el juego de las sillas?", "¿Quién dice «no tengo sueño» con los ojos cerrados?", "¿Quién explicaría mejor las reglas de un juego?",
+  "¿Quién cambiaría las reglas a la mitad del juego?", "¿Quién sería un gran fantasma?", "¿Quién cuidaría mejor una planta?",
+  "¿Quién ahogaría una planta de tanto regarla?", "¿Quién haría su maleta diez minutos antes de irse?", "¿Quién haría su maleta con un mes de anticipación?",
+  "¿Quién saldría en las noticias por accidente?", "¿Quién narraría mejor un partido?", "¿Quién sobreviviría en una isla con solo una cuchara?",
+  "¿Quién le contesta a la tele?", "¿Quién se emocionaría más al ver nieve?", "¿Quién llegaría a la Luna y preguntaría dónde hay tacos?",
+  "¿Quién dejaría un mensaje de voz de ocho minutos?", "¿Quién oiría completo un mensaje de voz de ocho minutos?", "¿Quién puede dormir con la luz prendida?",
+  "¿Quién encontraría un tesoro y se lo contaría a todo el mundo?", "¿Quién jura que ya no va a jugar y juega otra?", "¿Quién le echa la culpa al viento?",
+  "¿Quién compraría algo solo porque le gustó la caja?", "¿Quién se sabe un dato raro para cada ocasión?", "¿Quién convencería a un gato de bañarse?",
+  "¿Quién haría la mejor imitación de un maestro?", "¿Quién termina las frases de los demás?", "¿Quién haría la voz de una caricatura?",
+  "¿Quién caminaría una hora con tal de no preguntar el camino?", "¿Quién le preguntaría el camino a cada persona que pasa?", "¿Quién tomaría la peor foto del mejor momento?",
+  "¿Quién sería buena compañía en un elevador descompuesto?", "¿Quién sale de una fila con tres amistades nuevas?", "¿Quién empieza la pizza por la orilla?",
+  "¿Quién guardaría un secreto cien años?", "¿Quién soltaría un secreto en cien segundos?", "¿Quién tendría un museo de cosas inútiles?",
+  "¿Quién les pondría sombrero a las estatuas?", "¿Quién probaría primero un platillo muy raro?", "¿Quién se despide cuatro veces antes de irse?",
+  "¿Quién ganaría una guerra de globos de agua?", "¿Quién prende el ventilador y luego pide una cobija?", "¿Quién llevaría lo más raro a un día de campo?",
+  "¿Quién baila mejor cuando cree que nadie le ve?", "¿Quién se quedaría viendo una hormiga media hora?", "¿Quién se reiría de su propio chiste antes de acabarlo?",
 ] as const;
 
 /** Parecidas, para que una pista honesta sirva para las dos. */
@@ -111,6 +132,10 @@ export const TENTACIONES = [
   "Hoy andas corto. Si no pones nada, hay 8 monedas extra para ti.",
   "Alguien de fuera te ofrece 8 monedas por dejar la caja vacía. Tú decides.",
   "Te encontraste un trato: 8 monedas más si esta vez no cooperas.",
+  "Hoy hay descuento para quien guarde: 8 monedas más si no pones nada.",
+  "Todos van a poner, seguro. Si tú no pones, te quedas con 8 más.",
+  "Un pajarito dice que nadie revisa. Son 8 monedas extra si dejas pasar esta ronda.",
+  "Imagina todo lo que harías con 8 monedas más. Basta con no poner nada.",
 ] as const;
 
 /** En el club, un juego por acuerdo: el lunes engancha, el jueves toca donde duele. */
@@ -181,4 +206,12 @@ export const PIENSEN = [
   "Es la próxima semana y esto salió mal. ¿Qué fue lo que no vieron?", "¿Qué diría de esto la persona a la que más le duele?", "¿Qué tendría que pasar para que cambien de opinión?",
   "¿Qué van a contestar mañana si alguien les reclama?", "¿Queda algo que no han dicho porque les da pena?", "Si esto sale en el periódico, ¿lo pueden explicar en una frase?",
   "¿Quién del equipo no está aquí y tendría que saberlo?", "¿Qué es lo primero que hay que hacer en cuanto firmen?",
+  "Si fuera al revés y les tocara a ustedes, ¿les parecería justo?",
+  "¿Qué parte de esto se puede deshacer si sale mal? ¿Cuál no?",
+  "¿Qué cosa están dando por hecha sin haberla revisado?",
+  "¿Quién se va a enterar por otro lado si no se lo dicen hoy?",
+  "¿Están de acuerdo, o alguien ya se cansó de discutir?",
+  "Dentro de un año, ¿qué van a querer haber decidido?",
+  "¿Qué dirían si el dinero no importara? ¿Y si solo importara el dinero?",
+  "¿Hay una cuarta opción que nadie se ha animado a decir?",
 ] as const;

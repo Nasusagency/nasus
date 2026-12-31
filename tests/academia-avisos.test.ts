@@ -34,7 +34,7 @@ const corta = (x: Parameters<typeof crear>[1] = {}) => crear("real", { ...x, hor
 test("Don Rubén insiste cinco veces al día, repartidas en lo que dura, y siempre dice algo distinto", () => {
   const horas = (e: Semana) => enElDia(e, "prensa").map((y) => reloj(y.t));
   for (const [e, cuando] of [[crear(), ["8:35 a.m.", "10:55 a.m.", "2:00 p.m.", "7:00 p.m.", "8:30 p.m."]], [corta(), ["2:10 p.m.", "2:25 p.m.", "2:45 p.m.", "3:00 p.m.", "3:20 p.m."]]] as const) {
-    assert.deepEqual(horas(e), cuando); const hoy = enElDia(e, "prensa"); assert.equal(new Set(hoy.map((y) => y.x.texto)).size, 5); assert.ok(hoy.every((y) => y.x.titulo === "Don Rubén")); assert.ok(hoy[3].x.texto.includes(reloj(e.cierraEn!)) && /te falta llegar/.test(hoy[3].x.texto)); assert.match(hoy[4].x.texto, /Te falta llegar/);
+    assert.deepEqual(horas(e), cuando); const hoy = enElDia(e, "prensa"); assert.equal(new Set(hoy.map((y) => y.x.texto)).size, 5); assert.ok(hoy.every((y) => y.x.titulo === "Don Rubén")); assert.ok(hoy[3].x.texto.includes(reloj(e.cierraEn!)) && /te falta llegar/i.test(hoy[3].x.texto)); assert.match(hoy[4].x.texto, /Te falta llegar/);
   }
   // Los últimos dicen cuánto queda de verdad: media hora en un día largo, diez minutos en la sesión.
   assert.match(enElDia(corta(), "prensa").map((y) => y.x.texto).join("|"), /10 minutos/); assert.doesNotMatch(enElDia(corta(), "prensa").map((y) => y.x.texto).join("|"), /media hora|treinta/i);

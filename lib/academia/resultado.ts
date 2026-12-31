@@ -6,8 +6,9 @@ import { nombreDia } from "./dias";
 import type { Puesto } from "./futbol";
 import { acuerdoDe, type Guion } from "./guion";
 import { JUEGOS, type JuegoId } from "./juegos";
-import { CUANTAS, DE_QUE, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
-import { FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
+import { CUANTAS, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
+import { DE_TALLER, FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
+import { RONDAS, TALLERES, type TallerId } from "./talleres";
 
 /**
  * De cuánto a cuánto se dice «vas bien» y desde cuánto «se te da». No es lo mismo en todo: nadie se ofrece siempre a dar la mala
@@ -61,11 +62,18 @@ export function momentos(datos: Dato[], p: Puesto, guion: Guion): Momento[] {
       case "correo": { if (d[0].reviso !== "ia" && d[0].reviso !== "frases") break; const n = [d[0].uno, d[0].dos, d[0].tres].filter((y) => y === true).length; if (n === 3) pon("escribir", true, 4, PASO.completo); else if (n < 2) pon("escribir", false, 2, PASO.incompleto); break; }
       case "puntual": { const t = Math.max(...d.map((y) => Number(y.tarde) || 0)); if (t <= 5) pon("organizarse", true, 1, PASO.aTiempo); else if (t > 15) pon("organizarse", false, 2, CUANTAS.tarde(t)); break; }
       case "dia": { const x = d[0]; if (!x.llego) pon("organizarse", false, 3, PASO.falto); else if (!x.termino || !x.entrego) pon("organizarse", false, 2, PASO.sinEntregar); else pon("organizarse", true, 1, PASO.entrego); break; }
+      case "taller": {
+        const cual = d[0].cual as TallerId, f = DE_TALLER[cual], t = DE_TALLERES[cual]; if (!f || !t || d.length < RONDAS) break;
+        if (d.every((y) => y.acerto && y.intentos === 1)) pon(f, true, 3, t.bien); else if (d.every((y) => !y.acerto)) pon(f, false, 1, t.mal); break;
+      }
       case "ronda": switch (d[0].juego) {
         case "infiltrado": { const si = cuantas("acerto", true), no = cuantas("acerto", false); if (si) pon("entenderse", true, 3, CUANTAS.infiltrado(si)); if (no > si) pon("entenderse", false, 1, CUANTAS.noInfiltrado(no)); break; }
         case "fuerte": if (d.some((y) => y.gano && y.errores === 0)) pon("entenderse", true, 3, PASO.caja); break;
         case "retrato": { const si = cuantas("acerto", true), no = cuantas("acerto", false); if (d.some((y) => y.le_atinaron === 100)) pon("entenderse", true, 4, PASO.describio); else if (si) pon("entenderse", true, 2, CUANTAS.reconocio(si)); if (no > si) pon("entenderse", false, 1, CUANTAS.noReconocio(no)); break; }
         case "orden": if (d.some((y) => y.gano && y.fallas === 0)) pon("organizarse", true, 2, PASO.orden); break;
+        case "escala": { const si = cuantas("acerto", true); if (si === d.length) pon("entenderse", true, 3, PASO.escala); else if (!si) pon("entenderse", false, 1, PASO.noEscala); break; }
+        case "dibujalo": { const x = media(d.map((y) => Number(y.parecido) || 0)); if (x >= 95) pon("entenderse", true, 4, PASO.dibujo); else if (x < 70) pon("entenderse", false, 1, PASO.noDibujo); break; }
+        case "trueque": if (d.some((y) => Number(y.favores) > 0)) pon("cooperar", true, 5, PASO.favor); else if (d.every((y) => y.gano)) pon("cooperar", true, 3, PASO.trueque); break;
         case "comun": { const puso = d.map((y) => Number(y.puso) || 0); if (d.some((y) => y.tentado && y.puso === 10)) pon("cooperar", true, 6, PASO.tentacion); else if (puso.every((y) => y === 10)) pon("cooperar", true, 4, PASO.puso); if (media(puso) < 5) pon("cooperar", false, 2, PASO.guardo); break; }
         case "cuanto": { const si = cuantas("a_la_primera", true); if (si) pon("numeros", true, 2, CUANTAS.cuenta(si)); if (media(d.map((y) => Math.min(100, Number(y.ojo_falla) || 0))) > 60) pon("numeros", false, 1, PASO.noCuenta); break; }
       }
@@ -83,7 +91,7 @@ export function cambio(o: Ocasion[], dias: number): { sube: boolean; antes: Ocas
   return varia && Math.abs(d) / Math.sqrt(varia * (1 / antes.length + 1 / despues.length)) >= CAMBIO.seguro ? { sube: d > 0, antes, despues } : null;
 }
 
-const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
+const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : de in TALLERES ? TALLERES[de as TallerId].nombre : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
 const LISTA = Object.keys(FACTORES) as Factor[];
 /** Lo que se anota solo, sin que la persona haya decidido nada. */
 const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia"]);

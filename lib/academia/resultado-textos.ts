@@ -4,6 +4,7 @@
  * malo y sin palabras en masculino o femenino. Nunca se cuenta que alguien le mintió o le escondió algo a su jefe, ni lo que escribió.
  */
 import type { Factor } from "./medir";
+import type { TallerId } from "./talleres";
 
 export type Voz = "tu" | "su";
 /** Primero a la persona («contaste»), luego a quien la acompaña («contó»). */
@@ -126,6 +127,12 @@ export const PASO = {
   caja: igual("Abrieron La caja fuerte sin un solo error."),
   describio: ["Describiste una cara de memoria y todos la reconocieron.", "Describió una cara de memoria y todos la reconocieron."],
   orden: igual("Acomodaron El orden a la primera."),
+  escala: igual("En Del 1 al 100 cayeron cerca todas las veces."),
+  noEscala: igual("En Del 1 al 100 cada quien se imaginó otra cosa."),
+  dibujo: ["En Dibújalo se entendieron casi sin fallar: lo que te dictaron salió igual.", "En Dibújalo se entendieron casi sin fallar: lo que le dictaron salió igual."],
+  noDibujo: igual("En Dibújalo salió otra cosa: dictar un dibujo es más difícil de lo que parece."),
+  favor: ["En El trueque diste algo sin que te tocara nada a cambio.", "En El trueque dio algo sin que le tocara nada a cambio."],
+  trueque: igual("En El trueque todos se llevaron lo que necesitaban."),
   noCuenta: ["Tus cálculos a ojo quedaron lejos.", "Sus cálculos a ojo quedaron lejos."],
   completo: ["Tu correo traía todo lo que hacía falta.", "Su correo traía todo lo que hacía falta."],
   incompleto: ["A tu correo le faltó lo importante.", "A su correo le faltó lo importante."],
@@ -142,6 +149,19 @@ export const CUANTAS = {
   cuenta: (n: number): Par => [`Sacaste la cuenta a la primera ${veces(n)}.`, `Sacó la cuenta a la primera ${veces(n)}.`],
   tarde: (n: number): Par => [`Llegaste ${n} minutos tarde a una cita.`, `Llegó ${n} minutos tarde a una cita.`],
 } as const;
+
+/** Las tres rondas del minijuego de su puesto: todas a la primera, o ninguna. */
+export const DE_TALLERES: Partial<Record<TallerId, { bien: Par; mal: Par }>> = {
+  mezcla: { bien: ["Ajustaste tres recetas sin fallar.", "Ajustó tres recetas sin fallar."], mal: igual("Ninguna receta salió con la cantidad que tocaba.") },
+  caja: { bien: ["Diste el cambio exacto tres veces, a la primera.", "Dio el cambio exacto tres veces, a la primera."], mal: igual("Dando cambio, ninguna cuenta salió.") },
+  facturas: { bien: ["Encontraste las tres facturas que estaban mal, a la primera.", "Encontró las tres facturas que estaban mal, a la primera."], mal: ["Se te fueron las tres facturas que estaban mal.", "Se le fueron las tres facturas que estaban mal."] },
+  memoria: { bien: ["Te aprendiste tres pedidos completos con oírlos una vez.", "Se aprendió tres pedidos completos con oírlos una vez."], mal: ["Los tres pedidos que tomaste de memoria llevaban algo cambiado.", "Los tres pedidos que tomó de memoria llevaban algo cambiado."] },
+  necesita: { bien: ["Con tres clientes seguidos diste con lo que necesitaban.", "Con tres clientes seguidos dio con lo que necesitaban."], mal: igual("Con los tres clientes costó trabajo dar con lo que pedían.") },
+  titular: { bien: ["Escogiste tres títulos ciertos y claros, a la primera.", "Escogió tres títulos ciertos y claros, a la primera."], mal: ["Los tres títulos que escogiste dejaban con la duda.", "Los tres títulos que escogió dejaban con la duda."] },
+  video: { bien: ["Armaste tres videos que sí se ven completos.", "Armó tres videos que sí se ven completos."], mal: igual("Ninguno de los tres videos se hubiera visto completo.") },
+  ruta: { bien: ["Acomodaste tres rutas sin vueltas de más.", "Acomodó tres rutas sin vueltas de más."], mal: igual("Las tres rutas dieron vueltas de más.") },
+  carga: { bien: ["Llenaste el transporte justo las tres veces.", "Llenó el transporte justo las tres veces."], mal: igual("Ninguna de las tres cargas quedó completa.") },
+};
 
 /** De qué salió cada punto. Los juegos y las juntas ya traen su nombre. */
 const JEFE: Par = ["Con Don Rubén, tu jefe", "Con su jefe en el juego"];
