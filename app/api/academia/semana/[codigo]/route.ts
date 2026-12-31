@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { deQuien, pedirClave } from "@/lib/academia/aparatos";
 import { avisa, olvidar } from "@/lib/academia/avisos-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { actuar, entrar, soloEste, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
+import { actuar, entrar, pideNumeros, soloEste, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
 import { conSemana, esCodigo, galleta, huella, nuevaLlave, quienEs } from "@/lib/academia/semana-store";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { mismoOrigen } from "@/lib/simulador/flujo";
@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: Ctx) {
       return json({ dentro: true, vista: vista(r.e, p, Date.now()) });
     }
     if (b.a === "juntar") {
-      // Seis números que da el primer aparato. Pocos intentos por partida: no se adivinan.
+      // Seis números que pidió el primer aparato. Pocos intentos por partida y sirven una vez: no se adivinan.
       if (!(await permitirUso("academia-aparato", ipDe(req.headers), 60, 3_600_000)) || !(await permitirUso("academia-aparato-partida", codigo, 40, 3_600_000))) return muchos();
       const llave = nuevaLlave(), c = jar.get(galleta(codigo))?.value; let p: Puesto | null = null;
       const r = await conSemana(codigo, (e) => { if (quienEs(e, c)) return { e, error: "En este aparato ya hay alguien jugando." }; p = deQuien(codigo, e, b.clave, Date.now()); return p ? { e: sumarAparato(e, p, huella(llave)) } : { e, error: "Esos números no son o ya cambiaron. Mira otra vez tu otro aparato." }; });
@@ -63,13 +63,14 @@ export async function POST(req: Request, { params }: Ctx) {
     let p: Puesto | null = null;
     const c = jar.get(galleta(codigo))?.value;
     const r = await conSemana(codigo, (e) => {
-      p = quienEs(e, c); if (!p || b.a === "clave") return { e };
+      p = quienEs(e, c); if (!p) return { e };
+      if (b.a === "clave") return { e: pideNumeros(e, p, Date.now()) };
       return b.a === "solo_este" ? { e: soloEste(e, p, huella(c!.split(".")[1])) } : actuar(e, p, b as unknown as Accion, Date.now());
     });
     if (!p && !(await cabe(req))) return muchos();
     if (!r) return noHay();
     if (!p) return json(puerta(r.e), 401);
-    if (b.a === "clave") return json(pedirClave(codigo, r.e, p, Date.now()));
+    if (b.a === "clave") return json(pedirClave(codigo, r.e, p));
     if (b.a === "solo_este") await olvidar(codigo, p);
     if (!r.error) after(() => avisa(codigo));
     return json({ dentro: true, vista: vista(r.e, p, Date.now()), ...(r.error ? { error: r.error } : {}) }, r.error ? 409 : 200);

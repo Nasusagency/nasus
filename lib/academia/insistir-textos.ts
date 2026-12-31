@@ -1,6 +1,7 @@
 /**
  * Academia · lo que escribe Don Rubén cuando no apareces. Insiste mucho y exagera sobre sí mismo; nunca insulta, amenaza ni se
- * mete con la familia o la vida de nadie. Se leen en la pantalla bloqueada: aquí no va nada de la historia.
+ * mete con la familia o la vida de nadie. Se leen en la pantalla bloqueada: aquí no va nada de la historia. Cualquiera puede
+ * salir en la mañana o en la tarde: ninguno supone la hora.
  */
 /** Todavía no llega a trabajar. */
 export const LLEGA = [
@@ -8,7 +9,7 @@ export const LLEGA = [
   "Les dije a todos que estabas en el baño. Desde las 8.",
   "Tu café ya se enfrió. Me lo tomé de todos modos.",
   "Puse una planta en tu lugar. Contesta más rápido que tú.",
-  "Ya comí. Con nadie. Por si te da curiosidad.",
+  "Aparté tu lugar con mi suéter. Ya tengo frío.",
   "Llevo tres vueltas por tu escritorio. Ya hice mis pasos del día.",
   "El becario pregunta si se puede sentar en tu lugar. Le dije que ahorita.",
   "No estoy enojado. Estoy parado en la puerta, que es distinto.",
@@ -25,7 +26,7 @@ export const TAREA = [
   "¿Y ahora?",
   "Pregunto por preguntar: ¿ya terminaste?",
   "Soñé que ya habías terminado. Qué bonito sueño.",
-  "No quiero presionar. Por eso espero tres horas entre mensaje y mensaje.",
+  "No quiero presionar. Por eso espero un rato entre mensaje y mensaje.",
   "Te iba a felicitar, pero me falta un detalle: que lo hagas.",
   "Mi mamá pregunta si ya acabaste. Yo también.",
   "Se ve que vas a la mitad. A la mitad de empezar.",

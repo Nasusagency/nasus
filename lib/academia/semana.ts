@@ -32,6 +32,8 @@ export type Jugador = {
   apodo: string; llave: string; jefe: number; equipo: number;
   /** Las huellas de sus otros aparatos: el mismo puesto en el celular y en la computadora. */
   otras?: string[];
+  /** Cuándo pidió los seis números para entrar en otro aparato. Se borra en cuanto se usan. */
+  pidio?: number;
   /** Cuatro números que cambian cada día. Darlos de frente autoriza un gasto o comprueba una comida. */
   firma: string; intentos: number;
   lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
@@ -107,22 +109,29 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
   // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular.
-  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave, otras: [] } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
+  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
   if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
   return { e };
 }
 export function liberar(previo: Semana, puesto: Puesto): Semana {
   if (!previo.jugadores[puesto]) return previo;
-  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio; return e;
+}
+/** Los seis números sirven este rato, una sola vez y solo si alguien los pidió. */
+export const SIRVEN = 4 * 60_000;
+/** Si los acaba de pedir, son los mismos: puede tenerlos a la vista en dos lados. */
+export function pideNumeros(previo: Semana, puesto: Puesto, ahora: number): Semana {
+  const ya = previo.jugadores[puesto]; if (!ya?.llave || (ya.pidio && ahora - ya.pidio < SIRVEN / 2)) return previo;
+  const e = structuredClone(previo); e.jugadores[puesto]!.pidio = ahora; return e;
 }
 /** El mismo puesto en otro aparato. Se quedan los últimos que se agregaron. */
 export function sumarAparato(previo: Semana, puesto: Puesto, llave: string): Semana {
   if (!previo.jugadores[puesto]?.llave) return previo;
-  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.otras = [...(j.otras ?? []), llave].slice(-OTROS); return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.otras = [...(j.otras ?? []), llave].slice(-OTROS); delete j.pidio; return e;
 }
 /** Cierra los demás aparatos de esa persona: solo queda el que lo pidió. */
 export function soloEste(previo: Semana, puesto: Puesto, llave: string): Semana {
-  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = llave; j.otras = []; return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = llave; j.otras = []; delete j.pidio; return e;
 }
 
 // ── El reloj ────────────────────────────────────────────────────────────────
@@ -507,7 +516,7 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     club: e.club, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
     yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
-    buscado: mensajes(e, p, ahora),
+    buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
     ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && PINGS[d].casa) || PINGS[d].texto, opciones: opcionesPing(e.dia).map((r) => ({ r, texto: RESPUESTAS[r] })) } : null,
     diario: e.diario.at(-1) ?? null,
     notas: turno && j.lugar ? turno.notas.filter((n) => !n.oficina || j.lugar === "oficina").map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],

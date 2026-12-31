@@ -74,7 +74,7 @@ export function useAvisos(codigo: string, dentro: boolean, avisar: (x: string) =
 }
 export type Avisos = ReturnType<typeof useAvisos>;
 
-/** Seis números para abrir el mismo puesto en otro aparato. Cambian solos. */
+/** Seis números para abrir el mismo puesto en otro aparato. Cambian solos y sirven una vez. */
 export function SeisNumeros({ pedir }: { pedir: () => Promise<Clave | null> }) {
   const [c, setC] = useState<Clave | null>(null);
   useEffect(() => {
@@ -85,8 +85,8 @@ export function SeisNumeros({ pedir }: { pedir: () => Promise<Clave | null> }) {
   return <p className="font-pixel my-3 text-center text-4xl tracking-[0.12em] tabular-nums" aria-live="polite">{c ? `${c.clave.slice(0, 3)} ${c.clave.slice(3)}` : <span className="mi-anillo text-base" />}</p>;
 }
 const Paso = ({ n, children }: { n: number; children: ReactNode }) => <li className="flex gap-3"><span className="font-pixel mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center bg-[var(--club)] text-sm text-[#050508]">{n}</span><span className="min-w-0 pt-0.5">{children}</span></li>;
-const EnIphone = ({ pedir }: { pedir: () => Promise<Clave | null> }) => <><ol className="mt-4 grid gap-3 text-base leading-snug">
-  <Paso n={1}>Ábrela en <b>Safari</b> y toca <b>Compartir</b>, el cuadro con la flecha.</Paso><Paso n={2}>Elige <b>Agregar a inicio</b>.</Paso><Paso n={3}>Entra desde ese ícono, toca «Ya juego en otro aparato» y escribe:</Paso></ol><SeisNumeros pedir={pedir} /></>;
+const EnIphone = ({ pedir, n }: { pedir: () => Promise<Clave | null>; n: number }) => <><ol className="mt-4 grid gap-3 text-base leading-snug">
+  <Paso n={1}>Ábrela en <b>Safari</b> y toca <b>Compartir</b>, el cuadro con la flecha.</Paso><Paso n={2}>Elige <b>Agregar a inicio</b>.</Paso><Paso n={3}>Entra desde ese ícono, toca «Ya juego en otro aparato» y escribe:</Paso></ol><SeisNumeros key={n} pedir={pedir} /></>;
 
 /** Se pregunta una sola vez, donde no estorba. Después vive en «Tú». */
 export function Ofrecer({ a, v, pedir }: { a: Avisos; v: Vista; pedir: () => Promise<Clave | null> }) {
@@ -94,7 +94,7 @@ export function Ofrecer({ a, v, pedir }: { a: Avisos; v: Vista; pedir: () => Pro
   return <section className="mi-entra rounded-2xl border-2 border-[var(--club)] bg-[#0b0b12] p-5 text-left">
     <div className="flex items-center gap-4"><Cara de="Don Rubén" color={v.club.color} className="h-16 w-16" /><h2 className={`${display} text-2xl font-bold leading-tight`}>¿Te buscamos si te necesitan?</h2></div>
     <p className="mt-3 text-base leading-relaxed text-zinc-300">Te llega si alguien te marca, si te esperan en la sala o si Don Rubén pregunta por ti. Pregunta mucho.</p>
-    {a.estado === "iphone" ? <EnIphone pedir={pedir} /> : <Tecla className="mt-4 w-full" disabled={a.ocupado} onClick={() => void a.prender()}>Sí, búsquenme</Tecla>}
+    {a.estado === "iphone" ? <EnIphone pedir={pedir} n={v.yo.aparatos} /> : <Tecla className="mt-4 w-full" disabled={a.ocupado} onClick={() => void a.prender()}>Sí, búsquenme</Tecla>}
     <button type="button" onClick={a.luego} className="mt-3 min-h-11 w-full text-base text-zinc-400 underline">Ahorita no</button></section>;
 }
 
@@ -113,20 +113,21 @@ export function Racha({ dia, racha }: { dia: number; racha: number }) {
 
 /** En «Tú»: prender o apagar los avisos, descansar de Don Rubén por hoy y abrir el mismo puesto en otro aparato. */
 export function TusAparatos({ a, v, codigo, pedir, hacer, soloEste }: { a: Avisos; v: Vista; codigo: string; pedir: () => Promise<Clave | null>; hacer: (x: Accion) => Promise<boolean>; soloEste: () => Promise<boolean> }) {
-  const [abre, setAbre] = useState(false), [calla, setCalla] = useState<boolean | null>(null), n = v.yo.aparatos;
+  // Se cierran solos cuando ya entró el otro aparato.
+  const [abre, setAbre] = useState(0), [calla, setCalla] = useState<boolean | null>(null), n = v.yo.aparatos;
   return <>
     <section className={`${tarjeta} p-5`}><Rotulo>Que te encuentren</Rotulo>
       <div className="mt-2 flex items-start gap-3"><Icono de="campana" no={a.estado !== "prendido"} className={`mt-0.5 h-7 w-7 ${a.estado === "prendido" ? "text-[#00f2ff]" : "text-zinc-400"}`} /><p className="min-w-0 flex-1 text-base leading-relaxed text-zinc-300">{{
         viendo: "Revisando este aparato…", prendido: "Los avisos llegan a este aparato, de 8 de la mañana a 9 de la noche. Si alguien te marca o te espera, hasta las 11.", apagado: "Aquí no te llegan avisos: nadie te encuentra si cierras la página.",
         negado: "Tu navegador los tiene bloqueados para esta página. Se cambia en el candado de la barra de arriba, en Notificaciones.", iphone: "En iPhone llegan si la agregas a tu pantalla de inicio.", no: "Este navegador no puede recibir avisos. Ábrela en Chrome o en Safari.",
       }[a.estado]}</p></div>
-      {a.estado === "iphone" && <EnIphone pedir={pedir} />}
+      {a.estado === "iphone" && <EnIphone pedir={pedir} n={n} />}
       {a.estado === "apagado" && <Tecla className="mt-4 w-full" disabled={a.ocupado} onClick={() => void a.prender()}>Prender avisos</Tecla>}
       {a.estado === "prendido" && <button type="button" disabled={a.ocupado} onClick={() => void a.apagar()} className="mt-2 min-h-11 text-sm text-zinc-400 underline">Apagarlos aquí</button>}
       <label className="mt-4 flex gap-3 border-t border-white/10 pt-4 text-base leading-snug"><input type="checkbox" checked={calla ?? v.yo.calla} onChange={(x) => { const si = x.target.checked; setCalla(si); void hacer({ a: "calla", si }).then(() => setCalla(null)); }} className="mt-1 h-5 w-5 shrink-0 accent-[#00f2ff]" /><span>Hoy, que Don Rubén no me escriba<span className="block text-sm text-zinc-400">No te cuesta nada. Mañana vuelve.</span></span></label></section>
     <section className={`${tarjeta} p-5`}><Rotulo>En la compu o la tableta</Rotulo><div className="mt-2 flex items-start gap-3"><Icono de="compu" className="mt-0.5 h-7 w-7 text-zinc-400" /><p className="min-w-0 flex-1 text-base leading-relaxed text-zinc-300">Tu mismo puesto en pantalla grande, para trabajar mientras hablas.</p></div>
-      {abre ? <div className="mi-entra mt-4 text-base leading-relaxed"><p>Ahí abre <b className="break-all">{typeof location === "undefined" ? "" : location.host}/academia/semana/{codigo}</b>, toca «Ya juego en otro aparato» y escribe:</p><SeisNumeros pedir={pedir} /><p className="text-center text-sm text-zinc-400">No se los pases a nadie: entran como si fueran tú.</p></div>
-        : <button type="button" onClick={() => setAbre(true)} className="mi-press mt-4 min-h-12 w-full rounded-xl border-2 border-white/20 px-4 text-base font-bold">Ver mis seis números</button>}
+      {abre === n ? <div className="mi-entra mt-4 text-base leading-relaxed"><p>Ahí abre <b className="break-all">{typeof location === "undefined" ? "" : location.host}/academia/semana/{codigo}</b>, toca «Ya juego en otro aparato» y escribe:</p><SeisNumeros pedir={pedir} /><p className="text-center text-sm text-zinc-400">No se los pases a nadie: entran como si fueran tú.</p></div>
+        : <button type="button" onClick={() => setAbre(n)} className="mi-press mt-4 min-h-12 w-full rounded-xl border-2 border-white/20 px-4 text-base font-bold">Ver mis seis números</button>}
       {n > 1 && <p className="mt-4 border-t border-white/10 pt-3 text-sm text-zinc-400">Estás en {n} aparatos. <button type="button" onClick={() => void soloEste().then((x) => { if (x) void a.renovar(); })} className="min-h-11 px-1 underline">Cerrar los demás</button></p>}</section>
   </>;
 }

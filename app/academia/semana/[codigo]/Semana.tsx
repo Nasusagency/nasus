@@ -83,7 +83,7 @@ function Periodico({ d }: { d: NonNullable<Vista["diario"]> }) {
 
 function Llegada({ v, hacer, ofrece }: { v: Vista; hacer: Hacer; ofrece: ReactNode }) {
   return <main className="mi-entra mx-auto max-w-xl px-5 py-8">
-    <Rotulo>{DIAS[v.dia - 1]}</Rotulo><h1 className={`${display} mt-2 text-3xl font-bold leading-tight sm:text-4xl`}>{v.dia === 5 ? "Hoy es el partido" : `Buenos días, ${v.yo.apodo}`}</h1>
+    <Rotulo>{DIAS[v.dia - 1]}</Rotulo><h1 className={`${display} mt-2 text-3xl font-bold leading-tight sm:text-4xl`}>{v.dia === 5 ? "Hoy es el partido" : `${v.saludo}, ${v.yo.apodo}`}</h1>
     <MientrasNoEstabas v={v} hora={(t) => enMx(t, { hour: "numeric", minute: "2-digit" })} />
     {v.diario && <div className="mt-6"><Periodico d={v.diario} /></div>}
     {v.yo.avisos.length > 0 && <div className="mt-5"><Dicen v={v} /></div>}

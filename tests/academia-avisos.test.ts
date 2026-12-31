@@ -4,7 +4,7 @@ import { LISTA_PUESTOS, PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { CLASES, busca, falta, mensajes, reloj, type Busca } from "@/lib/academia/insistir";
 import * as TEXTOS from "@/lib/academia/insistir-textos";
 import { calendario } from "@/lib/academia/calendario";
-import { abrirDia, actuar, alCorriente, cerrarDia, entrar, liberar, marcarSala, nuevaSemana, soloEste, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
+import { abrirDia, actuar, alCorriente, cerrarDia, entrar, liberar, marcarSala, nuevaSemana, soloEste, pideNumeros, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
 import { ACUERDOS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 import { huella, quienEs } from "@/lib/academia/semana-store";
 import { AUSENTE, SIN, abrirJunta, type Junta } from "@/lib/academia/junta";
@@ -163,10 +163,13 @@ test("saber si tiene la página enfrente: al apagar la pantalla deja de contar",
 });
 
 test("el mismo puesto en varios aparatos, con seis números que cambian", () => {
-  let e = crear(); const t = hora(12, 0) + 5_000, { clave, vence } = pedirClave("abcdefg", e, "prensa", t); assert.match(clave, /^\d{6}$/); assert.ok(vence - t > 2 * MIN && vence - t <= 4 * MIN);
+  let e = crear(); const t = hora(12, 0) + 5_000, nadie = pedirClave("abcdefg", e, "prensa").clave; assert.equal(deQuien("abcdefg", e, nadie, t), null, "si nadie los pidió, no existen");
+  e = pideNumeros(e, "prensa", t); const { clave, vence } = pedirClave("abcdefg", e, "prensa"); assert.match(clave, /^\d{6}$/); assert.equal(vence - t, 4 * MIN);
+  assert.equal(pideNumeros(e, "prensa", t + MIN), e, "si los pide otra vez luego luego, son los mismos"); assert.notEqual(pedirClave("abcdefg", pideNumeros(e, "prensa", t + 3 * MIN), "prensa").clave, clave); assert.equal(deQuien("abcdefg", pideNumeros(e, "prensa", t + 3 * MIN), clave, t + 3 * MIN), null, "y los de antes ya no");
   assert.equal(deQuien("abcdefg", e, clave, t), "prensa"); assert.equal(deQuien("abcdefg", e, `${clave.slice(0, 3)} ${clave.slice(3)}`, vence - 1), "prensa"); assert.equal(deQuien("abcdefg", e, clave, vence), null); assert.equal(deQuien("otrapar", e, clave, t), null);
   for (const x of ["", "12345", null, {}, "abcdef", `${clave}1`]) assert.equal(deQuien("abcdefg", e, x, t), null);
-  e = sumarAparato(e, "prensa", huella("compu")); assert.equal(quienEs(e, "prensa.compu"), "prensa"); assert.equal(quienEs(e, "finanzas.compu"), null); assert.equal(vista(e, "prensa", t).yo.aparatos, 2);
+  const usada = sumarAparato(e, "prensa", huella("compu")); assert.equal(deQuien("abcdefg", usada, clave, t), null, "sirven una vez"); assert.equal(deQuien("abcdefg", pideNumeros(usada, "prensa", t + 1), clave, t + 1), null);
+  e = usada; assert.equal(quienEs(e, "prensa.compu"), "prensa"); assert.equal(quienEs(e, "finanzas.compu"), null); assert.equal(vista(e, "prensa", t).yo.aparatos, 2);
   for (let i = 0; i < 4; i++) e = sumarAparato(e, "prensa", huella(`otro${i}`)); assert.equal(vista(e, "prensa", t).yo.aparatos, 4); assert.equal(quienEs(e, "prensa.compu"), null, "se quedan los últimos");
   assert.ok(!JSON.stringify(vista(e, "prensa", t)).includes(huella("otro3")), "las huellas no salen del servidor");
   const u = soloEste(e, "prensa", huella("otro3")); assert.equal(quienEs(u, "prensa.otro3"), "prensa"); assert.equal(quienEs(u, "prensa.otro2"), null); assert.equal(vista(u, "prensa", t).yo.aparatos, 1);
