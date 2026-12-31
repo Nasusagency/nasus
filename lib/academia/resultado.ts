@@ -124,7 +124,7 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const juntas = mios.filter((x) => x.tipo === "junta_termina"), entro = mios.filter((x) => x.tipo === "junta_empieza"), con = (x: Dato) => datos.filter((y) => y.tipo === "junta_empieza" && y.junta === x.junta && y.dia === x.dia && y.puesto !== p), minutos = (t: string) => mios.filter((x) => x.tipo === t).reduce((s, x) => s + (Number(x.dato.min) || 0), 0);
   const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia");
   return {
-    voz, apodo: q.apodo, club: q.club, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
+    voz, apodo: q.apodo, club: q.club, cuenta: q.guion.cuenta, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
     /** Lo que más importa aquí: cuánto habló y con cuánta gente. */
     convivio: { minutos: minutos("junta_termina") + minutos("se_fue"), juntas: juntas.length, personas: new Set(entro.flatMap((x) => con(x).map((y) => y.puesto))).size, deFrente: new Set(entro.filter((x) => !x.dato.lejos && con(x).some((y) => !y.dato.lejos)).map((x) => `${x.dia} ${x.junta}`)).size, llamadas: llamadas.length, minLlamadas: Math.round(llamadas.reduce((s, x) => s + (Number(x.dato.seg) || 0), 0) / 60), llego: llego.filter((x) => x.dato.llego).length, dias: llego.length },
     mejor: MEJOR[altos.length ? "alto" : "medio"][i], fuertes, practicar, lineas: sabidas, faltan: lineas.filter((x) => x.valor === null).map(pendiente),

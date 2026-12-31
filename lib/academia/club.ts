@@ -86,7 +86,8 @@ function cierre(e: Semana): Cierre {
 
 export const CLUB: Guion = {
   tipo: "club", semilla: 0, jefe: "Don Rubén, presidente", dias: DIAS.length, empieza: { caja: 120_000, aficion: 45, animo: 48, confianza: 50 }, puestos: PUESTOS,
-  barras: { aficion: "Afición", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario del Barrio", termina: "Terminó el partido",
+  barras: { aficion: "Afición", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario del Barrio", termina: "Terminó el partido", ultimo: "Hoy es el partido",
+  cuenta: "es un club de futbol inventado que iba en último lugar.",
   turnos: TURNOS, acuerdos: ACUERDOS.map((a) => ({ ...a, juego: JUEGO_CLUB[a.id], clase: CLASE[a.id], cuenta: CUENTA[a.id], duele: DUELE[a.id] })),
   titulares: TITULARES, pings: PINGS, listas: LISTAS, problemas: PROBLEMAS, noche, compromisos, cierre,
 };

@@ -234,7 +234,7 @@ export function tallerDe(x: Mundo, semilla: number, p: Puesto, dia: number): Tal
   return {
     id, nombre: f.nombre, hace: f.hace(x),
     ronda: (n) => {
-      const k = `${semilla} ${x.cosas} ${x.ciudad} ${p} ${dia} ${n}`, ya = ARMADAS.get(k); if (ya) return ya;
+      const k = `${semilla} ${x.cosas} ${x.o} ${x.familia} ${x.ciudad} ${p} ${dia} ${n}`, ya = ARMADAS.get(k); if (ya) return ya;
       const q = f.arma(x, dado(semilla, `taller ${p} ${dia} ${n}`), semana(dia), (de, clave) => revuelve(dado(semilla, clave), Array.from({ length: de }, (_, i) => i))[(vez * RONDAS + n) % de], n);
       if (ARMADAS.size >= 200) ARMADAS.delete(ARMADAS.keys().next().value!);
       ARMADAS.set(k, q); return q;

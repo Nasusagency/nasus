@@ -36,7 +36,7 @@ export default function Resultado({ h, numeros = false, pie }: { h: Entrega; /**
       <span className="relative"><Cara jugador={h.apodo} color={h.club.color} className="h-28 w-28 border-4 border-[var(--m)] sm:h-36 sm:w-36 print:h-24 print:w-24" /><Escudo {...h.club} className="absolute -bottom-3 -right-3 h-14" /></span>
       <div className="min-w-0 flex-1 basis-56"><Rotulo className="print:!text-[var(--s)]">{d("Cómo te fue", "Cómo le fue en el juego")}</Rotulo><h1 className={`${display} mt-1 break-words text-4xl font-bold leading-none sm:text-6xl print:text-4xl`}>{h.apodo}</h1><p className="mt-3 text-lg font-bold leading-snug">{h.cargo}, {h.club.nombre}</p>{h.cuando && <p className="text-base text-[var(--s)]">{h.cuando}</p>}</div>
     </header>
-    <p className="mt-7 max-w-3xl text-lg leading-relaxed print:mt-5 print:text-base">{h.voz === "su" && <>{h.club.nombre} es un club de futbol inventado que iba en último lugar. A {h.apodo} le tocó {h.cargo}: cada quien sabía cosas que los demás no, y para decidir algo tenían que juntarse a hablar. </>}Esto dice lo que {d("hiciste en el juego, no cómo eres", "hizo en el juego, no cómo es")}. No es una calificación ni una prueba psicológica.</p>
+    <p className="mt-7 max-w-3xl text-lg leading-relaxed print:mt-5 print:text-base">{h.voz === "su" && <>{h.club.nombre} {h.cuenta} A {h.apodo} le tocó {h.cargo}: cada quien sabía cosas que los demás no, y para decidir algo tenían que juntarse a hablar. </>}Esto dice lo que {d("hiciste en el juego, no cómo eres", "hizo en el juego, no cómo es")}. No es una calificación ni una prueba psicológica.</p>
     {h.decisiones > 0 && <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 print:mt-5 print:grid-cols-4">
       <Dato n={h.decisiones}>{h.decisiones === 1 ? "decisión" : "decisiones"}</Dato>
       <Dato n={c.minutos}>minutos en junta{c.minLlamadas > 0 && ` y ${c.minLlamadas} más en llamadas`}</Dato>
@@ -47,7 +47,7 @@ export default function Resultado({ h, numeros = false, pie }: { h: Entrega; /**
       <div className="grid gap-x-8 lg:grid-cols-2 print:grid-cols-2 print:gap-x-5">
         <Parte titulo={h.mejor}><ul className="mt-4 grid gap-4 print:gap-3">{h.fuertes.map((x) => <Prueba key={x.f} x={x} />)}</ul></Parte>
         {h.practicar.length > 0 && <Parte titulo="Para practicar"><ul className="mt-4 grid gap-4 print:gap-3">{h.practicar.map((x) => <Prueba key={x.f} x={x}>
-          <p className="mt-4 text-base leading-relaxed"><b className="block text-sm text-[var(--s)]">{d("Esta semana", `Para ${h.apodo}`)}</b>{x.hazlo}</p>
+          <p className="mt-4 text-base leading-relaxed"><b className="block text-sm text-[var(--s)]">{d("Para ti", `Para ${h.apodo}`)}</b>{x.hazlo}</p>
           {h.voz === "su" && <p className="mt-3 text-base leading-relaxed"><b className="block text-sm text-[var(--s)]">En casa</b>{x.casa}</p>}</Prueba>)}</ul></Parte>}
       </div>
       <Parte titulo="Todo lo que se midió">

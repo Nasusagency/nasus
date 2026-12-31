@@ -7,7 +7,7 @@ import { azar, dado, revuelve, tope } from "./azar";
 import { COLORES, LISTA_PUESTOS, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
 import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
-import { nombreSugerido, type Empresa } from "./empresa-mundo";
+import { deQueEs, nombreSugerido, type Empresa } from "./empresa-mundo";
 import { acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
 import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "./horario";
 import { mensajes } from "./insistir";
@@ -583,7 +583,7 @@ function verVisita(e: Semana, p: Puesto) {
 export function vista(e: Semana, p: Puesto, ahora = 0) {
   const g = guionDe(e), j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), hoy = e.dia ? g.turnos[p][d] : null, t = hoy?.tarea, final = e.fase === "final";
   return {
-    club: e.club, tipo: g.tipo, barras: g.barras, dias: g.dias, periodico: g.diario, cargo: g.puestos[p].nombre, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, dura: e.horario.dura, pospuesto: !!e.pospuesto,
+    club: e.club, tipo: g.tipo, barras: g.barras, dias: g.dias, periodico: g.diario, ultimo: g.ultimo, cuadro: g.cuadro ?? null, cargo: g.puestos[p].nombre, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, dura: e.horario.dura, pospuesto: !!e.pospuesto,
     /** Las sesiones que faltan, para apuntarlas en su calendario. */
     faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
     /** De cuántos en cuántos minutos se puede poner una cita, y si vale la pena apuntarla. */
@@ -627,7 +627,7 @@ export function cierreSemana(e: Semana) {
 }
 /** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
 export const vistaGuia = (e: Semana, g = guionDe(e)) => ({
-  club: e.club, tipo: g.tipo, barras: g.barras, dias: g.dias, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
   /** Cuándo es la siguiente, si el día está abierto. */
   sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < g.dias ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: g.puestos[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, otra: !!j?.otra, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),

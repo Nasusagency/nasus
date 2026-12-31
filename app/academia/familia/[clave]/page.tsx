@@ -5,7 +5,7 @@ import { deFamilia } from "@/lib/academia/resultado-store";
 import Imprimir from "../../_ui/Imprimir";
 import Resultado from "../../_ui/Resultado";
 
-const titulo = "Cómo le fue en el juego", texto = "El resultado de la semana en el club.";
+const titulo = "Cómo le fue en el juego", texto = "Lo que hizo, con qué se demuestra y qué sigue.";
 /** Al mandar el enlace por WhatsApp solo se ve esto: nunca de quién es. */
 export const metadata: Metadata = { title: titulo, description: texto, robots: { index: false, follow: false }, referrer: "no-referrer", openGraph: { title: titulo, description: texto, images: [] }, twitter: { card: "summary", title: titulo, description: texto, images: [] } };
 export const dynamic = "force-dynamic";

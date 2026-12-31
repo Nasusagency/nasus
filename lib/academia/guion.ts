@@ -4,6 +4,7 @@
  * El motor (`semana.ts`) no sabe de qué trata la historia. Trae los secretos de todos: solo lo usa el servidor.
  */
 import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
+import type { Clima } from "./empresa-mundo";
 import type { Az, Contexto, JuegoId } from "./juegos";
 import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
 import type { Semana } from "./semana";
@@ -69,8 +70,12 @@ export type Guion = {
   /** Cómo se llaman aquí las tres barras. */
   barras: { aficion: string; animo: string; confianza: string };
   diario: string;
-  /** Cómo se avisa que ya acabó todo. */
-  termina: string;
+  /** Cómo se avisa que ya acabó todo, y cómo amanece el último día. */
+  termina: string; ultimo: string;
+  /** De qué trataba el juego, para quien no lo jugó. */
+  cuenta: string;
+  /** Con qué se dibuja el lugar. El club no lleva: tiene su cancha. */
+  cuadro?: { lugar: string; clima: Clima; dibujo: string };
   turnos: Record<Puesto, readonly Dia[]>;
   acuerdos: readonly Acuerdo[];
   titulares: readonly Titular[];
