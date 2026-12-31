@@ -9,8 +9,9 @@ import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
 import { deQueEs, nombreSugerido, type Empresa } from "./empresa-mundo";
 import type { Escena } from "./fotos";
-import { acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
-import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "./horario";
+import { EDICION, acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
+import { hora, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario } from "./horario";
+import { horarioDe, type NumNivel } from "./niveles";
 import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
@@ -68,7 +69,6 @@ export type Jugador = {
   visto?: number; cacho?: "espera" | Excusa;
   ping: "" | "espera" | Respuesta;
   hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
-  mintio: number; enCasa: number;
   /** Días seguidos en que llegó y entregó su día. */
   racha?: number;
   /** El día en que le pidió a Don Rubén que no le escribiera. */
@@ -88,6 +88,8 @@ export type Semana = Medidas & {
   v: 1; semilla: number; tiros: number; club: { nombre: string; color: string };
   /** Qué venden, dónde y cómo la encuentran. Sin esto, la partida es la semana del club. */
   empresa?: Empresa;
+  /** Con qué edición de la historia empezó (`EDICION`). */
+  edicion?: number;
   nivel: NumNivel;
   /** `real`: cada día abre y cierra solo, a la hora de `horario`. `guia`: lo mueve quien guía y no hay hora. */
   ritmo: "real" | "guia"; horario: Horario;
@@ -108,8 +110,10 @@ export type Semana = Medidas & {
   partido: Partido | null; gente: number;
   /** Solo lo ve quien guía: alguien escribió algo que conviene platicar. Nunca lo que escribió. */
   alertas: Alerta[];
-  /** De quién ya se compartió el resultado con su familia. El número cambia cada vez que se vuelve a compartir; en negativo, se dejó de compartir. */
+  /** De quién ya se mandó el resultado completo. El número cambia cada vez que se vuelve a mandar; en negativo, se dejó de compartir. */
   familia?: Partial<Record<Puesto, number>>;
+  /** Quien ya es mayor de edad: lo completo le llega a esa persona y no a su familia. */
+  adulto?: Partial<Record<Puesto, true>>;
   /** Lo que se guarda para medir; el servidor lo apunta aparte y lo quita de aquí. */
   ev?: (Evento & { dia: number })[];
 };
@@ -129,10 +133,10 @@ const avisar = (e: Semana, p: Puesto, de: string, texto: string) => { const a = 
 const cual = (i: unknown): i is 0 | 1 | 2 => i === 0 || i === 1 || i === 2;
 
 export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo?: unknown; semilla: number; empresa?: Empresa }): Semana {
-  const semilla = p.semilla >>> 0, nombre = limpio(p.nombre, 24) || (p.empresa ? nombreSugerido(p.empresa) : "Barrio Norte FC"), x = p.empresa ? { empresa: { ...p.empresa, nombre } } : {}, g = guionDe({ semilla, ...x }), m = g.empieza, nivel: NumNivel = 1;
+  const semilla = p.semilla >>> 0, nombre = limpio(p.nombre, 24) || (p.empresa ? nombreSugerido(p.empresa) : "Barrio Norte FC"), x = p.empresa ? { empresa: { ...p.empresa, nombre } } : {}, g = guionDe({ semilla, ...x }), m = g.empieza, nivel = 2;
   return {
     v: 1, semilla, tiros: 0, ...x, club: { nombre, color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
-    nivel, ritmo: p.ritmo === "guia" ? "guia" : "real", horario: horarioDe(nivel),
+    edicion: EDICION[g.tipo], nivel, ritmo: p.ritmo === "guia" ? "guia" : "real", horario: horarioDe(nivel),
     dia: 0, fase: "espera", cierraEn: null, abreEn: null, caja: m.caja, aficion: m.aficion, animo: m.animo, confianza: m.confianza, fuerza: 0, deuda: g.debe ?? 0, banderas: [], jugadores: {}, acuerdos: {}, gastos: [], alAbrir: m, diario: [], noche: [], partido: null, gente: 0, alertas: [],
   };
 }
@@ -145,21 +149,29 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
   // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular. Si entra otra persona, sigue con el trabajo pero lo que opinaban de la anterior no le toca.
-  if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, mintio: 0, enCasa: 0, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
-  e.jugadores[puesto] = ya ? { ...e.jugadores[puesto]!, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
+  if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
+  e.jugadores[puesto] = ya ? { ...e.jugadores[puesto]!, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [] };
   if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
   return { e };
 }
 export function liberar(previo: Semana, puesto: Puesto, otra = false): Semana {
   if (!previo.jugadores[puesto]) return previo;
-  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio; if (otra) j.otra = true; else delete j.otra; return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio;
+  // Lo que se le mandó a la familia de una persona nunca enseña lo de quien entra en su lugar.
+  if (otra) { j.otra = true; const n = e.familia?.[puesto] ?? 0; if (n > 0) e.familia![puesto] = -n; delete e.adulto?.[puesto]; } else delete j.otra;
+  return e;
 }
-/** Al terminar, quien guía decide si la familia de esa persona puede ver su resultado. Dejar de compartir apaga el enlace para siempre. */
-export function compartir(previo: Semana, puesto: Puesto, si: boolean): Paso {
+/**
+ * Al terminar, quien guía manda el resultado completo: a su mamá, su papá o su tutor o, si ya es mayor de edad, a esa misma persona.
+ * Dejar de compartirlo, o cambiar para quién es, apaga el enlace anterior para siempre.
+ */
+export function compartir(previo: Semana, puesto: Puesto, si: boolean, adulto = false): Paso {
   const ya = previo.familia?.[puesto] ?? 0;
   if (previo.fase !== "final") return { e: previo, error: "Se puede compartir cuando termine la partida." };
   if (!previo.jugadores[puesto]) return { e: previo, error: "Ese puesto no lo tomó nadie." };
-  return { e: ya > 0 === si ? previo : { ...previo, familia: { ...previo.familia, [puesto]: si ? Math.abs(ya) + 1 : -ya } } };
+  if (ya > 0 === si && (!si || !!previo.adulto?.[puesto] === adulto)) return { e: previo };
+  const adultos = { ...previo.adulto }; if (si && adulto) adultos[puesto] = true; else delete adultos[puesto];
+  return { e: { ...previo, familia: { ...previo.familia, [puesto]: si ? Math.abs(ya) + 1 : -ya }, adulto: adultos } };
 }
 /** Los seis números sirven este rato, una sola vez y solo si alguien los pidió. */
 export const SIRVEN = 4 * 60_000;
@@ -364,7 +376,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
     if (x.lugar !== "casa" && x.lugar !== "oficina") return no("Elige casa u oficina.");
     if (x.lugar === "casa" && sinCasa(j)) return no("Don Rubén hoy te quiere en la oficina.");
     j.lugar = x.lugar; j.horas = HORAS[x.lugar];
-    if (x.lugar === "casa") { j.enCasa++; j.jefe = tope(j.jefe - 2); j.equipo = tope(j.equipo - 3); } else j.equipo = tope(j.equipo + 2);
+    if (x.lugar === "casa") { j.jefe = tope(j.jefe - 2); j.equipo = tope(j.equipo - 3); } else j.equipo = tope(j.equipo + 2);
     apunta(e, p, "llegada", { lugar: x.lugar, hora: new Date(ahora - MX).getUTCHours() });
     return { e };
   }
@@ -503,7 +515,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       }
       if (j.ping !== "espera" || !Object.hasOwn(RESPUESTAS, x.r) || opcionesPing(e).every((r) => r !== x.r)) return no("Don Rubén ya se fue.");
       j.ping = x.r as Respuesta; apunta(e, p, "jefe", { respuesta: x.r, cierto: x.r !== "culpar" && (x.r !== "si" || j.tarea.estado === "hecha") });
-      if (x.r === "si") { j.jefe = tope(j.jefe + 3); if (j.tarea.estado !== "hecha") j.mintio++; }
+      if (x.r === "si") j.jefe = tope(j.jefe + 3);
       if (x.r === "ayuda") { j.jefe = tope(j.jefe - 1); j.horas += 1; }
       if (x.r === "mostrar") { j.horas = Math.max(0, j.horas - 1); j.jefe = tope(j.jefe + 6); }
       if (x.r === "callar") j.jefe = tope(j.jefe - 4);
@@ -643,7 +655,7 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir,
     /** Cuánto va del pedido grande y cuánto llevaba cuando abrió el día. */
     pedido: g.pedido ? { ...g.pedido(e), antes: g.pedido({ ...e, fuerza: e.alAbrir.fuerza ?? e.fuerza }).van } : null,
-    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
+    yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
     ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && g.pings[d].casa) || g.pings[d].texto, opciones: opcionesPing(e).map((r): { r: Respuesta | Excusa; texto: string } => ({ r, texto: RESPUESTAS[r] })) }
@@ -673,7 +685,7 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
 export type Vista = ReturnType<typeof vista>;
 
 const mejorVideo = (e: Semana) => { const x = [...(e.tiki?.posts ?? [])].sort((a, b) => b.vistas - a.vistas); return x[0] ? { videos: x.length, vistas: x.reduce((s, y) => s + y.vistas, 0), seguidores: seguidores(e), dice: x[0].dice, de: [x[0].de, x[0].con].flatMap((q) => (q ? [nombre(e, q)] : [])), mejor: x[0].vistas } : null; };
-/** Al terminar se cuenta todo: qué sabía cada quien y no dijo. Nunca quién mintió: eso no se le dice al equipo ni a la familia. */
+/** Al terminar se cuenta todo lo que sabía cada puesto. Nunca qué le dijo cada quien a Don Rubén: eso no se le enseña al equipo. */
 export function cierreSemana(e: Semana) {
   const g = guionDe(e), c = g.cierre(e), neto = e.caja - e.deuda;
   const juntas = Object.values(e.acuerdos).flatMap((f) => (f.junta ? [f.junta] : [])), decididos = Object.values(e.acuerdos).filter((f) => f.cerrado?.decidido && !delBecario(f)).length;
@@ -686,7 +698,7 @@ export function cierreSemana(e: Semana) {
 }
 /** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
 export const vistaGuia = (e: Semana, g = guionDe(e)) => ({
-  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", cuadro: g.cuadro ?? null, pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", cuadro: g.cuadro ?? null, pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, edicion: { suya: e.edicion ?? 1, hoy: EDICION[g.tipo] }, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
   /** Cuándo es la siguiente, si el día está abierto. */
   sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < g.dias ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: g.puestos[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, otra: !!j?.otra, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),

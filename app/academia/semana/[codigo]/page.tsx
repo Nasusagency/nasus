@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ACADEMY } from "@/lib/academia/niveles";
 import { esCodigo } from "@/lib/academia/semana-store";
 import Semana from "./Semana";
 
@@ -7,8 +8,8 @@ type Props = { params: Promise<{ codigo: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { codigo } = await params;
   return {
-    title: "Academia", robots: { index: false, follow: false }, referrer: "same-origin", manifest: `/academia/semana/${encodeURIComponent(codigo)}/manifest.webmanifest`,
-    icons: { icon: "/academia/icono-192.png", apple: "/academia/apple-touch-icon.png" }, appleWebApp: { capable: true, title: "Academia", statusBarStyle: "black" },
+    title: ACADEMY, robots: { index: false, follow: false }, referrer: "same-origin", manifest: `/academia/semana/${encodeURIComponent(codigo)}/manifest.webmanifest`,
+    icons: { icon: "/academia/icono-192.png", apple: "/academia/apple-touch-icon.png" }, appleWebApp: { capable: true, title: ACADEMY, statusBarStyle: "black" },
   };
 }
 

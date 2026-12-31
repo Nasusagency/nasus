@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { NIVELES, fecha, franja, hora, horarioDe, leerHorario, posibles, rato, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "@/lib/academia/horario";
+import { fecha, franja, hora, leerHorario, posibles, rato, sesiones, siguiente, sugerida, type Horario } from "@/lib/academia/horario";
+import { horarioDe } from "@/lib/academia/niveles";
 import { MAS, abrirDia, actuar, alCorriente, alargar, cerrarDia, entrar, nuevaSemana, ponerHorario, terminarDia, vista, vistaGuia, type Semana } from "@/lib/academia/semana";
 import { calendario } from "@/lib/academia/calendario";
 
-const MIN = 60_000, HORA = 60 * MIN, H = horarioDe(1);
+const MIN = 60_000, HORA = 60 * MIN, H = horarioDe(2);
 /** Lunes 4 de enero de 2027 más `dia`, a esa hora de México. */
 const el = (dia: number, h = 14, m = 0) => Date.UTC(2027, 0, 4 + dia, 6 + h, m);
 const equipo = (puestos: readonly Puesto[] = LISTA_PUESTOS): Semana => puestos.reduce((e, p) => entrar(e, p, `A-${p}`, `hash-${p}`).e, nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", semilla: 5 }));
@@ -13,10 +14,10 @@ const ficha = (e: Semana, p: Puesto, t: number) => { const r = actuar(e, p, { a:
 const pon = (e: Semana, x: Parameters<typeof ponerHorario>[1], t: number) => { const r = ponerHorario(e, x, t); assert.equal(r.error, undefined, r.error); return r.e; };
 
 test("de fábrica: hora y media, de 2:00 a 3:30, sin sábados ni domingos; el nivel 3, una vez por semana", () => {
-  assert.deepEqual(H, { empieza: 840, dura: 90, dias: [1, 2, 3, 4, 5], cada: 1 }); assert.deepEqual(horarioDe(2), H); assert.equal(horarioDe(3).cada, 7);
-  for (const n of [1, 2, 3] as NumNivel[]) assert.deepEqual(leerHorario(horarioDe(n)).h, horarioDe(n), NIVELES[n].nombre);
-  horarioDe(1).dias.push(0); assert.deepEqual(horarioDe(1), H, "cambiar una partida no cambia el nivel");
-  const e = equipo(); assert.equal(e.nivel, 1); assert.deepEqual(sesiones(H, el(0), 5).map(fecha), ["lunes 4 de enero", "martes 5 de enero", "miércoles 6 de enero", "jueves 7 de enero", "viernes 8 de enero"]);
+  assert.deepEqual(H, { empieza: 840, dura: 90, dias: [1, 2, 3, 4, 5], cada: 1 }); assert.deepEqual(horarioDe(3), { ...H, cada: 7 });
+  for (const n of [2, 3] as const) assert.deepEqual(leerHorario(horarioDe(n)).h, horarioDe(n), `nivel ${n}`);
+  horarioDe(2).dias.push(0); assert.deepEqual(horarioDe(2), H, "cambiar una partida no cambia el nivel");
+  const e = equipo(); assert.equal(e.nivel, 2); assert.deepEqual(sesiones(H, el(0), 5).map(fecha), ["lunes 4 de enero", "martes 5 de enero", "miércoles 6 de enero", "jueves 7 de enero", "viernes 8 de enero"]);
   assert.equal(franja(el(0), 90), "de 2:00 a 3:30 p.m."); assert.equal(franja(el(0, 11), 90), "de 11:00 a.m. a 12:30 p.m."); assert.deepEqual([45, 60, 90, 120, 150, 75, 840].map(rato), ["45 minutos", "una hora", "hora y media", "2 horas", "2 horas y media", "una hora y 15 minutos", "14 horas"]);
 });
 

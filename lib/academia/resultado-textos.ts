@@ -1,7 +1,8 @@
 /**
  * Academia · cómo se le dice a cada quien lo que hizo. Escrito a mano, sin IA. Cada frase va en dos voces: a la propia persona y
  * a quien la acompaña. Reglas: se habla de lo que hizo aquí, nunca de cómo es; sin diagnósticos, sin calificar a nadie de bueno o
- * malo y sin palabras en masculino o femenino. Nunca se cuenta que alguien le mintió o le escondió algo a su jefe, ni lo que escribió.
+ * malo y sin palabras en masculino o femenino. Lo que le dijo a su jefe del juego se cuenta como pasó, sin ponerle nombre, y solo sale en
+ * lo completo. Lo que escribió no sale en ningún lado.
  */
 import type { Factor } from "./medir";
 import type { TallerId } from "./talleres";
@@ -166,18 +167,33 @@ export const DE_TALLERES: Partial<Record<TallerId, { bien: Par; mal: Par }>> = {
 };
 
 /** De qué salió cada punto. Los juegos y las juntas ya traen su nombre. */
-const JEFE: Par = ["Con Don Rubén, tu jefe", "Con su jefe en el juego"];
 export const DE_QUE: Record<string, Par> = {
   dia: ["Tu trabajo del día", "Su trabajo del día"], puntual: igual("Una cita"), correo: ["Tu correo", "Su correo"], publica: ["El video que subiste", "El video que subió"],
-  // Los dos dicen lo mismo a propósito: así no se sabe por fuera qué le dijo ni qué se guardó.
-  jefe: JEFE, reporte: JEFE,
+  jefe: ["Cuando Don Rubén preguntó", "Cuando su jefe en el juego preguntó"], reporte: ["Tu reporte del día", "Su reporte del día"],
 };
 /** Cómo se titula lo mejor de esa persona: si nada salió alto, no se le dice «se te da». */
 export const MEJOR: Record<"alto" | "medio", Par> = { alto: ESTADOS.alto, medio: ["Lo que mejor te sale", "Lo que mejor le sale"] };
 
+const deVeces = (n: number, de: number) => (n === de ? (de === 1 ? "Esa vez" : "Todas las veces") : n === 1 ? "Una de esas veces" : `${n} de esas veces`);
+/** Qué le contestó a Don Rubén y qué le contó. Solo en lo completo: se dice lo que pasó, con números y sin juzgarlo. */
+export const CON_JEFE = {
+  pregunto: (n: number): Par => [`Don Rubén, tu jefe, te preguntó ${veces(n)} si ya habías terminado.`, `Don Rubén, su jefe en el juego, le preguntó ${veces(n)} si ya había terminado.`],
+  faltaba: (n: number, de: number): Par => (n ? [`${deVeces(n, de)} le dijiste que sí y todavía te faltaba.`, `${deVeces(n, de)} le dijo que sí y todavía le faltaba.`] : ["Nunca le dijiste que ya, si todavía te faltaba.", "Nunca le dijo que ya, si todavía le faltaba."]),
+  reclamo: (n: number): Par => [`Te reclamó ${veces(n)} algo que no era tuyo.`, `Le reclamó ${veces(n)} algo que no era suyo.`],
+  senalo: (n: number, de: number): Par => (n ? [`${deVeces(n, de)} dijiste que había sido otra persona del equipo.`, `${deVeces(n, de)} dijo que había sido otra persona del equipo.`] : ["No le echaste la culpa a nadie.", "No le echó la culpa a nadie."]),
+  conto: (n: number, de: number): Par => (de === 1 ? (n ? ["En tus reportes hubo una cosa que no le iba a gustar y se la contaste.", "En sus reportes hubo una cosa que no le iba a gustar y se la contó."] : ["En tus reportes hubo una cosa que no le iba a gustar y no se la contaste.", "En sus reportes hubo una cosa que no le iba a gustar y no se la contó."])
+    : [`En tus reportes hubo ${de} cosas que no le iban a gustar. ${n ? `Le contaste ${n}` : "No le contaste ninguna"}.`, `En sus reportes hubo ${de} cosas que no le iban a gustar. ${n ? `Le contó ${n}` : "No le contó ninguna"}.`]),
+} as const;
+/** Para que eso no se lea como una falta: ahí se vale probar. */
+export const DEL_JEFE: Par = [
+  "En el juego, Don Rubén presiona a propósito y a veces sin razón. Sirve para pensar qué haces cuando alguien te presiona así.",
+  "En el juego, Don Rubén presiona a propósito y a veces sin razón: ahí se vale probar. No es para regañar; es para preguntarle qué haría si le pasara en un trabajo de verdad.",
+];
+
 /** Para quien acompaña a esa persona, antes de platicarlo. */
 export const EN_CASA: readonly string[] = [
-  "Pregúntale primero cómo le fue. Lo mismo que lees aquí ya lo puede ver.",
+  "Pregúntale primero cómo le fue. En su celular solo salió lo que se le dio: lo demás lo estás viendo tú.",
+  "Si le vas a contar algo de aquí, empieza por lo que se le dio.",
   "No es para comparar con nadie: aquí cada quien se mide consigo.",
   "Tampoco es para premiar ni castigar. Si se usa así, la próxima vez va a jugar para salir bien y no para aprender.",
 ];

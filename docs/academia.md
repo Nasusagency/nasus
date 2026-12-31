@@ -1,4 +1,7 @@
-# Academia · plan por fases
+# Nix Academy y Nasus Criterio · plan por fases
+
+**Los nombres.** *Nix Academy* son los niveles 1 y 2. El nivel 3 se llama *Nasus Criterio*. En el código todo vive en `lib/academia/` y
+`app/academia/`, y los nombres salen de `lib/academia/niveles.ts`.
 
 **Para qué existe.** Cada vez más gente va a llegar al trabajo sin saber platicar, debatir ni decidir con otros. Aquí se
 practica: se juega a llevar una empresa y, para que avance, hay que verse, hablar y ponerse de acuerdo. Saber la teoría no es
@@ -164,24 +167,43 @@ casi todos (9.7 en promedio, con 200 personas inventadas que sí van a sus junta
 
 ## Fase 3 · El resultado
 
-La misma hoja para tres personas. Primero lo que se le da y lo que le toca practicar, cada cosa con cuántas veces y un momento que lo
-demuestra; luego todo lo que se midió, un cuadro por cada vez; lo que todavía no alcanza para saberse; y qué pasó cada día.
+Hay dos hojas. La **completa** trae primero lo que se le da y lo que le toca practicar, cada cosa con cuántas veces y un momento que lo
+demuestra; luego qué pasó con su jefe en el juego, todo lo que se midió, un cuadro por cada vez; lo que todavía no alcanza para
+saberse; y qué pasó cada día. La **básica** solo trae lo que se le dio y una cosa para probar.
 
 | Quién | Cuándo | Qué ve |
 |---|---|---|
-| Quien juega | Al terminar el viernes, en su celular | Su hoja, con algo que hacer esa semana por cada cosa que le toca practicar |
-| Quien guía | Desde el primer día, en su panel | La de cada quien, con el número de 0 a 100 |
-| Su familia | Al terminar, si quien guía le crea el enlace | La misma que ve quien juega, más qué hacer en casa y tres consejos antes de platicarlo |
+| Quien juega, niveles 1 y 2 | Al terminar, en su celular | La básica: nada que duela, ni en qué falló ni cuántas veces |
+| Su mamá, su papá o su tutor | Al terminar, si quien guía le crea el enlace | La completa, más qué hacer en casa y cuatro consejos antes de platicarlo |
+| Quien juega y ya es mayor de edad | Igual, con su propio enlace | La completa, hablándole de tú. A su familia no le llega |
+| Quien guía | Desde el primer día, en su panel | La completa de cada quien, con el número de 0 a 100 |
+| Quien participa en el nivel 3 | Siempre | Todo lo suyo |
+
+Quién ve qué se dice una vez, al entrar, en palabras normales. La hoja completa ni siquiera sale del servidor hacia el celular de quien
+juega: solo se enseña con el enlace o con la sesión de quien guía.
 
 - **Sin calificación.** El 0 a 100 solo lo ve quien guía: un 62 en la mano de un papá se lee como reprobado y aquí quiere decir
   «va bien». A los demás se les dice cuántas veces de cuántas.
-- **El enlace** es de una sola persona. Quien guía lo apaga cuando quiera y ese ya no vuelve a abrir. Deja de servir solo cuando se
-  borra la partida, a los 45 días. Se puede guardar en PDF.
-- **Nunca sale** el nombre de nadie más, lo que escribió, los avisos a quien guía ni si le mintió o le escondió algo a su jefe. Los
-  cuadros de Don Rubén dicen solo «con su jefe en el juego».
+- **El enlace** es de una sola persona. Quien guía lo apaga cuando quiera y ese ya no vuelve a abrir; tampoco si cambia para quién es o si el
+  puesto pasa a otra persona. Deja de servir solo cuando se borra la partida. Se puede guardar en PDF.
+- **Nunca sale** el nombre de nadie más, lo que escribió ni los avisos a quien guía.
+- **Con Don Rubén** se cuenta en números y sin ponerle nombre: «Le preguntaron 5 veces si ya había terminado. En 2 dijo que sí y
+  todavía le faltaba». Junto va para qué sirve platicarlo, que no es para regañar.
 - **Si el puesto pasa a otra persona**, su resultado empieza de cero. En el Excel queda quién hizo qué.
 - Todas las frases están escritas a mano, en dos voces (a la persona y a su familia). Hablan de lo que hizo en el juego, nunca de
   cómo es.
+
+## Cuánto se guarda
+
+Una partida se borra sola **45 días después de la última vez que se jugó**, con todo lo suyo, y nunca antes de una sesión que ya tiene
+fecha. Antes contaba desde que se creaba, y un curso de un día por semana se habría borrado a la mitad (migración 0113).
+
+## La edición de la historia
+
+Es como la edición de un libro. Si mañana se corrige que arreglar la máquina cueste $12,000 y no $9,000, a un equipo que va en el día 8
+le cambia la historia a la mitad, y dos equipos que jugaron con precios distintos ya no se pueden comparar. Por eso cada partida guarda
+con qué edición empezó (`EDICION` en `guion.ts`): quien guía ve si cambió a medio camino, el Excel la dice, y una prueba
+(`tests/academia-edicion.test.ts`) no deja cambiar lo que pasa sin subirle uno.
 
 ## Fase 4 · La empresa
 
@@ -276,11 +298,11 @@ y se anota en `HAY`, en `lib/academia/fotos.ts`.
 ## Menores y adultos
 
 - Dentro del juego no aparece ningún aviso de que un adulto se enteró de algo. El tutor lo ve en su panel y decide cómo acercarse.
-- Lo que sí se dice, una sola vez, al entrar, es que quien guía puede ver sus decisiones y enseñarle el resultado a su familia. La
-  familia lo acepta por escrito antes de empezar. Esconderlo por completo rompería la confianza el día que se descubra, y con menores además no se puede.
+- Lo que sí se dice, una sola vez, al entrar, es quién ve qué: que quien guía ve sus decisiones y que el resultado completo es para su
+  mamá, su papá o su tutor. La familia lo acepta por escrito antes de empezar. Esconderlo por completo rompería la confianza el día que se descubra, y con menores además no se puede.
 - Lo que alguien cuente y preocupe (que lo lastiman, que quiere hacerse daño) llega de inmediato al tutor, sin que nadie más del
   equipo lo note.
-- Apodos, sin cuentas, correos ni teléfonos. Se borra solo a los 45 días.
+- Apodos, sin cuentas, correos ni teléfonos. Se borra solo, 45 días después de la última vez que jugaron.
 - Antes de abrirlo a menores: autorización de madre, padre o tutor y aviso de privacidad propio.
 
 ## De dónde salen los casos (niveles 2 y 3)

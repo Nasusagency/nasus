@@ -5,18 +5,19 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import Escena from "@/app/_ui/Escena";
 import { PUESTOS, pesos, type Puesto } from "@/lib/academia/puestos";
 import type { Accion, Vista } from "@/lib/academia/semana";
-import type { Entrega } from "@/lib/academia/resultado-store";
+import type { EntregaBasica } from "@/lib/academia/resultado-store";
 import { alCalendario } from "@/lib/academia/calendario";
 import { diaDe, nombreDia, semanaDe } from "@/lib/academia/dias";
 import { fecha, franja, hora } from "@/lib/academia/horario";
+import { QUIEN_VE, SE_BORRA } from "@/lib/academia/niveles";
 import { fotoDe } from "@/lib/academia/fotos";
 import Cancha from "../../futbol/Cancha";
+import Basica from "../../_ui/Basica";
 import Cara from "../../_ui/Cara";
 import Dibujo from "../../_ui/Dibujo";
 import Imprimir from "../../_ui/Imprimir";
 import Lugar, { type Cuadro } from "../../_ui/Lugar";
 import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
-import Resultado from "../../_ui/Resultado";
 import { MientrasNoEstabas, Ofrecer, Racha, TusAparatos, YaJuego, useAvisos, type Clave } from "./Avisos";
 import { lista, opcion } from "./Juegos";
 import Junta, { Barra, Invitacion, useJunta, type Sala } from "./Junta";
@@ -64,7 +65,8 @@ function Entrada({ p, firmas, sala, entrar, juntar }: { p: Puerta; firmas: Firma
       <div className="mt-6 grid gap-3">{p.puestos.map((x) => <button key={x.puesto} type="button" disabled={!x.libre} aria-pressed={puesto === x.puesto} onClick={() => setPuesto(x.puesto)} className={`${opcion} ${puesto === x.puesto ? "!border-[var(--club)]" : ""}`}>{x.nombre}<span className="block text-sm font-normal text-zinc-400">{x.libre ? x.hace : "Ocupado"}</span></button>)}</div>
       <form className="mt-6" onSubmit={(x) => { x.preventDefault(); if (puesto) void entrar(puesto, apodo); }}>
         <div className="flex items-end gap-3"><label className="block flex-1 text-base">Tu apodo<input value={apodo} maxLength={16} autoComplete="off" onChange={(x) => setApodo(x.target.value)} className={`${campo} mt-2`} /></label>{apodo.trim() && <Cara jugador={apodo.trim()} color={p.club.color} className="mi-entra h-[52px] w-[52px]" />}</div>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">Un apodo, no tu nombre completo. Quien guía la partida ve lo que decides y se entera si escribes algo que preocupe. Tus compañeros, no. Al final ves cómo te fue, y quien guía se lo puede enseñar a tu familia.</p>
+        <p className="mt-2 text-sm text-zinc-400">Un apodo, no tu nombre completo.</p>
+        <div className={`${tarjeta} mt-5 p-4`}><Rotulo>Quién ve qué</Rotulo><dl className="mt-3 grid gap-3 text-base leading-snug">{QUIEN_VE.map(([quien, que]) => <div key={quien}><dt className="font-bold">{quien}</dt><dd className="text-zinc-300">{que}</dd></div>)}</dl><p className="mt-3 text-sm text-zinc-400">{SE_BORRA}</p></div>
         <Tecla type="submit" className="mt-5 w-full" disabled={!puesto || !apodo.trim()}>Empezar a trabajar</Tecla></form></>}
     {p.puestos.some((x) => !x.libre) && <YaJuego entrar={juntar} abierto={p.puestos.every((x) => !x.libre)} />}
   </main>;
@@ -191,7 +193,7 @@ function Yo({ v, codigo, hacer, aparatos }: { v: Vista; codigo: string; hacer: H
   return <div className="grid gap-8">
     <section className={`${tarjeta} p-5 text-center`}>{v.yo.lugar === "casa" ? <><Rotulo>Hoy trabajas desde casa</Rotulo><p className="mt-3 text-base leading-relaxed text-zinc-300">Nadie puede pedirte la firma de frente. A las juntas entras por llamada, y cada una te cuesta {v.yo.distancia === 1 ? "una hora" : "dos horas"}.</p></>
       : <><Rotulo>Tu firma de hoy</Rotulo><p className="font-pixel mt-2 text-5xl tracking-[0.2em]">{v.yo.firma}</p>{qr && <img src={qr} alt="Código con tu firma de hoy" className="mx-auto mt-4 h-44 w-44" />}<p className="mt-4 text-sm leading-relaxed text-zinc-400">{v.yo.puesto === "finanzas" ? "Autoriza gastos y comprueba comidas. Dásela solo a quien ya te convenció. Mañana cambia." : "Comprueba que fuiste a comer con alguien. Dásela de frente. Mañana cambia."}</p></>}</section>
-    <section className="grid gap-4">{barra("Lo que piensa Don Rubén de ti", v.yo.jefe)}{barra("Lo que piensa el equipo de ti", v.yo.equipo)}</section>
+    <section className="grid gap-4"><Rotulo>En el juego</Rotulo>{barra("Confianza de Don Rubén", v.yo.jefe)}{barra("Confianza del equipo", v.yo.equipo)}</section>
     <section><Rotulo>Tu reporte del día</Rotulo>{v.yo.listo ? <p className="mt-3 text-base text-zinc-300">Ya lo entregaste. Falta que cierre el día.</p> : <>
       <p className="mt-2 text-base text-zinc-300">Don Rubén solo sabe lo que tú le cuentes. Marca qué le dices.</p>
       <div className="mt-3 grid gap-2">{v.yo.hechos.map((h, i) => <label key={i} className="flex gap-3 rounded-xl border border-white/10 p-3 text-base leading-snug"><input type="checkbox" checked={contar.includes(i)} onChange={() => setContar(contar.includes(i) ? contar.filter((x) => x !== i) : [...contar, i])} className="mt-1 h-5 w-5 shrink-0 accent-[#00f2ff]" /><span>{h.texto}{h.delicado && <span className="block text-sm text-[#c4a882]">No le va a gustar.</span>}</span></label>)}{!v.yo.hechos.length && <p className="text-sm text-zinc-500">Todavía no haces nada hoy.</p>}</div>
@@ -226,14 +228,14 @@ function Noche({ v, codigo }: { v: Vista; codigo: string }) {
 
 /** Cómo te fue. Se pide hasta que lo quieres ver y sale solo en la pantalla, para poder guardarlo. */
 function MiResultado({ codigo, volver }: { codigo: string; volver: () => void }) {
-  const [h, setH] = useState<Entrega | null>(null), [error, setError] = useState(""), [otra, setOtra] = useState(0);
+  const [h, setH] = useState<EntregaBasica | null>(null), [error, setError] = useState(""), [otra, setOtra] = useState(0);
   useEffect(() => {
     let vivo = true;
-    void fetch(`/api/academia/semana/${codigo}/resultado`, { cache: "no-store", signal: AbortSignal.timeout(20_000) }).then((x) => x.json() as Promise<{ hoja?: Entrega; error?: string }>).then((j) => { if (vivo) { if (j.hoja) setH(j.hoja); else setError(j.error ?? "No se pudo abrir."); } }).catch(() => { if (vivo) setError("Sin conexión."); });
+    void fetch(`/api/academia/semana/${codigo}/resultado`, { cache: "no-store", signal: AbortSignal.timeout(20_000) }).then((x) => x.json() as Promise<{ hoja?: EntregaBasica; error?: string }>).then((j) => { if (vivo) { if (j.hoja) setH(j.hoja); else setError(j.error ?? "No se pudo abrir."); } }).catch(() => { if (vivo) setError("Sin conexión."); });
     return () => { vivo = false; };
   }, [codigo, otra]);
   return <main className="mi-entra mx-auto max-w-5xl px-5 py-6"><button type="button" onClick={volver} className="min-h-11 text-base text-zinc-400">← Volver</button>
-    <div className="mt-4">{h ? <Resultado h={h} pie={<><p className="mt-1">Quien te guía puede enseñarle esto mismo a tu familia.</p><div className="mt-5"><Imprimir tono="noche" /></div></>} /> : error ? <><p role="alert" className="text-lg">{error}</p><Tecla className="mt-4" onClick={() => { setError(""); setOtra(otra + 1); }}>Intentar otra vez</Tecla></> : <p className="py-20 text-center"><span className="mi-anillo" /></p>}</div></main>;
+    <div className="mt-4">{h ? <Basica h={h} pie={<div className="mt-5"><Imprimir tono="noche" /></div>} /> : error ? <><p role="alert" className="text-lg">{error}</p><Tecla className="mt-4" onClick={() => { setError(""); setOtra(otra + 1); }}>Intentar otra vez</Tecla></> : <p className="py-20 text-center"><span className="mi-anillo" /></p>}</div></main>;
 }
 
 /** Un renglón que se abre con un toque. */
@@ -257,9 +259,9 @@ function Final({ v, tel, codigo }: { v: Vista; tel: Tel; codigo: string }) {
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Sus acuerdos, con todo sobre la mesa</h2>
       {v.dias <= 5 ? <Acordaron x={f.acuerdos} conDia={false} /> : <div className="mt-4 grid gap-3">{Array.from({ length: semanaDe(v.dias) }, (_, i) => f.acuerdos.filter((a) => semanaDe(a.dia) === i + 1)).map((x, i) => <Abre key={i} titulo={`Semana ${i + 1}`} dice={`${x.length} acuerdos`}><Acordaron x={x} conDia /></Abre>)}</div>}
       <Tecla className="mt-12 w-full" onClick={() => { history.pushState(null, "", RESULTADO); setMio(true); scrollTo({ top: 0 }); }}>Ver cómo te fue a ti</Tecla>
-      <h2 className={`${display} mt-12 text-3xl font-bold`}>Platíquenlo</h2><ol className="mt-4 grid gap-3 text-lg"><li>¿Qué sabías que los demás necesitaban? ¿Por qué no lo dijiste?</li><li>¿Quién pagó lo que decidieron entre todos? ¿Lo harían igual?</li><li>¿Qué supieron hasta que se sentaron a hablar?</li></ol>
+      <h2 className={`${display} mt-12 text-3xl font-bold`}>Platíquenlo</h2><ol className="mt-4 grid gap-3 text-lg"><li>¿Qué sabía cada quien que a los demás les hubiera servido?</li><li>¿Quién pagó lo que decidieron entre todos? ¿Lo harían igual?</li><li>¿Qué supieron hasta que se sentaron a hablar?</li></ol>
       {v.equipo.some((q) => q.apodo) && <div className="mt-6 grid grid-cols-2 gap-3"><Llamar {...tel} a={v.equipo.filter((q) => q.apodo).map((q) => q.puesto)} voz="Llamar a todos" video="Vernos todos" className={`${opcion} !p-3 !text-base`} /></div>}
-      <p className="mt-8 text-sm leading-relaxed text-zinc-500">Esto no sale en tu resultado ni lo sabe tu equipo: trabajaste {v.yo.enCasa} {v.yo.enCasa === 1 ? "día" : "días"} desde casa y {v.yo.mintio ? `le dijiste a Don Rubén que ya habías terminado sin ser cierto ${v.yo.mintio === 1 ? "una vez" : `${v.yo.mintio} veces`}` : "nunca le dijiste a Don Rubén que habías terminado sin ser cierto"}. {v.yo.racha > 1 ? `Cerraste con ${v.yo.racha} días seguidos sin fallar.` : ""}</p></div>}</main>;
+      {v.yo.racha > 1 && <p className="mt-8 text-base text-zinc-300">Cerraste con {v.yo.racha} días seguidos sin fallar.</p>}</div>}</main>;
 }
 
 const PESTANAS = [["hoy", "Hoy"], ["acuerdos", "Acuerdos"], ["equipo", "Equipo"], ["tiki", "Tiki Taka"], ["yo", "Tú"]] as const;

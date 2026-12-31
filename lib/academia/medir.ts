@@ -126,14 +126,14 @@ function escogio(g: Guion, x: Dato): string {
   return de?.[i]?.texto ?? "";
 }
 /** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
-export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = []): HojaXlsx[] {
+export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = [], historia = ""): HojaXlsx[] {
   const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
   // Si un puesto cambió de persona, lo de antes sale con el apodo de quien lo hizo.
   const era = new Map<Dato, string>(), hoy = { ...apodos }; for (const x of [...datos].reverse()) { era.set(x, hoy[x.puesto] ?? g.puestos[x.puesto].nombre); if (x.tipo === "relevo") hoy[x.puesto] = String(x.dato.antes ?? "") || undefined; }
   const claves = [...new Set(datos.flatMap((x) => Object.keys(x.dato)))].filter((k) => k !== "acuerdo" && k !== "antes").sort(), fin = datos.filter((x) => x.tipo === "junta_termina"), juntas = [...new Set(fin.map((x) => x.junta))];
   return [
     { nombre: "Resumen", anchos: [34, ...gente.map(() => 22), 70], filas: [
-      [club], ["Lo que cada quien hizo en el juego. No es una prueba psicológica ni sirve para comparar personas entre sí."], [`En blanco: hubo menos de ${SUFICIENTES} decisiones o fueron todas en un mismo día, y todavía no alcanza para saberlo. Las rondas de un mismo juego cuentan como una sola ocasión.`], [],
+      [club], ...(historia ? [[historia]] : []), ["Lo que cada quien hizo en el juego. No es una prueba psicológica ni sirve para comparar personas entre sí."], [`En blanco: hubo menos de ${SUFICIENTES} decisiones o fueron todas en un mismo día, y todavía no alcanza para saberlo. Las rondas de un mismo juego cuentan como una sola ocasión.`], [],
       ["De 0 a 100", ...quien, "De dónde sale"], ...f.map((k): Celda[] => [FACTORES[k][0], ...gente.map((p) => r.get(p)![k].valor), FACTORES[k][1]]), [],
       ["Cuántas decisiones lo respaldan", ...quien], ...f.map((k): Celda[] => [FACTORES[k][0], ...gente.map((p) => r.get(p)![k].de)]), [],
       ["En cuántos días distintos", ...quien], ...f.map((k): Celda[] => [FACTORES[k][0], ...gente.map((p) => r.get(p)![k].dias)]),

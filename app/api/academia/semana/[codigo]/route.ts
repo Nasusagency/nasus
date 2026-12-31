@@ -18,9 +18,11 @@ const noHay = () => json({ error: "Esa partida no existe o ya se borró." }, 404
 const puerta = (e: Semana, g = guionDe(e)) => ({ dentro: false as const, club: e.club, cuadro: g.cuadro ?? null, terminada: e.fase === "final", puestos: LISTA_PUESTOS.map((p) => ({ puesto: p, ...g.puestos[p], libre: !e.jugadores[p]?.llave })) });
 const falla = (err: unknown) => { console.error("[academia] semana", err instanceof Error ? err.message.slice(0, 40) : "error"); return json({ error: "Se cortó la conexión. Intenta otra vez." }, 502); };
 
+/** Un curso de una vez por semana dura meses: la cookie aguanta más que la partida, que se borra sola cuando se deja de usar. */
+const DURA = 400 * 86_400;
 const muchos = () => json({ error: "Demasiados intentos. Espera un rato." }, 429);
 /** Quien no trae una cookie buena puede estar adivinando códigos: ahí sí se cuenta. Holgado: un salón entero comparte la misma red. */
-const pon = (jar: Awaited<ReturnType<typeof cookies>>, codigo: string, p: Puesto, llave: string) => { jar.set(galleta(codigo), `${p}.${llave}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/academia/semana", maxAge: 45 * 86_400 }); };
+const pon = (jar: Awaited<ReturnType<typeof cookies>>, codigo: string, p: Puesto, llave: string) => { jar.set(galleta(codigo), `${p}.${llave}`, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/academia/semana", maxAge: DURA }); };
 const cabe = (req: Request) => permitirUso("academia-codigo", ipDe(req.headers), 1_500, 3_600_000);
 
 /** La partida desde un celular: entra con el código y su cookie dice qué puesto es. Cada quien recibe solo su vista. */

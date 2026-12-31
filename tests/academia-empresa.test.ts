@@ -120,7 +120,7 @@ test("nadie ve lo de los demás, ni lo que va a pasar: tres semanas en cada pues
       assert.ok(!/bandera|"efecto"|"paja"|"mal"|"exagerado"|"soso"|"claro"|"moda"/.test(s), "no se ve la consecuencia antes de decidir"); assert.equal(v.finanzas !== null, p === "finanzas"); if (p !== "finanzas") assert.ok(!/"debe"|"deuda"/.test(s));
       const k = Object.keys(e.jugadores).filter((q) => q !== p).map((q) => e.jugadores[q as Puesto]!.jefe); assert.ok(k.length === 4 && !/"jefe":\d/.test(s.replace(JSON.stringify(v.yo), "")), "lo que piensa el jefe es de cada quien");
     }
-    const g = JSON.stringify(vistaGuia(e)); assert.ok(!/hash-|mintio|"jefe"/.test(g)); e = cerrarDia(e, T0);
+    const g = JSON.stringify(vistaGuia(e)); assert.ok(!/hash-|cierto|"jefe"/.test(g)); e = cerrarDia(e, T0);
   }
   assert.equal(e.fase, "final");
 });

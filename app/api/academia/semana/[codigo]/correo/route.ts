@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { ESQUEMA_CORREO, MIN_TEXTO, PROMPT_CORREO, leerLectura, limpiarTexto, mensajeCorreo } from "@/lib/academia/correo-ia";
 import { alertar, mandarEscrito, vista } from "@/lib/academia/semana";
 import { guionDe } from "@/lib/academia/guion";
+import { ACADEMY } from "@/lib/academia/niveles";
 import { conSemana, esCodigo, galleta, quienEs } from "@/lib/academia/semana-store";
 import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { mismoOrigen } from "@/lib/simulador/flujo";
@@ -41,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ codigo:
       // Quien guía lo ve en su panel; si preocupa, además le llega un mensaje (uno al día por persona). Nunca lo que escribió, y aquí no se menciona.
       const clase = l.cuidado ? "cuidado" as const : "tono" as const, club = antes.e.club.nombre, enlace = `${SITIO}/academia/semana`; let nueva = false;
       const a = await conSemana(codigo, (e) => { const x = alertar(e, p, clase, Date.now()); nueva = x !== e; return { e: x }; });
-      if (l.cuidado && nueva) after(() => avisarAdmin(`Academia: alguien de «${club}» escribió algo que conviene platicar hoy, en persona y con calma. Mira quién en tu panel:\n${enlace}`, { motivo: "Academia: conviene platicar hoy", contacto: club, enlace }).catch(() => undefined));
+      if (l.cuidado && nueva) after(() => avisarAdmin(`${ACADEMY}: alguien de «${club}» escribió algo que conviene platicar hoy, en persona y con calma. Mira quién en tu panel:\n${enlace}`, { motivo: "Academia: conviene platicar hoy", contacto: club, enlace }).catch(() => undefined));
       return json({ pausa: clase, dentro: true, vista: vista(a?.e ?? antes.e, p, Date.now()) });
     }
     const dia = antes.e.dia, r = await conSemana(codigo, (e) => e.dia === dia ? mandarEscrito(e, p, l?.cumple ?? null) : { e, error: "El día ya cerró." });

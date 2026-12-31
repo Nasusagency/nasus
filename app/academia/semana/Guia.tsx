@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { nombreSugerido } from "@/lib/academia/empresa-mundo";
 import { COLORES, pesos } from "@/lib/academia/puestos";
 import { nombreDia } from "@/lib/academia/dias";
-import { NIVELES, fecha, franja, hora, horarioDe } from "@/lib/academia/horario";
+import { fecha, franja, hora } from "@/lib/academia/horario";
+import { ACADEMY, comoSeLlama, horarioDe } from "@/lib/academia/niveles";
 import type { VistaGuia } from "@/lib/academia/semana";
 import Icono from "../_ui/Icono";
 import Lugar from "../_ui/Lugar";
@@ -17,7 +18,7 @@ import PonHorario from "./Horario";
 type Fila = VistaGuia & { codigo: string; /** Quién prendió los avisos en su celular. */ avisos: string[] };
 type Mandar = (b: Record<string, unknown>) => Promise<boolean>;
 const FASE = { espera: "Esperando al equipo", abierto: "Día abierto", noche: "Cerrado por hoy", final: "Terminada" };
-const lista = (x: string[]) => new Intl.ListFormat("es-MX").format(x), DE_FABRICA = horarioDe(1);
+const lista = (x: string[]) => new Intl.ListFormat("es-MX").format(x), DE_FABRICA = horarioDe(2);
 /** Solo aquí: en el juego no aparece que alguien se enteró. */
 const ALERTA = { tono: "Escribió algo fuera de tono. No salió: el juego le pidió escribirlo de otra forma.", cuidado: "Escribió algo de su vida que conviene platicar hoy, en persona y con calma. Empieza por preguntarle cómo está, no por el juego. Para orientarte, Línea de la Vida: 800 911 2000. Si hay peligro, 911." };
 
@@ -25,7 +26,7 @@ const TIPOS = [["club", "El club", "Una semana · 5 sesiones", "Un equipo de fut
 function Nueva({ mandar, ahora }: { mandar: Mandar; ahora: number }) {
   const [tipo, setTipo] = useState<"club" | "empresa">("empresa"), [nombre, setNombre] = useState(""), [color, setColor] = useState<string>(COLORES[0]), [b, setB] = useState<Borrador>(EMPIEZA_CON), empresa = tipo === "empresa" ? empresaDe(b) : null;
   return <section className={`${tarjeta} mt-8 grid gap-6 p-5 sm:p-7`}>
-    <div><Rotulo>Nivel 1 · {NIVELES[1].nombre}</Rotulo><h2 className={`${display} mt-1 text-2xl font-bold`}>Nueva partida</h2></div>
+    <div><Rotulo>{comoSeLlama(2)}</Rotulo><h2 className={`${display} mt-1 text-2xl font-bold`}>Nueva partida</h2></div>
     <div role="radiogroup" aria-label="Qué van a dirigir" className="grid gap-3 sm:grid-cols-2">{TIPOS.map(([k, t, dura, dice]) => <button key={k} type="button" role="radio" aria-checked={tipo === k} onClick={() => setTipo(k)} className={`mi-press rounded-xl border-2 p-4 text-left ${tipo === k ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12"}`}><span className={`${display} block text-xl font-bold`}>{t}</span><span className="block text-sm text-[#c4a882]">{dura}</span><span className="mt-1 block text-sm leading-relaxed text-zinc-300">{dice}</span></button>)}</div>
     {tipo === "empresa" && <ArmaEmpresa b={b} pon={setB} color={color} nombre={nombre} />}
     <div className="flex flex-wrap items-end gap-4"><label className="min-w-60 flex-1 text-sm text-zinc-400">{tipo === "club" ? "Nombre del club" : "Nombre de la empresa (si lo dejas vacío, este)"}<input value={nombre} maxLength={24} onChange={(x) => setNombre(x.target.value)} placeholder={tipo === "club" ? "Barrio Norte FC" : empresa ? nombreSugerido(empresa) : ""} className={`${campo} mt-1`} /></label>
@@ -42,7 +43,7 @@ function Partida({ s, mandar, ahora }: { s: Fila; mandar: Mandar; ahora: number 
   // A una sesión con horario fijo no llegó nadie: ese día se vuelve a jugar, no se pierde.
   const nadie = s.fase === "abierto" && s.ritmo === "real" && !s.puestos.some((p) => p.lugar), cual = s.pospuesto ? s.dia : s.dia + 1, sigue = cual <= s.dias ? nombreDia(cual).toLowerCase() : "", hoy = s.dia ? nombreDia(s.dia) : "", cerrado = s.fase === "espera" || s.fase === "noche", puedeMover = cerrado || (s.fase === "abierto" && s.dia < s.dias);
   return <li className={`${tarjeta} p-5 sm:p-7`}>
-    <div className="flex flex-wrap items-center gap-4">{s.cuadro ? <Lugar c={s.cuadro} color={s.club.color} nombre={s.club.nombre} aficion={s.aficion} animo={s.animo} pedido={s.pedido} fiesta={s.fase === "final"} className="rounded-xl sm:!w-56" /> : <Escudo {...s.club} className="h-14" />}<div className="flex-1"><h2 className={`${display} text-2xl font-bold`}>{s.club.nombre}</h2>{s.que && <p className="text-base text-zinc-300">{s.que}</p>}<p className="text-sm text-zinc-400">{hoy && `${hoy} · `}{FASE[s.fase]}{s.cierraEn ? ` · cierra a las ${hora(s.cierraEn)}` : ""}</p></div>
+    <div className="flex flex-wrap items-center gap-4">{s.cuadro ? <Lugar c={s.cuadro} color={s.club.color} nombre={s.club.nombre} aficion={s.aficion} animo={s.animo} pedido={s.pedido} fiesta={s.fase === "final"} className="rounded-xl sm:!w-56" /> : <Escudo {...s.club} className="h-14" />}<div className="flex-1"><h2 className={`${display} text-2xl font-bold`}>{s.club.nombre}</h2>{s.que && <p className="text-base text-zinc-300">{s.que}</p>}{s.edicion.suya !== s.edicion.hoy && <p className="text-sm text-[#c4a882]">Empezó con la edición {s.edicion.suya} de la historia y hoy va la {s.edicion.hoy}: no se compara con las nuevas.</p>}<p className="text-sm text-zinc-400">{hoy && `${hoy} · `}{FASE[s.fase]}{s.cierraEn ? ` · cierra a las ${hora(s.cierraEn)}` : ""}</p></div>
       {s.dia > 0 && <p className="text-right text-sm text-zinc-400"><span className="font-pixel block text-2xl text-[#f6f3ec]">{pesos(s.caja)}</span>{s.barras.aficion}&nbsp;{s.aficion} · {s.barras.animo}&nbsp;{s.animo} · {s.barras.confianza}&nbsp;{s.confianza}{s.pedido && <span className="block">Pedido: {s.pedido.van.toLocaleString("es-MX")} de {s.pedido.de.toLocaleString("es-MX")}</span>}</p>}</div>
     <div className={`mt-6 grid gap-6 ${cupo ? "lg:grid-cols-[auto_1fr]" : ""}`}>
       {cupo && <div className="text-center">{qr && <img src={qr} alt={`Código para entrar a ${s.club.nombre}`} className="mx-auto h-56 w-56" />}<p className="font-pixel mt-3 text-xl tracking-widest">{s.codigo}</p><button type="button" onClick={() => { void navigator.clipboard?.writeText(liga).then(() => setCopiado(true)).catch(() => {}); }} className="min-h-11 text-sm text-[#00f2ff]">{copiado ? "Enlace copiado" : "Copiar enlace"}</button></div>}
@@ -75,7 +76,7 @@ export default function Guia() {
     } catch { setError("Sin conexión. Intenta otra vez."); return false; }
   }, []);
   useEffect(() => { const t0 = setTimeout(() => void pedir(), 0), t = setInterval(() => { if (document.visibilityState === "visible") void pedir(); }, 8_000); return () => { clearTimeout(t0); clearInterval(t); }; }, [pedir]);
-  return <main className="mx-auto min-h-dvh w-full max-w-5xl px-5 py-10 text-[#f6f3ec]"><Link href="/academia" className="inline-flex min-h-11 items-center text-sm text-zinc-400">← Academia</Link>
+  return <main className="mx-auto min-h-dvh w-full max-w-5xl px-5 py-10 text-[#f6f3ec]"><Link href="/academia" className="inline-flex min-h-11 items-center text-sm text-zinc-400">← {ACADEMY}</Link>
     <Rotulo className="mt-4">Quien guía</Rotulo><h1 className={`${display} mt-1 text-4xl font-bold sm:text-5xl`}>Partidas</h1><p className="mt-3 max-w-2xl text-lg leading-relaxed text-zinc-300">Cada quien escanea el código, escribe su apodo y toma un puesto. Todos los días se tienen que juntar quince minutos para firmar. Aquí no ves sus secretos, para que no se te escapen.</p>
     {error && <p role="alert" className="mt-5 rounded-xl border-2 border-[#c4a882] p-4">{error}</p>}
     {semanas === null ? <p className="mt-10 text-zinc-500"><span className="mi-anillo" /></p> : <ul className="mt-8 grid gap-6">{semanas.map((s) => <Partida key={s.codigo} s={s} mandar={pedir} ahora={ahora} />)}</ul>}

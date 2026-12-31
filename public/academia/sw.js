@@ -1,4 +1,4 @@
-// Avisos de «La semana» (Academia de Nasus). No guarda páginas ni datos: solo enseña el aviso y abre la partida al tocarlo.
+// Avisos de «La semana» (Nix Academy). No guarda páginas ni datos: solo enseña el aviso y abre la partida al tocarlo.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

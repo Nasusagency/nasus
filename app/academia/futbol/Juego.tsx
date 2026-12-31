@@ -9,6 +9,7 @@ import {
   type Anotacion, type Estado, type Medidas, type Nivel, type Puesto, type Tactica,
 } from "@/lib/academia/futbol";
 import type { Lectura } from "@/lib/academia/correo-ia";
+import { comoSeLlama } from "@/lib/academia/niveles";
 import { Escudo, Rotulo, Tecla, Titulo, campo, display, tarjeta } from "../_ui/Piezas";
 import Cancha from "./Cancha";
 
@@ -42,7 +43,7 @@ function Inicio({ previa, empezar, seguir }: { previa: Estado | null; empezar: (
   const club = nombre.trim() || "Barrio Norte FC";
   if (!paso) return <main className="mx-auto grid min-h-dvh max-w-6xl content-center gap-8 px-5 py-10 lg:grid-cols-2 lg:items-center">
     <div>
-      <Rotulo>Academia Nasus</Rotulo>
+      <Rotulo>{comoSeLlama(1)}</Rotulo>
       <h1 className={`${display} mt-3 text-6xl font-bold leading-none sm:text-8xl`}>El club</h1>
       <p className="mt-5 max-w-lg text-lg leading-relaxed text-zinc-300 sm:text-xl">Va en último lugar, debe dinero y faltan seis partidos. Desde hoy lo dirigen ustedes.</p>
       <div className="mt-8 flex flex-wrap gap-4"><Tecla onClick={() => setPaso(1)}>Tomar el club</Tecla>{previa && <Tecla tono="noche" onClick={seguir}>Seguir con {previa.club.nombre}</Tecla>}</div>

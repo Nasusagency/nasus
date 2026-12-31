@@ -19,7 +19,7 @@ function repite(horas: number[]): string | null {
 /** `dura` y `antes` (cuánto antes suena) van en minutos. */
 export function calendario(x: { id: string; titulo: string; donde: string; cuerpo: string; horas: number[]; dura: number; antes: number; enlace: string; ahora: number }): string {
   const regla = repite(x.horas), van = regla ? x.horas.slice(0, 1) : x.horas;
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nasus//Academia//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...van.flatMap((t, i) => ["BEGIN:VEVENT",
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nasus//Nix Academy//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...van.flatMap((t, i) => ["BEGIN:VEVENT",
     // El mismo nombre con un número más alto: si cambia el horario, el calendario reemplaza lo de antes.
     `UID:${x.id}${i ? `-${i}` : ""}@nasus.mx`, `SEQUENCE:${Math.floor(x.ahora / MIN)}`, `DTSTAMP:${hora(x.ahora)}`, `DTSTART:${hora(t)}`, `DTEND:${hora(t + x.dura * MIN)}`, ...(regla ? [regla] : []), `SUMMARY:${texto(x.titulo)}`, `LOCATION:${texto(x.donde)}`, `DESCRIPTION:${texto(`${x.cuerpo} ${x.enlace}`)}`, `URL:${x.enlace}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", `TRIGGER:-PT${x.antes}M`, `DESCRIPTION:${texto(x.titulo)}`, "END:VALARM", "END:VEVENT"]), "END:VCALENDAR", ""].map(dobla).join("\r\n");

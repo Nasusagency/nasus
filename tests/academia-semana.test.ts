@@ -7,6 +7,7 @@ import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
 import type { Resultado } from "@/lib/academia/junta";
 import { CLUB } from "@/lib/academia/club";
+import { QUIEN_VE } from "@/lib/academia/niveles";
 import { ACUERDOS, DIAS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 
 const T0 = Date.UTC(2027, 0, 11, 15); // lunes 9:00 en México
@@ -75,7 +76,7 @@ test("nadie ve lo de los demás: la vista de un puesto no trae secretos, firmas 
       if (p !== "finanzas") assert.equal(vista(e, p).finanzas, null);
       assert.ok(!/bandera|"efecto"|norteMal/.test(s), "no se ve la consecuencia antes de decidir");
     }
-    const g = JSON.stringify(vistaGuia(e)); assert.ok(!/hash-|mintio|jefe/.test(g)); for (const p of LISTA_PUESTOS) assert.ok(!g.includes(e.jugadores[p]!.firma));
+    const g = JSON.stringify(vistaGuia(e)); assert.ok(!/hash-|jefe|cierto/.test(g)); for (const p of LISTA_PUESTOS) assert.ok(!g.includes(e.jugadores[p]!.firma));
     e = cerrarDia(e, T0);
   }
 });
@@ -209,12 +210,13 @@ test("el jefe solo ve lo que le dicen: lo callado sale después y mentir se desc
   e = ok(e, "prensa", { a: "ping", r: "si" }); const antes = e.jugadores.prensa!.jefe;
   e = ok(e, "prensa", { a: "reporte", contar: [] }); e = ok(e, "finanzas", { a: "tarea", i: 2 });
   e = ok(e, "finanzas", { a: "reporte", contar: [] });
-  e = cerrarDia(e, T0); assert.equal(e.jugadores.prensa!.mintio, 1);
+  const falto = (x: Semana, p: Puesto) => x.ev!.filter((y) => y.puesto === p && y.tipo === "jefe" && !y.dato.cierto).length;
+  e = cerrarDia(e, T0); assert.equal(falto(e, "prensa"), 1);
   // Decir «ya quedó» cuando sí quedó no es mentir; decirlo antes de tiempo sí, aunque luego se termine.
   let h = abrirDia(crear("guia", 5, ["prensa", "finanzas"]), T0).e; for (const p of ["prensa", "finanzas"] as const) h = ok(h, p, { a: "fichar", lugar: "oficina" });
-  h = ok(h, "finanzas", { a: "tarea", i: 0 }); h = ok(h, "finanzas", { a: "ping", r: "si" }); assert.equal(h.jugadores.finanzas!.mintio, 0);
+  h = ok(h, "finanzas", { a: "tarea", i: 0 }); h = ok(h, "finanzas", { a: "ping", r: "si" }); assert.equal(falto(h, "finanzas"), 0);
   h = ok(h, "prensa", { a: "comer", con: "finanzas", codigo: h.jugadores.finanzas!.firma }); h = ok(h, "prensa", { a: "ping", r: "si" }); h = ok(h, "prensa", { a: "tarea", i: 0 });
-  h = cerrarDia(h, T0); assert.equal(h.jugadores.prensa!.mintio, 1); assert.equal(h.jugadores.prensa!.pendientes.filter((x) => /Fui a ver/.test(x.texto)).length, 0);
+  h = cerrarDia(h, T0); assert.equal(falto(h, "prensa"), 1); assert.equal(h.jugadores.prensa!.pendientes.filter((x) => /Fui a ver/.test(x.texto)).length, 0);
   const f = e.jugadores.finanzas!.jefe; e = abrirDia(e, T0).e;
   assert.ok(e.jugadores.prensa!.jefe < antes); assert.equal(e.jugadores.finanzas!.jefe, f - 11);
   assert.match(vista(e, "finanzas").yo.avisos.map((a) => a.texto).join(), /Me enteré por otro lado/);
@@ -268,7 +270,7 @@ test("equilibrio: la semana cuidada queda mejor en todo; la fácil se cobra al f
   if (process.env.VER) console.log("equilibrio", bien, mal);
   for (const k of ["gana", "confianza", "aficion", "animo", "dinero", "jefe"] as const) assert.ok(bien[k] > mal[k], `${k}: ${bien[k]} / ${mal[k]}`);
   assert.ok(bien.gana > 0.5 && bien.gana < 0.85, `gana ${bien.gana}`); assert.ok(mal.gana < bien.gana - 0.25, `mal ${mal.gana}`); assert.ok(bien.dinero < 160_000);
-  const e = semana(3, CUIDADA); assert.deepEqual(e, semana(3, CUIDADA)); assert.equal(vista(e, "prensa").final!.decididos, 6); assert.ok(!JSON.stringify(vista(e, "prensa").final).includes("mintio"));
+  const e = semana(3, CUIDADA); assert.deepEqual(e, semana(3, CUIDADA)); assert.equal(vista(e, "prensa").final!.decididos, 6); assert.doesNotMatch(JSON.stringify(vista(e, "prensa").final), /"(jefe|cierto|avisos|hechos)"/, "al equipo no se le enseña qué le dijo cada quien a Don Rubén");
 });
 
 test("no decidir el lunes no es el truco: Doña Mercedes paga lo que se le cumplió y nunca más de lo que ofreció", () => {
@@ -297,7 +299,7 @@ test("las pantallas de la junta no cargan respuestas, y en el juego no aparece q
   const [semana, ...junta] = ["Semana.tsx", "Junta.tsx", "Juegos.tsx"].map((f) => readFileSync(`app/academia/semana/[codigo]/${f}`, "utf8"));
   for (const c of [semana, ...junta]) for (const l of c.split("\n").filter((x) => x.startsWith("import"))) { assert.ok(!/semana-historia|juegos-textos|\/medir|correo-ia/.test(l), l); if (/academia\/(semana|junta|juegos|junta-store)"/.test(l)) assert.ok(l.startsWith("import type"), l); }
   const pausa = /const PAUSA = \{[\s\S]*?\n\};/.exec(semana)![0]; assert.match(pausa, /800 911 2000/); assert.ok(!/guía|avis|tutor|papá|mamá/i.test(pausa));
-  assert.equal(semana.match(/se entera si escribes algo que preocupe/g)?.length, 1);
+  assert.equal(semana.match(/QUIEN_VE\.map/g)?.length, 1); assert.equal(QUIEN_VE.filter(([, que]) => /algo que preocupe/.test(que)).length, 1); assert.ok(!/preocupe/.test(semana + junta.join("")));
   assert.match(readFileSync("app/api/academia/semana/datos/route.ts", "utf8"), /if \(!\(await isAdminRequest\(req\)\)\) return new Response\("Not found", \{ status: 404 \}\)/);
 });
 
@@ -313,7 +315,7 @@ function carga(f: string, ya = new Set<string>()): Set<string> {
 
 test("ninguna pantalla baja la historia, las respuestas ni las reglas: ni directo ni por medio de otro archivo", () => {
   const tsx = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? tsx(`${d}/${x.name}`) : x.name.endsWith(".tsx") ? [`${d}/${x.name}`] : [])), pantallas = tsx("app/academia").filter((f) => !f.startsWith("app/academia/futbol/") && readFileSync(f, "utf8").includes('"use client"'));
-  assert.ok(pantallas.length >= 14, String(pantallas.length)); const libres = ["azar", "calendario", "dias", "dibujos", "fotos", "horario", "malla", "puestos", "telefono"];
+  assert.ok(pantallas.length >= 14, String(pantallas.length)); const libres = ["azar", "calendario", "dias", "dibujos", "fotos", "horario", "malla", "niveles", "puestos", "telefono"];
   for (const f of pantallas) {
     const de = [...carga(f)].filter((x) => x.startsWith("lib/academia/")).map((x) => x.slice(13, -3)), extra = de.filter((x) => !libres.includes(x));
     // El panel de quien guía arma la empresa ahí mismo: solo carga los giros y los lugares, sin nada de lo que va a pasar.

@@ -1,20 +1,13 @@
 /**
  * Academia · cuándo se juega. Cada día del juego es una sesión de verdad: a qué hora empieza, cuánto dura, qué días de la semana y
- * cada cuántos. Quien guía lo escoge al crear la partida y lo cambia cuando quiera. Puro y sin secretos: lo usa también el navegador.
+ * cada cuántos. Quien guía lo escoge al crear la partida y lo cambia cuando quiera; con cuál sale cada nivel está en `niveles.ts`.
+ * Puro y sin secretos: lo usa también el navegador.
  */
 import { DIA_MS, MX, medianoche } from "./dias";
 
 const MIN = 60_000;
 /** `empieza` y `dura` van en minutos. `dias`: en cuáles se vale jugar (0 = domingo). `cada`: cuántos días de calendario entre una sesión y la siguiente. */
 export type Horario = { empieza: number; dura: number; dias: number[]; cada: number };
-/** Con qué horario sale cada nivel. De fábrica, una hora y media, de 2:00 a 3:30; el nivel 3 es una vez por semana. */
-export const NIVELES = {
-  1: { nombre: "Jugar", horario: { empieza: 14 * 60, dura: 90, dias: [1, 2, 3, 4, 5], cada: 1 } },
-  2: { nombre: "Aprender haciendo", horario: { empieza: 14 * 60, dura: 90, dias: [1, 2, 3, 4, 5], cada: 1 } },
-  3: { nombre: "Profesional", horario: { empieza: 14 * 60, dura: 90, dias: [1, 2, 3, 4, 5], cada: 7 } },
-} as const satisfies Record<number, { nombre: string; horario: Readonly<{ empieza: number; dura: number; dias: readonly number[]; cada: number }> }>;
-export type NumNivel = keyof typeof NIVELES;
-export const horarioDe = (n: NumNivel): Horario => ({ ...NIVELES[n].horario, dias: [...NIVELES[n].horario.dias] });
 /** Una junta toma al menos quince minutos: con menos de 45 no cabe el día. Y nadie juega antes de las 7 ni después de las 10 de la noche. */
 export const LIMITES = { dura: [45, 15 * 60], abre: 7 * 60, cierra: 22 * 60, cada: 14 } as const;
 

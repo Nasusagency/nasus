@@ -1,12 +1,13 @@
 /**
  * Academia · el resultado de una persona: qué hizo, qué se le da, qué le toca practicar y con qué se demuestra. Puro y sin IA.
- * Sale igual para ella y para quien la acompaña, solo cambia la voz. Nunca trae a otra persona del equipo ni la compara.
+ * El completo (`resultado`) es para quien la acompaña o, si es mayor de edad, para ella: solo cambia la voz. En los niveles 1 y 2, en
+ * su celular solo sale lo básico (`basica`). Nunca trae a otra persona del equipo ni la compara.
  */
 import { nombreDia } from "./dias";
 import type { Puesto } from "./futbol";
 import { acuerdoDe, type Guion } from "./guion";
 import { JUEGOS, type JuegoId } from "./juegos";
-import { CUANTAS, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
+import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
 import { DE_TALLER, FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
 import { RONDAS, TALLERES, type TallerId } from "./talleres";
 
@@ -97,8 +98,19 @@ const LISTA = Object.keys(FACTORES) as Factor[];
 /** Lo que se anota solo, sin que la persona haya decidido nada. */
 const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia"]);
 
+/** Qué le contestó a Don Rubén y qué le contó, en frases. Vacío si nunca le preguntó nada. */
+function conJefe(mios: Dato[]): Par[] {
+  const suma = (x: Dato[], k: string) => x.reduce((s, y) => s + (Number(y.dato[k]) || 0), 0), dijo = (...r: string[]) => mios.filter((x) => x.tipo === "jefe" && r.includes(String(x.dato.respuesta)));
+  const bien = dijo("si", "voy", "ayuda"), mal = dijo("mostrar", "callar", "culpar"), rep = mios.filter((x) => x.tipo === "reporte"), de = suma(rep, "delicados");
+  return [
+    ...(bien.length ? [CON_JEFE.pregunto(bien.length), CON_JEFE.faltaba(bien.filter((x) => x.dato.respuesta === "si" && !x.dato.cierto).length, bien.length)] : []),
+    ...(mal.length ? [CON_JEFE.reclamo(mal.length), CON_JEFE.senalo(dijo("culpar").length, mal.length)] : []),
+    ...(de ? [CON_JEFE.conto(suma(rep, "contados"), de)] : []),
+  ];
+}
+
 export type Quien = { apodo: string; puesto: Puesto; club: { nombre: string; color: string }; guion: Guion };
-/** `dias` = cuántos días se han jugado. */
+/** El resultado completo. `dias` = cuántos días se han jugado. */
 export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const i = voz === "tu" ? 0 : 1, p = q.puesto, m = medir(datos, p), desde = datos.findLastIndex((x) => x.puesto === p && x.tipo === "relevo"), mios = datos.slice(desde + 1).filter((x) => x.puesto === p), todos = momentos(datos, p, q.guion), dichos = new Set<Momento>(), ya = new Map<string, number>();
   const hechas = (o: Ocasion[]) => o.filter((x) => nivel(x.v) === 2).length;
@@ -123,7 +135,7 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const resto = sabidas.filter((x) => x.estado !== "alto" && !fuertes.some((y) => y.f === x.f)).reverse(), bajos = resto.filter((x) => x.estado === "bajo");
   const practicar = (bajos.length ? bajos.slice(0, 2) : resto.slice(0, 1)).map((x) => ({ ...tarjeta(x, false), hazlo: DICE[x.f].hazlo, casa: DICE[x.f].casa }));
   const juntas = mios.filter((x) => x.tipo === "junta_termina"), entro = mios.filter((x) => x.tipo === "junta_empieza"), con = (x: Dato) => datos.filter((y) => y.tipo === "junta_empieza" && y.junta === x.junta && y.dia === x.dia && y.puesto !== p), minutos = (t: string) => mios.filter((x) => x.tipo === t).reduce((s, x) => s + (Number(x.dato.min) || 0), 0);
-  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia");
+  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia"), jefe = conJefe(mios).map((x) => x[i]);
   return {
     voz, apodo: q.apodo, club: q.club, cuenta: q.guion.cuenta, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
     /** Lo que más importa aquí: cuánto habló y con cuánta gente. */
@@ -135,7 +147,23 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
       while (o.length < 2) { const x = hoy.filter((y) => !o.includes(y) && (y.bien || o.every((z) => z.bien))).sort((m, n) => vale(n) - vale(m))[0]; if (!x) break; o.push(x); ya.set(x.dice[0], (ya.get(x.dice[0]) ?? 0) + 1); }
       return { dia: nombreDia(d + 1), momentos: o.map((x) => ({ texto: x.dice[i], en: x.en, bien: x.bien })) };
     }).filter((x) => x.momentos.length),
+    jefe: jefe.length ? { dice: jefe, sirve: DEL_JEFE[i] } : null,
     dias, casa: voz === "su" ? EN_CASA : [],
   };
 }
 export type Hoja = ReturnType<typeof resultado>;
+
+/**
+ * Lo que ve quien juega en los niveles 1 y 2: hasta tres cosas que se le dieron, cada una con un momento suyo, y una sola para probar.
+ * Sin números, sin lo que salió mal, sin lo que falta y sin decirle que hay algo más bajo: eso va completo a quien le acompaña.
+ */
+export function basica(q: Quien, datos: Dato[], dias: number) {
+  const h = resultado(q, datos, dias, "tu"), buenos = momentos(datos, q.puesto, q.guion).filter((x) => x.bien).sort((a, b) => b.peso - a.peso), altos = h.lineas.filter((x) => x.estado === "alto").map((x) => x.f);
+  const logros = [...new Set([...altos, ...buenos.map((x) => x.f)])].slice(0, 3).map((f) => {
+    const y = buenos.find((x) => x.f === f);
+    return { f, nombre: DICE[f].nombre[0], dice: altos.includes(f) ? DICE[f].alto[0] : null, momento: y ? { dia: nombreDia(y.dia), en: y.en, texto: y.dice[0] } : null };
+  });
+  const { minutos, minLlamadas, juntas, personas } = h.convivio;
+  return { apodo: h.apodo, club: h.club, cargo: h.cargo, decisiones: h.decisiones, convivio: { minutos: minutos + minLlamadas, juntas, personas }, logros, prueba: h.practicar[0]?.hazlo ?? null };
+}
+export type HojaBasica = ReturnType<typeof basica>;

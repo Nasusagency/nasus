@@ -70,7 +70,7 @@ test("a nadie le llega lo que solo sabe otra persona, lo que va a pasar ni la re
     const empresa = empresaAl(azar(s + 700), problema);
     juega(s + 60, empresa, AZAR, LISTA_PUESTOS, (e) => {
       if (e.fase === "final") return; const g = guionDe(e), d = e.dia - 1, sale = (de: string, V: string, texto: string | undefined, que: string) => assert.ok(!texto || !V.includes(junto(texto)), `día ${e.dia}, a ${de} le llega ${que}: ${texto}`);
-      const guia = JSON.stringify(vistaGuia(e)); assert.doesNotMatch(guia, /"(llave|firma|jefe|mintio|hechos|sabes|notas|semilla|banderas|deuda)"/);
+      const guia = JSON.stringify(vistaGuia(e)); assert.doesNotMatch(guia, /"(llave|firma|jefe|cierto|hechos|sabes|notas|semilla|banderas|deuda)"/);
       for (const p of LISTA_PUESTOS) {
         const v = vista(e, p, T0), V = JSON.stringify(v), suyas = new Set(v.notas.map((n) => n.texto)), j = e.jugadores[p]!; vistas++;
         assert.equal(V.match(prohibidas), null, `${p}: ${V.match(prohibidas)}`); assert.deepEqual(V.match(/"firma":"\d+"/g), [`"firma":"${j.firma}"`]); assert.equal(/"debe":/.test(V), p === "finanzas" && !!j.lugar);

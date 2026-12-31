@@ -102,6 +102,13 @@ export type Guion = {
   cierre: (e: Semana) => Cierre;
 };
 
+/**
+ * Qué edición de cada historia trae este código, como la de un libro. Cada partida guarda con cuál empezó. Se sube cuando cambia lo que
+ * pasa o lo que cuesta algo (no por una coma): así se sabe qué partidas se pueden comparar y cuáles iban a la mitad cuando cambió.
+ * La vigila `tests/academia-edicion.test.ts`.
+ */
+export const EDICION: Record<Guion["tipo"], number> = { club: 1, empresa: 1 };
+
 /** Lo que hace falta para volver a armar el guion: siempre sale igual. */
 export type Origen = Pick<Semana, "semilla" | "empresa">;
 export const origenDe = (e: Origen): Origen => ({ semilla: e.semilla, ...(e.empresa ? { empresa: e.empresa } : {}) });
