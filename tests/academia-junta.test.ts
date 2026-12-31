@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { JUEGO_DE, type Comun } from "@/lib/academia/juegos";
-import { CUENTA, HIELO } from "@/lib/academia/juegos-textos";
+import type { Comun } from "@/lib/academia/juegos";
+import { CUENTA, HIELO, JUEGO_CLUB } from "@/lib/academia/juegos-textos";
 import { AUSENTE, MINIMO, SIN, ausentes, empezar, entrarJunta, falta, jugar, mirar, preguntasDe, resultado, verJunta, type Jugada, type Junta } from "@/lib/academia/junta";
 import { ACUERDOS, acuerdo } from "@/lib/academia/semana-historia";
 import { MIN, SEG, T0, arranca, azar, citados, grupo, junta, sala, turno, type Ojo } from "./academia-robots";
@@ -68,7 +68,7 @@ test("juntas de principio a fin con cada acuerdo y de dos a cinco personas: siem
       assert.equal(r.ev.filter((y) => y.tipo === "ronda").length, j.juego.rondas * g.length);
       for (const y of r.ev) { assert.match(y.tipo, /^[a-z_]{2,24}$/); for (const [k, z] of Object.entries(y.dato)) { assert.match(k, /^[a-z_]{1,20}$/); assert.ok(typeof z !== "string" || z.length < 20, `${k}: ${z}`); assert.ok(typeof z !== "number" || Number.isFinite(z), `${y.tipo} ${k}`); } }
       rondas.push(j.juego.rondas); minutos.push(j.juntos / MIN); vueltas = Math.max(vueltas, j.voto.vuelta);
-      const w = gana[JUEGO_DE[a.id]] ??= [0, 0]; w[0] += j.juego.ganadas; w[1] += j.juego.rondas;
+      const w = gana[JUEGO_CLUB[a.id]] ??= [0, 0]; w[0] += j.juego.ganadas; w[1] += j.juego.rondas;
     }
   }
   const media = (x: number[]) => x.reduce((q, y) => q + y, 0) / x.length;

@@ -5,3 +5,5 @@ export const MX = 6 * 3_600_000;
 export const DIA_MS = 86_400_000;
 /** Medianoche en México del día en que cae `t`. */
 export const medianoche = (t: number) => Math.floor((t - MX) / DIA_MS) * DIA_MS + MX;
+/** «Martes», o «Martes de la semana 2» en una partida de varias. */
+export const nombreDia = (d: number) => `${DIAS[(d - 1) % DIAS.length]}${d > DIAS.length ? ` de la semana ${Math.ceil(d / DIAS.length)}` : ""}`;

@@ -1,16 +1,20 @@
 /**
- * Academia · los seis juegos de la junta. De dos a cinco personas, y en ninguno se gana sin hablar: a cada quien le toca una
+ * Academia · los juegos de la junta: aquí seis; los otros cuatro, en `juegos-mas.ts`. De dos a cinco personas, y en ninguno se gana sin hablar: a cada quien le toca una
  * parte. Reglas puras y sin IA: cada ronda se arma sola con la semilla y siempre tiene solución. `ver` es lo único que le llega
  * a cada celular. El tiempo (`t`) son los milisegundos que llevan juntos en esta ronda: si alguien se va, no corre.
  */
+import { revuelve as barajar, elige as uno, saca, type Parte } from "./azar";
 import type { Puesto } from "./futbol";
-import { LISTAS, PALABRAS, PROBLEMAS, TENTACIONES, type Problema } from "./juegos-textos";
+import { dibujalo, escala, mentira, trueque } from "./juegos-mas";
+import { PALABRAS, TENTACIONES, type Lista, type Problema } from "./juegos-textos";
 
 export type Az = () => number;
 export type Por<T> = Partial<Record<Puesto, T>>;
 /** Lo que se guarda para medir: números y palabras de listas cerradas. Nunca texto escrito por alguien. */
 export type Medida = Record<string, number | string | boolean>;
-export type JuegoId = "infiltrado" | "orden" | "cuanto" | "comun" | "fuerte" | "retrato";
+export type JuegoId = "infiltrado" | "orden" | "cuanto" | "comun" | "fuerte" | "retrato" | "escala" | "dibujalo" | "mentira" | "trueque";
+/** Lo que cada historia le presta a los juegos: sus listas y sus cuentas. Con la parte del montón que le toca a esa junta. */
+export type Contexto = Parte & { listas: readonly Lista[]; problemas: readonly ((az: Az) => Problema)[] };
 export type Rostro = { piel: number; pelo: number; corte: number; barba: number; lentes: number; ropa: number; banda: number };
 
 export type VistaJuego =
@@ -19,14 +23,18 @@ export type VistaJuego =
   | { j: "cuanto"; pregunta: string; unidad: string; ojo: boolean; pistas: string[]; van: Puesto[]; bien: Puesto[]; intento: number; mio: number | null; fin: { total: number; como: string; ojos: Por<number> } | null }
   | { j: "comun"; tienta: string | null; pusieron: Puesto[]; mio: number | null; saldo: number; caja: { habia: number; reparte: number; maximo: number } | null; senala: boolean; senalaron: Puesto[]; miSena: Puesto | "nadie" | null; fin: Por<Puesto | "nadie"> | null }
   | { j: "fuerte"; abre: Puesto; botones: number[] | null; columnas: number[][] | null; van: number; de: number; hechos: number[]; errores: number; limite: number; fin: number[] | null }
-  | { j: "retrato"; testigo: Puesto; ve: number; cara: Rostro | null; rueda: Rostro[] | null; eligieron: Puesto[]; mio: number | null; limite: number; fin: { era: number; votos: Por<number> } | null };
+  | { j: "retrato"; testigo: Puesto; ve: number; cara: Rostro | null; rueda: Rostro[] | null; eligieron: Puesto[]; mio: number | null; limite: number; fin: { era: number; votos: Por<number> } | null }
+  | { j: "escala"; tema: string; menos: string; mas: string; mias: { i: number; n: number; puesta: boolean }[]; mesa: { de: Puesto; n: number; mal: boolean }[]; faltan: Por<number>; fallas: number; limite: number; fin: boolean }
+  | { j: "dibujalo"; describe: Puesto; lado: number; dibujo: number[] | null; listos: Puesto[]; mio: number[] | null; limite: number; fin: { hicieron: Por<number[]>; parecido: Por<number>; de: number } | null }
+  | { j: "mentira"; cuenta: Puesto; tema: string; marco: boolean; mia: number | null; votaron: Puesto[]; mio: number | null; fin: { era: number | null; votos: Por<number> } | null }
+  | { j: "trueque"; mias: string[]; pido: string; completa: boolean; listos: Puesto[]; mia: { a: Puesto; da: number } | null; ofrecen: { de: Puesto; que: string }[]; quedan: number; limite: number; fin: Por<{ tiene: string[]; pedia: string }> | null };
 
 export type Juego<D = unknown> = {
   nombre: string;
   /** Tres frases, como se lo explicarías a alguien. */
   regla: (n: number) => readonly [string, string, string];
   limite?: number;
-  nueva: (g: Puesto[], n: number, az: Az, antes: D | null, usadas: number[]) => D;
+  nueva: (g: Puesto[], n: number, az: Az, antes: D | null, usadas: number[], ctx: Contexto) => D;
   /** Falso si no se vale o no le toca. */
   jugar: (d: D, p: Puesto, m: Record<string, unknown>, g: Puesto[], t: number) => boolean;
   /** Cómo quedó la ronda; null si sigue. */
@@ -36,16 +44,8 @@ export type Juego<D = unknown> = {
 };
 
 const SEG = 1_000, MIN = 60_000;
-const barajar = <T,>(az: Az, x: readonly T[]): T[] => { const o = [...x]; for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(az() * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; } return o; };
-const uno = <T,>(az: Az, x: readonly T[]): T => x[Math.floor(az() * x.length)];
 const entre = (x: unknown, n: number): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x < n;
 const rueda = (g: Puesto[], n: number) => g.map((_, i) => g[(i + n) % g.length]);
-/** Uno que no haya salido en esta junta; si ya salieron todos, vuelve a empezar. */
-function nuevo(az: Az, total: number, usadas: number[]): number {
-  if (usadas.length >= total) usadas.length = 0;
-  const i = uno(az, Array.from({ length: total }, (_, k) => k).filter((k) => !usadas.includes(k)));
-  usadas.push(i); return i;
-}
 const todos = (g: Puesto[], x: Por<unknown>) => g.every((p) => x[p] !== undefined);
 const quienes = (g: Puesto[], x: Por<unknown>) => g.filter((p) => x[p] !== undefined);
 
@@ -60,7 +60,7 @@ const infiltrado: Juego<Infiltrado> = {
   regla: (n) => n === 2
     ? ["Cada quien tiene una palabra. Puede ser la misma o una parecida.", "Por turnos, den una pista en voz alta sin decir la palabra.", "Al final votan los dos a la vez: ¿era la misma?"]
     : ["Todos tienen la misma palabra, menos una persona que trae otra parecida y no lo sabe.", "Por turnos, den una pista en voz alta sin decir la palabra.", "Al final señalen: ¿quién trae la otra? Puedes ser tú."],
-  nueva: (g, n, az, _antes, usadas) => ({ par: nuevo(az, PALABRAS.length, usadas), alReves: az() < 0.5, raro: g.length > 2 || az() < 0.5 ? uno(az, g) : null, orden: rueda(g, n), van: 0, votos: {} }),
+  nueva: (g, n, az, _antes, usadas, ctx) => ({ par: saca(az, PALABRAS.length, usadas, ctx, "infiltrado"), alReves: az() < 0.5, raro: g.length > 2 || az() < 0.5 ? uno(az, g) : null, orden: rueda(g, n), van: 0, votos: {} }),
   jugar(d, p, m, g) {
     if (d.van < pistas(g)) { if (m.pista !== true || d.orden[d.van % g.length] !== p) return false; d.van++; return true; }
     const v = m.voto, vale = g.length === 2 ? v === "igual" || v === "distinta" : v !== p && g.includes(v as Puesto);
@@ -82,7 +82,7 @@ const infiltrado: Juego<Infiltrado> = {
 
 // ── El orden ────────────────────────────────────────────────────────────────
 type Regla = { t: "antes" | "justo" | "lejos" | "juntos" | "primero" | "ultimo" | "lugar"; a: number; b: number };
-export type Orden = { lista: number; piezas: number[]; mesa: number[]; bien: number[]; reglas: { de: Puesto; r: Regla }[]; listos: Puesto[]; fallas: number; rotas: number | null; mueve: Por<number>; resuelto: boolean };
+export type Orden = { titulo: string; textos: string[]; piezas: number[]; mesa: number[]; bien: number[]; reglas: { de: Puesto; r: Regla }[]; listos: Puesto[]; fallas: number; rotas: number | null; mueve: Por<number>; resuelto: boolean };
 const PERM = new Map<number, number[][]>();
 /** Todos los acomodos posibles; cada uno dice en qué lugar queda cada pieza. */
 function acomodos(k: number): number[][] {
@@ -122,15 +122,15 @@ function reglasPara(lugar: number[], personas: number, az: Az): Regla[] {
 const orden: Juego<Orden> = {
   nombre: "El orden", limite: 5 * MIN,
   regla: () => ["Hay que acomodar la lista en el orden correcto.", "Cada quien tiene reglas que los demás no ven. Díganlas en voz alta, sin enseñar el celular.", "Cuando todos digan «Así va», se revisa. Tienen tres intentos."],
-  nueva(g, n, az, _antes, usadas) {
-    const lista = nuevo(az, LISTAS.length, usadas), k = n < 1 && g.length < 4 ? 5 : 6, piezas = barajar(az, LISTAS[lista].de.map((_, i) => i)).slice(0, k);
+  nueva(g, n, az, _antes, usadas, ctx) {
+    const lista = ctx.listas[saca(az, ctx.listas.length, usadas, ctx, "orden")], k = n < 1 && g.length < 4 ? 5 : 6, piezas = barajar(az, lista.de.map((_, i) => i)).slice(0, k);
     let reglas: Regla[] = [];
     // Con cinco personas hacen falta cinco reglas que sirvan: si no salen, se arma otra.
     for (let i = 0; i < 12 && reglas.length < g.length; i++) { const r = reglasPara(barajar(az, piezas.map((_, q) => q)), g.length, az); if (r.length > reglas.length) reglas = r; }
     const lugar = solucionesDe(reglas, k)[0], bien = lugar.map((_, l) => lugar.indexOf(l));
     let mesa = barajar(az, bien); for (let i = 0; i < 20 && mesa.filter((x, l) => x === bien[l]).length > 1; i++) mesa = barajar(az, bien);
     const quien = barajar(az, g);
-    return { lista, piezas, mesa, bien, reglas: reglas.map((r, i) => ({ de: quien[i % g.length], r })), listos: [], fallas: 0, rotas: null, mueve: {}, resuelto: false };
+    return { titulo: lista.titulo, textos: piezas.map((i) => lista.de[i]), piezas, mesa, bien, reglas: reglas.map((r, i) => ({ de: quien[i % g.length], r })), listos: [], fallas: 0, rotas: null, mueve: {}, resuelto: false };
   },
   jugar(d, p, m, g) {
     const c = m.cambia, k = d.mesa.length;
@@ -145,7 +145,7 @@ const orden: Juego<Orden> = {
     return true;
   },
   acabo: (d, _g, t) => (d.resuelto ? true : d.fallas >= 3 || t >= orden.limite! ? false : null),
-  ver: (d, p, g, _t, fin) => { const x = (i: number) => LISTAS[d.lista].de[d.piezas[i]]; return { j: "orden", titulo: LISTAS[d.lista].titulo, lista: d.mesa.map((i) => ({ i, texto: x(i) })), reglas: d.reglas.filter((r) => r.de === p).map((r) => decir(r.r, x)), cuantas: Object.fromEntries(g.map((q) => [q, d.reglas.filter((r) => r.de === q).length])), listos: d.listos, fallas: d.fallas, rotas: d.rotas, fin: fin ? d.bien.map(x) : null }; },
+  ver: (d, p, g, _t, fin) => { const x = (i: number) => d.textos[i]; return { j: "orden", titulo: d.titulo, lista: d.mesa.map((i) => ({ i, texto: x(i) })), reglas: d.reglas.filter((r) => r.de === p).map((r) => decir(r.r, x)), cuantas: Object.fromEntries(g.map((q) => [q, d.reglas.filter((r) => r.de === q).length])), listos: d.listos, fallas: d.fallas, rotas: d.rotas, fin: fin ? d.bien.map(x) : null }; },
   medir: (d, g) => { const n = g.reduce((s, p) => s + (d.mueve[p] ?? 0), 0); return Object.fromEntries(g.map((p) => [p, { movio: d.mueve[p] ?? 0, parte: n ? Math.round((d.mueve[p] ?? 0) / n * 100) : 0, fallas: d.fallas }])); },
 };
 
@@ -155,8 +155,8 @@ const atina = (x: number, total: number) => Math.abs(x - total) <= Math.max(tota
 const cuanto: Juego<Cuanto> = {
   nombre: "¿Cuánto es?", limite: 6 * MIN,
   regla: () => ["Primero, sin hablar, cada quien escribe cuánto cree que es.", "Luego te llega un dato que los demás no tienen. Alguno no sirve para nada.", "Júntenlos y saquen la cuenta. Todos tienen que escribir el resultado."],
-  nueva(g, n, az, _antes, usadas) {
-    const q = PROBLEMAS[nuevo(az, PROBLEMAS.length, usadas)](az), quien = barajar(az, g), p: Por<string[]> = Object.fromEntries(g.map((x) => [x, []]));
+  nueva(g, n, az, _antes, usadas, ctx) {
+    const q = ctx.problemas[saca(az, ctx.problemas.length, usadas, ctx, "cuanto")](az), quien = barajar(az, g), p: Por<string[]> = Object.fromEntries(g.map((x) => [x, []]));
     barajar(az, q.sirven).forEach((s, i) => p[quien[i % g.length]]!.push(s));
     // Lo que no sirve le toca a quien tenga menos, y siempre hay para todos.
     const sobran = barajar(az, q.sobran).slice(0, Math.max(n < 1 ? 1 : 2, g.length - q.sirven.length));
@@ -270,6 +270,5 @@ const retrato: Juego<Retrato> = {
   medir: (d, g) => { const van = g.filter((p) => p !== d.testigo), ok = van.filter((p) => d.elige[p] === d.era).length; return Object.fromEntries(g.map((p) => [p, p === d.testigo ? { papel: "describe", le_atinaron: Math.round(ok / van.length * 100) } : { papel: "escoge", acerto: d.elige[p] === d.era }])); },
 };
 
-export const JUEGOS = { infiltrado, orden, cuanto, comun, fuerte, retrato } as unknown as Record<JuegoId, Juego>;
-/** Uno por acuerdo: el lunes engancha, el jueves toca donde duele. */
-export const JUEGO_DE: Record<string, JuegoId> = { "una-cosa": "infiltrado", boletos: "orden", karla: "cuanto", "no-alcanza": "comun", cometa: "fuerte", ramiro: "retrato" };
+export const JUEGOS = { infiltrado, orden, cuanto, comun, fuerte, retrato, escala, dibujalo, mentira, trueque } as unknown as Record<JuegoId, Juego>;
+

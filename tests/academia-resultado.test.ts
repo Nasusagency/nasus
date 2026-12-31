@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import { CLUB } from "@/lib/academia/club";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { FACTORES, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { CORTES, cambio, estadoDe, resultado } from "@/lib/academia/resultado";
@@ -10,7 +11,7 @@ import { compartir, entrar, liberar, nuevaSemana, vistaGuia, type Semana } from 
 import { NOMBRES, azar, inventa, semana } from "./academia-robots";
 
 const F = Object.keys(FACTORES) as Factor[], club = { nombre: "Barrio Norte FC", color: "#00f2ff" };
-const hoja = (datos: Dato[], dias = 5, voz: Voz = "tu", puesto: Puesto = "finanzas") => resultado({ apodo: NOMBRES[puesto], puesto, club }, datos, dias, voz);
+const hoja = (datos: Dato[], dias = 5, voz: Voz = "tu", puesto: Puesto = "finanzas") => resultado({ apodo: NOMBRES[puesto], puesto, club, guion: CLUB }, datos, dias, voz);
 const PARES: Par[] = [...Object.values(ESTADOS), ...Object.values(MEJOR), ...Object.values(PASO), ...Object.values(DE_QUE), ...Object.values(CUANTAS).flatMap((f) => [f(1), f(7)]), ...F.flatMap((f) => [DICE[f].nombre, DICE[f].alto, DICE[f].medio, DICE[f].bajo])];
 const CONSEJOS = [...EN_CASA, ...F.flatMap((f) => [DICE[f].hazlo, DICE[f].casa])];
 
@@ -74,7 +75,7 @@ test("si el puesto pasa a otra persona, su resultado empieza de cero y el Excel 
   assert.deepEqual([j.apodo, j.jefe, j.mintio, j.enCasa, j.racha, j.otra], ["Fer", 50, 0, 0, 0, undefined]); assert.deepEqual(otra.ev, [{ dia: 2, puesto: "finanzas", tipo: "relevo", dato: { antes: "Beto" } }]);
   const antes = inventa(1, 1, azar(5)).filter((x) => x.dia <= 2), datos: Dato[] = [...antes, { junta: null, ...otra.ev![0] }, ...inventa(0, 1, azar(6)).filter((x) => x.dia > 2)], h = hoja(datos);
   assert.ok(h.diario.every((x) => x.dia !== "Lunes" && x.dia !== "Martes")); assert.ok(h.lineas.every((x) => x.puntos.every((y) => y.dia > 2)));
-  const { hojas } = await import("@/lib/academia/medir"), filas = hojas("X", { finanzas: "Fer" }, datos).find((x) => x.nombre === "Decisiones")!.filas; assert.ok(!filas[0].includes("antes")); assert.deepEqual([filas[1][2], filas.at(-1)![2]], ["Beto", "Fer"]);
+  const { hojas } = await import("@/lib/academia/medir"), filas = hojas("X", CLUB, { finanzas: "Fer" }, datos).find((x) => x.nombre === "Decisiones")!.filas; assert.ok(!filas[0].includes("antes")); assert.deepEqual([filas[1][2], filas.at(-1)![2]], ["Beto", "Fer"]);
 });
 
 test("el enlace de la familia: solo al terminar, solo de esa persona, y apagarlo lo mata para siempre", () => {

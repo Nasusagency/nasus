@@ -38,7 +38,9 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha en la rama |
 | **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha en la rama |
 | **3 · Medir** | El resultado de cada persona: lo que ve ella, lo que ve quien guía y lo que recibe su familia. Compara el principio con el final | Hecha en la rama |
-| 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | Sigue |
+| **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | En curso |
+| **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | En curso |
+| **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | En curso |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
 
@@ -56,10 +58,9 @@ una vez por semana…). También puede mover una sola fecha, dar quince minutos 
   sí llegó se le sigue esperando mientras no lleve diez minutos sin aparecer.
 - Cada quien puede apuntar todas las sesiones en su calendario con un toque.
 
-Lo que hay hoy para un día llena unos 40 o 50 minutos (estimado, falta medirlo con gente). Llenar la hora y media completa es parte
-de la fase 4.
+Un día del club llena unos 40 o 50 minutos; uno de la empresa está hecho para la hora y media (estimado, falta medirlo con gente).
 
-Ninguna fase empieza sin probar la anterior con gente de verdad. La primera prueba es con adultos conocidos.
+Las fases se construyen seguidas, pero nada se abre a menores sin haberlo probado antes con adultos conocidos.
 
 ## Fase 2A · La junta
 
@@ -179,6 +180,26 @@ demuestra; luego todo lo que se midió, un cuadro por cada vez; lo que todavía 
 - **Si el puesto pasa a otra persona**, su resultado empieza de cero. En el Excel queda quién hizo qué.
 - Todas las frases están escritas a mano, en dos voces (a la persona y a su familia). Hablan de lo que hizo en el juego, nunca de
   cómo es.
+
+## Fase 4 · La empresa
+
+**La idea.** «Quiero una empresa de globos en Noruega», y se arma. La tía Chayo de Don Rubén se jubiló, se fue de crucero y le dejó
+una empresa que él nunca había visto. El equipo tiene tres semanas para levantarla y entregar el pedido más grande de su historia:
+mil piezas para la fiesta de la ciudad. Esa sola premisa hace que cualquier combinación tenga sentido.
+
+**Todo está escrito a mano y lo acomoda el código: no usa IA.** Quien guía escoge tres cosas, o toca «Sorpréndeme»:
+
+- *Qué venden:* una lista de giros con sus propios detalles (material, máquina, qué puede salir mal, qué puede lastimar a alguien) o
+  lo que sea, escrito en plural.
+- *Dónde:* una lista de lugares con su clima, su comida, su fiesta y su gente, dos de ellos imposibles (la Luna y el fondo del mar),
+  o cualquier otro.
+- *Cómo la encuentran:* debe dinero, nadie la conoce, un video la hizo quedar mal, le abrieron un rival enfrente o su gente se quiere ir.
+
+**Tres semanas, tres preguntas.** La primera, que no cierre. La segunda, que los conozcan. La tercera, el gran día. Hay 27 acuerdos
+(dos por día, uno con todos cada viernes) repartidos para que a cada puesto le toque al menos una junta diaria.
+
+**Un día de hora y media:** llegar y leer el periódico, tu pendiente, tu taller, la junta, alguien que toca la puerta, Tiki Taka y tu
+reporte. Con menos de cinco personas, los talleres de los puestos vacíos se pueden cubrir.
 
 ## Menores y adultos
 

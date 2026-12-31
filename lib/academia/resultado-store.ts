@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { LISTA_PUESTOS, type Puesto } from "./futbol";
+import { guionDe } from "./guion";
 import { resultado, type Hoja } from "./resultado";
 import type { Voz } from "./resultado-textos";
 import type { Semana } from "./semana";
@@ -18,7 +19,7 @@ export async function entrega(codigo: string, quien: (e: Semana) => Puesto | nul
   const [datos, { data, error }] = await Promise.all([decisiones(codigo), base().from("academia_semanas").select("creada_at").eq("codigo", codigo).maybeSingle()]);
   if (error) throw new Error(error.code || "entrega"); if (!data) return null;
   const horas = datos.map((x) => Date.parse(x.creado_at)).filter(Number.isFinite);
-  return { e: r.e, p, hoja: { ...resultado({ apodo: j.apodo, puesto: p, club: r.e.club }, datos, r.e.dia, voz), cuando: horas.length ? enMx.formatRange(horas[0], horas.at(-1)!) : "", borra: enMx.format(Date.parse(data.creada_at as string) + GUARDA) } };
+  return { e: r.e, p, hoja: { ...resultado({ apodo: j.apodo, puesto: p, club: r.e.club, guion: guionDe(r.e) }, datos, r.e.dia, voz), cuando: horas.length ? enMx.formatRange(horas[0], horas.at(-1)!) : "", borra: enMx.format(Date.parse(data.creada_at as string) + GUARDA) } };
 }
 
 /** La firma del enlace de la familia. No se guarda: se calcula, y cambia cada vez que se vuelve a compartir. */

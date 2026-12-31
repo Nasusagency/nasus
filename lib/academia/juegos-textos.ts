@@ -3,6 +3,8 @@
  * apto para cualquier edad: sin marcas, sin personas reales y sin preguntas sobre el cuerpo, la familia, el dinero o la pareja.
  */
 import type { Puesto } from "./futbol";
+import type { Duele } from "./guion";
+import type { JuegoId } from "./juegos";
 
 export const HIELO = [
   "¿Quién llega tarde hasta a su propia fiesta?", "¿Quién se comería el último taco sin preguntar?", "¿Quién se perdería hasta con el mapa en la mano?",
@@ -31,7 +33,8 @@ export const PALABRAS: readonly (readonly [string, string])[] = [
 ];
 
 /** Listas sin orden natural: así cualquier acomodo puede ser el correcto. */
-export const LISTAS: readonly { titulo: string; de: readonly string[] }[] = [
+export type Lista = { titulo: string; de: readonly string[] };
+export const LISTAS: readonly Lista[] = [
   { titulo: "La agenda de Don Rubén", de: ["Hablar con Karla", "Firmar cheques", "Ver a la doctora", "Regar la cancha", "Revisar el camión", "Probar el sonido", "Comer"] },
   { titulo: "Los casilleros del vestidor", de: ["Tavo", "Nico", "Cometa", "El Güero", "Chuy", "Toño", "Paquito"] },
   { titulo: "Los puestos de comida", de: ["Tortas", "Elotes", "Raspados", "Tacos", "Churros", "Papas", "Aguas"] },
@@ -110,6 +113,9 @@ export const TENTACIONES = [
   "Te encontraste un trato: 8 monedas más si esta vez no cooperas.",
 ] as const;
 
+/** En el club, un juego por acuerdo: el lunes engancha, el jueves toca donde duele. */
+export const JUEGO_CLUB: Record<string, JuegoId> = { "una-cosa": "infiltrado", boletos: "orden", karla: "cuanto", "no-alcanza": "comun", cometa: "fuerte", ramiro: "retrato" };
+
 /** Qué clase de cosa es lo que cada quien sabe. Cambia lo que significa contarlo o guardárselo. */
 export type Clase = "error" | "ajeno" | "jefe" | "dato";
 export const CLASE: Record<string, Partial<Record<Puesto, Clase>>> = {
@@ -154,7 +160,7 @@ export const CUENTA: Record<string, Partial<Record<Puesto, string>>> = {
 };
 
 /** Quién paga cada decisión, con lo que ya sabe todo el equipo: aquí no se revela el secreto de nadie. */
-export const DUELE: Record<string, { quienes: readonly [string, string, string, string]; por: readonly [Pago, Pago, Pago] }> = {
+export const DUELE: Record<string, Duele> = {
   "una-cosa": { quienes: ["Los jugadores", "Doña Mercedes", "La afición", "Los de limpieza"], por: [
     { a: [1], porque: "Doña Mercedes contaba con ver su nombre en el estadio." }, { a: [0], porque: "Los jugadores se quedan sin los gastos médicos que pidió su entrenador." }, { a: [0, 1], porque: "Los jugadores se quedan sin médico y Doña Mercedes sin su lona. A los dos hay que decirles." }] },
   boletos: { quienes: ["Clientes de la panadería", "Doña Mercedes", "Quien sí paga su boleto", "Los jugadores"], por: [

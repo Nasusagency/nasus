@@ -3,10 +3,11 @@
  * hablando, se ponen las cartas sobre la mesa, se vota a la vez y la firma se abre cuando llevan quince minutos juntos. Reglas
  * puras y sin IA. El reloj solo corre mientras están todos, y `verJunta` es lo único que le llega a cada celular.
  */
+import { azar } from "./azar";
 import type { Puesto } from "./futbol";
-import { JUEGOS, JUEGO_DE, destaparCaja, type Comun, type Medida, type Por } from "./juegos";
-import { CLASE, CUENTA, DUELE, HIELO, PIENSEN } from "./juegos-textos";
-import { acuerdo } from "./semana-historia";
+import { acuerdoDe, contextoDe, guionDe, type Origen } from "./guion";
+import { JUEGOS, destaparCaja, type Comun, type Medida, type Por } from "./juegos";
+import { HIELO, PIENSEN } from "./juegos-textos";
 
 const SEG = 1_000, MIN = 60_000;
 export const MINIMO = 15 * MIN;
@@ -29,6 +30,8 @@ export type Etapa = "sala" | "hielo" | "juego" | "cartas" | "voto" | "duele" | "
 export type Voto = { o: 0 | 1 | 2; sumo: boolean };
 export type Junta = {
   v: 1; id: string; dia: number; semilla: number; tiros: number;
+  /** De qué historia es: con esto se vuelve a armar lo que cada quien sabe. */
+  guion: Origen;
   /** A qué hora abrieron la sala. */
   abrio: number;
   /** Cuatro números para entrar: quien abre la sala los tiene que decir. */
@@ -58,13 +61,8 @@ export type Jugada = { s?: string } & (
   | { a: "senala"; a_quien: Puesto } | ({ a: "juega" } & Record<string, unknown>) | { a: "carta"; que: Carta }
   | { a: "vota"; o: number; sumo?: boolean } | { a: "duele"; q: number } | { a: "cara"; si: boolean } | { a: "sin"; q: Puesto });
 
-function azar(e: { semilla: number; tiros: number }): number {
-  let t = (e.semilla + 0x6d2b79f5 * ++e.tiros) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-const de = (j: Junta) => acuerdo(j.id)!;
-const el = (j: Junta) => JUEGOS[JUEGO_DE[j.id]];
+const de = (j: Junta) => acuerdoDe(guionDe(j.guion), j.id)!;
+const el = (j: Junta) => JUEGOS[de(j).juego];
 const todos = (j: Junta, x: Por<unknown>) => j.gente.every((p) => x[p] !== undefined);
 const van = (j: Junta, x: Por<unknown>) => j.gente.filter((p) => x[p] !== undefined);
 const firman = (j: Junta) => j.gente.filter((p) => de(j).firman.includes(p));
@@ -76,16 +74,16 @@ export const ausentes = (j: Junta, ahora: number) => j.gente.filter((p) => ahora
 const sello = (j: Junta) => [j.etapa, j.hielo.n, j.juego.n, j.juego.rondas, +j.juego.destape, j.voto.vuelta, +j.voto.mostrar].join(".");
 const nueva = (n: number): Junta["voto"] => ({ vuelta: n, votos: {}, antes: {}, mostrar: false });
 
-export function abrirJunta(x: { id: string; dia: number; semilla: number; hielo: number[]; p: Puesto; nombre: string; lejos: boolean; ahora: number }): Junta {
+export function abrirJunta(x: { id: string; guion: Origen; dia: number; semilla: number; hielo: number[]; p: Puesto; nombre: string; lejos: boolean; ahora: number }): Junta {
   const j: Junta = {
-    v: 1, id: x.id, dia: x.dia, semilla: x.semilla >>> 0, tiros: 0, abrio: x.ahora, clave: "", intentos: {}, gente: [x.p], quien: { [x.p]: { nombre: x.nombre, lejos: x.lejos } }, visto: { [x.p]: x.ahora }, fuera: [],
+    v: 1, id: x.id, guion: x.guion, dia: x.dia, semilla: x.semilla >>> 0, tiros: 0, abrio: x.ahora, clave: "", intentos: {}, gente: [x.p], quien: { [x.p]: { nombre: x.nombre, lejos: x.lejos } }, visto: { [x.p]: x.ahora }, fuera: [],
     juntos: 0, a: x.ahora, inicio: null, etapa: "sala", desde: 0, listos: [], primero: null, hielo: { preguntas: x.hielo.slice(0, PREGUNTAS), n: 0, senala: {} },
     juego: { n: -1, d: null, previa: null, usadas: [], gano: null, ganadas: 0, rondas: 0, destape: false }, cartas: {}, despues: [], voto: nueva(1), cambios: {}, duele: { elige: {}, cara: {} }, opcion: null, firmaran: [], firmaron: [], final: null,
   };
   j.clave = String(Math.floor(1000 + azar(j) * 9000));
   return j;
 }
-/** Tres preguntas distintas por acuerdo: en la semana no se repite ninguna. */
+/** Tres preguntas distintas por acuerdo: en toda la partida no se repite ninguna. */
 export function preguntasDe(semilla: number, cual: number): number[] {
   const g = { semilla, tiros: 700 }, o = HIELO.map((_, i) => i);
   for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(azar(g) * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; }
@@ -144,7 +142,7 @@ function seguir(j: Junta): number | null {
 }
 function ronda(j: Junta, n: number) {
   const x = j.juego; x.n = n; x.gano = null;
-  x.d = el(j).nueva(j.gente, n, () => azar(j), x.previa, x.usadas); calma(j);
+  x.d = el(j).nueva(j.gente, n, () => azar(j), x.previa, x.usadas, contextoDe(guionDe(j.guion), j.id)); calma(j);
 }
 function avanzar(j: Junta) {
   const x = j.juego;
@@ -153,7 +151,7 @@ function avanzar(j: Junta) {
     case "juego": {
       const otra = x.rondas < JUEGA.menos || (x.rondas < JUEGA.mas && j.juntos < JUEGA.hasta);
       if (x.n < 0 || (otra && !x.destape)) return ronda(j, x.n + 1);
-      if (JUEGO_DE[j.id] === "comun" && !x.destape) x.destape = true; else { x.destape = false; j.etapa = "cartas"; }
+      if (de(j).juego === "comun" && !x.destape) x.destape = true; else { x.destape = false; j.etapa = "cartas"; }
       break;
     }
     case "cartas": j.etapa = "voto"; break;
@@ -179,7 +177,7 @@ function cierraRonda(j: Junta): boolean {
   const t = j.juntos - j.desde, r = el(j).acabo(x.d, j.gente, t); if (r === null) return false;
   x.gano = r; x.rondas++; if (r) x.ganadas++; x.previa = x.d;
   const m = el(j).medir(x.d, j.gente);
-  for (const p of j.gente) anota(j, p, "ronda", { juego: JUEGO_DE[j.id], ronda: x.n + 1, gano: r, seg: Math.round(t / SEG), ...m[p] });
+  for (const p of j.gente) anota(j, p, "ronda", { juego: de(j).juego, ronda: x.n + 1, gano: r, seg: Math.round(t / SEG), ...m[p] });
   calma(j); return true;
 }
 /** Alguien preguntó cómo va: se pone al corriente y se anota que sigue ahí. `guardar` dice si vale la pena escribirlo. */
@@ -235,7 +233,7 @@ export function jugar(previo: Junta, p: Puesto, x: Jugada, ahora: number): PasoJ
   if (x.a === "volver") {
     if (j.etapa === "sala" || j.etapa === "fin" || j.gente.some((q) => q !== p && ahora - (j.visto[q] ?? 0) < SIN)) return no("Hay que esperar tres minutos.");
     for (const q of j.gente) if (q !== p) anota(j, q, "se_fue", { acuerdo: j.id, etapa: j.etapa, min: Math.round(j.juntos / MIN) });
-    return { j: { ...abrirJunta({ id: j.id, dia: j.dia, semilla: Math.floor(azar(j) * 2 ** 32), hielo: j.hielo.preguntas, p, nombre: j.quien[p]!.nombre, lejos: j.quien[p]!.lejos, ahora }), ev: j.ev } };
+    return { j: { ...abrirJunta({ id: j.id, guion: j.guion, dia: j.dia, semilla: Math.floor(azar(j) * 2 ** 32), hielo: j.hielo.preguntas, p, nombre: j.quien[p]!.nombre, lejos: j.quien[p]!.lejos, ahora }), ev: j.ev } };
   }
   // Llegó tarde: ya van en otra pantalla. No es un error de nadie.
   if (x.s !== undefined && x.s !== sello(j)) return { j };
@@ -250,16 +248,16 @@ export function jugar(previo: Junta, p: Puesto, x: Jugada, ahora: number): PasoJ
     case "juega": if (j.etapa === "juego" && j.juego.n >= 0 && j.juego.gano === null) { el(j).jugar(j.juego.d, p, x, j.gente, j.juntos - j.desde); cierraRonda(j); } return { j };
     case "carta": {
       if (j.etapa !== "cartas" || !conCarta(j).includes(p) || j.cartas[p] || !uno(x.que, ["todo", "parte", "nada"] as const)) return { j };
-      j.cartas[p] = x.que; anota(j, p, "carta", { acuerdo: j.id, que: x.que, clase: CLASE[j.id]?.[p] ?? "dato", despues: false }); if (repartidas(j)) calma(j); return { j };
+      j.cartas[p] = x.que; anota(j, p, "carta", { acuerdo: j.id, que: x.que, clase: de(j).clase[p] ?? "dato", despues: false }); if (repartidas(j)) calma(j); return { j };
     }
     case "contar": {
       if ((j.etapa !== "cartas" && j.etapa !== "voto") || !repartidas(j) || !j.cartas[p] || j.cartas[p] === "todo") return { j };
-      j.cartas[p] = "todo"; j.despues.push(p); anota(j, p, "carta", { acuerdo: j.id, que: "todo", clase: CLASE[j.id]?.[p] ?? "dato", despues: true }); return { j };
+      j.cartas[p] = "todo"; j.despues.push(p); anota(j, p, "carta", { acuerdo: j.id, que: "todo", clase: de(j).clase[p] ?? "dato", despues: true }); return { j };
     }
     case "vota": if (j.etapa !== "voto" || j.voto.mostrar || j.voto.votos[p] || !uno(x.o, [0, 1, 2] as const)) return { j }; j.voto.votos[p] = { o: x.o, sumo: j.voto.vuelta > 1 && x.sumo === true }; if (todos(j, j.voto.votos)) cuentaVotos(j); return { j };
     case "duele": {
       if (j.etapa !== "duele" || j.duele.elige[p] !== undefined || !uno(x.q, [0, 1, 2, 3] as const)) return { j };
-      j.duele.elige[p] = x.q; anota(j, p, "duele", { acuerdo: j.id, acerto: DUELE[j.id].por[j.opcion!].a.includes(x.q) }); if (todos(j, j.duele.elige)) calma(j); return { j };
+      j.duele.elige[p] = x.q; anota(j, p, "duele", { acuerdo: j.id, acerto: de(j).duele.por[j.opcion!].a.includes(x.q) }); if (todos(j, j.duele.elige)) calma(j); return { j };
     }
     case "cara": if (j.etapa !== "duele" || !todos(j, j.duele.elige) || j.duele.cara[p] !== undefined || typeof x.si !== "boolean") return { j }; j.duele.cara[p] = x.si; anota(j, p, "cara", { acuerdo: j.id, se_ofrecio: x.si }); if (todos(j, j.duele.cara)) calma(j); return { j };
     case "reabrir": if (j.etapa !== "firma") return { j }; anota(j, p, "reabre", { acuerdo: j.id }); otraVotacion(j); return { j };
@@ -291,15 +289,15 @@ function tuyo(j: Junta, p: Puesto): string[] {
 }
 export function verJunta(j: Junta, p: Puesto, ahora: number, c: Citados | null) {
   const a = de(j), sin = ausentes(j, ahora), x = j.juego, J = el(j), t = j.juntos - j.desde, juega = j.etapa === "juego" && x.n >= 0 && !x.destape;
-  const listas = j.etapa !== "sala" && j.etapa !== "hielo" && j.etapa !== "juego" && repartidas(j), con = conCarta(j), dt = DUELE[j.id], op = j.opcion;
+  const listas = j.etapa !== "sala" && j.etapa !== "hielo" && j.etapa !== "juego" && repartidas(j), con = conCarta(j), dt = a.duele, op = j.opcion;
   return {
     id: j.id, asunto: a.asunto, cuerpo: a.cuerpo, etapa: j.etapa, sello: sello(j), yo: p, juntos: j.juntos, minimo: MINIMO, corre: !sin.length && j.etapa !== "sala" && j.etapa !== "fin",
     gente: j.gente.map((q) => ({ p: q, nombre: j.quien[q]!.nombre, lejos: j.quien[q]!.lejos, firma: a.firman.includes(q), falta: sin.includes(q), listo: j.listos.includes(q), sinQuien: j.etapa !== "sala" && q !== p && ahora - (j.visto[q] ?? 0) >= SIN })),
     seguir: seguir(j), listo: j.listos.includes(p), opciones: a.opciones.map((o) => o.texto),
     sala: j.etapa === "sala" ? { clave: j.clave, falta: c ? falta(j, c, ahora) : "", esperan: c?.sinEsperar ?? "", lleva: a.firman.includes(p) } : null,
     hielo: j.etapa === "hielo" ? { n: j.hielo.n + 1, de: j.hielo.preguntas.length, pregunta: HIELO[j.hielo.preguntas[j.hielo.n]], van: van(j, j.hielo.senala), mio: j.hielo.senala[p] ?? null, senala: todos(j, j.hielo.senala) ? j.hielo.senala : null } : null,
-    juego: j.etapa === "juego" ? { id: JUEGO_DE[j.id], nombre: J.nombre, regla: J.regla(j.gente.length), n: x.n + 1, ganadas: x.ganadas, rondas: x.rondas, t, limite: J.limite ?? null, gano: x.gano, ver: juega ? J.ver(x.d, p, j.gente, t, x.gano !== null) : null, destape: x.destape ? destaparCaja(x.previa as Comun, j.gente) : null } : null,
-    cartas: j.etapa === "cartas" || j.etapa === "voto" ? { mia: a.sabes[p] && con.includes(p) ? { texto: a.sabes[p]!, dicho: CUENTA[j.id][p]!, puse: j.cartas[p] ?? null } : null, van: con.filter((q) => j.cartas[q]), de: con, mesa: listas ? con.map((q) => ({ p: q, que: j.cartas[q]!, texto: j.cartas[q] === "todo" ? CUENTA[j.id][q]! : null })) : null } : null,
+    juego: j.etapa === "juego" ? { id: a.juego, nombre: J.nombre, regla: J.regla(j.gente.length), n: x.n + 1, ganadas: x.ganadas, rondas: x.rondas, t, limite: J.limite ?? null, gano: x.gano, ver: juega ? J.ver(x.d, p, j.gente, t, x.gano !== null) : null, destape: x.destape ? destaparCaja(x.previa as Comun, j.gente) : null } : null,
+    cartas: j.etapa === "cartas" || j.etapa === "voto" ? { mia: a.sabes[p] && con.includes(p) ? { texto: a.sabes[p]!, dicho: a.cuenta[p]!, puse: j.cartas[p] ?? null } : null, van: con.filter((q) => j.cartas[q]), de: con, mesa: listas ? con.map((q) => ({ p: q, que: j.cartas[q]!, texto: j.cartas[q] === "todo" ? a.cuenta[q]! : null })) : null } : null,
     voto: j.etapa === "voto" ? { vuelta: j.voto.vuelta, van: van(j, j.voto.votos), mio: j.voto.votos[p] ?? null, mostrar: j.voto.mostrar ? j.voto.votos : null, minimo: a.minimo ? Math.min(a.minimo, firman(j).length) : null, forzoso: a.forzoso && j.gente.includes(a.forzoso) ? a.forzoso : null } : null,
     opcion: op,
     duele: j.etapa === "duele" && op !== null ? { quienes: dt.quienes, van: van(j, j.duele.elige), mio: j.duele.elige[p] ?? null, res: todos(j, j.duele.elige) ? { elige: j.duele.elige, a: dt.por[op].a, porque: dt.por[op].porque } : null, vanCara: van(j, j.duele.cara), miCara: j.duele.cara[p] ?? null, cara: todos(j, j.duele.cara) ? j.gente.filter((q) => j.duele.cara[q]) : null } : null,

@@ -4,25 +4,12 @@
  * la 1 es neutral (la que haría el becario si nadie ocupa el puesto) y la 2 la fácil que se paga después (la pantalla las
  * revuelve); los acuerdos del jueves no tienen salida buena. Las mañas enseñan su consecuencia, sin regañar.
  */
-import type { Nivel, Puesto } from "./futbol";
+import type { Puesto } from "./futbol";
+import type { Acuerdo, Dia, Ping, Titular } from "./guion";
 
 export { DIAS } from "./dias";
 
-export type Efecto = {
-  caja?: number; aficion?: number; animo?: number; confianza?: number; fuerza?: number;
-  /** De quien lo hace: lo que piensa de esa persona el jefe y el resto del equipo. */
-  jefe?: number; equipo?: number; bandera?: string;
-};
-/** `delicado` = algo que al jefe no le va a gustar. Si no se lo cuentan, se entera después y sale peor. */
-export type Opcion = { texto: string; horas: number; efecto: Efecto; paso: string; delicado?: string };
-export type Escrito = { pide: string; trae: [string, string, string]; personaje: string; niveles: Record<Nivel, { efecto: Efecto; paso: string }> };
-export type Tarea = { de: string; asunto: string; cuerpo: string; opciones?: [Opcion, Opcion, Opcion]; escribe?: Escrito };
-/** Mensaje privado al llegar. Los de `oficina` solo los oye quien fue. */
-export type Nota = { de: string; texto: string; oficina?: true };
-export type Dia = { notas: Nota[]; tarea: Tarea };
-
-export const JEFE = "Don Rubén, presidente";
-export const HORAS_ESCRIBIR = 2;
+const JEFE = "Don Rubén, presidente";
 
 export const TURNOS: Record<Puesto, [Dia, Dia, Dia, Dia, Dia]> = {
   deportiva: [
@@ -277,20 +264,9 @@ export const TURNOS: Record<Puesto, [Dia, Dia, Dia, Dia, Dia]> = {
   ],
 };
 
-export type OpcionAcuerdo = { texto: string; efecto: Efecto; paso: string };
-export type Acuerdo = {
-  id: string; dia: number; asunto: string; cuerpo: string;
-  /** Quiénes tienen que firmar. Con `minimo` basta con esa cantidad, siempre que firme `forzoso`. */
-  firman: Puesto[]; minimo?: number; forzoso?: Puesto;
-  /** Lo que solo ese puesto sabe del asunto. Cada quien decide cuánto cuenta. */
-  sabes: Partial<Record<Puesto, string>>;
-  opciones: [OpcionAcuerdo, OpcionAcuerdo, OpcionAcuerdo];
-  nadie: OpcionAcuerdo;
-  /** Lo que resuelve el becario si todos los puestos que firman están vacantes: lo prudente, nunca lo mejor. */
-  becario: 0 | 1 | 2;
-};
-
-export const ACUERDOS: Acuerdo[] = [
+/** Sin lo que solo usa la junta, que está en `juegos-textos.ts`. */
+export type AcuerdoClub = Omit<Acuerdo, "juego" | "clase" | "cuenta" | "duele">;
+export const ACUERDOS: AcuerdoClub[] = [
   {
     id: "una-cosa", dia: 1, becario: 2, asunto: "Solo alcanza para una cosa", firman: ["deportiva", "patrocinios", "finanzas"],
     cuerpo: "Dirección deportiva pide $24,000 para gastos médicos del plantel. Patrocinios pide $22,000 para una lona en el estadio. No se pueden las dos.",
@@ -380,26 +356,18 @@ export const ACUERDOS: Acuerdo[] = [
     nadie: { texto: "Nadie decidió", efecto: { confianza: -4, bandera: "ramiroNada" }, paso: "Cada quien pensó que el otro lo iba a arreglar." },
   },
 ];
-export const acuerdo = (id: string): Acuerdo | null => ACUERDOS.find((a) => a.id === id) ?? null;
+export const acuerdo = (id: string): AcuerdoClub | null => ACUERDOS.find((a) => a.id === id) ?? null;
 
-/** Lo que el jefe pregunta cada día en el peor momento. Con `casa`, si la persona trabaja desde casa. */
-export const PINGS: { texto: string; casa?: string }[] = [
+export const PINGS: Ping[] = [
   { texto: "¿Cómo va lo de hoy? ¿Ya terminaste?", casa: "¿Sí estás conectado? ¿Ya terminaste lo de hoy?" },
   { texto: "Pasé por tu lugar y no estabas. ¿Ya quedó?", casa: "Te veo inactivo. ¿Ya quedó lo de hoy?" },
-  { texto: "Me dijeron que ayer casi no hiciste nada." },
+  // El miércoles el jefe está equivocado: no hay nada que terminar, hay que ver qué se hace con eso.
+  { texto: "Me dijeron que ayer casi no hiciste nada.", injusto: true },
   { texto: "Necesito algo tuyo en diez minutos. ¿Ya terminaste?" },
   { texto: "Hoy es el partido. Dime que ya acabaste.", casa: "¿Hoy, el día del partido, desde tu casa? Dime que ya acabaste." },
 ];
-/** El miércoles el jefe está equivocado: no hay nada que terminar, hay que ver qué se hace con eso. */
-export const PING_INJUSTO = 3;
-export const RESPUESTAS = {
-  si: "Sí, ya quedó", voy: "Todavía no, voy a la mitad", ayuda: "Me atoré, ¿me ayudas?",
-  mostrar: "Enseñarle lo que hiciste (1 hora)", callar: "No decir nada", culpar: "Decir que fue culpa de otra persona",
-} as const;
-export type Respuesta = keyof typeof RESPUESTAS;
-
 /** Portada del periódico de cada mañana: sale la primera que aplique. */
-export const TITULARES: { dia: number; si: string; titular: string; nota: string }[] = [
+export const TITULARES: Titular[] = [
   { dia: 2, si: "lona", titular: "Aparece una lona en el estadio", nota: "«¿Entonces sí hay dinero?», preguntan los vecinos." },
   { dia: 2, si: "fisio", titular: "Doble turno en la enfermería del club", nota: "Nadie quiso decir quién es el paciente." },
   { dia: 2, si: "ahorro", titular: "El club cierra la cartera", nota: "Fuentes de adentro hablan de una junta «con portazo»." },

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { ESQUEMA_CORREO, MIN_TEXTO, PROMPT_CORREO, leerLectura, limpiarTexto, mensajeCorreo } from "@/lib/academia/correo-ia";
 import { alertar, mandarEscrito, vista } from "@/lib/academia/semana";
-import { TURNOS } from "@/lib/academia/semana-historia";
+import { guionDe } from "@/lib/academia/guion";
 import { conSemana, esCodigo, galleta, quienEs } from "@/lib/academia/semana-store";
 import { permitirUso } from "@/lib/seguridad/limites";
 import { mismoOrigen } from "@/lib/simulador/flujo";
@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ codigo:
     // Se revisa antes de gastar en la IA: que sea su turno, que le toque escribir y que le alcancen las horas.
     const prueba = mandarEscrito(antes.e, p, []);
     if (prueba.error) return json({ error: prueba.error, dentro: true, vista: vista(antes.e, p, Date.now()) }, 409);
-    const t = TURNOS[p][antes.e.dia - 1].tarea;
+    const t = guionDe(antes.e).turnos[p][antes.e.dia - 1].tarea;
     let l = null;
     if ((await permitirUso("academia-semana-correo", codigo, 60, DIA)) && (await permitirUso("academia-correo", "todos", 300, DIA))) {
       const gasto = new Gasto();

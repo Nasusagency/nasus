@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { quienEs, huella } from "@/lib/academia/semana-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, compromisos, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
+import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
 import type { Resultado } from "@/lib/academia/junta";
+import { CLUB } from "@/lib/academia/club";
 import { ACUERDOS, DIAS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 
 const T0 = Date.UTC(2027, 0, 11, 15); // lunes 9:00 en México
@@ -29,7 +30,7 @@ function semana(semilla: number, m: Modo): Semana {
       const t = TURNOS[p][d].tarea;
       if (t.escribe) e = mandarEscrito(e, p, m.cumple).e;
       else { e = ok(e, p, { a: "tarea", i: m.tarea }); if (e.jugadores[p]!.tarea.estado === "permiso") e = ok(e, p, { a: "permiso", codigo: e.jugadores.finanzas!.firma }); }
-      if (e.jugadores[p]!.ping === "espera") e = ok(e, p, { a: "ping", r: opcionesPing(e.dia)[m.ping] });
+      if (e.jugadores[p]!.ping === "espera") e = ok(e, p, { a: "ping", r: opcionesPing(e)[m.ping] });
     }
     for (const a of ACUERDOS.filter((x) => x.dia === e.dia)) { e = junta(e, a.id, m.acuerdo[a.id], a.firman, m.contar ? {} : { cara: [], ganadas: 2 }); assert.ok(e.acuerdos[a.id].cerrado?.decidido, a.id); }
     for (const p of LISTA_PUESTOS) e = ok(e, p, { a: "reporte", contar: m.contar ? e.jugadores[p]!.hechos.map((_, i) => i) : [] });
@@ -280,7 +281,7 @@ test("no decidir el lunes no es el truco: Doña Mercedes paga lo que se le cumpl
 });
 
 test("Finanzas es el único que ve lo que ya está comprometido, y el lunes casi no hay libre", () => {
-  const e = abrirDia(crear(), T0).e; assert.equal(e.caja - compromisos(e).reduce((s, [, n]) => s + n, 0), 2_000);
+  const e = abrirDia(crear(), T0).e; assert.equal(e.caja - CLUB.compromisos(e).reduce((s, [, n]) => s + n, 0), 2_000);
 });
 
 test("el celular no lleva los secretos en su código, y la entrada es por cookie de ese puesto", () => {

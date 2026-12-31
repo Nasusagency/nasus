@@ -126,7 +126,7 @@ test("una llamada, una sala con gente y una junta detenida salen antes que todo"
   const e = crear(), t = hora(13, 2), l = marcar(null, "finanzas", "sesion1", "prensa", t).l;
   assert.deepEqual(van(e, "prensa", t, { linea: l }).map((y) => y.clase), ["llamada", "jefe"]); const [ll] = van(e, "prensa", t, { linea: l }); assert.equal(ll.titulo, "Beto te está llamando"); assert.equal(ll.vence, t + TIMBRA); assert.equal(de(van(e, "prensa", t + TIMBRA, { linea: l }), "llamada").length, 0);
   assert.equal(de(van(e, "operaciones", t, { linea: l }), "llamada").length, 0, "a los demás no se les cuenta");
-  const s = (x: Partial<Junta>): Junta => ({ ...abrirJunta({ id: "una-cosa", dia: 1, semilla: 3, hielo: [0, 1, 2], p: "finanzas", nombre: "Beto", lejos: false, ahora: t }), ...x });
+  const s = (x: Partial<Junta>): Junta => ({ ...abrirJunta({ id: "una-cosa", guion: { semilla: 3 }, dia: 1, semilla: 3, hielo: [0, 1, 2], p: "finanzas", nombre: "Beto", lejos: false, ahora: t }), ...x });
   const abierta = s({ gente: ["finanzas"], visto: { finanzas: t } }); assert.equal(abierta.abrio, t);
   assert.match(de(van(e, "deportiva", t + MIN, { juntas: [abierta] }), "sala")[0].titulo, /^Beto te espera en la sala$/); assert.equal(de(van(e, "prensa", t + MIN, { juntas: [abierta] }), "sala").length, 0, "a quien no firma no se le busca"); assert.equal(de(van(e, "finanzas", t + MIN, { juntas: [abierta] }), "sala").length, 0);
   const tarde = van(e, "deportiva", t + 6 * MIN, { juntas: [{ ...abierta, visto: { finanzas: t + 6 * MIN } }] }); assert.match(de(tarde, "sala")[0].titulo, /^Beto lleva 6 minutos esperándote$/); assert.equal(de(tarde, "sala").length, 1);

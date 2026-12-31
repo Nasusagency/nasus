@@ -5,7 +5,7 @@ import { ultimas } from "./compania";
 import { SIN, abrirJunta, anotar, entrarJunta, empezar, jugar, mirar, preguntasDe, resultado, verJunta, type Junta, type Jugada, type VistaJunta } from "./junta";
 import { conSala, conSemana, quienEs, senales, type Sala } from "./semana-store";
 import { cerrarPorJunta, citados, llegoAJunta, marcarSala, puedeJunta, type Semana } from "./semana";
-import { ACUERDOS } from "./semana-historia";
+import { guionDe, origenDe } from "./guion";
 
 /** Las juntas de cada partida (`academia_juntas`, 0110). Nunca escribe en consola lo que pasa en una junta. */
 export type RespuestaJunta =
@@ -19,7 +19,7 @@ async function conJunta(codigo: string, id: string, cookie: string | undefined, 
   if (!x || x === "nadie") return x;
   const { x: j, ...r } = x.r; return { p: x.p, s: x.s, r: { j, ...r } };
 }
-const cual = (id: string) => ACUERDOS.findIndex((a) => a.id === id);
+const cual = (e: Semana, id: string) => guionDe(e).acuerdos.findIndex((a) => a.id === id);
 const marca = (codigo: string, id: string, j: Junta | null) => conSemana(codigo, (e) => ({ e: marcarSala(e, id, j?.gente.length ? { gente: j.gente, inicio: j.inicio } : null) }));
 /** Nadie dentro, o todos se fueron sin empezar: se puede abrir otra. */
 const sola = (j: Junta | null, ahora: number) => !j || !j.gente.length || (j.etapa === "sala" && j.gente.every((p) => ahora - (j.visto[p] ?? 0) > SIN));
@@ -66,7 +66,7 @@ export async function hacerEnSala(codigo: string, id: string, cookie: string | u
       if (j?.gente.includes(p)) return mirar(j, p, ahora);
       if (b.a === "abrir") {
         if (j && !sola(j, ahora)) return { j, guardar: false, error: `${j.quien[j.gente[0]]!.nombre} ya abrió la sala. Pídele los cuatro números.` };
-        llego = true; return { j: abrirJunta({ id, dia: s.e.dia, semilla: randomInt(2 ** 32), hielo: preguntasDe(s.e.semilla, cual(id)), p, ...yo, ahora }) };
+        llego = true; return { j: abrirJunta({ id, guion: origenDe(s.e), dia: s.e.dia, semilla: randomInt(2 ** 32), hielo: preguntasDe(s.e.semilla, cual(s.e, id)), p, ...yo, ahora }) };
       }
       if (!j || sola(j, ahora)) return { j, guardar: false, error: "Esa sala ya se cerró. Ábrela tú." };
       const v = entrarJunta(j, p, b.clave, yo, ahora); llego = !v.error; return v;

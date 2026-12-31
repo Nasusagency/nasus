@@ -4,17 +4,17 @@
  */
 import type { AvisoDado } from "./avisos-store";
 import type { Celda, HojaXlsx } from "@/lib/excel/escribir";
-import { LISTA_PUESTOS, PUESTOS, type Puesto } from "./futbol";
+import { LISTA_PUESTOS, type Puesto } from "./futbol";
+import { acuerdoDe, type Guion } from "./guion";
 import type { Medida } from "./juegos";
-import { acuerdo } from "./semana-historia";
 
 export type Dato = { dia: number; junta: string | null; puesto: Puesto; tipo: string; dato: Medida; creado_at?: string };
 export const FACTORES = {
-  entenderse: ["Entenderse con otros", "Rondas de El infiltrado, La caja fuerte y Retrato hablado"],
+  entenderse: ["Entenderse con otros", "Rondas de El infiltrado, La caja fuerte, Retrato hablado, Del 1 al 100 y Dibújalo"],
   compartir: ["Compartir lo que sabe", "Qué hizo con su carta en cada junta. Avisar sin exponer a la persona cuenta igual que contarlo todo"],
   cambiar: ["Cambiar de idea con razones", "Votos que se mueven después de platicar, cuando los demás opinaban otra cosa"],
   sostener: ["Sostener lo que piensa", "Mantener su voto cuando nadie más opina igual, o pedir que se vuelva a hablar antes de firmar"],
-  cooperar: ["Cooperar", "Lo que pone en La caja común, con y sin tentación"],
+  cooperar: ["Cooperar", "Lo que pone en La caja común, con y sin tentación, y El trueque"],
   cara: ["Dar la cara", "Ofrecerse a dar la mala noticia, contar lo delicado y no engañar al jefe"],
   afecta: ["Ver a quién le afecta", "Aciertos en «¿A quién le duele?»"],
   numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final"],
@@ -61,6 +61,10 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
         if (d.juego === "retrato") pon("entenderse", d.papel === "describe" ? n(d.le_atinaron) / 100 : si(d.acerto));
         if (d.juego === "orden") pon("organizarse", d.gano ? 1 - Math.min(2, n(d.fallas)) / 4 : 0);
         if (d.juego === "comun") pon("cooperar", n(d.puso) / 10);
+        if (d.juego === "escala") pon("entenderse", si(d.acerto));
+        if (d.juego === "dibujalo") pon("entenderse", Math.max(0, Math.min(1, (n(d.parecido) - 60) / 30)));
+        // En el trueque cuenta que haya alcanzado para todos y, si no, haberle dado a alguien algo sin que le tocara nada.
+        if (d.juego === "trueque") pon("cooperar", d.gano ? 1 : n(d.favores) ? 0.6 : 0.2);
         if (d.juego === "cuanto") { pon("numeros", 1 - Math.min(100, n(d.ojo_falla)) / 100); pon("numeros", d.a_la_primera ? 1 : d.acerto ? 0.6 : 0); }
         break;
       case "carta": {
@@ -111,10 +115,10 @@ const BUSCO: Record<string, string> = { llamada: "Le marcaron", fuera: "Se sali�
 const minutos = (x: AvisoDado) => (x.volvio_at ? Math.max(0, Math.round((Date.parse(x.volvio_at) - Date.parse(x.creado_at)) / 6_000) / 10) : null);
 const mitad = (x: number[]) => (x.length ? x.sort((a, b) => a - b)[Math.floor((x.length - 1) / 2)] : null);
 /** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
-export function hojas(club: string, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = []): HojaXlsx[] {
-  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${PUESTOS[p].nombre})`);
+export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = []): HojaXlsx[] {
+  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
   // Si un puesto cambió de persona, lo de antes sale con el apodo de quien lo hizo.
-  const era = new Map<Dato, string>(), hoy = { ...apodos }; for (const x of [...datos].reverse()) { era.set(x, hoy[x.puesto] ?? PUESTOS[x.puesto].nombre); if (x.tipo === "relevo") hoy[x.puesto] = String(x.dato.antes ?? "") || undefined; }
+  const era = new Map<Dato, string>(), hoy = { ...apodos }; for (const x of [...datos].reverse()) { era.set(x, hoy[x.puesto] ?? g.puestos[x.puesto].nombre); if (x.tipo === "relevo") hoy[x.puesto] = String(x.dato.antes ?? "") || undefined; }
   const claves = [...new Set(datos.flatMap((x) => Object.keys(x.dato)))].filter((k) => k !== "acuerdo" && k !== "antes").sort(), fin = datos.filter((x) => x.tipo === "junta_termina"), juntas = [...new Set(fin.map((x) => x.junta))];
   return [
     { nombre: "Resumen", anchos: [34, ...gente.map(() => 22), 70], filas: [
@@ -124,11 +128,11 @@ export function hojas(club: string, apodos: Partial<Record<Puesto, string>>, dat
       ["En cuántos días distintos", ...quien], ...f.map((k): Celda[] => [FACTORES[k][0], ...gente.map((p) => r.get(p)![k].dias)]),
     ] },
     { nombre: "Juntas", anchos: [30, 6, 10, 10, 10, 12, 60], filas: [["Acuerdo", "Día", "Minutos juntos", "Rondas", "Ganadas", "Votaciones", "Quiénes estuvieron"],
-      ...juntas.map((id): Celda[] => { const x = fin.filter((y) => y.junta === id), d = x[0].dato; return [acuerdo(id ?? "")?.asunto ?? id, x[0].dia, n(d.min), n(d.rondas), n(d.ganadas), n(d.vueltas), x.map((y) => `${era.get(y)}${y.dato.firmo ? "" : " (no firmó)"}`).join(", ")]; })] },
+      ...juntas.map((id): Celda[] => { const x = fin.filter((y) => y.junta === id), d = x[0].dato; return [acuerdoDe(g, id ?? "")?.asunto ?? id, x[0].dia, n(d.min), n(d.rondas), n(d.ganadas), n(d.vueltas), x.map((y) => `${era.get(y)}${y.dato.firmo ? "" : " (no firmó)"}`).join(", ")]; })] },
     { nombre: "Decisiones", anchos: [6, 17, 16, 24, 22, 16, ...claves.map(() => 13)], filas: [["Día", "Hora (México)", "Apodo", "Puesto", "Acuerdo", "Qué hizo", ...claves],
-      ...datos.map((x): Celda[] => [x.dia, hora(x.creado_at), era.get(x)!, PUESTOS[x.puesto].nombre, String(x.junta ?? x.dato.acuerdo ?? ""), x.tipo, ...claves.map((k) => palabra(x.dato[k]))])] },
+      ...datos.map((x): Celda[] => [x.dia, hora(x.creado_at), era.get(x)!, g.puestos[x.puesto].nombre, String(x.junta ?? x.dato.acuerdo ?? ""), x.tipo, ...claves.map((k) => palabra(x.dato[k]))])] },
     { nombre: "Avisos", anchos: [34, 17, 16, 24, 34, 18], filas: [["Solo de quien los prendió. Lo que tardó en volver se cuenta desde que salió el aviso."], [], ["", ...quien],
       ["Avisos que le llegaron", ...gente.map((p) => avisos.filter((x) => x.puesto === p).length)], ["Minutos en volver (lo más normal)", ...gente.map((p): Celda => mitad(avisos.filter((x) => x.puesto === p).map(minutos).filter((x) => x !== null)))], [],
-      ["Por qué se le buscó", "Hora (México)", "Apodo", "Puesto", "Día", "Minutos en volver"], ...avisos.map((x): Celda[] => [BUSCO[x.clase] ?? x.clase, hora(x.creado_at), apodos[x.puesto] ?? "", PUESTOS[x.puesto].nombre, x.dia, minutos(x) ?? "no volvió"])] },
+      ["Por qué se le buscó", "Hora (México)", "Apodo", "Puesto", "Día", "Minutos en volver"], ...avisos.map((x): Celda[] => [BUSCO[x.clase] ?? x.clase, hora(x.creado_at), apodos[x.puesto] ?? "", g.puestos[x.puesto].nombre, x.dia, minutos(x) ?? "no volvió"])] },
   ];
 }

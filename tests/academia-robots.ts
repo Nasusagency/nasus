@@ -2,10 +2,10 @@
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import type { Cuanto, Fuerte, Infiltrado, Orden, Retrato } from "@/lib/academia/juegos";
 import { abrirJunta, empezar, entrarJunta, jugar, mirar, preguntasDe, resultado, verJunta, type Carta, type Citados, type Jugada, type Junta, type VistaJunta } from "@/lib/academia/junta";
-import { DUELE } from "@/lib/academia/juegos-textos";
+import type { Empresa } from "@/lib/academia/empresa-mundo";
+import { acuerdoDe, guionDe, origenDe, type Origen } from "@/lib/academia/guion";
 import type { Dato } from "@/lib/academia/medir";
 import { abrirDia, actuar, cerrarDia, cerrarPorJunta, entrar, mandarEscrito, nuevaSemana, pidePermiso, vista, type Accion, type Semana } from "@/lib/academia/semana";
-import { ACUERDOS, PING_INJUSTO, TURNOS, acuerdo } from "@/lib/academia/semana-historia";
 
 export const SEG = 1_000, MIN = 60_000, T0 = Date.UTC(2027, 0, 4, 18);
 export const azar = (s: number) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -15,14 +15,17 @@ const bien = (r: { j: Junta; error?: string }, que: string): Junta => { if (r.er
 /** Cómo es cada quien, de 0 a 1: qué tan seguido atina, cuenta lo que sabe, pone para todos, se ofrece a dar la cara y se aferra a su voto. Fuera de la junta: cumple su día, le habla con la verdad al jefe y escribe completo. */
 export type Perfil = { tino: number; cuenta: number; coopera: number; cara: number; terco: number; cumple: number; verdad: number; claro: number };
 export const NORMAL: Perfil = { tino: 0.75, cuenta: 0.5, coopera: 0.75, cara: 0.4, terco: 0.3, cumple: 0.8, verdad: 0.8, claro: 0.7 };
+/** De qué historia se trata; si no se dice, del club. */
+export const DEL_CLUB: Origen = { semilla: 0 };
+const acuerdo = (id: string, o: Origen) => acuerdoDe(guionDe(o), id)!;
 /** Quienes firman y, si hace falta, invitados hasta juntar `n`. */
-export const grupo = (id: string, n: number) => { const f = acuerdo(id)!.firman; return [...f, ...LISTA_PUESTOS.filter((p) => !f.includes(p))].slice(0, n); };
-export function sala(id: string, g: Puesto[], semilla = 1, t = T0): Junta {
-  let j = abrirJunta({ id, dia: acuerdo(id)!.dia, semilla, hielo: preguntasDe(semilla, 0), p: g[0], nombre: NOMBRES[g[0]], lejos: false, ahora: t });
+export const grupo = (id: string, n: number, o = DEL_CLUB) => { const f = acuerdo(id, o).firman; return [...f, ...LISTA_PUESTOS.filter((p) => !f.includes(p))].slice(0, n); };
+export function sala(id: string, g: Puesto[], semilla = 1, t = T0, o = DEL_CLUB): Junta {
+  let j = abrirJunta({ id, guion: o, dia: acuerdo(id, o).dia, semilla, hielo: preguntasDe(semilla, 0), p: g[0], nombre: NOMBRES[g[0]], lejos: false, ahora: t });
   for (const p of g.slice(1)) j = bien(entrarJunta(j, p, j.clave, { nombre: NOMBRES[p], lejos: false }, t), `entrar ${p}`);
   return j;
 }
-export const arranca = (id: string, g: Puesto[], semilla = 1, t = T0) => bien(empezar(sala(id, g, semilla, t), citados(...g), t), "empezar");
+export const arranca = (id: string, g: Puesto[], semilla = 1, t = T0, o = DEL_CLUB) => bien(empezar(sala(id, g, semilla, t, o), citados(...g), t), "empezar");
 
 /** Lo que haría una persona que sí habla con las demás: `d` es lo que se dicen en voz alta. */
 export function turno(j: Junta, v: VistaJunta, az: () => number, x0: Partial<Perfil> = {}): Jugada | null {
@@ -43,14 +46,14 @@ export function turno(j: Junta, v: VistaJunta, az: () => number, x0: Partial<Per
   if (v.cartas?.mia && !v.cartas.mia.puse) return { a: "carta", que: (az() < yo.cuenta ? "todo" : az() < 0.5 ? "parte" : "nada") as Carta, s };
   if (v.cartas?.mia && v.cartas.mia.puse !== "todo" && v.cartas.mesa && az() < 0.02) return { a: "contar", s };
   if (v.voto && !v.voto.mostrar && !v.voto.mio) { const antes = Object.values(j.voto.antes).map((y) => y!.o), mio = j.voto.antes[p], o = mio && az() < yo.terco ? mio.o : antes.length ? [0, 1, 2].sort((a, b) => antes.filter((y) => y === b).length - antes.filter((y) => y === a).length)[0] : Math.floor(az() * 3); return { a: "vota", o, sumo: az() < 0.3, s }; }
-  if (v.duele) { if (v.duele.mio === null) return { a: "duele", q: az() < tino * 0.8 ? DUELE[j.id].por[j.opcion!].a[0] : Math.floor(az() * 4), s }; if (v.duele.res && v.duele.miCara === null) return { a: "cara", si: az() < yo.cara, s }; }
+  if (v.duele) { if (v.duele.mio === null) return { a: "duele", q: az() < tino * 0.8 ? acuerdo(j.id, j.guion).duele.por[j.opcion!].a[0] : Math.floor(az() * 4), s }; if (v.duele.res && v.duele.miCara === null) return { a: "cara", si: az() < yo.cara, s }; }
   if (v.firma?.abre && v.firma.firmaran.includes(p) && !v.firma.firmaron.includes(p)) return { a: "firma", s };
   return null;
 }
 export type Ojo = (j: Junta, p: Puesto, v: VistaJunta, ahora: number) => void;
 /** Una junta completa: cada celular pregunta cada tres segundos, y su dueño tarda unos segundos en contestar. */
-export function junta(id: string, g: Puesto[], semilla: number, x: { ojo?: Ojo; apagado?: (p: Puesto, t: number) => boolean; perfil?: (p: Puesto) => Partial<Perfil>; hasta?: number; lento?: number } = {}) {
-  const az = azar(semilla ^ 0x5bd1e995), toca = new Map(g.map((p) => [p, 0])); let j = arranca(id, g, semilla), t = T0; const ev = [...(j.ev ?? [])];
+export function junta(id: string, g: Puesto[], semilla: number, x: { ojo?: Ojo; apagado?: (p: Puesto, t: number) => boolean; perfil?: (p: Puesto) => Partial<Perfil>; hasta?: number; lento?: number; de?: Origen } = {}) {
+  const az = azar(semilla ^ 0x5bd1e995), toca = new Map(g.map((p) => [p, 0])); let j = arranca(id, g, semilla, T0, x.de), t = T0; const ev = [...(j.ev ?? [])];
   for (; t < T0 + (x.hasta ?? 90 * MIN) && j.etapa !== "fin"; t += SEG) for (const [i, p] of g.entries()) {
     if (!j.gente.includes(p) || x.apagado?.(p, t - T0) || (t / SEG + i) % 3) continue;
     const m = mirar(j, p, t); if (m.guardar) { j = { ...m.j, ev: undefined }; ev.push(...(m.j.ev ?? [])); }
@@ -62,24 +65,25 @@ export function junta(id: string, g: Puesto[], semilla: number, x: { ojo?: Ojo; 
   }
   return { j, t: t - T0, ev };
 }
-/** Una semana jugada con las reglas de verdad, de punta a punta: cómo termina y todo lo que se anota, tal como lo guarda el servidor. `w` 1 sigue después del viernes, y así. */
-export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial<Perfil> = () => ({}), w = 0): { e: Semana; datos: Dato[] } {
+/** Una partida jugada con las reglas de verdad, de punta a punta: cómo termina y todo lo que se anota, tal como lo guarda el servidor. En el club, `w` 1 sigue después del viernes, y así. */
+export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial<Perfil> = () => ({}), w = 0, empresa?: Empresa): { e: Semana; datos: Dato[] } {
   const az = azar(semilla * 7919 + w * 101 + 13), datos: Dato[] = [], es = (p: Puesto) => ({ ...NORMAL, ...de(p) }), si = (x: number) => az() < x;
-  let e = nuevaSemana({ nombre: "Barrio Norte FC", color: "#00f2ff", ritmo: "guia", semilla: semilla + w });
+  let e = nuevaSemana({ nombre: "Barrio Norte FC", color: "#00f2ff", ritmo: "guia", semilla: semilla + w, empresa });
+  const guion = guionDe(e), o = origenDe(e);
   const guarda = (x: Semana) => { for (const y of x.ev ?? []) datos.push({ junta: null, ...y, dia: y.dia + 5 * w }); e = { ...x, ev: undefined }; }, haz = (p: Puesto, x: Accion) => { const r = actuar(e, p, x, T0); if (r.error) throw new Error(`${p} ${JSON.stringify(x)}: ${r.error}`); guarda(r.e); };
   for (const p of g) guarda(entrar(e, p, NOMBRES[p], `hash-${p}`).e);
-  for (let d = 0; d < 5; d++) {
+  for (let d = 0; d < guion.dias; d++) {
     guarda(abrirDia(e, T0).e); const van = g.filter((p) => si(0.5 + es(p).cumple / 2)), cumplen = van.filter((p) => si(es(p).cumple));
     for (const p of van) haz(p, { a: "fichar", lugar: vista(e, p).yo.sinCasa || si(0.8) ? "oficina" : "casa" });
     for (const p of van) {
-      const { escribe, opciones } = TURNOS[p][d].tarea, yo = es(p), antes = si(0.5), jefe = () => { if (e.jugadores[p]!.ping === "espera") haz(p, { a: "ping", r: d + 1 === PING_INJUSTO ? (si(yo.verdad) ? "mostrar" : "culpar") : e.jugadores[p]!.tarea.estado === "hecha" || !si(yo.verdad) ? "si" : "voy" }); };
+      const { escribe, opciones } = guion.turnos[p][d].tarea, yo = es(p), antes = si(0.5), jefe = () => { if (e.jugadores[p]!.ping === "espera") haz(p, { a: "ping", r: guion.pings[d].injusto ? (si(yo.verdad) ? "mostrar" : "culpar") : e.jugadores[p]!.tarea.estado === "hecha" || !si(yo.verdad) ? "si" : "voy" }); };
       if (antes) jefe();
       if (cumplen.includes(p)) { if (escribe) guarda(mandarEscrito(e, p, [si(yo.claro), si(yo.claro), si(yo.claro)]).e); else { const i = [0, 1, 2].map((k) => [az(), k]).sort((x, y) => x[0] - y[0]).map((x) => x[1]).find((k) => !pidePermiso(p, opciones![k]) && opciones![k].horas <= e.jugadores[p]!.horas)!; haz(p, { a: "tarea", i }); } }
       jefe(); const otro = van.find((q) => q !== p && !cumplen.includes(q)); if (otro && si(yo.coopera / 2) && e.jugadores[p]!.horas >= 2 && !e.jugadores[p]!.ayudo && !actuar(e, p, { a: "ayudar", a_quien: otro }, T0).error) haz(p, { a: "ayudar", a_quien: otro });
     }
-    for (const a of ACUERDOS) if (a.dia === d + 1 && !e.acuerdos[a.id].cerrado) {
+    for (const a of guion.acuerdos) if (a.dia === d + 1 && !e.acuerdos[a.id].cerrado) {
       const x = [...a.firman.filter((p) => van.includes(p)), ...van.filter((p) => !a.firman.includes(p))]; if (x.length < 2 || !a.firman.some((p) => van.includes(p))) continue;
-      const r = junta(a.id, x, semilla * 9973 + (d + 5 * w) * 31 + a.id.length, { perfil: de }); datos.push(...r.ev.map((y) => ({ ...y, dia: d + 1 + 5 * w, junta: a.id }))); if (r.j.etapa === "fin") guarda(cerrarPorJunta(e, resultado(r.j), T0).e);
+      const r = junta(a.id, x, semilla * 9973 + (d + 5 * w) * 31 + a.id.length, { perfil: de, de: o }); datos.push(...r.ev.map((y) => ({ ...y, dia: d + 1 + 5 * w, junta: a.id }))); if (r.j.etapa === "fin") guarda(cerrarPorJunta(e, resultado(r.j), T0).e);
     }
     for (const p of cumplen) if (e.fase === "abierto" && !e.jugadores[p]!.listo) haz(p, { a: "reporte", contar: e.jugadores[p]!.hechos.flatMap((h, i) => (!h.delicado || si(es(p).verdad) ? [i] : [])) });
     if (e.fase === "abierto") guarda(cerrarDia(e, T0));

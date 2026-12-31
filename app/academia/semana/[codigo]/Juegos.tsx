@@ -1,54 +1,22 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Puesto } from "@/lib/academia/futbol";
 import type { VistaJuego } from "@/lib/academia/juegos";
 import type { VistaJunta } from "@/lib/academia/junta";
 import Cara from "../../_ui/Cara";
 import { Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
+import { Dibujalo, Escala, Mentira, Trueque } from "./JuegosMas";
+import { Caritas, Esperan, Nota, Solo, elegida, lista, nombreDe, opcion, reloj, senalo, suyo, type De, type Manda } from "./PiezasJuego";
 
-export type Manda = (x: { a: string } & Record<string, unknown>) => void;
-export const lista = (x: string[]) => new Intl.ListFormat("es-MX").format(x);
-export const reloj = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1_000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-export const opcion = "mi-press w-full rounded-xl border-2 border-white/12 bg-[#12121b] p-4 text-left text-base font-bold leading-snug transition-colors hover:border-[var(--club)] disabled:opacity-45 sm:text-lg";
-const elegida = "!border-[var(--club)] !bg-white/[0.08] !opacity-100";
-export const nombreDe = (v: VistaJunta, p: Puesto) => v.gente.find((g) => g.p === p)?.nombre ?? "Alguien";
-const suyo = (v: VistaJunta, p: Puesto) => (p === v.yo ? "Tú" : nombreDe(v, p));
+export { Caritas, Esperan, lista, nombreDe, opcion, reloj, useVan, type Manda } from "./PiezasJuego";
 
-/** Quién señaló a quién, dicho desde quien lo lee: «Señalaste a Ana», «Te señaló», «Señaló a Beto». */
-const senalo = (v: VistaJunta, p: Puesto, a: Puesto | "nadie" | null | undefined) => { const tu = p === v.yo; return !a || a === "nadie" ? `No ${tu ? "señalaste" : "señaló"} a nadie` : a === v.yo ? "Te señaló" : `${tu ? "Señalaste" : "Señaló"} a ${nombreDe(v, a)}`; };
-
-/** Milisegundos desde la última respuesta. Si el reloj está detenido, cero. */
-export function useVan(corre: boolean, llego: number): number {
-  const [x, setX] = useState({ de: 0, n: 0 });
-  useEffect(() => {
-    if (!corre) return;
-    const f = () => setX({ de: llego, n: Date.now() - llego }), t0 = setTimeout(f, 0), t = setInterval(f, 250);
-    return () => { clearTimeout(t0); clearInterval(t); };
-  }, [corre, llego]);
-  return corre && x.de === llego ? Math.min(Math.max(0, x.n), 12_000) : 0;
-}
-
-/** Las caras del equipo para señalar a alguien. */
-export function Caritas({ v, color, sin, elegido, elegir, pie }: { v: VistaJunta; color: string; sin?: Puesto; elegido: string | null; elegir: (p: Puesto) => void; pie?: (p: Puesto) => ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3">{v.gente.filter((g) => g.p !== sin).map((g) => <button key={g.p} type="button" aria-pressed={elegido === g.p} disabled={elegido !== null} onClick={() => elegir(g.p)} className={`${opcion} flex flex-col items-center gap-2 !p-3 text-center ${elegido === g.p ? elegida : ""}`}>
-    <Cara jugador={g.nombre} color={color} className="h-16 w-16 @xl:h-20 @xl:w-20" /><span>{suyo(v, g.p)}</span>{pie?.(g.p)}</button>)}</div>;
-}
-/** A quién se espera, con nombre: nadie se queda viendo una pantalla sin saber qué pasa. */
-export function Esperan({ v, van, texto = "Falta" }: { v: VistaJunta; van: Puesto[]; texto?: string }) {
-  const no = v.gente.filter((g) => !van.includes(g.p) && g.p !== v.yo).map((g) => g.nombre);
-  return <p role="status" className="mt-4 min-h-6 text-base text-zinc-400">{van.includes(v.yo) && no.length ? `${texto} ${lista(no)}…` : ""}</p>;
-}
-const Nota = ({ children }: { children: ReactNode }) => <p className="mt-3 text-base leading-relaxed text-zinc-300">{children}</p>;
-const Solo = ({ titulo, children }: { titulo: string; children: ReactNode }) => <div className="mt-5 rounded-xl border-l-4 border-[var(--club)] bg-white/[0.05] p-4"><p className="text-sm text-zinc-400">{titulo}</p>{children}</div>;
 /** Un dibujo de la caja fuerte: siete renglones de cuatro bits, en espejo. */
 function Dibujo({ g, className = "" }: { g: number; className?: string }) {
   const r: ReactNode[] = [];
   for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if ((g >> (y * 4 + (x < 4 ? x : 6 - x))) & 1) r.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} />);
   return <svg viewBox="0 0 7 7" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true" className={className}>{r}</svg>;
 }
-
-type De<K extends VistaJuego["j"]> = { v: VistaJunta; x: Extract<VistaJuego, { j: K }>; van: number; color: string; manda: Manda };
 
 function Infiltrado({ v, x, color, manda }: De<"infiltrado">) {
   const [ver, setVer] = useState(false), mio = x.turno === v.yo;
@@ -148,6 +116,7 @@ function Retrato({ v, x, van, color, manda }: De<"retrato">) {
 const QUEDO: Record<VistaJuego["j"], [string, string]> = {
   infiltrado: ["Le atinaron", "Se les fue"], orden: ["Quedó en orden", "No salió"], cuanto: ["Les salió la cuenta", "Faltó alguien"],
   comun: ["La caja creció", "La caja se quedó corta"], fuerte: ["Se abrió", "Se quedó cerrada"], retrato: ["Es esa cara", "No era esa"],
+  escala: ["Quedaron en orden", "Se les pasó más de uno"], dibujalo: ["Se parecen", "Salió otra cosa"], mentira: ["Cacharon la mentira", "Se la creyeron"], trueque: ["Todos completos", "Alguien se quedó sin lo suyo"],
 };
 /** La ronda en curso, o cómo quedó. */
 export function Ronda({ v, van, color, manda }: { v: VistaJunta; van: number; color: string; manda: Manda }) {
@@ -155,6 +124,7 @@ export function Ronda({ v, van, color, manda }: { v: VistaJunta; van: number; co
   return <>
     {j.gano !== null ? <p role="status" className={`mi-pop ${display} mt-2 block text-3xl font-bold @xl:text-4xl ${j.gano ? "text-[#00f2ff]" : "text-[#c4a882]"}`}>{QUEDO[x.j][j.gano ? 0 : 1]}</p>
       : quedan !== null && (j.limite! < 200_000 || quedan < 90_000) && <p className={`font-pixel mt-2 text-2xl tabular-nums ${quedan < 20_000 ? "text-[#c4a882]" : ""}`} aria-hidden="true">{reloj(quedan)}</p>}
-    {x.j === "infiltrado" ? <Infiltrado {...p} x={x} /> : x.j === "orden" ? <Orden {...p} x={x} /> : x.j === "cuanto" ? <Cuanto {...p} x={x} /> : x.j === "comun" ? <Comun {...p} x={x} /> : x.j === "fuerte" ? <Fuerte {...p} x={x} /> : <Retrato {...p} x={x} />}
+    {x.j === "infiltrado" ? <Infiltrado {...p} x={x} /> : x.j === "orden" ? <Orden {...p} x={x} /> : x.j === "cuanto" ? <Cuanto {...p} x={x} /> : x.j === "comun" ? <Comun {...p} x={x} /> : x.j === "fuerte" ? <Fuerte {...p} x={x} /> : x.j === "retrato" ? <Retrato {...p} x={x} />
+      : x.j === "escala" ? <Escala {...p} x={x} /> : x.j === "dibujalo" ? <Dibujalo key={x.describe} {...p} x={x} /> : x.j === "mentira" ? <Mentira {...p} x={x} /> : <Trueque {...p} x={x} />}
     {j.gano === null && <details className="mt-8 text-sm text-zinc-400"><summary className="min-h-11 cursor-pointer py-3">¿Cómo era?</summary><ol className="grid list-decimal gap-1 pl-5 leading-relaxed">{j.regla.map((r) => <li key={r}>{r}</li>)}</ol></details>}</>;
 }

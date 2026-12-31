@@ -222,18 +222,18 @@ function MiResultado({ codigo, volver }: { codigo: string; volver: () => void })
 
 const RESULTADO = "#resultado";
 function Final({ v, tel, codigo }: { v: Vista; tel: Tel; codigo: string }) {
-  const f = v.final!, [visto, setVisto] = useState(false), [mio, setMio] = useState(false), d = f.partido.nuestros - f.partido.suyos;
+  const f = v.final!, [visto, setVisto] = useState(!f.partido), [mio, setMio] = useState(false), d = f.partido ? f.partido.nuestros - f.partido.suyos : 0;
   // El «atrás» del celular regresa al partido en vez de salirse de la página.
   useEffect(() => { const va = () => { const si = location.hash === RESULTADO; setMio(si); if (!si) setVisto(true); scrollTo({ top: 0 }); }; const t = setTimeout(() => { if (location.hash === RESULTADO) va(); }, 0); window.addEventListener("popstate", va); return () => { clearTimeout(t); window.removeEventListener("popstate", va); }; }, []);
   if (mio) return <MiResultado codigo={codigo} volver={() => history.back()} />;
-  return <main className="mx-auto max-w-3xl px-5 py-8"><Cancha partido={f.partido} color={v.club.color} nombre={v.club.nombre} saltar={visto} onFin={() => setVisto(true)} />
+  return <main className="mx-auto max-w-3xl px-5 py-8">{f.partido && <Cancha partido={f.partido} color={v.club.color} nombre={v.club.nombre} saltar={visto} onFin={() => setVisto(true)} />}
     {!visto ? <button type="button" onClick={() => setVisto(true)} className="mt-4 min-h-11 w-full text-sm text-zinc-500">Saltar al resultado</button> : <div className="mi-entra">
-      <h1 className={`${display} mt-6 text-balance text-4xl font-bold leading-tight sm:text-5xl`}>{d > 0 ? "Ganaron." : d === 0 ? "Empataron." : "Perdieron."} {f.titulo}.</h1>
+      <h1 className={`${display} mt-6 text-balance text-4xl font-bold leading-tight sm:text-5xl`}>{!f.partido ? "" : d > 0 ? "Ganaron. " : d === 0 ? "Empataron. " : "Perdieron. "}{f.titulo}.</h1>
       <p className="mt-3 text-lg text-zinc-300">Fueron {f.gente.toLocaleString("es-MX")} personas. {f.neto >= 0 ? `Quedan ${pesos(f.neto)}.` : `Deben ${pesos(-f.neto)}.`} Cerraron {f.decididos} de {f.total} acuerdos.{f.juntas > 0 && ` Se juntaron ${f.juntas === 1 ? "una vez" : `${f.juntas} veces`}, ${f.minutos} minutos en total${f.deFrente === f.juntas ? ", siempre de frente" : `, ${f.deFrente} de frente`}.`}</p>
       <Cuentas v={v} />
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Lo que nadie estaba diciendo</h2>
       <ul className="mt-4 grid gap-3">{f.secretos.map((s) => <li key={s.puesto} className={`${tarjeta} flex gap-3 p-4`}><Cara jugador={s.nombre} color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[var(--club)]">{s.nombre}</p><p className="mt-1 text-base leading-relaxed">{s.texto}</p></div></li>)}
-        <li className={`${tarjeta} flex gap-3 p-4`}><Cara de="Ramiro" color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[#c4a882]">Ramiro</p><p className="mt-1 text-base leading-relaxed">{f.ramiro}</p></div></li></ul>
+        {f.cuentos.map((c) => <li key={c.de} className={`${tarjeta} flex gap-3 p-4`}><Cara de={c.de} color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[#c4a882]">{c.de}</p><p className="mt-1 text-base leading-relaxed">{c.texto}</p></div></li>)}</ul>
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Sus acuerdos, con todo sobre la mesa</h2>
       <div className="mt-4 grid gap-3">{f.acuerdos.map((a) => <details key={a.asunto} className={`${tarjeta} p-4`}><summary className="cursor-pointer text-lg font-bold">{a.asunto}<span className="block text-sm font-normal text-zinc-400">{a.eligio}</span></summary><p className="mt-3 text-base">{a.paso}</p><ul className="mt-3 grid gap-2 text-base text-zinc-300">{a.sabian.map((s) => <li key={s.nombre}><b className="text-[#f6f3ec]">{s.nombre} sabía:</b> {s.texto}</li>)}</ul></details>)}</div>
       <Tecla className="mt-12 w-full" onClick={() => { history.pushState(null, "", RESULTADO); setMio(true); scrollTo({ top: 0 }); }}>Ver cómo te fue a ti</Tecla>

@@ -2,12 +2,12 @@
  * Academia · el resultado de una persona: qué hizo, qué se le da, qué le toca practicar y con qué se demuestra. Puro y sin IA.
  * Sale igual para ella y para quien la acompaña, solo cambia la voz. Nunca trae a otra persona del equipo ni la compara.
  */
-import { DIAS } from "./dias";
-import { PUESTOS, type Puesto } from "./futbol";
+import { nombreDia } from "./dias";
+import type { Puesto } from "./futbol";
+import { acuerdoDe, type Guion } from "./guion";
 import { JUEGOS, type JuegoId } from "./juegos";
 import { CUANTAS, DE_QUE, DICE, EN_CASA, ESTADOS, MEJOR, PASO, type Estado, type Par, type Voz } from "./resultado-textos";
 import { FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
-import { acuerdo } from "./semana-historia";
 
 /**
  * De cuánto a cuánto se dice «vas bien» y desde cuánto «se te da». No es lo mismo en todo: nadie se ofrece siempre a dar la mala
@@ -25,12 +25,12 @@ const nivel = (v: number): 0 | 1 | 2 => (v >= 0.67 ? 2 : v >= 0.34 ? 1 : 0);
 export type Momento = { dia: number; en: string; f: Factor; bien: boolean; peso: number; dice: Par };
 const media = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
 /** Lo que vale la pena contar, ya en palabras. Un juego de diez rondas es un solo momento. */
-export function momentos(datos: Dato[], p: Puesto): Momento[] {
+export function momentos(datos: Dato[], p: Puesto, guion: Guion): Momento[] {
   const o: Momento[] = [], van = new Map<string, Dato[]>();
   for (const x of datos) if (x.puesto === p) { if (x.tipo === "relevo") van.clear(); const k = `${x.dia} ${x.tipo} ${x.junta ?? ""}`; van.set(k, [...(van.get(k) ?? []), x]); }
   const mios = evidencias(datos, p);
   for (const g of van.values()) {
-    const { dia, tipo, junta } = g[0], a = acuerdo(junta ?? "")?.asunto ?? "", d = g.map((x) => x.dato), pon = (f: Factor, bien: boolean, peso: number, dice: Par) => { o.push({ dia, en: tipo === "ronda" ? "" : a, f, bien, peso, dice }); };
+    const { dia, tipo, junta } = g[0], a = acuerdoDe(guion, junta ?? "")?.asunto ?? "", d = g.map((x) => x.dato), pon = (f: Factor, bien: boolean, peso: number, dice: Par) => { o.push({ dia, en: tipo === "ronda" ? "" : a, f, bien, peso, dice }); };
     const cuantas = (k: string, v: unknown) => d.filter((y) => y[k] === v).length;
     switch (tipo) {
       case "carta": {
@@ -83,22 +83,21 @@ export function cambio(o: Ocasion[], dias: number): { sube: boolean; antes: Ocas
   return varia && Math.abs(d) / Math.sqrt(varia * (1 / antes.length + 1 / despues.length)) >= CAMBIO.seguro ? { sube: d > 0, antes, despues } : null;
 }
 
-const nombreDia = (d: number) => `${DIAS[(d - 1) % DIAS.length]}${d > DIAS.length ? ` de la semana ${Math.ceil(d / DIAS.length)}` : ""}`;
-const deQue = (de: string): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : acuerdo(de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
+const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
 const LISTA = Object.keys(FACTORES) as Factor[];
 /** Lo que se anota solo, sin que la persona haya decidido nada. */
 const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia"]);
 
-export type Quien = { apodo: string; puesto: Puesto; club: { nombre: string; color: string } };
+export type Quien = { apodo: string; puesto: Puesto; club: { nombre: string; color: string }; guion: Guion };
 /** `dias` = cuántos días se han jugado. */
 export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
-  const i = voz === "tu" ? 0 : 1, p = q.puesto, m = medir(datos, p), desde = datos.findLastIndex((x) => x.puesto === p && x.tipo === "relevo"), mios = datos.slice(desde + 1).filter((x) => x.puesto === p), todos = momentos(datos, p), dichos = new Set<Momento>(), ya = new Map<string, number>();
+  const i = voz === "tu" ? 0 : 1, p = q.puesto, m = medir(datos, p), desde = datos.findLastIndex((x) => x.puesto === p && x.tipo === "relevo"), mios = datos.slice(desde + 1).filter((x) => x.puesto === p), todos = momentos(datos, p, q.guion), dichos = new Set<Momento>(), ya = new Map<string, number>();
   const hechas = (o: Ocasion[]) => o.filter((x) => nivel(x.v) === 2).length;
   const linea = (f: Factor) => {
     const x: Medido = m[f], e = x.valor === null ? null : estadoDe(f, x.valor), c = cambio(x.ocasiones, dias);
     return {
       f, nombre: DICE[f].nombre[i], estado: e, etiqueta: e && ESTADOS[e][i], dice: e && DICE[f][e][i], valor: x.valor, decisiones: x.de, dias: x.dias, si: hechas(x.ocasiones), medias: x.ocasiones.filter((o) => nivel(o.v) === 1).length, veces: x.ocasiones.length,
-      puntos: [...x.ocasiones].sort((a, b) => a.dia - b.dia).map((o) => ({ dia: o.dia, nivel: nivel(o.v), que: `${nombreDia(o.dia)}. ${deQue(o.de)[i]}` })),
+      puntos: [...x.ocasiones].sort((a, b) => a.dia - b.dia).map((o) => ({ dia: o.dia, nivel: nivel(o.v), que: `${nombreDia(o.dia)}. ${deQue(o.de, q.guion)[i]}` })),
       cambio: c && `${c.sube ? "Subió" : "Bajó"}: al principio ${hechas(c.antes)} de ${c.antes.length}, al final ${hechas(c.despues)} de ${c.despues.length}.`,
     };
   };
@@ -117,7 +116,7 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const juntas = mios.filter((x) => x.tipo === "junta_termina"), entro = mios.filter((x) => x.tipo === "junta_empieza"), con = (x: Dato) => datos.filter((y) => y.tipo === "junta_empieza" && y.junta === x.junta && y.dia === x.dia && y.puesto !== p), minutos = (t: string) => mios.filter((x) => x.tipo === t).reduce((s, x) => s + (Number(x.dato.min) || 0), 0);
   const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia");
   return {
-    voz, apodo: q.apodo, club: q.club, cargo: PUESTOS[p].nombre, hace: PUESTOS[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
+    voz, apodo: q.apodo, club: q.club, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
     /** Lo que más importa aquí: cuánto habló y con cuánta gente. */
     convivio: { minutos: minutos("junta_termina") + minutos("se_fue"), juntas: juntas.length, personas: new Set(entro.flatMap((x) => con(x).map((y) => y.puesto))).size, deFrente: new Set(entro.filter((x) => !x.dato.lejos && con(x).some((y) => !y.dato.lejos)).map((x) => `${x.dia} ${x.junta}`)).size, llamadas: llamadas.length, minLlamadas: Math.round(llamadas.reduce((s, x) => s + (Number(x.dato.seg) || 0), 0) / 60), llego: llego.filter((x) => x.dato.llego).length, dias: llego.length },
     mejor: MEJOR[altos.length ? "alto" : "medio"][i], fuertes, practicar, lineas: sabidas, faltan: lineas.filter((x) => x.valor === null).map(pendiente),

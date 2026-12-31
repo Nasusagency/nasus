@@ -1,20 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { JUEGOS, JUEGO_DE, MONEDAS, destaparCaja, solucionesDe, type Comun, type Cuanto, type Fuerte, type Infiltrado, type JuegoId, type Orden, type Retrato, type VistaJuego } from "@/lib/academia/juegos";
-import { CLASE, DUELE, HIELO, LISTAS, PALABRAS, PROBLEMAS } from "@/lib/academia/juegos-textos";
+import { JUEGOS, MONEDAS, destaparCaja, solucionesDe, type Comun, type Contexto, type Cuanto, type Fuerte, type Infiltrado, type JuegoId, type Orden, type Retrato, type VistaJuego } from "@/lib/academia/juegos";
+import { CLASE, DUELE, HIELO, JUEGO_CLUB, LISTAS, PALABRAS, PROBLEMAS } from "@/lib/academia/juegos-textos";
 import { ACUERDOS } from "@/lib/academia/semana-historia";
 
 const azar = (s: number) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const grupo = (n: number) => LISTA_PUESTOS.slice(0, n), GRUPOS = [2, 3, 4, 5];
+const CTX: Contexto = { semilla: 1, parte: [0, 1], listas: LISTAS, problemas: PROBLEMAS };
 /** Arma `n` rondas seguidas como en una junta. */
-function rondas<D>(id: JuegoId, g: Puesto[], semilla: number, n: number): D[] { const az = azar(semilla), usadas: number[] = [], out: D[] = []; for (let i = 0; i < n; i++) out.push(JUEGOS[id].nueva(g, i, az, out[i - 1] ?? null, usadas) as D); return out; }
+function rondas<D>(id: JuegoId, g: Puesto[], semilla: number, n: number): D[] { const az = azar(semilla), usadas: number[] = [], out: D[] = []; for (let i = 0; i < n; i++) out.push(JUEGOS[id].nueva(g, i, az, out[i - 1] ?? null, usadas, CTX) as D); return out; }
 const ver = <J extends VistaJuego["j"]>(id: J, d: unknown, p: Puesto, g: Puesto[], t = 0, fin = false) => JUEGOS[id].ver(d, p, g, t, fin) as Extract<VistaJuego, { j: J }>;
 
 test("textos: cada acuerdo tiene su juego, a quién le duele y qué clase de secreto trae cada quien", () => {
-  assert.equal(new Set(Object.values(JUEGO_DE)).size, 6);
+  assert.equal(new Set(Object.values(JUEGO_CLUB)).size, 6);
   for (const a of ACUERDOS) {
-    assert.ok(JUEGOS[JUEGO_DE[a.id]], a.id); assert.deepEqual(Object.keys(CLASE[a.id]).sort(), Object.keys(a.sabes).sort(), a.id);
+    assert.ok(JUEGOS[JUEGO_CLUB[a.id]], a.id); assert.deepEqual(Object.keys(CLASE[a.id]).sort(), Object.keys(a.sabes).sort(), a.id);
     const d = DUELE[a.id]; assert.equal(new Set(d.quienes).size, 4); for (const p of d.por) { assert.ok(p.a.length && p.a.every((i) => i >= 0 && i < 4)); assert.ok(p.porque.length > 20); }
     // Lo que se destapa ahí no puede contar el secreto de nadie: Cometa lesionado, la nómina incompleta o el favor de Ramiro.
     if (a.id !== "cometa") assert.ok(!/Cometa|tobillo|nómina|recibos|favor/.test(JSON.stringify(d)), a.id);
@@ -87,8 +88,8 @@ test("La caja común: poner conviene a todos, no poner le conviene a uno, y nada
     const fin = destaparCaja(x, g); assert.equal(fin.rondas.at(-1)!.puso[g[0]], 0); assert.equal(fin.rondas.at(-1)!.puso[g[1]], MONEDAS);
   }
   // El saldo pasa de una ronda a otra y con la tentación se cobra el extra.
-  const g = grupo(3), az = azar(9), J = JUEGOS.comun; let d = J.nueva(g, 0, az, null, []) as Comun; for (const p of g) J.jugar(d, p, { pone: 10 }, g, 0); assert.equal(d.saldo[g[0]], 20);
-  d = { ...(J.nueva(g, 1, az, d, []) as Comun), tienta: g[0] }; for (const p of g) J.jugar(d, p, { pone: p === g[0] ? 0 : 10 }, g, 0); assert.equal(d.saldo[g[0]], 20 + 10 + 13 + 8); assert.equal(d.saldo[g[1]], 20 + 13); assert.equal(J.medir(d, g)[g[0]]!.tentado, true);
+  const g = grupo(3), az = azar(9), J = JUEGOS.comun; let d = J.nueva(g, 0, az, null, [], CTX) as Comun; for (const p of g) J.jugar(d, p, { pone: 10 }, g, 0); assert.equal(d.saldo[g[0]], 20);
+  d = { ...(J.nueva(g, 1, az, d, [], CTX) as Comun), tienta: g[0] }; for (const p of g) J.jugar(d, p, { pone: p === g[0] ? 0 : 10 }, g, 0); assert.equal(d.saldo[g[0]], 20 + 10 + 13 + 8); assert.equal(d.saldo[g[1]], 20 + 13); assert.equal(J.medir(d, g)[g[0]]!.tentado, true);
 });
 
 test("La caja fuerte: una sola columna trae todos los botones, y a cada quien le falta la mitad del dato", () => {

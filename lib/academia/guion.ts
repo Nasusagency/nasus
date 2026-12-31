@@ -1,0 +1,88 @@
+/**
+ * Academia · el guion de una partida: cuántos días dura, cómo se llama cada puesto, qué le toca a cada quien, qué hay que acordar
+ * y qué pasa cada noche. El club es uno escrito a mano; una empresa se arma sola con lo que vende, dónde y cómo la encuentran.
+ * El motor (`semana.ts`) no sabe de qué trata la historia. Trae los secretos de todos: solo lo usa el servidor.
+ */
+import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
+import type { Az, Contexto, JuegoId } from "./juegos";
+import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
+import type { Semana } from "./semana";
+import { CLUB } from "./club";
+
+export type Efecto = {
+  caja?: number; aficion?: number; animo?: number; confianza?: number;
+  /** En el club, qué tan fuerte llega el equipo al partido. En una empresa, piezas listas para el pedido grande. */
+  fuerza?: number;
+  /** De quien lo hace: lo que piensa de esa persona el jefe y el resto del equipo. */
+  jefe?: number; equipo?: number; bandera?: string;
+};
+/** `delicado` = algo que al jefe no le va a gustar. Si no se lo cuentan, se entera después y sale peor. */
+export type Opcion = { texto: string; horas: number; efecto: Efecto; paso: string; delicado?: string };
+/** Un correo que escribe la persona y revisa la IA (o ella misma, si la IA no contesta). */
+export type Escrito = { pide: string; trae: [string, string, string]; personaje: string; niveles: Record<Nivel, { efecto: Efecto; paso: string }> };
+/**
+ * Un correo que se arma con frases ya escritas: no usa IA. Cada frase dice cuál de las tres cosas que hacen falta trae (0, 1 o 2);
+ * `paja` no estorba ni ayuda y `mal` echa a perder el correo.
+ */
+export type Armado = { pide: string; trae: [string, string, string]; frases: readonly (readonly [texto: string, que: 0 | 1 | 2 | "paja" | "mal"])[]; niveles: Record<Nivel, { efecto: Efecto; paso: string }> };
+export type Tarea = { de: string; asunto: string; cuerpo: string; opciones?: readonly [Opcion, Opcion, Opcion]; escribe?: Escrito; arma?: Armado };
+/** Mensaje privado al llegar. Los de `oficina` solo los oye quien fue. */
+export type Nota = { de: string; texto: string; oficina?: true };
+export type Dia = { notas: readonly Nota[]; tarea: Tarea };
+
+export type OpcionAcuerdo = { texto: string; efecto: Efecto; paso: string };
+export type Duele = { quienes: readonly [string, string, string, string]; por: readonly [Pago, Pago, Pago] };
+export type Acuerdo = {
+  id: string; dia: number; asunto: string; cuerpo: string;
+  /** Quiénes tienen que firmar. Con `minimo` basta con esa cantidad, siempre que firme `forzoso`. */
+  firman: Puesto[]; minimo?: number; forzoso?: Puesto;
+  /** Lo que solo ese puesto sabe del asunto. Cada quien decide cuánto cuenta. */
+  sabes: Partial<Record<Puesto, string>>;
+  opciones: readonly [OpcionAcuerdo, OpcionAcuerdo, OpcionAcuerdo];
+  nadie: OpcionAcuerdo;
+  /** Lo que resuelve el becario si todos los puestos que firman están vacantes: lo prudente, nunca lo mejor. */
+  becario: 0 | 1 | 2;
+  /** El juego de esa junta, qué clase de cosa sabe cada quien, cómo se oye si lo cuenta y a quién le duele cada decisión. */
+  juego: JuegoId; clase: Partial<Record<Puesto, Clase>>; cuenta: Partial<Record<Puesto, string>>; duele: Duele;
+};
+/** Sale el primero de ese día que aplique; el último siempre aplica (`si` vacío). */
+export type Titular = { dia: number; si: string; titular: string; nota: string };
+/** Lo que el jefe pregunta cada día en el peor momento. Con `casa`, si la persona trabaja desde casa. `injusto`: reclama algo que no es cierto. */
+export type Ping = { texto: string; casa?: string; injusto?: true };
+export type LineaNoche = { texto: string; monto?: number };
+export type Cierre = { titulo: string; secretos: Record<Puesto, string>; /** Lo que nadie supo completo. */ cuentos: { de: string; texto: string }[]; partido: Partido | null; pedido: { van: number; de: number } | null };
+
+export type Guion = {
+  tipo: "club" | "empresa"; semilla: number; jefe: string;
+  /** Cuántas sesiones dura. */
+  dias: number;
+  empieza: Medidas;
+  puestos: Record<Puesto, { nombre: string; hace: string }>;
+  /** Cómo se llaman aquí las tres barras. */
+  barras: { aficion: string; animo: string; confianza: string };
+  diario: string;
+  /** Cómo se avisa que ya acabó todo. */
+  termina: string;
+  turnos: Record<Puesto, readonly Dia[]>;
+  acuerdos: readonly Acuerdo[];
+  titulares: readonly Titular[];
+  /** Las listas y las cuentas de los juegos de la junta, con cosas de esta historia. */
+  listas: readonly Lista[]; problemas: readonly ((az: Az) => Problema)[];
+  pings: readonly Ping[];
+  /** Lo que se cobra y se paga al cerrar cada día, y cómo termina todo el último. Cambia `e` y anota en `n`. */
+  noche: (e: Semana, n: LineaNoche[]) => void;
+  /** Lo que falta por pagar, que solo ve Finanzas. */
+  compromisos: (e: Semana) => [string, number][];
+  cierre: (e: Semana) => Cierre;
+};
+
+/** Lo que hace falta para volver a armar el guion: siempre sale igual. */
+export type Origen = Pick<Semana, "semilla" | "empresa">;
+export const origenDe = (e: Origen): Origen => ({ semilla: e.semilla, ...(e.empresa ? { empresa: e.empresa } : {}) });
+export function guionDe(e: Origen): Guion { void e; return CLUB; }
+export const acuerdoDe = (g: Guion, id: string): Acuerdo | null => g.acuerdos.find((a) => a.id === id) ?? null;
+/** Si el mismo juego sale en varias juntas, a cada una le toca su parte del montón: en tres semanas no se repite nada. */
+export function contextoDe(g: Guion, id: string): Contexto {
+  const j = acuerdoDe(g, id)!.juego, iguales = g.acuerdos.filter((a) => a.juego === j);
+  return { semilla: g.semilla, parte: [iguales.findIndex((a) => a.id === id), iguales.length], listas: g.listas, problemas: g.problemas };
+}
