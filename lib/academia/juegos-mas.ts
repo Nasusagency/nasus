@@ -39,7 +39,7 @@ export const escala: Juego<Escala> = {
   acabo: (d, _g, t) => (van(d) === d.cartas.length ? d.fallas <= (d.cartas.length >= 6 ? 1 : 0) : t >= LIMITE_ESCALA ? false : null),
   ver: (d, p, g, _t, fin) => {
     const t = TEMAS_ESCALA[d.tema];
-    return { j: "escala", tema: t.tema, menos: t.menos, mas: t.mas, mias: d.cartas.flatMap((c, i) => (c.de === p ? [{ i, n: c.n, puesta: c.puesta !== null }] : [])),
+    return { j: "escala", tema: t.tema, menos: t.menos, mas: t.mas, /* La más chica primero: así se sabe cuál es cuál aunque estén tapadas. */ mias: d.cartas.flatMap((c, i) => (c.de === p ? [{ i, n: c.n, puesta: c.puesta !== null }] : [])).sort((a, b) => a.n - b.n),
       mesa: d.cartas.filter((c) => c.puesta !== null).sort((a, b) => a.puesta! - b.puesta!).map((c) => ({ de: c.de, n: c.n, mal: c.mal })), faltan: Object.fromEntries(g.map((q) => [q, d.cartas.filter((c) => c.de === q && c.puesta === null).length])), fallas: d.fallas, limite: LIMITE_ESCALA, fin };
   },
   medir: (d, g) => Object.fromEntries(g.map((p) => { const c = d.cartas.filter((x) => x.de === p); return [p, { acerto: c.every((x) => x.puesta !== null && !x.mal && !x.pronto) }]; })),
@@ -89,6 +89,16 @@ export const mentira: Juego<Mentira> = {
 export type Trueque = { manos: Por<number[]>; pide: Por<number>; ofertas: Por<{ a: Puesto; da: number }>; cambios: number; max: number; favores: Por<number> };
 const TRES = 3, LIMITE_TRUEQUE = 5 * MIN;
 const completa = (d: Trueque, p: Puesto) => d.manos[p]!.every((x) => x === d.pide[p]);
+/** Cuántos cambios hacen falta si todos platican: primero los que les sirven a los dos y, cuando ya no hay, uno que le sirva a alguien. */
+function platicando(manos: Por<number[]>, pide: Por<number>, g: Puesto[]): number {
+  const m = Object.fromEntries(g.map((p) => [p, [...manos[p]!]])) as Record<Puesto, number[]>;
+  for (let n = 0; ; n++) {
+    let mejor: [Puesto, number, Puesto, number] | null = null, los2 = false;
+    for (const p of g) for (const q of g) { const trae = p === q ? -1 : m[q].indexOf(pide[p]!); if (trae < 0 || los2) continue; const le = m[p].indexOf(pide[q]!); los2 = le >= 0; if (los2 || !mejor) mejor = [p, los2 ? le : m[p].findIndex((c) => c !== pide[p]), q, trae]; }
+    if (!mejor) return n;
+    const [p, i, q, k] = mejor; [m[p][i], m[q][k]] = [m[q][k], m[p][i]];
+  }
+}
 export const trueque: Juego<Trueque> = {
   nombre: "El trueque", limite: LIMITE_TRUEQUE,
   regla: () => ["Cada quien tiene tres cosas y necesita juntar tres iguales. Solo tú ves lo tuyo.", "Se cambia una por una: ofrece algo y la otra persona escoge qué te da.", "Los cambios se acaban. Platiquen primero quién tiene qué; a veces hay que darle a alguien sin que te toque nada."],
@@ -97,8 +107,8 @@ export const trueque: Juego<Trueque> = {
     let manos: Por<number[]> = {};
     // Nadie empieza con más de una de las suyas, para que haga falta hablar.
     for (;;) { const m = revuelve(az, todo); manos = Object.fromEntries(g.map((p, i) => [p, m.slice(i * TRES, (i + 1) * TRES)])); if (g.every((p) => manos[p]!.filter((x) => x === pide[p]).length <= 1)) break; }
-    const faltan = g.reduce((s, p) => s + manos[p]!.filter((x) => x !== pide[p]).length, 0);
-    return { manos, pide, ofertas: {}, cambios: 0, max: g.length === 2 ? Math.ceil(faltan / 2) + 1 : Math.ceil(faltan * 0.8) + (n < 1 ? 2 : 1), favores: {} };
+    // Siempre se puede. Al principio sobran cambios; después, uno solo.
+    return { manos, pide, ofertas: {}, cambios: 0, max: platicando(manos, pide, g) + (n < 1 ? 3 : n < 3 ? 2 : 1), favores: {} };
   },
   jugar(d, p, m, g) {
     if (m.quita === true) { if (!d.ofertas[p]) return false; delete d.ofertas[p]; return true; }

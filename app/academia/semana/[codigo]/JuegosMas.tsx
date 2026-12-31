@@ -16,7 +16,7 @@ export function Escala({ v, x, manda }: De<"escala">) {
   return <>{tema}
     <div className="mt-5 rounded-2xl border-2 border-dashed border-[var(--club)] p-4">
       <button type="button" aria-pressed={ver} onClick={() => setVer(!ver)} className="min-h-11 w-full text-sm text-zinc-300 underline">{ver ? "Taparlo" : x.mias.length > 1 ? "Ver mis números sin que nadie vea" : "Ver mi número sin que nadie vea"}</button>
-      <div className={`mt-3 grid gap-3 ${x.mias.length > 1 ? "grid-cols-2" : ""}`}>{x.mias.map((c) => <div key={c.i} className="text-center"><p className="font-pixel text-5xl">{ver || c.puesta ? c.n : "• •"}</p>
+      <div className={`mt-3 grid gap-3 ${x.mias.length > 1 ? "grid-cols-2" : ""}`}>{x.mias.map((c, i) => <div key={c.i} className="text-center"><p className="font-pixel text-5xl">{ver || c.puesta ? c.n : "• •"}</p>{x.mias.length > 1 && <p className="mt-1 text-sm text-zinc-400">{i ? "El más grande" : "El más chico"}</p>}
         <Tecla className="mt-3 w-full" disabled={c.puesta} onClick={() => manda({ a: "juega", pon: c.i })}>{c.puesta ? "En la mesa" : "Sigue este"}</Tecla></div>)}</div></div>
     <Nota>Di algo del tema que valga lo que tu número. Quien crea que tiene el más chico lo pone primero.</Nota>
     {x.mesa.length > 0 && mesa}
@@ -33,8 +33,8 @@ export function Dibujalo({ v, x, van, manda }: De<"dibujalo">) {
   // Se acabó el tiempo: va como esté.
   useEffect(() => { if (seAcabo && !describo && !x.fin && !x.mio && !mandado.current) { mandado.current = true; manda({ a: "juega", pinta: d }); } }, [seAcabo, describo, x.fin, x.mio, d, manda]);
   if (x.fin) { const f = x.fin; return <div className="mt-5 grid grid-cols-2 gap-4 @xl:grid-cols-3"><figure><Cuadros d={x.dibujo!} lado={x.lado} className="w-full" /><figcaption className="mt-2 text-base font-bold text-[#c4a882]">El original</figcaption></figure>{v.gente.filter((g) => f.hicieron[g.p]).map((g) => <figure key={g.p}><Cuadros d={f.hicieron[g.p]!} lado={x.lado} className="w-full" /><figcaption className="mt-2 text-base"><b>{suyo(v, g.p)}</b> <span className="text-zinc-400">{f.parecido[g.p]} de {f.de}</span></figcaption></figure>)}</div>; }
-  const marco = "mx-auto mt-5 grid max-w-sm grid-cols-[1.25rem_repeat(6,minmax(0,1fr))] gap-1", arriba = <><span />{LETRAS.map((l) => <span key={l} className="text-center text-xs text-zinc-400">{l}</span>)}</>;
-  if (describo) return <><p className={`${display} mt-5 text-2xl font-bold leading-tight`}>Descríbelo en voz alta</p><Nota>Puedes decir a qué se parece, qué renglones van llenos o usar las letras y los números.</Nota>
+  const marco = "mx-auto mt-5 grid max-w-[clamp(15.5rem,40dvh,24rem)] grid-cols-[1.25rem_repeat(6,minmax(0,1fr))] gap-1", arriba = <><span />{LETRAS.map((l) => <span key={l} className="text-center text-xs text-zinc-400">{l}</span>)}</>;
+  if (describo) return <><p className={`${display} mt-5 text-2xl font-bold leading-tight`}>Descríbelo en voz alta</p><Nota>Di a qué se parece o usa las letras y los números.</Nota>
     <div className={marco}>{arriba}{x.dibujo!.map((r, y) => [<span key={`n${y}`} className="self-center text-xs text-zinc-400">{y + 1}</span>, ...LETRAS.map((l, i) => <span key={`${l}${y}`} className={`aspect-square ${(r >> i) & 1 ? "bg-[var(--club)]" : "bg-white/[0.06]"}`} />)])}</div>
     <Esperan v={v} van={[v.yo, ...x.listos]} texto="Todavía dibuja" /></>;
   return <><p className={`${display} mt-5 text-2xl font-bold leading-tight`}>Pinta lo que te diga {nombreDe(v, x.describe)}</p><Nota>Pregunta todo lo que quieras. Los demás no ven tu dibujo.</Nota>

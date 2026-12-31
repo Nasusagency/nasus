@@ -39,7 +39,7 @@ const PAPELES: [RegExp, Partial<Rasgos> & { corte: Corte }][] = [
   [/^lupe\b/i, { piel: PIEL[3], pelo: PELO[0], ropa: "#ff9d3c", corte: "chongo", banda: PAPEL }],
   [/^beto\b/i, { piel: PIEL[2], pelo: PELO[1], ropa: "#2f6fe0", corte: "gorra", tocado: "#e8c15a" }],
   [/^la tía/i, { piel: PIEL[1], pelo: "#b9b9c4", ropa: "#d23b3b", corte: "rizado", lentes: TINTA, detalle: "#e8c15a" }],
-  [/^toño/i, { piel: PIEL[3], pelo: PELO[0], ropa: "#ff9d3c", corte: "corto", bigote: true }], [/^mari,/i, { piel: PIEL[2], pelo: PELO[4], ropa: "#ff9d3c", corte: "largo" }],
+  [/^toño/i, { piel: PIEL[3], pelo: PELO[0], ropa: "#ff9d3c", corte: "corto", bigote: true }], [/^mari(?:,|$)/i, { piel: PIEL[2], pelo: PELO[4], ropa: "#ff9d3c", corte: "largo" }],
   [/^tito ondas/i, { piel: PIEL[1], pelo: "#00f2ff", ropa: "#8a4bd0", corte: "rizado", lentes: PAPEL }], [/81 años/, { piel: PIEL[1], pelo: PAPEL, ropa: "#2fa85a", corte: "chongo", lentes: "#b9b9c4" }],
   [/^la comandante/i, { ropa: PAPEL, corte: "casco", tocado: PAPEL, detalle: CIAN }], [/^la capitana/i, { ropa: "#2b3350", corte: "gorra", tocado: PAPEL, detalle: DORADO }],
   [/, de la fiesta$/i, { ropa: "#8a2f5a", corte: "chongo", lentes: DORADO, detalle: DORADO }], [/, de el diario$/i, { ropa: "#c68a3e", corte: "largo", detalle: PAPEL }],

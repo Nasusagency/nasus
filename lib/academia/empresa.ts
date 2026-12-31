@@ -2,7 +2,7 @@
  * El guion de «Una empresa»: tres semanas para sacar adelante lo que la tía Chayo dejó, con lo que vendan y en donde esté. Une los textos
  * con las cuentas de cada noche y con la fiesta del último día. Puro y sin IA: con la misma semilla y la misma empresa sale igual.
  */
-import { tope } from "./azar";
+import { dado, revuelve, tope } from "./azar";
 import { acuerdosDe } from "./empresa-acuerdos";
 import { finanzas } from "./empresa-finanzas";
 import { Mayus, mundoDe, type Empresa, type Mundo, type ProblemaId } from "./empresa-mundo";
@@ -198,8 +198,14 @@ function cierre(e: E, x: Mundo): Cierre {
   };
 }
 
+/** Ni la mejor opción ni a quién le duele pueden salir siempre en el mismo lugar: en tres semanas cualquiera se daría cuenta. */
+function revueltas(semilla: number, a: Acuerdo): Acuerdo {
+  const az = dado(semilla, `opciones ${a.id}`), o = revuelve(az, [0, 1, 2]), q = revuelve(az, [0, 1, 2, 3]), tres = <T,>(x: readonly [T, T, T]) => o.map((i) => x[i]) as [T, T, T];
+  return { ...a, opciones: tres(a.opciones), becario: o.indexOf(a.becario) as 0 | 1 | 2, duele: { quienes: q.map((i) => a.duele.quienes[i]) as [string, string, string, string], por: tres(a.duele.por).map((p) => ({ ...p, a: p.a.map((i) => q.indexOf(i)) })) as unknown as Acuerdo["duele"]["por"] } };
+}
+
 export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string): Guion {
-  const x = mundoDe(empresa, nombre), q = genteDe(x), red = redDe(x, semilla), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x), { m, debe } = EMPIEZA[x.problema];
+  const x = mundoDe(empresa, nombre), q = genteDe(x), red = redDe(x, semilla), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x).map((a) => revueltas(semilla, a)), { m, debe } = EMPIEZA[x.problema];
   return {
     tipo: "empresa", semilla, jefe: q.jefe, dias: DIAS, empieza: m, ...(debe ? { debe } : {}),
     puestos: {

@@ -34,7 +34,7 @@ export const MODAS: Record<Que, readonly [Video, Video, Video]> = {
   ],
   error: [
     v("panaderia.la.nube", "Así no era", "Nos pidieron un cisne.", "pato", "zoom", "pan.con.todo: Es el mejor pato que he visto", "lloro.facil: Hoy todos enseñan lo que les salió mal y es lo más bonito de esta red"),
-    v("cortinas.casi.a.la.medida", "Medimos mal", "Por un metro. Ya la estamos haciendo otra vez.", "escoba", "tiembla", "pie.izquierdo: A mí me pasó y nadie me lo dijo. Gracias", "tres.cafes: Enseñen sus errores. Hoy vine a ver eso"),
+    v("cortinas.casi.a.medida", "Medimos mal", "Por un metro. Ya la estamos haciendo otra vez.", "escoba", "tiembla", "pie.izquierdo: A mí me pasó y nadie me lo dijo. Gracias", "tres.cafes: Enseñen sus errores. Hoy vine a ver eso"),
     v("clima.sin.ciencia", "Dijimos que no iba a llover", "Perdón.", "nube", "pasa", "paraguas.roto: Estoy empapado y los perdono", "vecina.del.cinco: Hoy no quiero ver nada perfecto. Más así"),
   ],
   oferta: [

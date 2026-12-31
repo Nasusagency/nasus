@@ -625,7 +625,7 @@ function verTiki(e: Semana, p: Puesto) {
     cuenta: red.cuenta, seguidores: seguidores(e), videos: red.videos(e.dia, e.banderas).slice(0, TANDAS.slice(0, vio).reduce((s, n) => s + n, 0)),
     /** Cuántos trae la siguiente tanda; null si ya no hay o si ya no cuesta. */
     siguen: TANDAS[vio] ?? null, horas: HORA, libre, trabajo: p === "prensa",
-    suyos: suyos.map((x) => { const { dibujo, mueve, coments } = red.pinta(x); return { id: x.id, hoy: x.dia === e.dia, de: nombre(e, x.de), con: x.con ? nombre(e, x.con) : null, mio: x.de === p || x.con === p, que: QUES[x.que], dice: x.dice, dibujo, mueve, vistas: x.vistas, listo: !!x.listo, corazones: x.gusta.length, leDi: x.gusta.includes(p), coments: x.listo ? coments : null }; }),
+    suyos: suyos.map((x) => { const { dibujo, mueve, coments } = red.pinta(x); return { id: x.id, dia: x.dia, hoy: x.dia === e.dia, de: nombre(e, x.de), con: x.con ? nombre(e, x.con) : null, mio: x.de === p || x.con === p, que: QUES[x.que], dice: x.dice, dibujo, mueve, vistas: x.vistas, listo: !!x.listo, corazones: x.gusta.length, leDi: x.gusta.includes(p), coments: x.listo ? coments : null }; }),
     subio, arma: trabaja && !subio ? { opciones: LISTA_QUES.map((k) => ({ que: k, nombre: QUES[k], textos: red.textos(p, e.dia)[k].map((t) => t.texto) })), reto: red.reto(p, e.dia) } : null,
   };
 }

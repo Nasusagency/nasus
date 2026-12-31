@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { nombreDia } from "@/lib/academia/dias";
 import type { Puesto } from "@/lib/academia/futbol";
 import type { Accion, Vista } from "@/lib/academia/semana";
 import Cara from "../../_ui/Cara";
@@ -63,10 +64,10 @@ function ParaTi({ v, r, hacer, subir }: { v: Vista; r: Red; hacer: Hacer; subir:
 }
 
 /** Los videos que subió el equipo. Se usa en la pestaña y en la noche. */
-export function Suyos({ x, color, darle }: { x: Suyo[]; color: string; darle?: (id: string) => void }) {
+export function Suyos({ x, color, final, darle }: { x: Suyo[]; color: string; final?: boolean; darle?: (id: string) => void }) {
   return <ul className="grid gap-4">{x.map((p) => <li key={p.id} className={`${tarjeta} flex gap-4 overflow-hidden`}>
     <Pantalla x={{ ...p, de: p.id }} color={color} chica className="w-28 shrink-0 self-stretch sm:w-36" />
-    <div className="min-w-0 flex-1 py-4 pr-4"><p className="text-sm text-zinc-400">{p.hoy ? "" : "Ayer · "}{p.con ? `${p.de} y ${p.con}` : p.de}</p><p className="mt-1 text-base font-bold leading-snug">{p.dice}</p>
+    <div className="min-w-0 flex-1 py-4 pr-4"><p className="text-sm text-zinc-400">{final ? `${nombreDia(p.dia)} · ` : p.hoy ? "" : "Ayer · "}{p.con ? `${p.de} y ${p.con}` : p.de}</p><p className="mt-1 text-base font-bold leading-snug">{p.dice}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><p className="text-sm text-zinc-400"><span key={p.vistas} className="mi-pop font-pixel text-lg tabular-nums text-[#f6f3ec]">{miles(p.vistas)}</span> {p.listo ? "vistas" : "vistas hasta ahorita"}</p>
         {p.mio || p.listo || !darle || p.leDi ? (p.corazones > 0 || p.leDi) && <p className="flex items-center gap-2 text-sm text-zinc-300"><Corazon lleno />{p.corazones}</p> : <button type="button" onClick={() => darle(p.id)} className="mi-press flex min-h-11 items-center gap-2 rounded-lg border-2 border-white/15 px-3 text-sm font-bold"><Corazon lleno={false} />Darle corazón</button>}</div>
       {p.coments && <div className="mt-3 border-t border-white/10 pt-3"><Comentarios x={p.coments} /></div>}</div></li>)}</ul>;
