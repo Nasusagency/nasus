@@ -9,7 +9,7 @@ import { Rotulo, display, tarjeta } from "./_ui/Piezas";
 export const metadata: Metadata = { title: "Academia", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 const JUEGOS = [
-  { href: "/academia/semana", nombre: "La semana", dice: "Cinco días de trabajo. Cada quien desde su celular, con lo que sabe y lo que calla.", dibujo: "telefono" },
+  { href: "/academia/semana", nombre: "En equipo", dice: "Un club o la empresa que inventen, de una a tres semanas. Cada quien desde su celular, con lo que sabe y lo que calla.", dibujo: "telefono" },
   { href: "/academia/futbol", nombre: "El club, en una mesa", dice: "Una temporada completa en una tarde, todos frente a la misma pantalla.", dibujo: "balon" },
 ] as const;
 

@@ -75,7 +75,7 @@ export type Guion = {
   /** De qué trataba el juego, para quien no lo jugó. */
   cuenta: string;
   /** Con qué se dibuja el lugar. El club no lleva: tiene su cancha. */
-  cuadro?: { lugar: string; clima: Clima; dibujo: string };
+  cuadro?: { lugar: string; clima: Clima; dibujo: string; /** Lo que venden, en plural. */ cosas: string };
   turnos: Record<Puesto, readonly Dia[]>;
   acuerdos: readonly Acuerdo[];
   titulares: readonly Titular[];

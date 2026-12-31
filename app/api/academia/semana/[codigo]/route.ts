@@ -15,7 +15,7 @@ type Ctx = { params: Promise<{ codigo: string }> };
 const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { "cache-control": "no-store" } });
 const noHay = () => json({ error: "Esa partida no existe o ya se borró." }, 404);
 /** Quien todavía no entra solo sabe qué puestos quedan libres. */
-const puerta = (e: Semana, g = guionDe(e)) => ({ dentro: false as const, club: e.club, tipo: g.tipo, terminada: e.fase === "final", puestos: LISTA_PUESTOS.map((p) => ({ puesto: p, ...g.puestos[p], libre: !e.jugadores[p]?.llave })) });
+const puerta = (e: Semana, g = guionDe(e)) => ({ dentro: false as const, club: e.club, cuadro: g.cuadro ?? null, terminada: e.fase === "final", puestos: LISTA_PUESTOS.map((p) => ({ puesto: p, ...g.puestos[p], libre: !e.jugadores[p]?.llave })) });
 const falla = (err: unknown) => { console.error("[academia] semana", err instanceof Error ? err.message.slice(0, 40) : "error"); return json({ error: "Se cortó la conexión. Intenta otra vez." }, 502); };
 
 const muchos = () => json({ error: "Demasiados intentos. Espera un rato." }, 429);

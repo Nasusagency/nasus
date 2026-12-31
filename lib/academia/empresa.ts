@@ -203,7 +203,7 @@ export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string
     } satisfies Record<Puesto, { nombre: string; hace: string }>,
     barras: { aficion: "Fama", animo: "Ánimo", confianza: "Confianza" }, diario: "El Diario", termina: "Terminó la fiesta", ultimo: `Hoy es ${x.fiesta}`,
     cuenta: `es una empresa inventada que vende ${x.cosas} ${x.en}. La heredó alguien que no sabía nada del negocio y había tres semanas para sacarla adelante.`,
-    cuadro: { lugar: empresa.lugar, clima: x.clima, dibujo: x.dibujo },
+    cuadro: { lugar: empresa.lugar, clima: x.clima, dibujo: x.dibujo, cosas: x.cosas },
     turnos: { deportiva: producto(x, q), finanzas: finanzas(x, q), patrocinios: ventas(x, q), prensa: redes(x, q), operaciones: operaciones(x, q) },
     acuerdos, titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
     taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => visitaDe(x, semilla, p, dia, casa),

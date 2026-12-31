@@ -98,7 +98,7 @@ export type Semana = Medidas & {
   fuerza: number; deuda: number; banderas: string[];
   jugadores: Partial<Record<Puesto, Jugador>>;
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
-  alAbrir: Medidas; diario: { dia: number; titular: string; nota: string }[]; noche: { texto: string; monto?: number }[];
+  alAbrir: Medidas & { fuerza?: number }; diario: { dia: number; titular: string; nota: string }[]; noche: { texto: string; monto?: number }[];
   partido: Partido | null; gente: number;
   /** Solo lo ve quien guía: alguien escribió algo que conviene platicar. Nunca lo que escribió. */
   alertas: Alerta[];
@@ -111,7 +111,7 @@ export type Alerta = { dia: number; puesto: Puesto; clase: "tono" | "cuidado"; h
 export type Paso = { e: Semana; error?: string };
 
 export const limpio = (s: unknown, max: number) => String(s ?? "").replace(/[\p{C}<>]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
-const medidas = (e: Medidas): Medidas => ({ caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza });
+const medidas = (e: Medidas & { fuerza?: number }) => ({ caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, fuerza: e.fuerza });
 const tiene = (e: Semana, b: string) => e.banderas.includes(b);
 const turno = (e: Semana, p: Puesto) => guionDe(e).turnos[p][Math.max(0, e.dia - 1)];
 const losDeHoy = (e: Semana) => guionDe(e).acuerdos.filter((a) => a.dia === e.dia && e.acuerdos[a.id]);
@@ -587,7 +587,9 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     /** Las sesiones que faltan, para apuntarlas en su calendario. */
     faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
     /** De cuántos en cuántos minutos se puede poner una cita, y si vale la pena apuntarla. */
-    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda, pedido: g.pedido?.(e) ?? null,
+    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
+    /** Cuánto va del pedido grande y cuánto llevaba cuando abrió el día. */
+    pedido: g.pedido ? { ...g.pedido(e), antes: g.pedido({ ...e, fuerza: e.alAbrir.fuerza ?? e.fuerza }).van } : null,
     yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
@@ -627,7 +629,7 @@ export function cierreSemana(e: Semana) {
 }
 /** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
 export const vistaGuia = (e: Semana, g = guionDe(e)) => ({
-  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", cuadro: g.cuadro ?? null, pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
   /** Cuándo es la siguiente, si el día está abierto. */
   sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < g.dias ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: g.puestos[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, otra: !!j?.otra, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),

@@ -107,8 +107,10 @@ export function MientrasNoEstabas({ v, hora }: { v: Vista; hora: (t: number) => 
 
 /** Los días seguidos en que llegó y entregó su día. */
 export function Racha({ dia, racha }: { dia: number; racha: number }) {
+  // En una partida de varias semanas se ve la que va corriendo.
+  const lunes = Math.floor((dia - 1) / 5) * 5 + 1;
   return <section className={`${tarjeta} p-4`}><div className="flex items-center gap-4"><p className="font-pixel text-4xl tabular-nums" style={{ color: racha ? "var(--club)" : "#c4a882" }}>{racha}</p><p className="min-w-0 flex-1 text-base font-bold leading-snug">{racha ? (racha === 1 ? "Un día sin fallar" : `${racha} días seguidos sin fallar`) : "Hoy se rompió tu racha"}<span className="block text-sm font-normal text-zinc-400">{racha ? "Llegaste y le contaste tu día a Don Rubén." : "Cuenta si llegas y entregas tu reporte."}</span></p></div>
-    <div className="mt-3 flex gap-[3px]" aria-hidden="true">{["L", "M", "M", "J", "V"].map((d, i) => <span key={i} className={`flex h-8 flex-1 items-center justify-center text-xs font-bold ${i < dia && i >= dia - racha ? "bg-[var(--club)] text-[#050508]" : i < dia ? "bg-[#c4a882]/25 text-[#c4a882]" : "bg-[#22222e] text-zinc-500"}`}>{d}</span>)}</div></section>;
+    <div className="mt-3 flex gap-[3px]" aria-hidden="true">{["L", "M", "M", "J", "V"].map((d, i) => { const n = lunes + i; return <span key={i} className={`flex h-8 flex-1 items-center justify-center text-xs font-bold ${n <= dia && n > dia - racha ? "bg-[var(--club)] text-[#050508]" : n <= dia ? "bg-[#c4a882]/25 text-[#c4a882]" : "bg-[#22222e] text-zinc-500"}`}>{d}</span>; })}</div></section>;
 }
 
 /** En «Tú»: prender o apagar los avisos, descansar de Don Rubén por hoy y abrir el mismo puesto en otro aparato. */

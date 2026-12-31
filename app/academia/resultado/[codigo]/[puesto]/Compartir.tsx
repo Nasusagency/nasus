@@ -18,7 +18,7 @@ export default function Compartir({ codigo, puesto, apodo, clave, va }: { codigo
   };
   return <section className={`${tarjeta} mt-6 p-5`}>
     <h2 className={`${display} text-xl font-bold`}>{va ? `Van en el ${va}` : clave ? "Su familia ya lo puede ver" : "Compartir con su familia"}</h2>
-    <p className="mt-2 max-w-3xl text-base leading-relaxed text-zinc-300">{va ? "Aquí ves cómo va. Cuando termine la semana lo vas a poder compartir con su familia." : clave ? "Quien tenga el enlace ve esta misma página, sin los números de 0 a 100. Si lo dejas de compartir, ese enlace ya no sirve nunca más." : `Se crea un enlace que solo enseña lo de ${apodo}. Esa misma página ya la tiene en su celular, así que platíquenlo antes de mandarlo.`}</p>
+    <p className="mt-2 max-w-3xl text-base leading-relaxed text-zinc-300">{va ? "Aquí ves cómo va. Cuando termine el juego lo vas a poder compartir con su familia." : clave ? "Quien tenga el enlace ve esta misma página, sin los números de 0 a 100. Si lo dejas de compartir, ese enlace ya no sirve nunca más." : `Se crea un enlace que solo enseña lo de ${apodo}. Esa misma página ya la tiene en su celular, así que platíquenlo antes de mandarlo.`}</p>
     <div className="mt-5 flex flex-wrap items-center gap-4">
       {!va && !clave && <Tecla disabled={ocupado} onClick={() => pon(true)}>Crear el enlace</Tecla>}
       {clave && <><Tecla disabled={ocupado} onClick={() => { window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`Así le fue a ${apodo} en el juego: ${liga()}`)}`, "_blank", "noopener"); }}>Mandar por WhatsApp</Tecla>

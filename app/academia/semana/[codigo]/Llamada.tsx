@@ -89,7 +89,7 @@ export function cuadros({ f, yo, nombre }: Pick<Tel, "f" | "yo" | "nombre">): Cu
     { ...base(yo), nombre: "Tú", video: f.cam, espejo: f.lado === "user", mic: f.mic, estado: "yo" },
   ];
 }
-const pasa = (c: Cuadrito) => (c.estado === "timbra" ? (c.enLinea ? "Timbrando…" : "No tiene abierta la semana") : c.estado === "conectando" ? "Conectando…" : c.estado === "no" ? "No se pudo conectar" : "");
+const pasa = (c: Cuadrito) => (c.estado === "timbra" ? (c.enLinea ? "Timbrando…" : "No tiene abierto el juego") : c.estado === "conectando" ? "Conectando…" : c.estado === "no" ? "No se pudo conectar" : "");
 function Cuadro({ c, color, style }: { c: Cuadrito; color: string; style: CSSProperties }) {
   const e = pasa(c);
   return <li style={style} className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xl border-2 bg-[#14141f] transition-colors ${c.habla ? "border-[#00f2ff]" : "border-white/10"}`}>
