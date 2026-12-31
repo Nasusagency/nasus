@@ -5,6 +5,7 @@
  */
 import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
 import type { Clima } from "./empresa-mundo";
+import type { Escena } from "./fotos";
 import type { Az, Contexto, JuegoId } from "./juegos";
 import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
 import type { Semana } from "./semana";
@@ -56,7 +57,8 @@ export type Acuerdo = {
   juego: JuegoId; clase: Partial<Record<Puesto, Clase>>; cuenta: Partial<Record<Puesto, string>>; duele: Duele;
 };
 /** Sale el primero de ese día que aplique; el último siempre aplica (`si` vacío). */
-export type Titular = { dia: number; si: string; titular: string; nota: string };
+/** `foto`: qué se ve en la foto del periódico, si ya existe (`fotos.ts`). */
+export type Titular = { dia: number; si: string; titular: string; nota: string; foto?: Escena };
 /** Lo que el jefe pregunta cada día en el peor momento. Con `casa`, si la persona trabaja desde casa. `injusto`: reclama algo que no es cierto. */
 export type Ping = { texto: string; casa?: string; injusto?: true };
 export type LineaNoche = { texto: string; monto?: number };

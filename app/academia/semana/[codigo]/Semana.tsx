@@ -9,6 +9,7 @@ import type { Entrega } from "@/lib/academia/resultado-store";
 import { alCalendario } from "@/lib/academia/calendario";
 import { diaDe, nombreDia, semanaDe } from "@/lib/academia/dias";
 import { fecha, franja, hora } from "@/lib/academia/horario";
+import { fotoDe } from "@/lib/academia/fotos";
 import Cancha from "../../futbol/Cancha";
 import Cara from "../../_ui/Cara";
 import Dibujo from "../../_ui/Dibujo";
@@ -94,9 +95,10 @@ function Espera({ v, codigo, ofrece }: { v: Vista; codigo: string; ofrece: React
 
 /** El lugar de trabajo como está hoy. En el periódico sale sin color. */
 const Foto = ({ v, foto = false, fiesta = false, className = "rounded-2xl" }: { v: Vista; foto?: boolean; fiesta?: boolean; className?: string }) => (v.cuadro ? <Lugar c={v.cuadro} color={v.club.color} nombre={v.club.nombre} aficion={v.aficion} animo={v.animo} pedido={v.pedido} foto={foto} fiesta={fiesta} className={className} /> : null);
+/** Con foto, si ya hay una para ese titular; si no, el dibujo de la empresa. Se dice siempre que es una simulación: también eso se aprende. */
 function Periodico({ v }: { v: Vista }) {
-  const d = v.diario!;
-  return <article className="bg-[#f6f3ec] p-5 text-[#0d0d14]"><p className="flex justify-between gap-3 border-b-2 border-[#0d0d14] pb-1 text-xs uppercase tracking-widest"><b>{v.periodico}</b><span>{nombreDia(d.dia)}</span></p><h2 className={`${display} mt-3 text-balance text-2xl font-bold leading-tight sm:text-3xl`}>{d.titular}</h2>{v.cuadro && <Foto v={v} foto className="mt-3" />}<p className="mt-2 text-base leading-relaxed">{d.nota}</p></article>;
+  const d = v.diario!, foto = fotoDe(d.foto, v.cuadro?.lugar);
+  return <article className="bg-[#f6f3ec] p-5 text-[#0d0d14]"><p className="flex justify-between gap-3 border-b-2 border-[#0d0d14] pb-1 text-xs uppercase tracking-widest"><b>{v.periodico}</b><span>{nombreDia(d.dia)}</span></p><h2 className={`${display} mt-3 text-balance text-2xl font-bold leading-tight sm:text-3xl`}>{d.titular}</h2>{foto ? <figure className="mt-3"><img src={foto.src} alt={foto.de} width={1200} height={675} className="h-auto w-full bg-[#d8d2c4] contrast-125 grayscale" /><figcaption className="mt-1 text-[11px] text-[#5b5648]">Simulación: esta foto la hizo una IA.</figcaption></figure> : v.cuadro && <Foto v={v} foto className="mt-3" />}<p className="mt-2 text-base leading-relaxed">{d.nota}</p></article>;
 }
 
 function Llegada({ v, hacer, ofrece }: { v: Vista; hacer: Hacer; ofrece: ReactNode }) {

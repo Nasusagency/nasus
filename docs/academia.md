@@ -38,9 +38,9 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha en la rama |
 | **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha en la rama |
 | **3 · Medir** | El resultado de cada persona: lo que ve ella, lo que ve quien guía y lo que recibe su familia. Compara el principio con el final | Hecha en la rama |
-| **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | En curso |
-| **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | En curso |
-| **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | En curso |
+| **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | Hecha en la rama |
+| **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | Hecha en la rama |
+| **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | Hecha en la rama. Faltan las fotos |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
 
@@ -80,6 +80,8 @@ solo sabe uno (Stasser y Titus, 1985). Por eso en cada junta el dato importante 
    | La caja común | Poner para todos o quedárselo, a escondidas | Confianza, tentación, reclamar bien |
    | La caja fuerte | Uno ve los botones y los demás el instructivo | Explicarse bajo presión |
    | Retrato hablado | Describir de memoria una cara que viste segundos | Preguntar, no fiarse de una sola versión |
+
+   En la empresa hay cuatro más: Del 1 al 100, Dibújalo, Dos verdades y una mentira y El trueque (ver la fase 4).
 
 4. **Cartas sobre la mesa.** Cada quien decide: contarlo todo, contar una parte o guardárselo. Los demás ven qué escogió.
 5. **Votar a la vez.** Si no coinciden, hablan y votan otra vez. Se vale «me sumo aunque yo haría otra cosa».
@@ -127,16 +129,16 @@ que importa en una empresa.
 
 | Factor | De qué decisiones sale |
 |---|---|
-| Entenderse con otros | Rondas de El infiltrado, La caja fuerte y Retrato hablado |
+| Entenderse con otros | Rondas de El infiltrado, La caja fuerte, Retrato hablado, Del 1 al 100 y Dibújalo; en Ventas, De memoria y ¿Qué necesita? |
 | Compartir lo que sabe | Qué hizo con su carta en cada junta. Avisar sin exponer a la persona cuenta igual que contarlo todo |
 | Cambiar de idea con razones | Mover su voto cuando la mayoría opina otra cosa y ya la oyó |
 | Sostener lo que piensa | Mantener su voto cuando nadie más opina igual; pedir que se vuelva a hablar antes de firmar |
-| Cooperar | Lo que pone en La caja común, con y sin tentación |
+| Cooperar | Lo que pone en La caja común, con y sin tentación, y El trueque |
 | Dar la cara | Ofrecerse a dar la mala noticia; contar lo delicado y no engañar al jefe |
 | Ver a quién le afecta | Aciertos en «¿A quién le duele?» |
-| Manejar números | Rondas de ¿Cuánto es?: el cálculo a ojo y el final |
-| Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden |
-| Escribir para que le entiendan | Lo que traía cada correo, revisado por la IA. Lo que se revisó la propia persona no cuenta |
+| Manejar números | Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla; en Operaciones, La carga |
+| Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta |
+| Escribir para que le entiendan | Lo que traía cada correo, armado con frases (empresa) o revisado por la IA (club). El texto de su video en Tiki Taka. En Redes, El titular y El video. Lo que se revisó la propia persona no cuenta |
 
 Quien guía baja todo en Excel desde su panel: un resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto
 tarda cada quien en volver cuando lo buscan.
@@ -157,8 +159,8 @@ hace bien, menos de 7 de cada 100 veces se le dice que le toca practicar, y al r
 semanas, a menos de 1 de cada 10 que no cambiaron se les dice que subieron o bajaron en algo, y a quien sí mejoró mucho se le nota
 más de 95 de cada 100 veces. Falta lo más importante, que es comprobarlo con gente.
 
-En una semana alcanza para decir de 4 a 6 de los 10 factores. Cooperar, Manejar números y Escribir salen un solo día por semana:
-necesitan las tres semanas de la fase 4.
+En una semana alcanza para decir de 4 a 6 de los 10 factores. En las tres semanas de la empresa, a cada persona se le pueden decir
+casi todos (9.7 en promedio, con 200 personas inventadas que sí van a sus juntas).
 
 ## Fase 3 · El resultado
 
@@ -199,7 +201,77 @@ mil piezas para la fiesta de la ciudad. Esa sola premisa hace que cualquier comb
 (dos por día, uno con todos cada viernes) repartidos para que a cada puesto le toque al menos una junta diaria.
 
 **Un día de hora y media:** llegar y leer el periódico, tu pendiente, tu taller, la junta, alguien que toca la puerta, Tiki Taka y tu
-reporte. Con menos de cinco personas, los talleres de los puestos vacíos se pueden cubrir.
+reporte.
+
+### Las juntas
+
+De lunes a jueves hay dos a la vez, una de dos personas y otra de tres, y nadie firma dos el mismo día. El viernes, una con todos. A
+cada puesto le tocan 15 acuerdos y juega los diez juegos, nunca el mismo dos días seguidos. Los cuatro nuevos:
+
+| Juego | Qué hacen | Qué practica |
+|---|---|---|
+| Del 1 al 100 | Una persona ve un número y da una pista; los demás dicen qué número es | Ponerse en los zapatos del otro |
+| Dibújalo | Una persona ve el dibujo y lo dicta; la otra lo hace sin verlo | Dar instrucciones y preguntar |
+| Dos verdades y una mentira | Cada quien cuenta tres cosas suyas | Conocerse |
+| El trueque | Cada quien necesita cosas que trae otro; hay que cambiar hasta que alcance para todos | Negociar y ceder |
+
+### Lo demás del día
+
+- **El taller de tu puesto.** Diez minijuegos de tres rondas, dos por puesto, que se van turnando: Control de calidad y La mezcla
+  (Producto), La caja y Las facturas (Finanzas), ¿Qué necesita? y De memoria (Ventas), El titular y El video (Redes), La carga y La
+  ruta (Operaciones). Lo que se hace bien son piezas para el pedido grande.
+- **Los correos se arman con frases.** Se escogen de tres a cinco y quien lo recibe contesta según lo que dijeron. Nadie escribe
+  libre y no hace falta IA. Son diez en las tres semanas, dos por puesto.
+- **Alguien se asoma** cuando terminas lo tuyo: 38 visitas en la oficina y 13 en la casa. Ninguna respuesta es la correcta.
+- **Tiki Taka**, la red de videos cortos del juego. Verlos cuesta una hora y en la oficina Don Rubén puede verte. Subir uno (solo o
+  con alguien, con su firma) da a conocer la empresa: lo que promete de más se ve más y esa noche llegan a reclamar. Nada
+  se graba ni sale del juego. Al terminar se ve cuál fue el video de la temporada.
+- **El periódico** cuenta lo que pasó por lo que ustedes decidieron.
+
+### Lo que lo hace justo
+
+- Las opciones de cada acuerdo, tarea y correo salen en otro orden en cada partida. No se puede ganar escogiendo siempre la misma.
+- Lo que piensan de cada quien se enfría un poco cada noche: ni una racha buena ni un mal día duran para siempre.
+- Lo que nadie decidió lo resuelve el becario. Con dos o tres personas nada se atora.
+- Los cuatro números sirven aunque se escriban en la casilla de la otra junta.
+- Quien lleva bien la empresa la salva siempre, a lo loco a veces y con flojera nunca (20 partidas de cada modo, jugadas por robots
+  completas). Se probaron los 15 giros en los 12 lugares con los cinco problemas y empresas inventadas.
+
+### Las fotos del periódico
+
+El periódico trae hoy el dibujo de la empresa. Para que parezca de verdad ya tiene lugar para 18 fotos que sirven con cualquier
+empresa. Se hacen una sola vez con una IA de imágenes y siempre salen con la leyenda «Simulación: esta foto la hizo una IA».
+En la Luna y en el fondo del mar se queda el dibujo.
+
+Esto se le pega a Muse:
+
+> Haz 18 fotos horizontales (16:9, mínimo 1600×900), a color, de tipo reportaje: luz natural, algo de grano, nada posado. Guárdalas en
+> la carpeta de Drive «Nasus - Fotos Academia», cada una con el nombre que lleva aquí. En ninguna puede haber letras, números,
+> letreros, logotipos, marcas, uniformes reales, banderas ni placas. Las personas son inventadas y adultas, de distintas edades y tonos
+> de piel, de espaldas o de lejos cuando se pueda; ninguna se debe parecer a alguien conocido. No debe notarse en qué país es ni qué se
+> vende. Sin sangre, armas ni alcohol.
+>
+> 1. maleta — Una señora de unos 70 años, con sombrero y una maleta vieja, se despide con la mano desde la banqueta, muy contenta.
+> 2. cajas — Muchas cajas de cartón sin letras, apiladas en la banqueta junto a un diablito de carga.
+> 3. fila — Unas quince personas formadas en la banqueta, vistas desde atrás, por la mañana.
+> 4. taller-noche — Un taller pequeño visto desde la calle, de noche, con la luz prendida y alguien trabajando adentro.
+> 5. paquete — Un repartidor entrega una caja en la puerta de una casa. Solo se ven los brazos y la caja.
+> 6. plaza — Dos personas en una escalera cuelgan tiras de luces en una plaza, al atardecer.
+> 7. puerta — Alguien de espaldas toca a una puerta de madera.
+> 8. vecinas — Tres vecinas platican en la calle con sus bolsas del mandado. Una se tapa la boca, sorprendida.
+> 9. manos — Unas manos con guantes trabajan sobre una mesa de madera. No se alcanza a ver qué hacen.
+> 10. sobres — Varios sobres de papel café sobre un escritorio viejo, junto a una lámpara.
+> 11. celulares — Un grupo de gente graba con su celular algo que no se ve. Las pantallas salen desenfocadas.
+> 12. inspeccion — Una mujer con chaleco y libreta revisa los estantes de un taller.
+> 13. tormenta — Una calle vacía en plena tormenta. El viento dobla un paraguas.
+> 14. crayones — Una hoja con un sol dibujado a crayón y muchos crayones regados en una mesa. Sin personas.
+> 15. humo — Sale humo por la puerta de un taller. Unas personas lo miran desde la banqueta de enfrente. Nadie está lastimado.
+> 16. barrer — Una persona barre un local vacío, con poca luz.
+> 17. microfono — Un micrófono en primer plano y, atrás, mucha gente desenfocada, de noche.
+> 18. fiesta — Una plaza llena de gente, de noche, con luces de colores y algo enorme tapado con una sábana.
+
+Cuando estén, cada una se revisa a ojo y se guarda con `npm run academia:foto -- <archivo> <escena>` (la vuelve a dibujar sin metadatos),
+y se anota en `HAY`, en `lib/academia/fotos.ts`.
 
 ## Menores y adultos
 

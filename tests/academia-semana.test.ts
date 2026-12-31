@@ -313,7 +313,7 @@ function carga(f: string, ya = new Set<string>()): Set<string> {
 
 test("ninguna pantalla baja la historia, las respuestas ni las reglas: ni directo ni por medio de otro archivo", () => {
   const tsx = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? tsx(`${d}/${x.name}`) : x.name.endsWith(".tsx") ? [`${d}/${x.name}`] : [])), pantallas = tsx("app/academia").filter((f) => !f.startsWith("app/academia/futbol/") && readFileSync(f, "utf8").includes('"use client"'));
-  assert.ok(pantallas.length >= 14, String(pantallas.length)); const libres = ["azar", "calendario", "dias", "dibujos", "horario", "malla", "puestos", "telefono"];
+  assert.ok(pantallas.length >= 14, String(pantallas.length)); const libres = ["azar", "calendario", "dias", "dibujos", "fotos", "horario", "malla", "puestos", "telefono"];
   for (const f of pantallas) {
     const de = [...carga(f)].filter((x) => x.startsWith("lib/academia/")).map((x) => x.slice(13, -3)), extra = de.filter((x) => !libres.includes(x));
     // El panel de quien guía arma la empresa ahí mismo: solo carga los giros y los lugares, sin nada de lo que va a pasar.

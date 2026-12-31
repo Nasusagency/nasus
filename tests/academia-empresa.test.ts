@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { COSITAS, PRODUCTOS } from "@/lib/academia/dibujos";
 import { GIROS, LUGARES, PROBLEMAS, leerEmpresa, mundoDe, nombreSugerido, type Empresa } from "@/lib/academia/empresa-mundo";
+import { ESCENAS, HAY, fotoDe } from "@/lib/academia/fotos";
 import { contextoDe, guionDe, type Guion } from "@/lib/academia/guion";
 import { JUEGOS } from "@/lib/academia/juegos";
 import { preguntasDe } from "@/lib/academia/junta";
@@ -179,6 +181,12 @@ test("Tiki Taka: cinco videos distintos cada día, dentro cuestan horas y de noc
   // Ver videos y callarlo es algo que Don Rubén no supo; para Redes es parte del trabajo.
   let c = llegan(hasta(crear(), 3), "casa"); c = ok(c, "finanzas", { a: "ve" }); c = ok(c, "prensa", { a: "ve" }); assert.ok(c.jugadores.finanzas!.hechos.some((y) => y.delicado)); assert.ok(!c.jugadores.prensa!.hechos.length);
   e = cerrarDia(e, T0); assert.ok(v("finanzas").libre && v("finanzas").videos.length === 5, "ya en la noche, sin que cuente"); assert.equal(TANDAS.reduce((a, b) => a + b, 0), 5);
+});
+
+test("las fotos del periódico sirven para cualquier empresa y solo salen si ya existen", () => {
+  assert.deepEqual([...new Set(G.titulares.map((t) => t.foto))].sort(), Object.keys(ESCENAS).sort(), "cada titular lleva una y ninguna sobra");
+  assert.deepEqual([fotoDe("fila", "oslo", []), fotoDe("fila", "luna", ["fila"]), fotoDe(undefined, "oslo", ["fila"]), fotoDe("fila", "oslo", ["fila"])?.src], [null, null, null, "/academia/fotos/fila.jpg"]);
+  const dir = "public/academia/fotos", estan = existsSync(dir) ? readdirSync(dir) : []; assert.deepEqual(estan.sort(), HAY.map((x) => `${x}.jpg`).sort()); for (const f of estan) assert.ok(statSync(`${dir}/${f}`).size < 350_000, f);
 });
 
 test("Tiki Taka: subir uno entre dos pide la firma de esa persona, uno al día, y prometer de más se cobra", () => {

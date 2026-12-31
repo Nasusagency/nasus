@@ -28,7 +28,7 @@ function Pantalla({ x, color, className = "", chica }: { x: Toma; color: string;
     {!chica && <p className={`${display} absolute inset-x-3 top-4 text-balance text-center text-2xl font-bold leading-[1.45] sm:text-[1.7rem]`}><span className="rounded-md bg-[#f6f3ec] box-decoration-clone px-2 py-0.5 text-[#0d0d14]">{x.dice}</span></p>}
   </div>;
 }
-const Comentarios = ({ x }: { x: readonly string[] }) => <ul className="grid gap-1.5 text-sm leading-snug">{x.map((c) => { const [, de, dice] = /^([^:]+): ([\s\S]*)$/.exec(c) ?? ["", "", c]; return <li key={c}><b className="break-words text-[#c4a882]">{de}</b> {dice}</li>; })}</ul>;
+const Comentarios = ({ x }: { x: readonly string[] }) => <ul className="grid gap-1.5 text-sm leading-snug">{x.map((c) => { const [, de, dice] = /^([^:]+): ([\s\S]*)$/.exec(c) ?? ["", "", c]; return <li key={c}><b className="text-[#c4a882] [overflow-wrap:anywhere]">{de}</b> {dice}</li>; })}</ul>;
 /** El nombre de una cuenta solo se parte en sus puntos. */
 const Cuenta = ({ de }: { de: string }) => <>@{de.split(".").map((t, i) => <span key={i}>{i > 0 && <><wbr />.</>}{t}</span>)}</>;
 const Corazon = ({ lleno }: { lleno: boolean }) => <svg viewBox="0 0 9 8" shapeRendering="crispEdges" aria-hidden="true" className="h-6 w-7"><path d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z" fill={lleno ? "#ff4d5e" : "#4a4a5c"} /></svg>;

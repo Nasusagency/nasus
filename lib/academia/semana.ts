@@ -8,6 +8,7 @@ import { COLORES, LISTA_PUESTOS, type Medidas, type Nivel, type Partido, type Pu
 import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
 import { deQueEs, nombreSugerido, type Empresa } from "./empresa-mundo";
+import type { Escena } from "./fotos";
 import { acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
 import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "./horario";
 import { mensajes } from "./insistir";
@@ -103,7 +104,7 @@ export type Semana = Medidas & {
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
   /** Lo que ha subido el equipo a Tiki Taka. */
   tiki?: Tiki;
-  alAbrir: Medidas & { fuerza?: number }; diario: { dia: number; titular: string; nota: string }[]; noche: { texto: string; monto?: number }[];
+  alAbrir: Medidas & { fuerza?: number }; diario: { dia: number; titular: string; nota: string; foto?: Escena }[]; noche: { texto: string; monto?: number }[];
   partido: Partido | null; gente: number;
   /** Solo lo ve quien guía: alguien escribió algo que conviene platicar. Nunca lo que escribió. */
   alertas: Alerta[];
@@ -195,7 +196,7 @@ export function abrirDia(previo: Semana, ahora: number): Paso {
   if (!otraVez) {
     e.dia++; delete e.faltaron;
     const g = guionDe(e), t = g.titulares.find((x) => x.dia === e.dia && (!x.si || tiene(e, x.si)));
-    if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota });
+    if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota, ...(t.foto ? { foto: t.foto } : {}) });
     for (const a of g.acuerdos) if (a.dia === e.dia) e.acuerdos[a.id] = { opcion: null, firmas: {}, cerrado: null, sala: null, cita: null, junta: null };
     e.noche = [];
   }
