@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import { avisa, conAvisos, olvidar } from "@/lib/academia/avisos-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { abrirDia, alargar, liberar, nuevaSemana, ponerHorario, terminarDia, vistaGuia } from "@/lib/academia/semana";
+import { abrirDia, alargar, compartir, liberar, nuevaSemana, ponerHorario, terminarDia, vistaGuia } from "@/lib/academia/semana";
 import { borrarSemana, conSemana, crearSemana, esCodigo, listaSemanas } from "@/lib/academia/semana-store";
 import { mismoOrigen } from "@/lib/simulador/flujo";
 
@@ -34,7 +34,8 @@ export async function POST(req: Request) {
       if (b.a === "horario") return ponerHorario(e, b, Date.now());
       if (b.a === "mas") return alargar(e, Date.now());
       if (b.a === "cerrar") return { e: terminarDia(e, Date.now()) };
-      if (b.a === "liberar" && LISTA_PUESTOS.includes(b.puesto as Puesto)) return { e: liberar(e, b.puesto as Puesto) };
+      if (b.a === "liberar" && LISTA_PUESTOS.includes(b.puesto as Puesto)) return { e: liberar(e, b.puesto as Puesto, b.otra === true) };
+      if (b.a === "familia" && LISTA_PUESTOS.includes(b.puesto as Puesto)) return compartir(e, b.puesto as Puesto, b.si === true);
       return { e, error: "No se entendió." };
     });
     if (!r) return Response.json({ error: "Esa partida ya no existe." }, { status: 404 });

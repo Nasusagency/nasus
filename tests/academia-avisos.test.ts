@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LISTA_PUESTOS, PUESTOS, type Puesto } from "@/lib/academia/futbol";
+import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { CLASES, busca, falta, mensajes, type Busca } from "@/lib/academia/insistir";
 import { hora as reloj, type Horario } from "@/lib/academia/horario";
 import * as TEXTOS from "@/lib/academia/insistir-textos";
-import { calendario } from "@/lib/academia/calendario";
 import { abrirDia, actuar, alCorriente, alargar, cerrarDia, entrar, liberar, marcarSala, nuevaSemana, ponerHorario, soloEste, pideNumeros, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
 import { ACUERDOS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 import { huella, quienEs } from "@/lib/academia/semana-store";
@@ -13,7 +12,7 @@ import { EN_FRENTE, TIMBRA, marcar, mirarLinea, nuevaLinea, seFue, type Linea } 
 import { deQuien, pedirClave } from "@/lib/academia/aparatos";
 
 process.env.ADMIN_JWT_SECRET = "pruebapruebapruebapruebaprueba12";
-const MIN = 60_000, HORA = 60 * MIN, NOMBRES: Record<Puesto, string> = { deportiva: "Ana", finanzas: "Beto", patrocinios: "Caro", prensa: "Dani", operaciones: "Eli" };
+const MIN = 60_000, NOMBRES: Record<Puesto, string> = { deportiva: "Ana", finanzas: "Beto", patrocinios: "Caro", prensa: "Dani", operaciones: "Eli" };
 /** Lunes 11 de enero de 2027 a esa hora de México. */
 const hora = (h: number, m = 0, dia = 0) => Date.UTC(2027, 0, 11 + dia, 6 + h, m);
 /** Un día completo de trabajo, de 7 a 9 de la noche. Sirve para ver cada regla por separado; la sesión de hora y media se prueba aparte. */

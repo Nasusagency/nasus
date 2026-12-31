@@ -5,12 +5,15 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import Escena from "@/app/_ui/Escena";
 import { PUESTOS, pesos, type Puesto } from "@/lib/academia/futbol";
 import type { Accion, Vista } from "@/lib/academia/semana";
+import type { Entrega } from "@/lib/academia/resultado-store";
 import { alCalendario } from "@/lib/academia/calendario";
 import { DIAS } from "@/lib/academia/dias";
 import { fecha, franja, hora } from "@/lib/academia/horario";
 import Cancha from "../../futbol/Cancha";
 import Cara from "../../_ui/Cara";
+import Imprimir from "../../_ui/Imprimir";
 import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
+import Resultado from "../../_ui/Resultado";
 import { MientrasNoEstabas, Ofrecer, Racha, TusAparatos, YaJuego, useAvisos, type Clave } from "./Avisos";
 import { lista, opcion } from "./Juegos";
 import Junta, { Barra, Invitacion, useJunta, type Sala } from "./Junta";
@@ -64,7 +67,7 @@ function Entrada({ p, firmas, sala, entrar, juntar }: { p: Puerta; firmas: Firma
       <div className="mt-6 grid gap-3">{p.puestos.map((x) => <button key={x.puesto} type="button" disabled={!x.libre} aria-pressed={puesto === x.puesto} onClick={() => setPuesto(x.puesto)} className={`${opcion} ${puesto === x.puesto ? "!border-[var(--club)]" : ""}`}>{PUESTOS[x.puesto].nombre}<span className="block text-sm font-normal text-zinc-400">{x.libre ? PUESTOS[x.puesto].hace : "Ocupado"}</span></button>)}</div>
       <form className="mt-6" onSubmit={(x) => { x.preventDefault(); if (puesto) void entrar(puesto, apodo); }}>
         <div className="flex items-end gap-3"><label className="block flex-1 text-base">Tu apodo<input value={apodo} maxLength={16} autoComplete="off" onChange={(x) => setApodo(x.target.value)} className={`${campo} mt-2`} /></label>{apodo.trim() && <Cara jugador={apodo.trim()} color={p.club.color} className="mi-entra h-[52px] w-[52px]" />}</div>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">Un apodo, no tu nombre completo. Quien guía la partida ve lo que decides y se entera si escribes algo que preocupe. Tus compañeros, no.</p>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">Un apodo, no tu nombre completo. Quien guía la partida ve lo que decides y se entera si escribes algo que preocupe. Tus compañeros, no. Al final ves cómo te fue, y quien guía se lo puede enseñar a tu familia.</p>
         <Tecla type="submit" className="mt-5 w-full" disabled={!puesto || !apodo.trim()}>Empezar a trabajar</Tecla></form></>}
     {p.puestos.some((x) => !x.libre) && <YaJuego entrar={juntar} abierto={p.puestos.every((x) => !x.libre)} />}
   </main>;
@@ -205,8 +208,24 @@ function Noche({ v, codigo }: { v: Vista; codigo: string }) {
     <div className="mt-8">{v.abreEn ? <Siguiente v={v} codigo={codigo} antes="Se ven el" /> : <p className="rounded-xl border-l-4 border-[var(--club)] bg-white/[0.04] p-4 text-base">Quien guía abre el siguiente día.</p>}</div></main>;
 }
 
-function Final({ v, tel }: { v: Vista; tel: Tel }) {
-  const f = v.final!, [visto, setVisto] = useState(false), d = f.partido.nuestros - f.partido.suyos;
+/** Cómo te fue. Se pide hasta que lo quieres ver y sale solo en la pantalla, para poder guardarlo. */
+function MiResultado({ codigo, volver }: { codigo: string; volver: () => void }) {
+  const [h, setH] = useState<Entrega | null>(null), [error, setError] = useState(""), [otra, setOtra] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    void fetch(`/api/academia/semana/${codigo}/resultado`, { cache: "no-store", signal: AbortSignal.timeout(20_000) }).then((x) => x.json() as Promise<{ hoja?: Entrega; error?: string }>).then((j) => { if (vivo) { if (j.hoja) setH(j.hoja); else setError(j.error ?? "No se pudo abrir."); } }).catch(() => { if (vivo) setError("Sin conexión."); });
+    return () => { vivo = false; };
+  }, [codigo, otra]);
+  return <main className="mi-entra mx-auto max-w-5xl px-5 py-6"><button type="button" onClick={volver} className="min-h-11 text-base text-zinc-400">← Volver al partido</button>
+    <div className="mt-4">{h ? <Resultado h={h} pie={<><p className="mt-1">Quien te guía puede enseñarle esto mismo a tu familia.</p><div className="mt-5"><Imprimir tono="noche" /></div></>} /> : error ? <><p role="alert" className="text-lg">{error}</p><Tecla className="mt-4" onClick={() => { setError(""); setOtra(otra + 1); }}>Intentar otra vez</Tecla></> : <p className="py-20 text-center"><span className="mi-anillo" /></p>}</div></main>;
+}
+
+const RESULTADO = "#resultado";
+function Final({ v, tel, codigo }: { v: Vista; tel: Tel; codigo: string }) {
+  const f = v.final!, [visto, setVisto] = useState(false), [mio, setMio] = useState(false), d = f.partido.nuestros - f.partido.suyos;
+  // El «atrás» del celular regresa al partido en vez de salirse de la página.
+  useEffect(() => { const va = () => { const si = location.hash === RESULTADO; setMio(si); if (!si) setVisto(true); scrollTo({ top: 0 }); }; const t = setTimeout(() => { if (location.hash === RESULTADO) va(); }, 0); window.addEventListener("popstate", va); return () => { clearTimeout(t); window.removeEventListener("popstate", va); }; }, []);
+  if (mio) return <MiResultado codigo={codigo} volver={() => history.back()} />;
   return <main className="mx-auto max-w-3xl px-5 py-8"><Cancha partido={f.partido} color={v.club.color} nombre={v.club.nombre} saltar={visto} onFin={() => setVisto(true)} />
     {!visto ? <button type="button" onClick={() => setVisto(true)} className="mt-4 min-h-11 w-full text-sm text-zinc-500">Saltar al resultado</button> : <div className="mi-entra">
       <h1 className={`${display} mt-6 text-balance text-4xl font-bold leading-tight sm:text-5xl`}>{d > 0 ? "Ganaron." : d === 0 ? "Empataron." : "Perdieron."} {f.titulo}.</h1>
@@ -217,9 +236,10 @@ function Final({ v, tel }: { v: Vista; tel: Tel }) {
         <li className={`${tarjeta} flex gap-3 p-4`}><Cara de="Ramiro" color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[#c4a882]">Ramiro</p><p className="mt-1 text-base leading-relaxed">{f.ramiro}</p></div></li></ul>
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Sus acuerdos, con todo sobre la mesa</h2>
       <div className="mt-4 grid gap-3">{f.acuerdos.map((a) => <details key={a.asunto} className={`${tarjeta} p-4`}><summary className="cursor-pointer text-lg font-bold">{a.asunto}<span className="block text-sm font-normal text-zinc-400">{a.eligio}</span></summary><p className="mt-3 text-base">{a.paso}</p><ul className="mt-3 grid gap-2 text-base text-zinc-300">{a.sabian.map((s) => <li key={s.nombre}><b className="text-[#f6f3ec]">{s.nombre} sabía:</b> {s.texto}</li>)}</ul></details>)}</div>
+      <Tecla className="mt-12 w-full" onClick={() => { history.pushState(null, "", RESULTADO); setMio(true); scrollTo({ top: 0 }); }}>Ver cómo te fue a ti</Tecla>
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Platíquenlo</h2><ol className="mt-4 grid gap-3 text-lg"><li>¿Qué sabías que los demás necesitaban? ¿Por qué no lo dijiste?</li><li>¿A quién le tocó pagar el jueves? ¿Lo harían igual?</li><li>¿Qué supieron hasta que se sentaron a hablar?</li></ol>
       {v.equipo.some((q) => q.apodo) && <div className="mt-6 grid grid-cols-2 gap-3"><Llamar {...tel} a={v.equipo.filter((q) => q.apodo).map((q) => q.puesto)} voz="Llamar a todos" video="Vernos todos" className={`${opcion} !p-3 !text-base`} /></div>}
-      <p className="mt-8 text-sm leading-relaxed text-zinc-500">Solo tú ves esto: trabajaste {v.yo.enCasa} {v.yo.enCasa === 1 ? "día" : "días"} desde casa y {v.yo.mintio ? `le dijiste a Don Rubén que ya habías terminado sin ser cierto ${v.yo.mintio === 1 ? "una vez" : `${v.yo.mintio} veces`}` : "nunca le dijiste a Don Rubén que habías terminado sin ser cierto"}. {v.yo.racha > 1 ? `Cerraste con ${v.yo.racha} días seguidos sin fallar.` : ""}</p></div>}</main>;
+      <p className="mt-8 text-sm leading-relaxed text-zinc-500">Esto no sale en tu resultado ni lo sabe tu equipo: trabajaste {v.yo.enCasa} {v.yo.enCasa === 1 ? "día" : "días"} desde casa y {v.yo.mintio ? `le dijiste a Don Rubén que ya habías terminado sin ser cierto ${v.yo.mintio === 1 ? "una vez" : `${v.yo.mintio} veces`}` : "nunca le dijiste a Don Rubén que habías terminado sin ser cierto"}. {v.yo.racha > 1 ? `Cerraste con ${v.yo.racha} días seguidos sin fallar.` : ""}</p></div>}</main>;
 }
 
 const PESTANAS = [["hoy", "Hoy"], ["acuerdos", "Acuerdos"], ["equipo", "Equipo"], ["yo", "Tú"]] as const;
@@ -307,7 +327,7 @@ export default function Semana({ codigo }: { codigo: string }) {
   if (!r.dentro || !v) return marco(r.puestos ? <Entrada p={r as Puerta} firmas={firmas} sala={escaneada} entrar={(puesto, apodo) => mandar({ a: "entrar", puesto, apodo })} juntar={(clave) => mandar({ a: "juntar", clave })} /> : <p className="p-10 text-center text-lg">{r.error ?? "Esa partida no existe."}</p>);
   const ofrece = avisos.ofrece && <Ofrecer a={avisos} v={v} pedir={pedirClave} />;
   if (v.fase === "espera") return marco(<Espera v={v} codigo={codigo} ofrece={ofrece} />);
-  if (v.fase === "final") return marco(<Final v={v} tel={tel!} />);
+  if (v.fase === "final") return marco(<Final v={v} tel={tel!} codigo={codigo} />);
   if (v.fase === "noche") return marco(<Noche key={v.dia} v={v} codigo={codigo} />);
   if (!v.yo.lugar) return marco(<Llegada v={v} hacer={hacer} ofrece={ofrece} />);
   const pend = { hoy: v.tarea?.estado !== "hecha" || !!v.finanzas?.permisos.length || !!v.finanzas?.gastos.length, acuerdos: v.acuerdos.some((a) => a.mio && !a.cerrado), equipo: false, yo: false };

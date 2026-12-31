@@ -37,8 +37,8 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | **2A · La junta** | Ningún acuerdo se firma sin reunirse: seis juegos, 15 minutos juntos, cartas sobre la mesa, voto a la vez y firma. Cada decisión queda guardada | Hecha en la rama |
 | **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha en la rama |
 | **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha en la rama |
-| 3 · Medir | El resultado de cada persona, lo que ve la familia o el tutor y la comparación entre semanas | Sigue |
-| 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | |
+| **3 · Medir** | El resultado de cada persona: lo que ve ella, lo que ve quien guía y lo que recibe su familia. Compara el principio con el final | Hecha en la rama |
+| 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | Sigue |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
 
@@ -128,34 +128,63 @@ que importa en una empresa.
 |---|---|
 | Entenderse con otros | Rondas de El infiltrado, La caja fuerte y Retrato hablado |
 | Compartir lo que sabe | Qué hizo con su carta en cada junta. Avisar sin exponer a la persona cuenta igual que contarlo todo |
-| Cambiar de idea con razones | Votos que se mueven después de platicar; corregir un cálculo hecho a ojo |
+| Cambiar de idea con razones | Mover su voto cuando la mayoría opina otra cosa y ya la oyó |
 | Sostener lo que piensa | Mantener su voto cuando nadie más opina igual; pedir que se vuelva a hablar antes de firmar |
-| Cooperar | Lo que pone en La caja común, con y sin tentación; ayudar a alguien del equipo |
+| Cooperar | Lo que pone en La caja común, con y sin tentación |
 | Dar la cara | Ofrecerse a dar la mala noticia; contar lo delicado y no engañar al jefe |
 | Ver a quién le afecta | Aciertos en «¿A quién le duele?» |
 | Manejar números | Rondas de ¿Cuánto es?: el cálculo a ojo y el final |
 | Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden |
 | Escribir para que le entiendan | Lo que traía cada correo, revisado por la IA. Lo que se revisó la propia persona no cuenta |
 
-Quien guía lo baja en Excel desde su panel: un resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto
-tarda cada quien en volver cuando lo buscan. En la fase 3 esto se vuelve el resultado de cada persona.
-
-Con robots, quien juega la semana completa junta datos en unos 7 de los 10 factores. «Sostener lo que piensa» casi siempre queda
-en blanco, porque depende de que nadie más opine igual. Ojo: un factor sale desde la tercera decisión y con tan pocas el número
-todavía brinca mucho. Sirve para platicar, no para concluir; la fase 3 pedirá más decisiones, en más de un día, antes de decirle
-algo a la persona o a su familia.
+Quien guía baja todo en Excel desde su panel: un resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto
+tarda cada quien en volver cuando lo buscan.
 
 Reglas para no engañarse:
 
-- Un factor se muestra con el número de decisiones que lo respaldan. Con pocas, se dice «todavía no alcanza para saberlo».
-- Se compara a la persona **consigo misma** entre semanas; nunca se hace una lista de mejores y peores.
+- De un factor se dice algo desde la **cuarta decisión y en dos días distintos**. Antes, la hoja dice qué falta: «Bien en 7 de 7,
+  pero todo el mismo lunes. Falta verlo otro día».
+- Las rondas de un mismo juego cuentan como **una sola vez**. Si no, un juego de diez rondas pesaría más que toda la semana.
+- Cada factor tiene su propia vara (`CORTES` en `resultado.ts`): nadie se ofrece siempre a dar la mala noticia, pero llegar y
+  entregar sí se espera casi siempre. Es una primera propuesta; se ajusta cuando lo juegue gente de verdad.
+- «Subió» o «bajó» solo se dice si hay cuatro ocasiones al principio y cuatro al final, y si la diferencia no pudo ser suerte.
+- Se compara a la persona **consigo misma**; nunca se hace una lista de mejores y peores.
 - No es una prueba psicológica ni un diagnóstico: es como un examen de inglés sin certificado. Dice qué hiciste y qué practicar.
+
+Qué tan seguido se equivoca, probado con miles de personas inventadas (`tests/academia-resultado.test.ts`): a quien casi siempre lo
+hace bien, menos de 7 de cada 100 veces se le dice que le toca practicar, y al revés igual; con tres semanas, menos de 2. En tres
+semanas, a menos de 1 de cada 10 que no cambiaron se les dice que subieron o bajaron en algo, y a quien sí mejoró mucho se le nota
+más de 95 de cada 100 veces. Falta lo más importante, que es comprobarlo con gente.
+
+En una semana alcanza para decir de 4 a 6 de los 10 factores. Cooperar, Manejar números y Escribir salen un solo día por semana:
+necesitan las tres semanas de la fase 4.
+
+## Fase 3 · El resultado
+
+La misma hoja para tres personas. Primero lo que se le da y lo que le toca practicar, cada cosa con cuántas veces y un momento que lo
+demuestra; luego todo lo que se midió, un cuadro por cada vez; lo que todavía no alcanza para saberse; y qué pasó cada día.
+
+| Quién | Cuándo | Qué ve |
+|---|---|---|
+| Quien juega | Al terminar el viernes, en su celular | Su hoja, con algo que hacer esa semana por cada cosa que le toca practicar |
+| Quien guía | Desde el primer día, en su panel | La de cada quien, con el número de 0 a 100 |
+| Su familia | Al terminar, si quien guía le crea el enlace | La misma que ve quien juega, más qué hacer en casa y tres consejos antes de platicarlo |
+
+- **Sin calificación.** El 0 a 100 solo lo ve quien guía: un 62 en la mano de un papá se lee como reprobado y aquí quiere decir
+  «va bien». A los demás se les dice cuántas veces de cuántas.
+- **El enlace** es de una sola persona. Quien guía lo apaga cuando quiera y ese ya no vuelve a abrir. Deja de servir solo cuando se
+  borra la partida, a los 45 días. Se puede guardar en PDF.
+- **Nunca sale** el nombre de nadie más, lo que escribió, los avisos a quien guía ni si le mintió o le escondió algo a su jefe. Los
+  cuadros de Don Rubén dicen solo «con su jefe en el juego».
+- **Si el puesto pasa a otra persona**, su resultado empieza de cero. En el Excel queda quién hizo qué.
+- Todas las frases están escritas a mano, en dos voces (a la persona y a su familia). Hablan de lo que hizo en el juego, nunca de
+  cómo es.
 
 ## Menores y adultos
 
 - Dentro del juego no aparece ningún aviso de que un adulto se enteró de algo. El tutor lo ve en su panel y decide cómo acercarse.
-- Lo que sí se dice, una sola vez y en una frase, es que quien guía puede ver sus decisiones. La familia lo acepta por escrito
-  antes de empezar. Esconderlo por completo rompería la confianza el día que se descubra, y con menores además no se puede.
+- Lo que sí se dice, una sola vez, al entrar, es que quien guía puede ver sus decisiones y enseñarle el resultado a su familia. La
+  familia lo acepta por escrito antes de empezar. Esconderlo por completo rompería la confianza el día que se descubra, y con menores además no se puede.
 - Lo que alguien cuente y preocupe (que lo lastiman, que quiere hacerse daño) llega de inmediato al tutor, sin que nadie más del
   equipo lo note.
 - Apodos, sin cuentas, correos ni teléfonos. Se borra solo a los 45 días.

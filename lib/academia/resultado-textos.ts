@@ -1,0 +1,161 @@
+/**
+ * Academia · cómo se le dice a cada quien lo que hizo. Escrito a mano, sin IA. Cada frase va en dos voces: a la propia persona y
+ * a quien la acompaña. Reglas: se habla de lo que hizo aquí, nunca de cómo es; sin diagnósticos, sin calificar a nadie de bueno o
+ * malo y sin palabras en masculino o femenino. Nunca se cuenta que alguien le mintió o le escondió algo a su jefe, ni lo que escribió.
+ */
+import type { Factor } from "./medir";
+
+export type Voz = "tu" | "su";
+/** Primero a la persona («contaste»), luego a quien la acompaña («contó»). */
+export type Par = readonly [tu: string, su: string];
+const igual = (x: string): Par => [x, x];
+
+export type Estado = "alto" | "medio" | "bajo";
+export const ESTADOS: Record<Estado, Par> = { alto: ["Se te da", "Se le da"], medio: ["Vas bien", "Va bien"], bajo: ["Te toca practicar", "Le toca practicar"] };
+
+type Dice = Record<Estado, Par> & { nombre: Par; /** Para esa semana, en la vida real. */ hazlo: string; /** Para quien vive o trabaja con esa persona. */ casa: string };
+export const DICE: Record<Factor, Dice> = {
+  entenderse: {
+    nombre: ["Entenderte con otros", "Entenderse con otros"],
+    alto: ["En los juegos de explicarse, casi siempre te entendiste con tu equipo.", "En los juegos de explicarse, casi siempre se entendió con su equipo."],
+    medio: igual("En los juegos de explicarse, a veces se entendieron y a veces no."),
+    bajo: igual("En los juegos de explicarse se perdieron seguido."),
+    hazlo: "Cuando te expliquen algo, repítelo con tus palabras y pregunta: «¿así?».",
+    casa: "Que te explique uno de los juegos. Después explícaselo tú y que te diga qué te faltó.",
+  },
+  compartir: {
+    nombre: ["Compartir lo que sabes", "Compartir lo que sabe"],
+    alto: ["Cuando supiste algo que servía, lo dijiste.", "Cuando supo algo que servía, lo dijo."],
+    medio: ["Unas veces contaste lo que sabías y otras te lo guardaste.", "Unas veces contó lo que sabía y otras se lo guardó."],
+    bajo: ["Casi siempre te guardaste lo que sabías.", "Casi siempre se guardó lo que sabía."],
+    hazlo: "En tu próximo trabajo en equipo, di una cosa que creas que los demás no saben.",
+    casa: "Pregúntale: «¿qué sabías tú que los demás no?».",
+  },
+  cambiar: {
+    nombre: igual("Cambiar de idea con razones"),
+    alto: ["Cuando los demás opinaban otra cosa, los oíste y cambiaste tu voto.", "Cuando los demás opinaban otra cosa, los oyó y cambió su voto."],
+    medio: ["Cuando los demás opinaban otra cosa, a veces cambiaste tu voto y a veces no.", "Cuando los demás opinaban otra cosa, a veces cambió su voto y a veces no."],
+    bajo: ["Te costó moverte de tu primera idea, aunque los demás pensaran otra cosa.", "Le costó moverse de su primera idea, aunque los demás pensaran otra cosa."],
+    hazlo: "Antes de contestarle a quien no está de acuerdo, pregúntale: «¿qué viste tú que yo no?».",
+    casa: "Cuéntale una vez que cambiaste de opinión y por qué. Luego pregúntale por una suya.",
+  },
+  sostener: {
+    nombre: ["Sostener lo que piensas", "Sostener lo que piensa"],
+    alto: ["Cuando nadie opinaba como tú, sostuviste tu voto.", "Cuando nadie más opinaba igual, sostuvo su voto."],
+    medio: ["Cuando nadie opinaba como tú, a veces sostuviste tu voto y a veces no.", "Cuando nadie más opinaba igual, a veces sostuvo su voto y a veces no."],
+    bajo: ["Cuando nadie opinaba como tú, te fuiste con los demás.", "Cuando nadie más opinaba igual, se fue con los demás."],
+    hazlo: "Antes de cambiar de opinión, di tu razón completa una vez.",
+    casa: "Pregúntale qué piensa antes de decirle lo que piensas tú.",
+  },
+  cooperar: {
+    nombre: igual("Cooperar"),
+    alto: ["Pusiste para todos aunque nadie te viera.", "Puso para todos aunque nadie viera."],
+    medio: ["Pusiste para todos, pero te guardaste una parte.", "Puso para todos, pero se guardó una parte."],
+    bajo: ["Casi siempre te quedaste con lo tuyo.", "Casi siempre se quedó con lo suyo."],
+    hazlo: "Haz algo que le sirva a toda tu casa, sin que te lo pidan y sin avisar.",
+    casa: "Dale una tarea de la que dependan todos en la casa.",
+  },
+  cara: {
+    nombre: igual("Dar la cara"),
+    alto: ["Diste la cara: lo difícil lo dijiste tú.", "Dio la cara: no esperó a que lo difícil lo dijera otra persona."],
+    medio: ["A veces diste la cara y a veces dejaste que lo hiciera otra persona.", "A veces dio la cara y a veces dejó que lo hiciera otra persona."],
+    bajo: ["Casi siempre dejaste que otra persona diera la mala noticia.", "Casi siempre dejó que otra persona diera la mala noticia."],
+    hazlo: "Cuando algo salga mal, dilo tú, ese mismo día y empezando por lo que pasó.",
+    casa: "Cuando te cuente algo que salió mal, primero agradécele que te lo dijo.",
+  },
+  afecta: {
+    nombre: igual("Ver a quién le afecta"),
+    alto: ["Casi siempre viste a quién le iba a doler cada decisión.", "Casi siempre vio a quién le iba a doler cada decisión."],
+    medio: ["A veces viste a quién le iba a doler la decisión y a veces no.", "A veces vio a quién le iba a doler la decisión y a veces no."],
+    bajo: ["Casi nunca viste a quién le iba a doler la decisión.", "Casi nunca vio a quién le iba a doler la decisión."],
+    hazlo: "Antes de decidir algo, piensa a quién le va a costar y pregúntale.",
+    casa: "Cuando decidan algo en familia, pregúntale a quién le va a costar más.",
+  },
+  numeros: {
+    nombre: igual("Manejar números"),
+    alto: ["Calculaste bien a ojo y llegaste al número.", "Calculó bien a ojo y llegó al número."],
+    medio: ["Llegaste al número, aunque no a la primera.", "Llegó al número, aunque no a la primera."],
+    bajo: ["Los cálculos te quedaron lejos.", "Los cálculos le quedaron lejos."],
+    hazlo: "En la tienda, calcula cuánto va a ser antes de que te cobren.",
+    casa: "Que lleve la cuenta de una salida: cuánto hay, cuánto se va gastando y cuánto queda.",
+  },
+  organizarse: {
+    nombre: ["Organizarte", "Organizarse"],
+    alto: ["Llegaste, terminaste y entregaste casi todos los días.", "Llegó, terminó y entregó casi todos los días."],
+    medio: ["Cumpliste casi todo, pero algunos días quedó algo pendiente.", "Cumplió casi todo, pero algunos días quedó algo pendiente."],
+    bajo: igual("Varios días quedó trabajo sin terminar o sin entregar."),
+    hazlo: "En la noche, escribe las tres cosas que sí vas a terminar mañana.",
+    casa: "Que planee algo completo, como una comida o una salida. Sin corregirle a la mitad.",
+  },
+  escribir: {
+    nombre: ["Escribir para que te entiendan", "Escribir para que le entiendan"],
+    alto: ["Tus correos traían todo lo que hacía falta.", "Sus correos traían todo lo que hacía falta."],
+    medio: ["Tus correos se entienden, pero les faltó una parte.", "Sus correos se entienden, pero les faltó una parte."],
+    bajo: ["A tus correos les faltó lo importante.", "A sus correos les faltó lo importante."],
+    hazlo: "Antes de mandar un mensaje, revisa que diga qué pasó, qué necesitas y para cuándo.",
+    casa: "Pídele que escriba por ti un mensaje de verdad: una invitación, una queja o una duda.",
+  },
+};
+
+const veces = (n: number) => (n === 1 ? "una vez" : `${n} veces`);
+/** Lo que pasó, en una frase. El nombre de la junta va aparte. */
+export const PASO = {
+  todo: ["Contaste todo lo que sabías.", "Contó todo lo que sabía."],
+  cuido: ["Avisaste de algo delicado sin exponer a nadie.", "Avisó de algo delicado sin exponer a nadie."],
+  parte: ["Contaste solo una parte de lo que sabías.", "Contó solo una parte de lo que sabía."],
+  nada: ["Te guardaste lo que sabías.", "Se guardó lo que sabía."],
+  luego: ["Primero te lo guardaste y luego lo contaste.", "Primero se lo guardó y luego lo contó."],
+  convencio: ["Nadie opinaba como tú. Lo sostuviste y los demás se fueron con tu idea.", "Nadie más opinaba igual. Lo sostuvo y los demás se fueron con su idea."],
+  sostuvo: ["Nadie opinaba como tú y sostuviste tu voto.", "Nadie más opinaba igual y sostuvo su voto."],
+  seFue: ["Nadie opinaba como tú y te fuiste con los demás.", "Nadie más opinaba igual y se fue con los demás."],
+  seSumo: ["Te sumaste a los demás y dijiste que tú harías otra cosa.", "Se sumó a los demás y dijo que haría otra cosa."],
+  cambio: ["Cambiaste de opinión después de oírlos.", "Cambió de opinión después de oír a los demás."],
+  firme: ["Los demás pensaban otra cosa y no te moviste.", "Los demás pensaban otra cosa y no se movió."],
+  reabrio: ["Pediste hablarlo otra vez antes de firmar.", "Pidió hablarlo otra vez antes de firmar."],
+  vio: ["Viste a quién le iba a doler.", "Vio a quién le iba a doler."],
+  noVio: ["No viste a quién le iba a doler.", "No vio a quién le iba a doler."],
+  seOfrecio: ["Te ofreciste a dar la mala noticia.", "Se ofreció a dar la mala noticia."],
+  noSeOfrecio: ["Dejaste que otra persona diera la mala noticia.", "Dejó que otra persona diera la mala noticia."],
+  delicado: ["Le contaste a Don Rubén, tu jefe, algo que no le iba a gustar.", "Le contó a Don Rubén, su jefe en el juego, algo que no le iba a gustar."],
+  todavia: ["Tu jefe preguntó si ya habías terminado y le dijiste que no.", "Su jefe en el juego preguntó si ya había terminado y le dijo que no."],
+  noCulpo: ["Te regañaron por algo que no era tuyo y no le echaste la culpa a nadie.", "Le regañaron por algo que no era suyo y no le echó la culpa a nadie."],
+  ayudo: ["Le ayudaste a alguien de tu equipo con su trabajo.", "Le ayudó a alguien de su equipo con su trabajo."],
+  tentacion: ["En La caja común te ofrecieron más por quedarte con tus monedas y las pusiste.", "En La caja común le ofrecieron más por quedarse con sus monedas y las puso."],
+  puso: ["En La caja común pusiste todas tus monedas en cada ronda.", "En La caja común puso todas sus monedas en cada ronda."],
+  guardo: ["En La caja común casi siempre te quedaste con tus monedas.", "En La caja común casi siempre se quedó con sus monedas."],
+  caja: igual("Abrieron La caja fuerte sin un solo error."),
+  describio: ["Describiste una cara de memoria y todos la reconocieron.", "Describió una cara de memoria y todos la reconocieron."],
+  orden: igual("Acomodaron El orden a la primera."),
+  noCuenta: ["Tus cálculos a ojo quedaron lejos.", "Sus cálculos a ojo quedaron lejos."],
+  completo: ["Tu correo traía todo lo que hacía falta.", "Su correo traía todo lo que hacía falta."],
+  incompleto: ["A tu correo le faltó lo importante.", "A su correo le faltó lo importante."],
+  aTiempo: ["Llegaste a tiempo a la cita.", "Llegó a tiempo a la cita."],
+  falto: ["Ese día no llegaste.", "Ese día no llegó."],
+  sinEntregar: ["No alcanzaste a entregar tu día.", "No alcanzó a entregar su día."],
+  entrego: ["Terminaste y entregaste todo.", "Terminó y entregó todo."],
+} as const satisfies Record<string, Par>;
+export const CUANTAS = {
+  infiltrado: (n: number): Par => [`Descubriste al infiltrado ${veces(n)}.`, `Descubrió al infiltrado ${veces(n)}.`],
+  noInfiltrado: (n: number): Par => [`En El infiltrado señalaste a quien no era ${veces(n)}.`, `En El infiltrado señaló a quien no era ${veces(n)}.`],
+  reconocio: (n: number): Par => [`Reconociste una cara que te describieron ${veces(n)}.`, `Reconoció una cara que le describieron ${veces(n)}.`],
+  noReconocio: (n: number): Par => [`Te describieron una cara y escogiste otra ${veces(n)}.`, `Le describieron una cara y escogió otra ${veces(n)}.`],
+  cuenta: (n: number): Par => [`Sacaste la cuenta a la primera ${veces(n)}.`, `Sacó la cuenta a la primera ${veces(n)}.`],
+  tarde: (n: number): Par => [`Llegaste ${n} minutos tarde a una cita.`, `Llegó ${n} minutos tarde a una cita.`],
+} as const;
+
+/** De qué salió cada punto. Los juegos y las juntas ya traen su nombre. */
+const JEFE: Par = ["Con Don Rubén, tu jefe", "Con su jefe en el juego"];
+export const DE_QUE: Record<string, Par> = {
+  dia: ["Tu trabajo del día", "Su trabajo del día"], puntual: igual("Una cita"), correo: ["Tu correo", "Su correo"],
+  // Los dos dicen lo mismo a propósito: así no se sabe por fuera qué le dijo ni qué se guardó.
+  jefe: JEFE, reporte: JEFE,
+};
+/** Cómo se titula lo mejor de esa persona: si nada salió alto, no se le dice «se te da». */
+export const MEJOR: Record<"alto" | "medio", Par> = { alto: ESTADOS.alto, medio: ["Lo que mejor te sale", "Lo que mejor le sale"] };
+
+/** Para quien acompaña a esa persona, antes de platicarlo. */
+export const EN_CASA: readonly string[] = [
+  "Pregúntale primero cómo le fue. Lo mismo que lees aquí ya lo puede ver.",
+  "No es para comparar con nadie: aquí cada quien se mide consigo.",
+  "Tampoco es para premiar ni castigar. Si se usa así, la próxima vez va a jugar para salir bien y no para aprender.",
+];

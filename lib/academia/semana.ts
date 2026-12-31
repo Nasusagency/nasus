@@ -39,6 +39,8 @@ export type Jugador = {
   otras?: string[];
   /** Cuándo pidió los seis números para entrar en otro aparato. Se borra en cuanto se usan. */
   pidio?: number;
+  /** Quien guía dijo que ahora va a entrar otra persona a este puesto: lo que se midió hasta aquí no es suyo. */
+  otra?: boolean;
   /** Cuatro números que cambian cada día. Darlos de frente autoriza un gasto o comprueba una comida. */
   firma: string; intentos: number;
   lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
@@ -82,6 +84,8 @@ export type Semana = Medidas & {
   partido: Partido | null; gente: number;
   /** Solo lo ve quien guía: alguien escribió algo que conviene platicar. Nunca lo que escribió. */
   alertas: Alerta[];
+  /** De quién ya se compartió el resultado con su familia. El número cambia cada vez que se vuelve a compartir; en negativo, se dejó de compartir. */
+  familia?: Partial<Record<Puesto, number>>;
   /** Lo que se guarda para medir; el servidor lo apunta aparte y lo quita de aquí. */
   ev?: (Evento & { dia: number })[];
 };
@@ -121,14 +125,22 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   const ya = previo.jugadores[puesto];
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
-  // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular.
-  e.jugadores[puesto] = ya ? { ...ya, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
+  // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular. Si entra otra persona, sigue con el trabajo pero lo que opinaban de la anterior no le toca.
+  if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, mintio: 0, enCasa: 0, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
+  e.jugadores[puesto] = ya ? { ...e.jugadores[puesto]!, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [], mintio: 0, enCasa: 0 };
   if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
   return { e };
 }
-export function liberar(previo: Semana, puesto: Puesto): Semana {
+export function liberar(previo: Semana, puesto: Puesto, otra = false): Semana {
   if (!previo.jugadores[puesto]) return previo;
-  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio; return e;
+  const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio; if (otra) j.otra = true; else delete j.otra; return e;
+}
+/** Al terminar, quien guía decide si la familia de esa persona puede ver su resultado. Dejar de compartir apaga el enlace para siempre. */
+export function compartir(previo: Semana, puesto: Puesto, si: boolean): Paso {
+  const ya = previo.familia?.[puesto] ?? 0;
+  if (previo.fase !== "final") return { e: previo, error: "Se puede compartir cuando termine la semana." };
+  if (!previo.jugadores[puesto]) return { e: previo, error: "Ese puesto no lo tomó nadie." };
+  return { e: ya > 0 === si ? previo : { ...previo, familia: { ...previo.familia, [puesto]: si ? Math.abs(ya) + 1 : -ya } } };
 }
 /** Los seis números sirven este rato, una sola vez y solo si alguien los pidió. */
 export const SIRVEN = 4 * 60_000;
@@ -585,7 +597,7 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
 }
 export type Vista = ReturnType<typeof vista>;
 
-/** El viernes se cuenta todo: qué sabía cada quien y no dijo. Nunca quién mintió: eso solo lo ve cada persona. */
+/** El viernes se cuenta todo: qué sabía cada quien y no dijo. Nunca quién mintió: eso no se le dice al equipo ni a la familia. */
 export function cierreSemana(e: Semana) {
   const secretos: Record<Puesto, string> = {
     deportiva: "Cometa estaba lesionado desde el lunes y pidió que no se supiera.",
@@ -609,7 +621,7 @@ export const vistaGuia = (e: Semana) => ({
   club: e.club, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
   /** Cuándo es la siguiente, si el día está abierto. */
   sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < DIAS.length ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
-  puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: PUESTOS[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),
+  puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: PUESTOS[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, otra: !!j?.otra, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),
   acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id] && !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return { asunto: a.asunto, cerrado: !!f.cerrado, llevan: a.firman.filter((q) => e.jugadores[q]).map((q) => nombre(e, q)), sala: f.sala && !f.cerrado ? { gente: f.sala.gente.map((q) => nombre(e, q)), inicio: f.sala.inicio } : null }; }),
   alertas: e.alertas.map((x) => ({ nombre: nombre(e, x.puesto), dia: x.dia, clase: x.clase, hora: x.hora })),
 });
