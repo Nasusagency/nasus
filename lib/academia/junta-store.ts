@@ -4,7 +4,7 @@ import type { Puesto } from "./futbol";
 import { ultimas } from "./compania";
 import { SIN, abrirJunta, anotar, entrarJunta, empezar, jugar, mirar, preguntasDe, resultado, verJunta, type Junta, type Jugada, type VistaJunta } from "./junta";
 import { conSala, conSemana, quienEs, senales, type Sala } from "./semana-store";
-import { cerrarPorJunta, citados, llegoAJunta, marcarSala, puedeJunta, type Semana } from "./semana";
+import { cerrarPorJunta, citados, llegoAJunta, marcarSala, otrasSalas, puedeJunta, type Semana } from "./semana";
 import { guionDe, origenDe } from "./guion";
 
 /** Las juntas de cada partida (`academia_juntas`, 0110). Nunca escribe en consola lo que pasa en una junta. */
@@ -52,7 +52,7 @@ export async function verSala(codigo: string, id: string, cookie: string | undef
   const ahora = Date.now(), x = await conJunta(codigo, id, cookie, (j, p) => j?.gente.includes(p) ? mirar(j, p, ahora) : { j, guardar: false });
   return !x || x === "nadie" ? x : responder(codigo, id, cookie, x, ahora);
 }
-export async function hacerEnSala(codigo: string, id: string, cookie: string | undefined, b: Record<string, unknown> & { a: string }): Promise<RespuestaJunta | "nadie" | null> {
+export async function hacerEnSala(codigo: string, id: string, cookie: string | undefined, b: Record<string, unknown> & { a: string }, busca = true): Promise<RespuestaJunta | "nadie" | null> {
   const ahora = Date.now();
   if (b.a === "abrir" || b.a === "entrar" || b.a === "empezar") {
     const s = await conSemana(codigo); if (!s) return null;
@@ -72,6 +72,7 @@ export async function hacerEnSala(codigo: string, id: string, cookie: string | u
       const v = entrarJunta(j, p, b.clave, yo, ahora); llego = !v.error; return v;
     });
     if (!x || x === "nadie") return x;
+    if (b.a === "entrar" && busca && x.r.error) for (const otra of otrasSalas(s.e, id)) { const r = await hacerEnSala(codigo, otra, cookie, b, false); if (r && r !== "nadie" && r.dentro) return r; }
     const j = x.r.j; let e = s.e;
     if (j && (llego || (b.a === "empezar" && !x.r.error))) { await marca(codigo, id, j); if (llego) e = (await conSemana(codigo, (y) => ({ e: llegoAJunta(y, p, id, ahora) })))?.e ?? e; }
     return responder(codigo, id, cookie, x, ahora, e);

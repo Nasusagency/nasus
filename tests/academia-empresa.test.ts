@@ -6,7 +6,7 @@ import { GIROS, LUGARES, PROBLEMAS, leerEmpresa, mundoDe, nombreSugerido, type E
 import { contextoDe, guionDe, type Guion } from "@/lib/academia/guion";
 import { JUEGOS } from "@/lib/academia/juegos";
 import { preguntasDe } from "@/lib/academia/junta";
-import { COMIDA, FRASES, HORAS, abrirDia, actuar, cerrarDia, entrar, nuevaSemana, pidePermiso, vista, vistaGuia, type Accion, type Semana } from "@/lib/academia/semana";
+import { COMIDA, FRASES, HORAS, abrirDia, actuar, cerrarDia, entrar, marcarSala, nuevaSemana, otrasSalas, pidePermiso, vista, vistaGuia, type Accion, type Semana } from "@/lib/academia/semana";
 import { HORAS_TALLER, RONDAS, cuadras, tallerDe } from "@/lib/academia/talleres";
 import { LISTA_QUES, TANDAS, cachan } from "@/lib/academia/tiki";
 import { DE_TODO, MODAS, PARA_SUBIR, RETOS, cuentaDe, sucesosDe } from "@/lib/academia/tiki-textos";
@@ -75,6 +75,13 @@ test("veintisiete acuerdos: cada quien sabe una parte, tienen su juego y ninguna
   for (const p of LISTA_PUESTOS) { const suyos = G.acuerdos.filter((a) => a.firman.includes(p)).sort((a, b) => a.dia - b.dia); assert.equal(new Set(suyos.map((a) => a.juego)).size, 10, p); assert.ok(suyos.every((a, i) => a.juego !== suyos[i + 1]?.juego), p); assert.ok(suyos.filter((a) => a.juego === "cuanto").length >= 2, p); }
   // Si un juego sale en varias juntas, a cada una le toca su parte del montón.
   for (const j of new Set(G.acuerdos.map((a) => a.juego))) { const partes = G.acuerdos.filter((a) => a.juego === j).map((a) => contextoDe(G, a.id).parte); assert.deepEqual(partes, partes.map((_, i) => [i, partes.length])); }
+});
+
+test("con dos juntas el mismo día, la suya sale primero y los cuatro números sirven aunque se escriban en la otra", () => {
+  let e = llegan(abrirDia(crear(), T0).e); const hoy = G.acuerdos.filter((a) => a.dia === 1); assert.equal(hoy.length, 2);
+  for (const p of LISTA_PUESTOS) assert.deepEqual(vista(e, p, T0).acuerdos.map((a) => a.mio), [true, false], p);
+  assert.deepEqual(otrasSalas(e, hoy[0].id), [], "todavía nadie abre"); e = marcarSala(e, hoy[1].id, { gente: ["finanzas"], inicio: null });
+  assert.deepEqual([otrasSalas(e, hoy[0].id), otrasSalas(e, hoy[1].id)], [[hoy[1].id], []]); assert.deepEqual(otrasSalas(marcarSala(e, hoy[1].id, { gente: ["finanzas"], inicio: T0 }), hoy[0].id), [], "ya empezaron");
 });
 
 test("los problemas de ¿Cuánto es? salen cerrados, cada quien tiene un dato y ninguno trae la respuesta", () => {

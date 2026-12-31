@@ -295,6 +295,8 @@ export function marcarSala(previo: Semana, id: string, sala: Firmado["sala"]): S
   const f = previo.acuerdos[id]; if (previo.fase !== "abierto" || !f || f.cerrado || JSON.stringify(f.sala) === JSON.stringify(sala)) return previo;
   const e = structuredClone(previo); e.acuerdos[id].sala = sala; return e;
 }
+/** Las otras salas abiertas de hoy: con dos juntas a la vez, los cuatro números sirven aunque se escriban en la casilla de la otra. */
+export const otrasSalas = (e: Semana, id: string): string[] => losDeHoy(e).filter((a) => { const f = e.acuerdos[a.id]; return a.id !== id && f && !f.cerrado && f.sala && !f.sala.inicio; }).map((a) => a.id);
 /** Llegó a la sala. Si había cita, se anota qué tan puntual. */
 export function llegoAJunta(previo: Semana, p: Puesto, id: string, ahora: number): Semana {
   const c = previo.acuerdos[id]?.cita; if (!c || !c.van[p]) return previo;
@@ -654,7 +656,8 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
       // Las frases van revueltas y sin decir cuál sirve. Lo que hacía falta se ve después de mandarlo.
       arma: t.arma ? { pide: t.arma.pide, ...FRASES, frases: revuelve(dado(e.semilla, `${p}${e.dia}`), t.arma.frases.map((_, i) => i)).map((i) => ({ i, texto: t.arma!.frases[i][0] })), faltaba: j.tarea.trajo ? t.arma.trae.map((texto, i) => ({ texto, si: j.tarea.trajo![i] })) : null } : null } : null,
     taller: verTaller(e, p), visita: verVisita(e, p), tiki: verTiki(e, p),
-    acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return {
+    // Con dos juntas el mismo día, la suya va primero.
+    acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).sort((a, b) => +b.firman.includes(p) - +a.firman.includes(p)).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, minimo: a.minimo ?? null,
       solo: a.firman.includes(p) && e.fase === "abierto" && solo(e, p, ahora), sala: f.sala && !f.cerrado ? { dentro: f.sala.gente.includes(p), gente: f.sala.gente.map((q) => nombre(e, q)), empezo: !!f.sala.inicio } : null,
       cita: f.cita && !f.cerrado ? { hora: f.cita.hora, de: nombre(e, f.cita.de), mia: f.cita.van[p] ?? null, van: LISTA_PUESTOS.filter((q) => f.cita!.van[q]).map((q) => nombre(e, q)), no: LISTA_PUESTOS.filter((q) => f.cita!.van[q] === false).map((q) => nombre(e, q)) } : null,

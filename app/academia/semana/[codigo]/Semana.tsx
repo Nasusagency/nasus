@@ -261,8 +261,9 @@ function Final({ v, tel, codigo }: { v: Vista; tel: Tel; codigo: string }) {
 }
 
 const PESTANAS = [["hoy", "Hoy"], ["acuerdos", "Acuerdos"], ["equipo", "Equipo"], ["tiki", "Tiki Taka"], ["yo", "Tú"]] as const;
+type Pestana = (typeof PESTANAS)[number][0];
 export default function Semana({ codigo }: { codigo: string }) {
-  const [r, setR] = useState<Resp | null>(null), [ver, setVer] = useState<(typeof PESTANAS)[number][0]>("hoy"), [error, setError] = useState(""), [aviso, setAviso] = useState(""), [lectura, setLectura] = useState<{ dia: number; l: Lectura } | null>(null), [firmas, setFirmas] = useState<Firmas>({}), [escaneada, setEscaneada] = useState<Escaneada>(null), [ocupado, setOcupado] = useState(false);
+  const [r, setR] = useState<Resp | null>(null), [fija, setFija] = useState<{ dia: number; k: Pestana }>({ dia: 0, k: "hoy" }), [error, setError] = useState(""), [aviso, setAviso] = useState(""), [lectura, setLectura] = useState<{ dia: number; l: Lectura } | null>(null), [firmas, setFirmas] = useState<Firmas>({}), [escaneada, setEscaneada] = useState<Escaneada>(null), [ocupado, setOcupado] = useState(false);
   const url = `/api/academia/semana/${codigo}`, turno = useRef(0), enVuelo = useRef({ mandar: false, leer: false }), cada = useRef(1), enSala = useRef(false);
   const pedir = useCallback(async (cuerpo?: unknown, a = url): Promise<Resp> => {
     const cual = cuerpo ? "mandar" : "leer";
@@ -283,6 +284,8 @@ export default function Semana({ codigo }: { codigo: string }) {
     finally { enVuelo.current[cual] = false; }
   }, [url]);
   const v = r?.vista, nombre = (p: Puesto) => (p === v?.yo.puesto ? v.yo.apodo : ((q) => q?.apodo ?? q?.cargo ?? "Alguien")(v?.equipo.find((q) => q.puesto === p))), color = v?.club.color ?? r?.club?.color ?? "#00f2ff";
+  // Cada día empieza en «Hoy», aunque ayer se haya quedado en otra pestaña.
+  const ver = v && fija.dia === v.dia ? fija.k : "hoy", setVer = (k: Pestana) => setFija({ dia: v?.dia ?? 0, k });
   const { t, f } = useTelefono(codigo, r?.dentro && v ? v.yo.puesto : null, nombre, setAviso), llamada = f.activa ? f.v?.llamada ?? null : null;
   // Al salir de una junta la semana ya cambió: se vuelve a leer. Si se estaban viendo por video, también se cuelga.
   const sala: Sala = useJunta(codigo, (e) => { if (e) setError(e); if (t.foto().v?.llamada?.junta) t.colgar(); void pedir(); }), { entrar: entrarSala, volver: volverSala } = sala, abierta = !!sala.x && !sala.mini;
@@ -306,6 +309,9 @@ export default function Semana({ codigo }: { codigo: string }) {
     window.addEventListener("hashchange", escaneo); document.addEventListener("visibilitychange", vuelve);
     return () => { clearTimeout(t0); clearInterval(t); window.removeEventListener("hashchange", escaneo); document.removeEventListener("visibilitychange", vuelve); };
   }, [pedir, volverSala]);
+  // Cada pantalla nueva (la llegada, el día, la noche) se lee desde arriba: el botón que trae aquí queda abajo.
+  const pantalla = v ? `${v.dia} ${v.fase} ${!!v.yo.lugar}` : "";
+  useEffect(() => { if (pantalla) scrollTo({ top: 0, behavior: "instant" }); }, [pantalla]);
   useEffect(() => { if (!error) return; const t = setTimeout(() => setError(""), 6_000); return () => clearTimeout(t); }, [error]);
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 5_000); return () => clearTimeout(t); }, [aviso]);
   const ancha = useAncha();

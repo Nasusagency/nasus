@@ -224,7 +224,7 @@ function Hoja({ lado, children }: { lado: boolean; children: ReactNode }) {
     o.observe(el); o.observe(el.firstElementChild!); el.addEventListener("scroll", f, { passive: true });
     return () => { o.disconnect(); el.removeEventListener("scroll", f); };
   }, [el]);
-  return <div className="relative min-h-0 flex-1"><div ref={setEl} tabIndex={-1} className="h-full overflow-y-auto overflow-x-hidden overflow-x-hidden overscroll-contain px-5 pb-8 pt-3 outline-none @4xl:p-8"><div className="mi-entra mx-auto max-w-xl @2xl:max-w-2xl">{children}</div></div>
+  return <div className="relative min-h-0 flex-1"><div ref={setEl} tabIndex={-1} className="h-full overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-8 pt-3 outline-none @4xl:p-8"><div className="mi-entra mx-auto max-w-xl @2xl:max-w-2xl">{children}</div></div>
     {mas && <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-20 items-end justify-end bg-gradient-to-t from-[#050508] to-transparent pb-3 pr-3 @4xl:rounded-b-2xl"><button type="button" aria-label="Ver lo que sigue abajo" onClick={() => el?.scrollBy({ top: el.clientHeight * 0.7, behavior: "smooth" })} className="mi-press pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border-2 border-white/15 bg-[#12121b]"><svg viewBox="0 0 7 4" shapeRendering="crispEdges" fill="var(--club)" aria-hidden="true" className="h-4 w-7"><path d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg></button></div>}</div>;
 }
 /** La junta, como una reunión: las caras de un lado y lo que están haciendo del otro. En compu se puede dejar a un lado (`sala.mini`) y seguir trabajando; en el celular queda la barra. */
