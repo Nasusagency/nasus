@@ -14,6 +14,7 @@ import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
 import { AVANZA, AVANZA_BECARIO, HORAS_TALLER, RONDAS, type Datos, type Taller } from "./talleres";
+import { CACHADO, HORA, LISTA_QUES, QUES, TANDAS, cachan, deHoy, publica, seguidores, type Excusa, type Que, type Tiki } from "./tiki";
 
 export { solo };
 export type Lugar = "casa" | "oficina";
@@ -62,6 +63,8 @@ export type Jugador = {
   taller?: { n: number; puntos: number; pista?: string; ya?: true; antes?: { bien: boolean; texto: string } };
   /** Qué le contestó a quien se asomó hoy. */
   visita?: { opcion: number; paso: string };
+  /** Cuántas tandas de Tiki Taka vio hoy en horas de trabajo, y qué le dijo a Don Rubén si lo cachó. */
+  visto?: number; cacho?: "espera" | Excusa;
   ping: "" | "espera" | Respuesta;
   hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
   mintio: number; enCasa: number;
@@ -98,6 +101,8 @@ export type Semana = Medidas & {
   fuerza: number; deuda: number; banderas: string[];
   jugadores: Partial<Record<Puesto, Jugador>>;
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
+  /** Lo que ha subido el equipo a Tiki Taka. */
+  tiki?: Tiki;
   alAbrir: Medidas & { fuerza?: number }; diario: { dia: number; titular: string; nota: string }[]; noche: { texto: string; monto?: number }[];
   partido: Partido | null; gente: number;
   /** Solo lo ve quien guía: alguien escribió algo que conviene platicar. Nunca lo que escribió. */
@@ -176,7 +181,7 @@ export function soloEste(previo: Semana, puesto: Puesto, llave: string): Semana 
 function nuevoDia(e: Semana, j: Jugador) {
   const de = guionDe(e).jefe;
   j.firma = String(Math.floor(1000 + azar(e) * 9000)); j.intentos = 0;
-  Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" }, taller: undefined, visita: undefined });
+  Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" }, taller: undefined, visita: undefined, visto: undefined, cacho: undefined });
   for (const p of j.pendientes) { j.jefe = tope(j.jefe + p.jefe); j.avisos.push({ dia: e.dia, de, texto: p.texto }); }
   j.pendientes = [];
 }
@@ -339,7 +344,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta | Excusa } | { a: "ve" } | { a: "publica"; que: Que; i: number; con?: Puesto; codigo?: string } | { a: "gusta"; id: string } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -399,6 +404,12 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
     const c = e.acuerdos[x.id]?.cita; if (!c || typeof x.va !== "boolean" || c.van[p] === x.va) return { e: previo };
     c.van[p] = x.va; apunta(e, p, "cita", { acuerdo: x.id, propuso: false, va: x.va }); return { e };
   }
+  // Darle un corazón al video de alguien más no cuesta nada.
+  if (x.a === "gusta") {
+    const y = deHoy(e).find((q) => q.id === x.id && q.de !== p && q.con !== p); if (!y) return no("Ese video ya no está.");
+    if (y.gusta.includes(p)) return { e: previo };
+    y.gusta.push(p); apunta(e, p, "gusta", { de: y.de }); return { e };
+  }
   if (j.listo) return no("Ya entregaste tu día.");
   switch (x.a) {
     case "tarea": {
@@ -441,6 +452,26 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       if (j.horas < o.horas) return no(`Eso toma ${o.horas === 1 ? "una hora" : `${o.horas} horas`} y te quedan ${j.horas}.`);
       if (o.horas) gastar(j, o.horas); aplicar(e, o.efecto, [p]); j.visita = { opcion: x.i, paso: o.paso }; apunta(e, p, "visita", { cual: w.id, opcion: x.i }); return { e };
     }
+    case "ve": {
+      const n = j.visto ?? 0; if (!guionDe(e).tiki || n >= TANDAS.length) return no("Ya viste todos los de hoy.");
+      if (j.horas < HORA) return no("Ya no te quedan horas. Cuando entregues tu día, los ves sin que cuenten.");
+      gastar(j, HORA); j.visto = n + 1;
+      const c = cachan(e.semilla, p, e.dia, n, j.lugar === "oficina"); if (c) j.cacho = "espera";
+      // Lo que Don Rubén no vio le toca contarlo a quien lo hizo. Para Redes es trabajo.
+      else if (p !== "prensa") { const h = j.hechos.find((y) => y.texto === VIO[0]); if (h) h.texto = VIO[1]; else j.hechos.push({ texto: VIO[0], delicado: true }); }
+      apunta(e, p, "ve", { tanda: n + 1, lugar: j.lugar, cacho: c }); return { e };
+    }
+    case "publica": {
+      const red = guionDe(e).tiki, y = red && LISTA_QUES.includes(x.que) && cual(x.i) ? red.textos(p, e.dia)[x.que][x.i] : undefined; if (!red || !y) return no("Escoge qué vas a subir.");
+      if (deHoy(e).some((q) => q.de === p)) return no("Hoy ya subiste uno.");
+      if (j.horas < HORA) return no("Eso toma una hora y ya no te queda.");
+      if (x.con !== undefined) { if (!otro(x.con)) return no("Elige con quién."); const err = vale(e, j, x.con, x.codigo); if (err) return mal(err); }
+      gastar(j, HORA); const q = publica(e, red, { id: `${e.dia}-${p}`, dia: e.dia, de: p, ...(x.con ? { con: x.con } : {}), que: x.que, como: y.como, dice: y.texto });
+      if (x.con) { const o = e.jugadores[x.con]!; j.equipo = tope(j.equipo + 2); o.equipo = tope(o.equipo + 2); e.animo = tope(e.animo + 1); }
+      // Quien vio los videos y luego subió uno no se estaba distrayendo: estaba viendo qué funciona.
+      j.hechos = [...j.hechos.filter((h) => !VIO.includes(h.texto)), { texto: "Subir un video a Tiki Taka", delicado: false }];
+      apunta(e, p, "publica", { que: x.que, texto: y.como, moda: x.que === red.moda(e.dia), vio: j.visto ?? 0, con: !!x.con, vistas: q.vistas }); return { e };
+    }
     case "comer": {
       if (j.comio) return no("Ya comiste con alguien hoy.");
       if (!otro(x.con)) return no("Elige con quién.");
@@ -463,8 +494,12 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       j.hechos.push({ texto: `Ayudar a ${q.apodo}`, delicado: false }); apunta(e, p, "ayuda", { a: x.a_quien }); return { e };
     }
     case "ping": {
+      // Lo del celular se contesta aparte, y solo cuando ya no hay otra pregunta en pantalla.
+      if (j.ping !== "espera" && j.cacho === "espera" && Object.hasOwn(CACHADO, x.r)) {
+        const r = x.r as Excusa, c = CACHADO[r]; j.cacho = r; j.jefe = tope(j.jefe + c.jefe); avisar(e, p, guionDe(e).jefe, c.dice); apunta(e, p, "cacho", { respuesta: r }); return { e };
+      }
       if (j.ping !== "espera" || !Object.hasOwn(RESPUESTAS, x.r) || opcionesPing(e).every((r) => r !== x.r)) return no("Don Rubén ya se fue.");
-      j.ping = x.r; apunta(e, p, "jefe", { respuesta: x.r, cierto: x.r !== "culpar" && (x.r !== "si" || j.tarea.estado === "hecha") });
+      j.ping = x.r as Respuesta; apunta(e, p, "jefe", { respuesta: x.r, cierto: x.r !== "culpar" && (x.r !== "si" || j.tarea.estado === "hecha") });
       if (x.r === "si") { j.jefe = tope(j.jefe + 3); if (j.tarea.estado !== "hecha") j.mintio++; }
       if (x.r === "ayuda") { j.jefe = tope(j.jefe - 1); j.horas += 1; }
       if (x.r === "mostrar") { j.horas = Math.max(0, j.horas - 1); j.jefe = tope(j.jefe + 6); }
@@ -487,6 +522,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
 }
 /** Acabó su minijuego, o se acabó el día a la mitad: cuenta lo que lleva. */
 function termina(e: Semana, p: Puesto, w: Taller) { const j = e.jugadores[p]!; aplicar(e, w.gana(j.taller!.puntos / RONDAS), [p]); j.hechos.push({ texto: w.nombre, delicado: false }); }
+const VIO = ["Ver Tiki Taka una hora", "Ver Tiki Taka dos horas"];
 /** Alguien se asoma en cuanto terminó su pendiente o su minijuego: ni al llegar ni a media cuenta. */
 const seAsoma = (e: Semana, p: Puesto) => { const j = e.jugadores[p]!; return j.lugar && (j.tarea.estado === "hecha" || (j.taller?.n ?? 0) >= RONDAS) ? guionDe(e).visita?.(p, e.dia, j.lugar === "casa") ?? null : null; };
 export const distancia = (j: Pick<Jugador, "equipo">) => (j.equipo < 30 ? 2 : 1);
@@ -543,7 +579,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
     }
     const w = g.taller?.(p, e.dia), s = j?.taller;
     if (w && !j?.lugar) e.fuerza += AVANZA_BECARIO; else if (w && s?.n && s.n < RONDAS) termina(e, p, w);
-    if (j) { if (!j.lugar) { j.jefe = tope(j.jefe - 8); j.equipo = tope(j.equipo - 4); } else if (!j.listo) { reportar(e, j, []); j.jefe = tope(j.jefe - 5); } if (j.ping === "espera") j.jefe = tope(j.jefe - 4); }
+    if (j) { if (!j.lugar) { j.jefe = tope(j.jefe - 8); j.equipo = tope(j.equipo - 4); } else if (!j.listo) { reportar(e, j, []); j.jefe = tope(j.jefe - 5); } if (j.ping === "espera" || j.cacho === "espera") j.jefe = tope(j.jefe - 4); }
   }
   for (const a of losDeHoy(e)) {
     const f = e.acuerdos[a.id];
@@ -580,6 +616,20 @@ function verVisita(e: Semana, p: Puesto) {
   return { de: w.de, dice: w.dice, sabes: w.sabes ?? null, opciones: ya ? [] : revuelve(dado(e.semilla, `visita ${p}${e.dia}`), w.opciones.map((o, i) => ({ i, texto: o.texto, horas: o.horas }))), dijiste: ya ? w.opciones[ya.opcion].texto : null, paso: ya?.paso ?? null };
 }
 
+/** Tiki Taka como lo ve cada quien: solo los videos que ya vio, y sin decir cuál texto conviene. */
+function verTiki(e: Semana, p: Puesto) {
+  const red = guionDe(e).tiki, j = e.jugadores[p]!, abierto = e.fase === "abierto", final = e.fase === "final"; if (!red || !e.dia || (abierto && !j.lugar)) return null;
+  const libre = !abierto || j.listo, vio = libre ? TANDAS.length : j.visto ?? 0, trabaja = abierto && !j.listo, subio = deHoy(e).some((x) => x.de === p);
+  const suyos = (e.tiki?.posts ?? []).filter((x) => final || x.dia >= e.dia - 1).sort((a, b) => (final ? 0 : b.dia - a.dia) || b.vistas - a.vistas).slice(0, 10);
+  return {
+    cuenta: red.cuenta, seguidores: seguidores(e), videos: red.videos(e.dia, e.banderas).slice(0, TANDAS.slice(0, vio).reduce((s, n) => s + n, 0)),
+    /** Cuántos trae la siguiente tanda; null si ya no hay o si ya no cuesta. */
+    siguen: TANDAS[vio] ?? null, horas: HORA, libre, trabajo: p === "prensa",
+    suyos: suyos.map((x) => { const { dibujo, mueve, coments } = red.pinta(x); return { id: x.id, hoy: x.dia === e.dia, de: nombre(e, x.de), con: x.con ? nombre(e, x.con) : null, mio: x.de === p || x.con === p, que: QUES[x.que], dice: x.dice, dibujo, mueve, vistas: x.vistas, listo: !!x.listo, corazones: x.gusta.length, leDi: x.gusta.includes(p), coments: x.listo ? coments : null }; }),
+    subio, arma: trabaja && !subio ? { opciones: LISTA_QUES.map((k) => ({ que: k, nombre: QUES[k], textos: red.textos(p, e.dia)[k].map((t) => t.texto) })), reto: red.reto(p, e.dia) } : null,
+  };
+}
+
 export function vista(e: Semana, p: Puesto, ahora = 0) {
   const g = guionDe(e), j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), hoy = e.dia ? g.turnos[p][d] : null, t = hoy?.tarea, final = e.fase === "final";
   return {
@@ -587,13 +637,14 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     /** Las sesiones que faltan, para apuntarlas en su calendario. */
     faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
     /** De cuántos en cuántos minutos se puede poner una cita, y si vale la pena apuntarla. */
-    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
+    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir,
     /** Cuánto va del pedido grande y cuánto llevaba cuando abrió el día. */
     pedido: g.pedido ? { ...g.pedido(e), antes: g.pedido({ ...e, fuerza: e.alAbrir.fuerza ?? e.fuerza }).van } : null,
     yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
-    ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && g.pings[d].casa) || g.pings[d].texto, opciones: opcionesPing(e).map((r) => ({ r, texto: RESPUESTAS[r] })) } : null,
+    ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && g.pings[d].casa) || g.pings[d].texto, opciones: opcionesPing(e).map((r): { r: Respuesta | Excusa; texto: string } => ({ r, texto: RESPUESTAS[r] })) }
+      : j.cacho === "espera" && g.tiki && !j.listo && e.fase === "abierto" ? { texto: g.tiki.cachado(p, e.dia), opciones: (Object.keys(CACHADO) as Excusa[]).map((r) => ({ r, texto: CACHADO[r].texto })) } : null,
     diario: e.diario.at(-1) ?? null,
     notas: hoy && j.lugar ? hoy.notas.filter((n) => (!n.si || tiene(e, n.si)) && (!n.oficina || j.lugar === "oficina")).map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],
     // En la noche también la ve quien no llegó: así sabe qué hizo el becario en su lugar.
@@ -602,26 +653,28 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
       escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null,
       // Las frases van revueltas y sin decir cuál sirve. Lo que hacía falta se ve después de mandarlo.
       arma: t.arma ? { pide: t.arma.pide, ...FRASES, frases: revuelve(dado(e.semilla, `${p}${e.dia}`), t.arma.frases.map((_, i) => i)).map((i) => ({ i, texto: t.arma!.frases[i][0] })), faltaba: j.tarea.trajo ? t.arma.trae.map((texto, i) => ({ texto, si: j.tarea.trajo![i] })) : null } : null } : null,
-    taller: verTaller(e, p), visita: verVisita(e, p),
+    taller: verTaller(e, p), visita: verVisita(e, p), tiki: verTiki(e, p),
     acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, minimo: a.minimo ?? null,
       solo: a.firman.includes(p) && e.fase === "abierto" && solo(e, p, ahora), sala: f.sala && !f.cerrado ? { dentro: f.sala.gente.includes(p), gente: f.sala.gente.map((q) => nombre(e, q)), empezo: !!f.sala.inicio } : null,
       cita: f.cita && !f.cerrado ? { hora: f.cita.hora, de: nombre(e, f.cita.de), mia: f.cita.van[p] ?? null, van: LISTA_PUESTOS.filter((q) => f.cita!.van[q]).map((q) => nombre(e, q)), no: LISTA_PUESTOS.filter((q) => f.cita!.van[q] === false).map((q) => nombre(e, q)) } : null,
       firman: a.firman.map((q) => ({ puesto: q, nombre: nombre(e, q), forma: f.firmas[q] ?? null, lugar: e.jugadores[q]?.lugar ?? null, vacante: !e.jugadores[q] })), cerrado: f.cerrado, junta: f.junta }; }),
     equipo: LISTA_PUESTOS.filter((q) => q !== p).map((q) => { const o = e.jugadores[q]; return { puesto: q, cargo: g.puestos[q].nombre, apodo: o?.apodo ?? null, lugar: o?.lugar ?? null, listo: !!o?.listo }; }),
-    finanzas: p === "finanzas" && e.dia && j.lugar ? { compromisos: g.compromisos(e), permisos: jugadores(e).filter(([, q]) => q.tarea.estado === "permiso").map(([k, q]) => { const o = g.turnos[k][d].tarea.opciones![q.tarea.opcion!]; return { de: k, nombre: q.apodo, texto: o.texto, monto: -(o.efecto.caja ?? 0) }; }), gastos: e.gastos.filter((x) => x.estado === "espera").map((x) => ({ id: x.id, de: nombre(e, x.de), con: nombre(e, x.con), monto: x.monto })) } : null,
+    // Lo que se le debe al banco solo lo ve Finanzas: si no lo dice, nadie más se entera.
+    finanzas: p === "finanzas" && e.dia && j.lugar ? { debe: e.deuda, compromisos: g.compromisos(e), permisos: jugadores(e).filter(([, q]) => q.tarea.estado === "permiso").map(([k, q]) => { const o = g.turnos[k][d].tarea.opciones![q.tarea.opcion!]; return { de: k, nombre: q.apodo, texto: o.texto, monto: -(o.efecto.caja ?? 0) }; }), gastos: e.gastos.filter((x) => x.estado === "espera").map((x) => ({ id: x.id, de: nombre(e, x.de), con: nombre(e, x.con), monto: x.monto })) } : null,
     noche: e.fase === "noche" || final ? e.noche : [],
     final: final ? cierreSemana(e) : null,
   };
 }
 export type Vista = ReturnType<typeof vista>;
 
+const mejorVideo = (e: Semana) => { const x = [...(e.tiki?.posts ?? [])].sort((a, b) => b.vistas - a.vistas); return x[0] ? { videos: x.length, vistas: x.reduce((s, y) => s + y.vistas, 0), seguidores: seguidores(e), dice: x[0].dice, de: [x[0].de, x[0].con].flatMap((q) => (q ? [nombre(e, q)] : [])), mejor: x[0].vistas } : null; };
 /** Al terminar se cuenta todo: qué sabía cada quien y no dijo. Nunca quién mintió: eso no se le dice al equipo ni a la familia. */
 export function cierreSemana(e: Semana) {
   const g = guionDe(e), c = g.cierre(e), neto = e.caja - e.deuda;
   const juntas = Object.values(e.acuerdos).flatMap((f) => (f.junta ? [f.junta] : [])), decididos = Object.values(e.acuerdos).filter((f) => f.cerrado?.decidido && !delBecario(f)).length;
   return {
-    titulo: c.titulo, partido: c.partido, pedido: c.pedido, cuentos: c.cuentos, gente: e.gente, neto,
+    titulo: c.titulo, partido: c.partido, pedido: c.pedido, cuentos: c.cuentos, gente: e.gente, neto, tiki: mejorVideo(e),
     decididos, total: g.acuerdos.filter((a) => !delBecario(e.acuerdos[a.id])).length, juntas: juntas.length, deFrente: juntas.filter((x) => x.deFrente).length, minutos: juntas.reduce((s, x) => s + x.minutos, 0),
     secretos: LISTA_PUESTOS.map((k) => ({ puesto: k, nombre: nombre(e, k), texto: c.secretos[k] })),
     acuerdos: g.acuerdos.map((a) => { const f = e.acuerdos[a.id]; return { dia: a.dia, asunto: a.asunto, eligio: f?.opcion !== null && f?.cerrado?.decidido ? a.opciones[f.opcion!].texto : a.nadie.texto, paso: f?.cerrado?.paso ?? "", sabian: Object.entries(a.sabes).map(([k, s]) => ({ nombre: nombre(e, k as Puesto), texto: s! })) }; }),

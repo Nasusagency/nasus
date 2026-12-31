@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Vista } from "@/lib/academia/semana";
 import { TINTAS, producto } from "@/lib/academia/dibujos";
 
@@ -55,7 +56,7 @@ export default function Lugar({ c, color, nombre, aficion, animo, pedido, fiesta
   const cae = fiesta ? regados(26, 37).map(([x, y], i) => [x, y, 1, 2, ROPA[i % 7]] as const) : c.clima === "frio" ? regados(30, 41).map(([x, y]) => [x, y, 1, 1, PAPEL] as const) : c.clima === "lluvia" ? regados(26, 29).map(([x, y]) => [x, y, 1, 3, "#8fc6e8aa"] as const) : [];
   const que = [`${nombre} hoy`, fila ? `${fila} ${fila === 1 ? "persona" : "personas"} en la fila` : "", `${prendidas} de 6 ventanas prendidas`, pedido ? `${cajas} de 10 cajas del pedido` : ""].filter(Boolean).join(", ");
   const pinta = (x: readonly R[]) => x.map(([a, b, w, h, f], i) => <rect key={i} x={a} y={b} width={w} height={h} fill={f} />);
-  return <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" role="img" aria-label={fiesta ? `La fiesta, con el puesto de ${nombre}` : que} className={`block w-full ${foto ? "contrast-125 grayscale" : ""} ${className}`}>
+  return <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" style={{ "--club": color } as CSSProperties} role="img" aria-label={fiesta ? `La fiesta, con el puesto de ${nombre}` : que} className={`block w-full ${foto ? "contrast-125 grayscale" : ""} ${className}`}>
     {pinta(todo)}
     <g transform="translate(54 15)">{producto(c.dibujo).flatMap((f, y) => [...f].map((t, x) => (t === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} style={{ fill: TINTAS[t] }} />)))}</g>
     {cae.length > 0 && <g className="lg-cae">{pinta(cae)}<g transform={`translate(0 ${-PISO})`}>{pinta(cae)}</g></g>}

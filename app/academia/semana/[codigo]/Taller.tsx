@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { pesos } from "@/lib/academia/futbol";
 import type { Accion, Vista } from "@/lib/academia/semana";
 import type { Datos } from "@/lib/academia/talleres";
@@ -85,7 +85,7 @@ function Video({ d, manda }: De<"video">) {
   const [e, setE] = useState<(number | null)[]>([null, null, null]), segs = d.partes.map((p, k) => (e[k] === null ? 0 : p.opciones[e[k]!].seg)), va = suma(segs), pasa = va > d.caben;
   const tira = segs.flatMap((s, k) => Array<number>(s).fill(k));
   return <>
-    <div className="sticky top-32 z-[1] rounded-xl bg-[#1d1d2b] p-3"><p className="flex justify-between text-base"><span>Tu video</span><b className={pasa ? "text-[#ff4d5e]" : ""}>{va} de {d.caben} segundos</b></p><div aria-hidden="true" className="mt-2 flex gap-[3px]">{Array.from({ length: Math.max(d.caben, va) }, (_, i) => <span key={i} className="h-5 flex-1 transition-colors" style={{ background: i >= d.caben ? "#ff4d5e" : tira[i] === undefined ? "#33334a" : TROZO[tira[i]] }} />)}</div></div>
+    <div className="sticky top-36 z-[1] rounded-xl bg-[#1d1d2b] p-3"><p className="flex justify-between text-base"><span>Tu video</span><b className={pasa ? "text-[#ff4d5e]" : ""}>{va} de {d.caben} segundos</b></p><div aria-hidden="true" className="mt-2 flex gap-[3px]">{Array.from({ length: Math.max(d.caben, va) }, (_, i) => <span key={i} className="h-5 flex-1 transition-colors" style={{ background: i >= d.caben ? "#ff4d5e" : tira[i] === undefined ? "#33334a" : TROZO[tira[i]] }} />)}</div></div>
     {d.partes.map((p, k) => <fieldset key={p.de} className="mt-4"><legend className="flex items-center gap-2 text-base font-bold"><span aria-hidden="true" className="h-3 w-3" style={{ background: TROZO[k] }} />{p.de}</legend><div className="mt-2 grid gap-2">{p.opciones.map((o, i) => <button key={o.texto} type="button" aria-pressed={e[k] === i} onClick={() => setE(e.map((y, q) => (q === k ? i : y)))} className={`${opcion} flex items-center justify-between gap-3 !p-3 !text-base ${e[k] === i ? elegida : ""}`}><span>{o.texto}</span><span className="font-pixel shrink-0 text-sm text-zinc-400">{o.seg} s</span></button>)}</div></fieldset>)}
     <Tecla className="mt-5 w-full" disabled={e.includes(null) || pasa} onClick={() => manda(e)}>{pasa ? "Se pasa de tiempo" : "Subirlo"}</Tecla></>;
 }
@@ -136,21 +136,32 @@ function Ronda({ d, hacer }: { d: Datos; hacer: Hacer }) {
   }
 }
 
+/** «8 globos», pero «1 pieza»: el singular de lo que alguien escribió a mano no lo sabemos. */
+export const piezas = (n: number, cosas = "piezas") => (n === 1 ? "1 pieza" : `${n.toLocaleString("es-MX")} ${cosas}`);
 /** Todavía puede hacer su minijuego de hoy: no lo ha acabado y le alcanzan las horas. */
 export const faltaTaller = (v: Vista) => { const t = v.taller; return !!t && !v.yo.listo && (t.van ?? 0) < t.rondas && (t.van !== null || v.yo.horas >= t.horas); };
+/** La pista sale debajo del botón, que en el celular puede quedar tapado: se acerca sola. */
+function Pista({ texto }: { texto: string | null }) {
+  const aqui = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (texto) aqui.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [texto]);
+  return <p ref={aqui} role="status" className="mt-3 min-h-6 text-base font-bold leading-snug text-[#c4a882]">{texto}</p>;
+}
 /** El minijuego de su puesto: tres rondas. Lo que sale bien son piezas para el pedido grande. */
 export function MiTaller({ v, hacer }: { v: Vista; hacer: Hacer }) {
+  const aqui = useRef<HTMLElement>(null), ronda = v.taller?.van ?? null, antes = useRef(ronda);
+  // Al pasar de ronda se regresa arriba: ahí dice cómo salió la anterior y empieza la que sigue.
+  useEffect(() => { if (antes.current !== ronda) { antes.current = ronda; aqui.current?.scrollIntoView({ block: "start", behavior: "smooth" }); } }, [ronda]);
   const t = v.taller; if (!t) return null;
-  const van = t.van ?? 0, acabo = van >= t.rondas, cosas = v.cuadro?.cosas ?? "piezas", falta = v.yo.horas < t.horas;
+  const van = t.van ?? 0, acabo = van >= t.rondas, falta = v.yo.horas < t.horas;
   if (t.van === null && v.yo.listo) return null;
-  return <section><Rotulo>Manos a la obra</Rotulo>
+  return <section ref={aqui} className="scroll-mt-40"><Rotulo>Manos a la obra</Rotulo>
     <div className={`${tarjeta} @container mt-3 p-4 sm:p-5`}>
       <div className="flex items-center gap-3"><Dibujo id={v.cuadro?.dibujo} className="h-14 w-14 shrink-0" /><div className="min-w-0 flex-1"><h2 className={`${display} text-2xl font-bold leading-tight`}>{t.nombre}</h2><div role="img" aria-label={`Ronda ${Math.min(van + 1, t.rondas)} de ${t.rondas}`} className="mt-2 flex gap-1.5">{Array.from({ length: t.rondas }, (_, i) => <span key={i} className={`h-2.5 w-8 ${i < van ? "bg-[var(--club)]" : i === van && t.van !== null ? "ac-ojos bg-[#c4a882]" : "bg-[#22222e]"}`} />)}</div></div></div>
       {!acabo && <p className="mt-3 text-base leading-relaxed text-zinc-200">{v.yo.listo ? "Lo dejaste a medias. Cuenta lo que llevabas." : t.hace}</p>}
       {t.antes && t.van !== null && <p key={van} className={`mi-entra mt-3 border-l-4 pl-3 text-base leading-snug ${t.antes.bien ? "border-[#00f2ff]" : "border-[#c4a882]"}`}><b>{t.antes.bien ? "Muy bien." : "No era así."}</b> {t.antes.texto}</p>}
-      {t.van === null ? <><Tecla className="mt-4 w-full" disabled={falta} onClick={() => void hacer({ a: "taller", abre: true })}>Empezar</Tecla><p className={`mt-3 text-center ${chico}`}>{falta ? "No te alcanzan las horas. Alguien de tu equipo te puede dar dos." : <>{t.horas} horas{t.piezas > 0 && <> · hasta <b className="text-[#f6f3ec]">{t.piezas} {cosas}</b> para el pedido</>}</>}</p></>
-      : acabo ? <div className="mi-entra mt-4"><p className="border-l-4 border-[var(--club)] pl-4 text-lg font-bold leading-snug">{t.paso}</p>{t.piezas > 0 && <p className="mt-4 flex items-center gap-3 text-base text-zinc-300"><span className="mi-pop font-pixel text-3xl text-[var(--club)]">+{t.piezas}</span>{cosas} para el pedido</p>}</div>
-      : !v.yo.listo && <div className="mi-entra mt-5" key={`${v.dia}-${van}`}><Ronda d={t.datos!} hacer={hacer} /><p role="status" className="mt-3 min-h-6 text-base font-bold leading-snug text-[#c4a882]">{t.pista}</p></div>}
+      {t.van === null ? <><Tecla className="mt-4 w-full" disabled={falta} onClick={() => void hacer({ a: "taller", abre: true })}>Empezar</Tecla><p className={`mt-3 text-center ${chico}`}>{falta ? "No te alcanzan las horas. Alguien de tu equipo te puede dar dos." : <>{t.horas} horas{t.piezas > 0 && <> · hasta <b className="text-[#f6f3ec]">{piezas(t.piezas, v.cuadro?.cosas)}</b> para el pedido</>}</>}</p></>
+      : acabo ? <div className="mi-entra mt-4"><p className="border-l-4 border-[var(--club)] pl-4 text-lg font-bold leading-snug">{t.paso}</p>{t.piezas > 0 && <p className="mt-4 flex items-center gap-3 text-base text-zinc-300"><span className="mi-pop font-pixel text-3xl text-[var(--club)]">+{t.piezas}</span>{t.piezas === 1 ? "pieza" : v.cuadro?.cosas ?? "piezas"} para el pedido</p>}</div>
+      : !v.yo.listo && <div className="mi-entra mt-5" key={`${v.dia}-${van}`}><Ronda d={t.datos!} hacer={hacer} /><Pista texto={t.pista} /></div>}
     </div></section>;
 }
 

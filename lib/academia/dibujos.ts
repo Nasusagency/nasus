@@ -26,4 +26,30 @@ export const PRODUCTOS: Record<string, readonly string[]> = {
   papalote: d(".....aa.....", "....accb....", "...accabb...", "..accaabbb..", ".waaaaabbbw.", "..aaaaabbb..", "...aaaabb...", "....aabb....", ".....ab.....", ".....w.yy...", "....w..yy...", "...rr.w....."),
   caja: d("............", "bbbbbbbbbbbb", "bccccddccccb", "bbbbbddbbbbb", ".aaaaddaaaa.", ".acaaddaaaa.", ".acaaaaaaaa.", ".aaaaaaaaaa.", ".aaaaaawwwa.", ".aaaaaawnwa.", ".aaaaaawwwa.", ".bbbbbbbbbb."),
 };
-export const producto = (id: string): readonly string[] => PRODUCTOS[id] ?? PRODUCTOS.caja;
+/** Lo que sale en los videos de Tiki Taka. */
+export const COSITAS: Record<string, readonly string[]> = {
+  gato: d("............", ".o........o.", ".oo......oo.", ".orooooooro.", ".oooooooooo.", ".oygooooygo.", ".oynooooyno.", "s.ooorrooo.s", ".swwwrrwwws.", "s.wwwwwwww.s", "..oowwwwoo..", "............"),
+  perro: d("............", "..dddddddd..", ".mddddddddm.", "mmddddddddmm", "mmdnnddnndmm", "mmdnwddnwdmm", "mmddddddddmm", ".mddnnnnddm.", "..ddwnnwdd..", "...dwwwwd...", ".....rr.....", ".....rr....."),
+  paloma: d("............", "...sss......", "..snsss.....", "yysssss.....", "...ggmss....", "...ssssssss.", "...ssssssszz", "...sssszzzzz", "....ssssss..", ".....ssss...", ".....o.o....", "....oo.oo..."),
+  planta: d("....gg......", "...gggg..gg.", "...gggg.gggg", "....ggg.gggg", ".gg..gg.ggg.", "gggg.ggggg..", ".gggggg.....", ".....gg.....", "..oooooooo..", "..oooooooo..", "...oooooo...", "...oooooo..."),
+  taco: d("............", "............", "...grgrgr...", "..grgmgmgr..", ".yyygmrmgyy.", ".yyyyyyyyyyy", "yyyyyyyyyyyy", "yyoyyyyyoyyy", "yyyyyyyyyyyy", ".yyyoyyyyyy.", "............", "............"),
+  calcetin: d("...rrrrrr...", "...wwwwww...", "...rrrrrr...", "...wwwwww...", "...rrrrrr...", "...wwwwww...", "...rrrrrr...", "..wwwwwww...", ".rrrrrrrr...", "wwwwwwww....", "wwwwwww.....", ".wwwww......"),
+  fuego: d("......r.....", ".....rr.....", ".r...rrr....", ".rr.rrrr..r.", "..rrrooorrr.", "..rroooorrr.", ".rroooooorr.", ".rrooyyooorr", ".rooyyyyoorr", ".rooyyyyoor.", "..rooyyoor..", "...rrrrrr..."),
+  trofeo: d(".yyyyyyyyyy.", ".yywyyyyyyy.", "y.ywyyyyyy.y", "y.ywyyyyyy.y", ".yywyyyyyyy.", "...yyyyyy...", "....yyyy....", ".....yy.....", ".....yy.....", "....yyyy....", "...mmmmmm...", "..mmmmmmmm.."),
+  silla: d("...bbbbbb...", "..baaaaaab..", "..baaaaaab..", "..baaaaaab..", "...bbbbbb...", ".....ss.....", ".aaaaaaaaaa.", ".bbbbbbbbbb.", ".....ss.....", ".....ss.....", "..ssssssss..", ".nn...n..nn."),
+  reloj: d("............", "...dddddd...", "..dwwwnwwd..", ".dwwwwwwwwd.", ".dwwwnwwwwd.", ".dnwwnwwwnd.", ".dwwwnrrrwd.", ".dwwwwwwwwd.", "..dwwwnwwd..", "...dddddd...", "..dd....dd..", "............"),
+  camioneta: d("............", "............", ".wwwwwww....", ".wwwwwwwaaa.", ".wwwwwwwazza", ".wwwwwwwazza", ".aaaaaaaaaaa", ".aaaaaaaaayy", ".bbbbbbbbbbb", "..nnn...nnn.", "..nsn...nsn.", "...n.....n.."),
+  maquina: d("..s.........", "..s....s....", ".ssssssssss.", ".saaaaaaaas.", ".sawwawwaas.", ".sanwanwaas.", ".saaaaaaaas.", ".sarrrraagas", ".saaaaaayasy", ".ssssssssss.", "..ss....ss..", ".sss....sss."),
+  sobre: d("............", "............", "wwwwwwwwwwww", "wdwwwwwwwwdw", "wwdwwwwwwdww", "wwwdwwwwdwww", "wwwwdrrdwwww", "wwwwwrrwwwww", "wwwwwwwwwwww", "wwwwwwwwwwww", "............", "............"),
+  foco: d("....yyyy....", "..yyyyyyyy..", ".yywwyyyyyy.", ".ywwyyyyyyy.", ".ywyyyyyyyy.", ".yyyyyyyyyy.", "..yyyooyyy..", "...yyooyy...", "....yooy....", "....ssss....", "....ssss....", ".....ss....."),
+  escoba: d(".........mm.", "........mm..", ".......mm...", "......mm....", ".....mm.....", "....rrr.....", "...yyyyy....", "..yyyyyyy...", ".yyoyyoyy...", "yyoyyoyyy...", "yoyyoyyy....", "yy.yy.y....."),
+  taza: d("....s..s....", "...s..s.....", "....s..s....", "............", ".wwwwwwww...", ".wkkkkkkwww.", ".wwwwwwww.w.", ".waawwaaw.w.", ".waaaaaawww.", ".wwaaaaww...", "..wwaaww....", ".ssssssss..."),
+  pato: d("....yyyy....", "...yyyyyy...", "...ynyyyy...", ".oooyyyyy...", ".oooyyyyy...", "....yyyy...y", "..yyyyyyyyyy", ".yyyyoooyyyy", ".yyyyyyoyyyy", ".yyyyyyyyyy.", "..yyyyyyyy..", "............"),
+  nube: d("............", "....www.....", "..wwwwwww...", ".wwwwwwwwww.", "wwwwwwwwwwww", "wwwwwwwwwwww", ".ssssssssss.", "............", "..z..z..z...", ".z..z..z..z.", "............", "...z..z..z.."),
+  corazon: d("............", "..rrr..rrr..", ".rwwrrrrrrr.", "rrwrrrrrrrrr", "rrrrrrrrrrrr", "rrrrrrrrrrrr", ".rrrrrrrrrr.", "..rrrrrrrr..", "...rrrrrr...", "....rrrr....", ".....rr.....", "............"),
+  cama: d("............", "............", "m...........", "m...........", "mwwwzzzzzzz.", "mwwwzzzzzzzm", "mzzzzzzzzzzm", "mzzzzzzzzzzm", "mmmmmmmmmmmm", "m..........m", "m..........m", "............"),
+  cuaderno: d(".s.s.s.s.s..", ".swswswswsw.", ".wwwwwwwwww.", ".wzzzzzzzzw.", ".wwwwwwwwww.", ".wzzzzzzzww.", ".wwwwwwwwww.", ".wzzzzzzzzw.", ".wwwwwwwwww.", ".wzzzzwwwww.", ".wwwwwwwrrw.", "..ssssssss.."),
+  palmera: d("...gg.gg....", ".gggggggg...", "ggg.gggggg..", "gg.ggmg.ggg.", "g..g.mm..gg.", "...g..m...g.", "......m.....", ".....mm.....", ".....m......", ".....m......", "...dddddd...", "zzddddddddzz"),
+  bocina: d("............", ".......s....", "......ss..y.", "....ssss...y", ".aaassss.y.y", ".aaassss.y.y", ".aaassss.y.y", ".aaassss.y.y", "....ssss...y", "......ss..y.", ".......s....", "............"),
+};
+export const producto = (id: string): readonly string[] => PRODUCTOS[id] ?? COSITAS[id] ?? PRODUCTOS.caja;

@@ -9,6 +9,7 @@ import type { Az, Contexto, JuegoId } from "./juegos";
 import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
 import type { Semana } from "./semana";
 import type { Taller } from "./talleres";
+import type { Red } from "./tiki";
 import type { Visita } from "./visitas";
 import { CLUB } from "./club";
 import { guionDeEmpresa } from "./empresa";
@@ -86,6 +87,8 @@ export type Guion = {
   taller?: (p: Puesto, dia: number) => Taller;
   /** Quién se asoma sin avisar cuando ya hizo algo. `casa`: hoy trabaja desde ahí. */
   visita?: (p: Puesto, dia: number, casa: boolean) => Visita;
+  /** Tiki Taka: los videos de cada día y lo que puede subir el equipo. */
+  tiki?: Red;
   /** Lo que se cobra y se paga al cerrar cada día, y cómo termina todo el último. Cambia `e` y anota en `n`. */
   noche: (e: Semana, n: LineaNoche[]) => void;
   /** Lo que falta por pagar, que solo ve Finanzas. */

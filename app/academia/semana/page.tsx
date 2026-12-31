@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin/auth";
 import Guia from "./Guia";
 
-export const metadata: Metadata = { title: "La semana · Academia", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Partidas · Academia", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

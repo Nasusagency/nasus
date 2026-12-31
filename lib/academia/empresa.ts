@@ -13,11 +13,15 @@ import { redes } from "./empresa-redes";
 import { listasDe, pingsDe, problemasDe, titularesDe } from "./empresa-sucesos";
 import { ventas } from "./empresa-ventas";
 import { tallerDe } from "./talleres";
+import { nocheTiki, type Red } from "./tiki";
+import { redDe } from "./tiki-textos";
 import { visitaDe } from "./visitas";
 import type { Medidas, Puesto } from "./futbol";
 import type { Acuerdo, Cierre, Efecto, Guion, LineaNoche } from "./guion";
 import type { Semana } from "./semana";
 
+/** Cuánto se le pasa cada noche a quien pensaba algo de ti. */
+const SE_PASA = 0.18;
 const RENTA = 12_000, NOMINA = 38_000, MATERIAL = 21_000, IMPUESTOS = 5_000, PEDIDO = 80_000, MULTA = 10_000;
 const DIAS = 15;
 type E = Semana;
@@ -102,7 +106,7 @@ function tienda(e: E, x: Mundo) {
 /** Lo que avanza solo el pedido en un día: con el ánimo abajo, el taller va despacio, y la primera semana casi nada. Lo demás lo ponen los minijuegos de cada quien. */
 const avance = (e: E) => (e.dia <= 5 ? 1.2 : 3.3) * (0.6 + e.animo / 125);
 
-function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acuerdos: readonly Acuerdo[]) {
+function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acuerdos: readonly Acuerdo[], red: Red) {
   // Lo que nadie se juntó a decidir le cuesta a todos: el taller no sabe qué hacer y espera.
   for (const a of acuerdos) if (a.dia === e.dia && e.acuerdos[a.id]?.cerrado?.como === "nadie") { e.fuerza -= 3; e.confianza = tope(e.confianza - 1); n.push({ texto: `Nadie decidió «${a.asunto}». El taller se quedó esperando` }); }
   const mueve = (texto: string, monto: number) => { e.caja += monto; n.push({ texto, monto }); };
@@ -126,8 +130,9 @@ function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acue
   if (e.dia === 14) { if (tiene(e, "impuestos")) n.push({ texto: "Los impuestos ya estaban apartados" }); else mueve(tiene(e, "sinImpuestos") ? "Los impuestos, con recargo por no leer el aviso" : "Los impuestos", -(IMPUESTOS + (tiene(e, "sinImpuestos") ? 4_000 : 0))); }
   if (e.dia % 5 === 0 && e.dia > 5) mueve("Nómina", -raya);
   if (e.dia < DIAS) e.fuerza += avance(e); else fiesta(e, mueve, n, x);
-  // El entusiasmo y el enojo se van pasando solos.
-  if (e.dia < DIAS) e.animo = tope(e.animo + (50 - e.animo) * 0.08);
+  nocheTiki(e, red, n);
+  // El entusiasmo y el enojo se van pasando solos. Lo que piensan de ti también: en tres semanas nadie vive de lo que hizo el primer lunes.
+  if (e.dia < DIAS) { e.animo = tope(e.animo + (50 - e.animo) * 0.08); for (const j of Object.values(e.jugadores)) { j.jefe = tope(j.jefe + (50 - j.jefe) * SE_PASA); j.equipo = tope(j.equipo + (50 - j.equipo) * SE_PASA); } }
   for (const c of cuentas) {
     if (c.dia !== e.dia || !c.si.every((b) => tiene(e, b)) || c.no?.some((b) => tiene(e, b))) continue;
     if (c.x.caja) mueve(c.texto, c.x.caja); else n.push({ texto: c.texto });
@@ -194,7 +199,7 @@ function cierre(e: E, x: Mundo): Cierre {
 }
 
 export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string): Guion {
-  const x = mundoDe(empresa, nombre), q = genteDe(x), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x), { m, debe } = EMPIEZA[x.problema];
+  const x = mundoDe(empresa, nombre), q = genteDe(x), red = redDe(x, semilla), cuentas = cuentasDe(x), acuerdos = acuerdosDe(x), { m, debe } = EMPIEZA[x.problema];
   return {
     tipo: "empresa", semilla, jefe: q.jefe, dias: DIAS, empieza: m, ...(debe ? { debe } : {}),
     puestos: {
@@ -206,7 +211,7 @@ export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string
     cuadro: { lugar: empresa.lugar, clima: x.clima, dibujo: x.dibujo, cosas: x.cosas },
     turnos: { deportiva: producto(x, q), finanzas: finanzas(x, q), patrocinios: ventas(x, q), prensa: redes(x, q), operaciones: operaciones(x, q) },
     acuerdos, titulares: titularesDe(x), listas: listasDe(x), problemas: problemasDe(x), pings: pingsDe(),
-    taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => visitaDe(x, semilla, p, dia, casa),
-    pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos), compromisos: (e) => compromisos(e, x), cierre: (e) => cierre(e, x),
+    taller: (p, dia) => tallerDe(x, semilla, p, dia), visita: (p, dia, casa) => visitaDe(x, semilla, p, dia, casa), tiki: red,
+    pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos, red), compromisos: (e) => compromisos(e, x), cierre: (e) => cierre(e, x),
   };
 }
