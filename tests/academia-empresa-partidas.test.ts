@@ -18,31 +18,35 @@ const lugarDe = (t: Tarea, k: 0 | 1 | 2) => (k ? t.sin![k - 1] : [0, 1, 2].find(
 type Modo = { escoge: (az: () => number) => 0 | 1 | 2; tino: number };
 const AZAR: Modo = { escoge: (az) => uno(az, [0, 1, 2] as const), tino: 0.6 }, CUIDA: Modo = { escoge: (az) => (az() < 0.85 ? 0 : uno(az, [1, 2] as const)), tino: 0.8 }, FLOJO: Modo = { escoge: (az) => (az() < 0.85 ? 2 : uno(az, [0, 1] as const)), tino: 0.4 };
 
-/** Una partida rápida: sin los minutos de las juntas, solo con lo que ahí se decide. */
-function juega(semilla: number, empresa: Empresa, m: Modo, gente: readonly Puesto[] = LISTA_PUESTOS): Semana {
+/** Una partida rápida: sin los minutos de las juntas, solo con lo que ahí se decide. `mira` ve cómo va en cada momento del día. */
+function juega(semilla: number, empresa: Empresa, m: Modo, gente: readonly Puesto[] = LISTA_PUESTOS, mira: (e: Semana) => void = () => {}): Semana {
   const az = azar(semilla); let e = nuevaSemana({ nombre: "", color: "", ritmo: "guia", semilla, empresa }); const g = guionDe(e), crudos = acuerdosDe(mundoDe(empresa, e.club.nombre));
   const haz = (p: Puesto, x: Accion) => { const r = actuar(e, p, x, T0); assert.equal(r.error, undefined, `${p}, día ${e.dia}, ${JSON.stringify(x)}`); e = { ...r.e, ev: undefined }; }, j = (p: Puesto) => e.jugadores[p]!;
   for (const p of gente) e = entrar(e, p, `A-${p}`, `h-${p}`).e;
   while (e.fase !== "final") {
-    e = abrirDia(e, T0).e; const d = e.dia; assert.equal(e.fase, "abierto");
+    e = abrirDia(e, T0).e; const d = e.dia; assert.equal(e.fase, "abierto"); mira(e);
     for (const p of gente) haz(p, { a: "fichar", lugar: !sinCasa(j(p)) && az() < 0.15 ? "casa" : "oficina" });
+    mira(e);
     for (const p of gente) {
       const t = g.turnos[p][d - 1].tarea; if (t.arma) { haz(p, { a: "arma", frases: frasesDe(t.arma, [0, 1, 2].map(() => m.escoge(az) < 2)) }); continue; }
       const i = lugarDe(t, m.escoge(az)), pide = pidePermiso(p, t.opciones![i]); if (pide && !gente.includes("finanzas")) { haz(p, { a: "tarea", i: lugarDe(t, 1) }); continue; }
       haz(p, { a: "tarea", i }); if (pide) haz("finanzas", { a: "autorizar", de: p, si: true });
     }
+    mira(e);
     for (const a of g.acuerdos) if (a.dia === d && !e.acuerdos[a.id].cerrado) {
       const quiere = crudos.find((y) => y.id === a.id)!.opciones[m.escoge(az)].texto, i = a.opciones.findIndex((o) => o.texto === quiere) as 0 | 1 | 2, firman = a.firman.filter((p) => gente.includes(p)); if (!firman.length) continue;
       if (gente.length === 1) { haz(gente[0], { a: "decidir", id: a.id, i }); continue; }
       const van = [...firman, ...gente.filter((p) => !firman.includes(p))].slice(0, Math.max(2, firman.length)), r = cerrarPorJunta(e, { id: a.id, dia: d, opcion: i, gente: van, firmaron: a.minimo ? van : firman, lejos: van.filter((p) => j(p).lugar === "casa"), juntos: 18 * 60_000, ganadas: 3, rondas: 5, cara: [] }, T0);
       assert.equal(r.error, undefined, a.id); e = { ...r.e, ev: undefined };
     }
+    mira(e);
     for (const p of gente) if (j(p).horas >= 2) {
-      const w = g.taller!(p, d); haz(p, { a: "taller", abre: true });
+      const w = g.taller!(p, d); haz(p, { a: "taller", abre: true }); mira(e);
       while (j(p).taller!.n < RONDAS) { const q = w.ronda(j(p).taller!.n); if (q.datos.t === "memoria" && !j(p).taller!.ya) haz(p, { a: "taller", ya: true }); else haz(p, { a: "taller", r: az() < m.tino ? [...respuestas(q.datos)].find((r) => q.revisa(r)?.bien) : malaDe(q.datos) }); }
     }
     for (const p of gente) if (e.fase === "abierto") { if (j(p).ping === "espera") haz(p, { a: "ping", r: g.pings[d - 1].injusto ? "mostrar" : "voy" }); haz(p, { a: "reporte", contar: j(p).hechos.map((_, i) => i) }); }
     if (e.fase === "abierto") e = { ...cerrarDia(e, T0), ev: undefined };
+    mira(e);
   }
   return e;
 }
@@ -57,6 +61,39 @@ test("en cualquier empresa, pensarle rinde: con cuidado se puede en los cinco pr
   assert.ok(bien("cuida") >= 13 && bien("flojo") <= 1 && bien("azar") >= 2 && bien("azar") <= 12, dice); for (let k = 0; k < PROBLEMAS.length; k++) assert.ok(todas.cuida.slice(k * 3, k * 3 + 3).filter((e) => neto(e) > 0).length >= 2, `${PROBLEMAS[k].id}: se puede`);
   for (const f of [(e: Semana) => e.aficion, (e: Semana) => e.confianza]) assert.ok(de("cuida", f) > de("azar", f) + 5 && de("azar", f) > de("flojo", f) + 5, dice);
   assert.ok(de("cuida", va) > 0.9 && de("flojo", va) < 0.8, "el pedido grande también se nota"); assert.ok(de("cuida", (e) => e.animo) < de("azar", (e) => e.animo) + 8, "cuidar no es gratis: el equipo no queda más contento por eso");
+});
+
+test("a nadie le llega lo que solo sabe otra persona, lo que va a pasar ni la respuesta de nada", () => {
+  // Claves que solo existen en el servidor. `trae` y `si` sí viajan: es lo que le faltó a su correo, ya mandado.
+  const prohibidas = /"(llave|otras|pidio|semilla|efecto|bandera|banderas|buenas|duele|clase|sin|revisa|porque|niveles|delicados|jugadores|injusto|deuda|como":"(?!junta|solo|becario|nadie))"/, junto = (x: unknown) => JSON.stringify(x).slice(1, -1);
+  let vistas = 0; for (const [s, problema] of [[1, "deuda"], [2, "equipo"]] as const) {
+    const empresa = empresaAl(azar(s + 700), problema);
+    juega(s + 60, empresa, AZAR, LISTA_PUESTOS, (e) => {
+      if (e.fase === "final") return; const g = guionDe(e), d = e.dia - 1, sale = (de: string, V: string, texto: string | undefined, que: string) => assert.ok(!texto || !V.includes(junto(texto)), `día ${e.dia}, a ${de} le llega ${que}: ${texto}`);
+      const guia = JSON.stringify(vistaGuia(e)); assert.doesNotMatch(guia, /"(llave|firma|jefe|mintio|hechos|sabes|notas|semilla|banderas|deuda)"/);
+      for (const p of LISTA_PUESTOS) {
+        const v = vista(e, p, T0), V = JSON.stringify(v), suyas = new Set(v.notas.map((n) => n.texto)), j = e.jugadores[p]!; vistas++;
+        assert.equal(V.match(prohibidas), null, `${p}: ${V.match(prohibidas)}`); assert.deepEqual(V.match(/"firma":"\d+"/g), [`"firma":"${j.firma}"`]); assert.equal(/"debe":/.test(V), p === "finanzas" && !!j.lugar);
+        for (const q of LISTA_PUESTOS) {
+          for (const [k, t] of g.turnos[q].entries()) {
+            for (const n of t.notas) if (!suyas.has(n.texto)) { sale(p, V, n.texto, `una nota de ${q}`); sale("quien guía", guia, n.texto, `una nota de ${q}`); }
+            if (k > d || q !== p) sale(p, V, t.tarea.cuerpo, `la tarea de ${q} del día ${k + 1}`);
+            // Qué pasa con cada opción solo se sabe después de escogerla.
+            if (k === d && q === p && j.tarea.estado !== "hecha") for (const o of [...(t.tarea.opciones ?? []), ...Object.values(t.tarea.arma?.niveles ?? {})]) sale(p, V, o.paso, "lo que va a pasar con su tarea");
+          }
+          if (q !== p) { const w = v.visita?.dice; sale(p, V, w === vista(e, q, T0).visita?.dice ? undefined : vista(e, q, T0).visita?.dice, `la visita de ${q}`); }
+        }
+        for (const a of g.acuerdos) {
+          for (const [q, t] of Object.entries(a.sabes)) if (q !== p || a.dia !== e.dia) { sale(p, V, t, `lo que sabe ${q}`); sale("quien guía", guia, t, `lo que sabe ${q}`); }
+          if (a.dia > e.dia) sale(p, V, a.cuerpo, "un acuerdo de otro día"); if (a.dia === e.dia && !e.acuerdos[a.id].cerrado) for (const o of a.opciones) sale(p, V, o.paso, "lo que va a pasar con un acuerdo");
+        }
+        for (const t of g.titulares) if (t.dia > e.dia) sale(p, V, t.nota, "un titular de otro día");
+        if (v.visita?.opciones.length) for (const o of [false, true].flatMap((casa) => g.visita!(p, e.dia, casa)?.opciones ?? [])) sale(p, V, o.paso, "lo que va a pasar con la visita");
+        assert.ok(!v.equipo.some((o) => Object.keys(o).some((k) => !["puesto", "cargo", "apodo", "lugar", "listo"].includes(k)))); assert.doesNotMatch(JSON.stringify(v.tiki ?? {}), /"(claro|exagerado|soso)"/);
+      }
+    });
+  }
+  assert.ok(vistas > 1_000, String(vistas));
 });
 
 test("con una, dos, tres o cinco personas nadie se atora: los quince días pasan y todo queda decidido por alguien", () => {

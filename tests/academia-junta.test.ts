@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import type { Comun } from "@/lib/academia/juegos";
 import { CUENTA, HIELO, JUEGO_CLUB } from "@/lib/academia/juegos-textos";
+import { guionDe } from "@/lib/academia/guion";
 import { AUSENTE, MINIMO, SIN, ausentes, empezar, entrarJunta, falta, jugar, mirar, preguntasDe, resultado, verJunta, type Jugada, type Junta } from "@/lib/academia/junta";
 import { ACUERDOS, acuerdo } from "@/lib/academia/semana-historia";
 import { MIN, SEG, T0, arranca, azar, citados, grupo, junta, sala, turno, type Ojo } from "./academia-robots";
@@ -165,4 +166,27 @@ test("«listo» no se queda atorado en una sola persona, pero en lo importante s
   let q = pasa(c, 60); c = jugar(q.j, "deportiva", { a: "listo" }, q.t).j; for (let t = q.t; t < q.t + 5 * MIN; t += 2 * SEG) for (const p of g) c = mirar(c, p, t).j;
   assert.equal(c.etapa, "cartas", "platicando no se apura a nadie"); q = { j: c, t: q.t + 5 * MIN }; for (const p of g) c = jugar(c, p, { a: "listo" }, q.t).j; assert.equal(c.etapa, "voto");
   assert.deepEqual(ausentes(c, q.t + AUSENTE + SEG).length, 3);
+});
+
+test("una junta termina bien aunque los celulares manden cualquier cosa en medio", () => {
+  const az = azar(31), raro = [undefined, null, true, false, -1, 0, 1, 2, 3, 4, 5, 10, 60, 1e9, 0.5, NaN, "", "0", "todo", "nada", "igual", "nadie", ...LISTA_PUESTOS, "__proto__", "constructor", "x".repeat(3_000), [], [0, 1], [1, 0], [0, 0], [[0]], {}, { length: 2 }];
+  const acciones = ["listo", "senala", "juega", "carta", "contar", "vota", "duele", "cara", "firma", "salir", "sin", "volver", "nada", "__proto__", "constructor", ""], campos = ["s", "q", "o", "si", "sumo", "que", "a_quien", "pista", "voto", "cambia", "asi", "numero", "pone", "senala", "aprieta", "elige", "pon", "pinta", "mia", "creo", "quita", "de", "toma", "da"];
+  const guiones = [{ semilla: 0 }, { semilla: 12, empresa: { giro: "globos", lugar: "oslo", problema: "deuda" as const } }], vistos = new Set<string>(); let basura = 0;
+  for (const de of guiones) for (const [k, a] of guionDe(de).acuerdos.entries()) {
+    const n = Math.max(a.minimo ?? 2, 2 + (k % 4)), g = grupo(a.id, n, de), fuera = LISTA_PUESTOS.filter((p) => !g.includes(p)); vistos.add(a.juego);
+    let j = arranca(a.id, g, 50 + k, T0, de), t = T0; const toca: Partial<Record<Puesto, number>> = {};
+    for (; t < T0 + 90 * MIN && j.etapa !== "fin"; t += 3 * SEG) for (const p of g) {
+      const m = mirar(j, p, t).j, q = t >= (toca[p] ?? 0) ? turno(m, verJunta(m, p, t, null), az) : null; j = { ...m, ev: undefined };
+      if (q) { const r = jugar(j, p, q, t); assert.equal(r.error, undefined); j = { ...r.j, ev: undefined }; toca[p] = t + (2 + az() * 6) * SEG; }
+      if (az() < 0.5) {
+        const de0 = fuera.length && az() < 0.2 ? fuera[Math.floor(az() * fuera.length)] : g[Math.floor(az() * g.length)], x: Record<string, unknown> = { a: acciones[Math.floor(az() * acciones.length)] }; for (const c of campos) if (az() < 0.3) x[c] = raro[Math.floor(az() * raro.length)];
+        const largo = JSON.stringify(j).length, dice = `${a.id} ${de0} ${JSON.stringify(x).slice(0, 300)}`, r = jugar(j, de0, x as Jugada, t); basura++;
+        assert.ok(g.includes(de0) || r.error, `quien no está no hace nada: ${dice}`); assert.deepEqual(r.j.gente, g, dice); assert.ok(JSON.stringify({ ...r.j, ev: undefined }).length < largo + 2_500, `guardó de más: ${dice}`);
+        for (const y of r.j.ev ?? []) assert.ok(JSON.stringify(y.dato).length < 400 && Object.values(y.dato).every((v) => typeof v !== "string" || v.length <= 24), `anotó algo raro: ${dice}`);
+        j = { ...r.j, ev: undefined };
+      }
+    }
+    assert.equal(j.etapa, "fin", `${a.id} se atoró`); assert.ok([0, 1, 2].includes(j.opcion!)); assert.ok(j.juntos >= MINIMO, "nadie firma antes de los quince minutos"); resultado(j);
+  }
+  assert.equal(vistos.size, 10, "los diez juegos"); assert.ok(basura > 5_000, String(basura));
 });

@@ -183,6 +183,19 @@ test("Tiki Taka: cinco videos distintos cada día, dentro cuestan horas y de noc
   e = cerrarDia(e, T0); assert.ok(v("finanzas").libre && v("finanzas").videos.length === 5, "ya en la noche, sin que cuente"); assert.equal(TANDAS.reduce((a, b) => a + b, 0), 5);
 });
 
+test("nada de lo que mande un navegador tumba la partida ni la deja a medias", () => {
+  const az = azar(9), raro = [undefined, null, true, false, -1, 0, 1, 2, 3, 99, 1e9, 0.5, NaN, "", "0", "finanzas", "prensa", "hacer", "oficina", "voy", "__proto__", "constructor", "x".repeat(5_000), [], [0, 1, 2], [0, 0, 0], [-1], [[0]], {}, { length: 3 }, { a: 1 }];
+  const acciones = ["fichar", "tarea", "permiso", "retirar", "autorizar", "gasto", "decidir", "citar", "cita", "comer", "ayudar", "ping", "ve", "publica", "gusta", "revisar", "arma", "taller", "visita", "reporte", "calla", "nada", "__proto__"], campos = ["lugar", "i", "id", "hora", "va", "si", "de", "con", "codigo", "a_quien", "r", "que", "cumple", "frases", "abre", "ya", "contar"];
+  const llego = llegan(hasta(crear(), 5)), abrio = LISTA_PUESTOS.reduce((x, p) => ok(x, p, { a: "taller", abre: true }), llego); let club = nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", ritmo: "guia", semilla: 5 }); for (const p of LISTA_PUESTOS) club = entrar(club, p, p, `h-${p}`).e; club = llegan(abrirDia(club, T0).e);
+  // Con un error solo se puede mover la cuenta de intentos con una firma que no era.
+  const sin = (s: Semana) => JSON.stringify(s).replace(/"intentos":\d+/g, ""); let pasaron = 0; for (const [k, e] of [llego, abrio, club].entries()) { const antes = JSON.stringify(e); for (let n = 0; n < 3_000; n++) {
+    const p = LISTA_PUESTOS[Math.floor(az() * 5)], x: Record<string, unknown> = { a: acciones[n % acciones.length] }; for (const c of campos) if (az() < 0.6) x[c] = raro[Math.floor(az() * raro.length)];
+    const r = actuar(e, p, x as Accion, T0), dice = `${k} ${p} ${JSON.stringify(x).slice(0, 300)}`; assert.equal(JSON.stringify(e), antes, `cambió lo que recibió: ${dice}`); if (r.error) { assert.equal(sin(r.e), sin(e), dice); continue; }
+    pasaron++; for (const y of [r.e.caja, r.e.deuda, r.e.aficion, r.e.animo, r.e.confianza, r.e.fuerza, ...LISTA_PUESTOS.flatMap((q) => { const o = r.e.jugadores[q]!; return [o.horas, o.jefe, o.equipo]; })]) assert.ok(Number.isFinite(y), dice); assert.ok(LISTA_PUESTOS.every((q) => r.e.jugadores[q]!.horas >= 0), dice); assert.ok(JSON.stringify(r.e).length < antes.length + 3_000, `guardó de más: ${dice}`); vista(r.e, p, T0);
+  } }
+  assert.ok(pasaron > 100, String(pasaron));
+});
+
 test("las fotos del periódico sirven para cualquier empresa y solo salen si ya existen", () => {
   assert.deepEqual([...new Set(G.titulares.map((t) => t.foto))].sort(), Object.keys(ESCENAS).sort(), "cada titular lleva una y ninguna sobra");
   assert.deepEqual([fotoDe("fila", "oslo", []), fotoDe("fila", "luna", ["fila"]), fotoDe(undefined, "oslo", ["fila"]), fotoDe("fila", "oslo", ["fila"])?.src], [null, null, null, "/academia/fotos/fila.jpg"]);

@@ -4,7 +4,7 @@ import { ESQUEMA_CORREO, MIN_TEXTO, PROMPT_CORREO, leerLectura, limpiarTexto, me
 import { alertar, mandarEscrito, vista } from "@/lib/academia/semana";
 import { guionDe } from "@/lib/academia/guion";
 import { conSemana, esCodigo, galleta, quienEs } from "@/lib/academia/semana-store";
-import { permitirUso } from "@/lib/seguridad/limites";
+import { ipDe, permitirUso } from "@/lib/seguridad/limites";
 import { mismoOrigen } from "@/lib/simulador/flujo";
 import { Gasto, pedirJson } from "@/lib/simulador/motor";
 import { SITIO } from "@/lib/articulos/core";
@@ -25,7 +25,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ codigo:
   if (texto.length < MIN_TEXTO) return json({ error: "Está muy corto: cuéntale un poco más." }, 400);
   try {
     const antes = await conSemana(codigo), p = antes && quienEs(antes.e, c);
-    if (!antes || !p) return json({ error: "Entra otra vez a la partida." }, 401);
+    // Sin una cookie buena puede ser alguien adivinando códigos: se cuenta igual que al entrar.
+    if (!antes || !p) return (await permitirUso("academia-codigo", ipDe(req.headers), 1_500, 3_600_000)) ? json({ error: "Entra otra vez a la partida." }, 401) : json({ error: "Demasiados intentos. Espera un rato." }, 429);
     // Se revisa antes de gastar en la IA: que sea su turno, que le toque escribir y que le alcancen las horas.
     const prueba = mandarEscrito(antes.e, p, []);
     if (prueba.error) return json({ error: prueba.error, dentro: true, vista: vista(antes.e, p, Date.now()) }, 409);

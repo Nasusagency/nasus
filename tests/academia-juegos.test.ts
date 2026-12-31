@@ -114,3 +114,18 @@ test("Retrato hablado: todas las caras son distintas, el tono de piel nunca es l
     for (const p of otros) { assert.equal(J.acabo(d, g, d.ve), null); assert.ok(J.jugar(d, p, { elige: d.era }, g, d.ve)); } assert.equal(J.acabo(d, g, d.ve), true); assert.equal(J.medir(d, g)[d.testigo]!.le_atinaron, 100);
   }
 });
+
+test("los diez juegos aguantan cualquier cosa que mande un navegador", () => {
+  const az = azar(77), raro = [undefined, null, true, false, -1, 0, 1, 2, 3, 60, 1e9, 0.5, NaN, "", "0", "#ff4d5e", "finanzas", "prensa", "__proto__", "constructor", "x".repeat(4_000), [], [0, 1], [0, 0], [-1], [[0]], {}, { length: 2 }];
+  const campos: Record<JuegoId, string[]> = { infiltrado: ["pista", "voto"], orden: ["cambia", "asi"], cuanto: ["numero"], comun: ["pone", "senala"], fuerte: ["aprieta"], retrato: ["elige"], escala: ["pon"], dibujalo: ["pinta"], mentira: ["mia", "creo"], trueque: ["quita", "de", "toma", "da", "a_quien"] }, valieron: Partial<Record<JuegoId, number>> = {};
+  for (const id of Object.keys(JUEGOS) as JuegoId[]) for (const n of GRUPOS) {
+    const g = grupo(n), J = JUEGOS[id]; for (const d of rondas<Record<string, unknown>>(id, g, n * 13 + id.length, 2)) for (let k = 0; k < 400; k++) {
+      const t = 40_000 + k * 100, p = g[Math.floor(az() * n)], m: Record<string, unknown> = {}; for (const c of campos[id]) if (az() < 0.7) m[c] = raro[Math.floor(az() * raro.length)];
+      const antes = JSON.stringify(d); let vale = false; assert.doesNotThrow(() => { vale = J.jugar(d, p, m, g, t); }, `${id} ${JSON.stringify(m).slice(0, 200)}`); assert.equal(typeof vale, "boolean"); if (vale) valieron[id] = (valieron[id] ?? 0) + 1; else assert.equal(JSON.stringify(d), antes, `${id}: dijo que no se valía y cambió algo`); assert.ok(JSON.stringify(d).length < antes.length + 400, `${id}: guardó de más`);
+      if (J.acabo(d, g, t) !== null) break; for (const q of g) J.ver(d, q, g, t, false);
+    }
+    const [d] = rondas<Record<string, unknown>>(id, g, n, 1); assert.doesNotThrow(() => { J.acabo(d, g, 1e9); J.medir(d, g); for (const q of g) J.ver(d, q, g, 1e9, true); }, id);
+  }
+  // Si nada valiera, la prueba no estaría entrando a los juegos.
+  for (const id of Object.keys(JUEGOS) as JuegoId[]) if (id !== "fuerte" && id !== "dibujalo") assert.ok((valieron[id] ?? 0) > 3, `${id}: ${valieron[id]}`);
+});
