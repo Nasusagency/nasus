@@ -12,6 +12,7 @@ import { esCodigo } from "@/lib/academia/semana-store";
 import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin/auth";
 import Resultado from "../../../_ui/Resultado";
 import Compartir from "./Compartir";
+import Revisar from "./Revisar";
 
 export const metadata: Metadata = { title: `Resultado · ${ACADEMY}`, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -27,5 +28,6 @@ export default async function Page({ params }: { params: Promise<{ codigo: strin
     <Link href="/academia/semana" className="inline-flex min-h-11 items-center text-sm text-zinc-400">← Partidas</Link>
     <nav aria-label="De quién" className="mt-2 flex flex-wrap gap-2">{gente.map((q) => <Link key={q} href={`/academia/resultado/${codigo}/${q}`} aria-current={q === p ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-lg border-2 px-4 text-sm ${q === p ? "border-[var(--club)] font-bold" : "border-white/15 text-zinc-300"}`}>{e.jugadores[q]!.apodo}<span className="sr-only">, {puestos[q].nombre}</span></Link>)}</nav>
     <Compartir key={p} codigo={codigo} puesto={p} apodo={hoja.apodo} clave={claveFamilia(codigo, e, p)} adulto={!!e.adulto?.[p]} va={e.fase === "final" ? "" : e.dia ? nombreDia(e.dia).toLowerCase() : "principio"} />
+    <Revisar key={`r${p}`} codigo={codigo} puesto={p} apodo={hoja.apodo} nota={hoja.nota} falto={r.falto.map((x) => ({ ...x, nombre: nombreDia(x.dia) }))} />
     <div className="mt-10"><Resultado h={hoja} numeros /></div></main>;
 }

@@ -100,6 +100,8 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
   }
   return o;
 }
+/** Quita las faltas que quien guía justificó: no cuentan ni a favor ni en contra. */
+export const sinFaltas = (datos: Dato[], faltas?: Partial<Record<Puesto, number[]>>) => (faltas ? datos.filter((x) => x.tipo !== "dia" || x.dato.llego || !faltas[x.puesto]?.includes(x.dia)) : datos);
 /** Diez rondas del mismo juego son una sola ocasión: así un juego largo no pesa más que toda una semana de cumplir. */
 export type Ocasion = { dia: number; de: string; v: number; n: number };
 export type Medido = { valor: number | null; de: number; dias: number; ocasiones: Ocasion[] };
@@ -126,8 +128,8 @@ function escogio(g: Guion, x: Dato): string {
   return de?.[i]?.texto ?? "";
 }
 /** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
-export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = [], historia = ""): HojaXlsx[] {
-  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), r = new Map(gente.map((p) => [p, medir(datos, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
+export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = [], historia = "", faltas?: Partial<Record<Puesto, number[]>>): HojaXlsx[] {
+  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), cuentan = sinFaltas(datos, faltas), r = new Map(gente.map((p) => [p, medir(cuentan, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
   // Si un puesto cambió de persona, lo de antes sale con el apodo de quien lo hizo.
   const era = new Map<Dato, string>(), hoy = { ...apodos }; for (const x of [...datos].reverse()) { era.set(x, hoy[x.puesto] ?? g.puestos[x.puesto].nombre); if (x.tipo === "relevo") hoy[x.puesto] = String(x.dato.antes ?? "") || undefined; }
   const claves = [...new Set(datos.flatMap((x) => Object.keys(x.dato)))].filter((k) => k !== "acuerdo" && k !== "antes").sort(), fin = datos.filter((x) => x.tipo === "junta_termina"), juntas = [...new Set(fin.map((x) => x.junta))];

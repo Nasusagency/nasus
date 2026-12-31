@@ -311,7 +311,7 @@ export const ACUERDOS: AcuerdoClub[] = [
     nadie: { texto: "Nadie decidió", efecto: { confianza: -6, aficion: -3 }, paso: "La nota salió con esta línea: «El club no respondió»." },
   },
   {
-    id: "no-alcanza", dia: 4, becario: 1, asunto: "Mañana se paga y no alcanza", firman: ["deportiva", "finanzas", "patrocinios", "prensa", "operaciones"], minimo: 3, forzoso: "finanzas",
+    id: "no-alcanza", dia: 4, becario: 1, platica: "Cuéntale de una vez que el dinero no alcanzaba y te tocó escoger a quién pagarle.", asunto: "Mañana se paga y no alcanza", firman: ["deportiva", "finanzas", "patrocinios", "prensa", "operaciones"], minimo: 3, forzoso: "finanzas",
     cuerpo: "Mañana son $65,000 de nómina y $20,000 de luz y seguridad. No alcanza para todo. Hoy tienen que firmar al menos tres, y uno es Finanzas. No hay opción buena: escojan a quién le toca.",
     sabes: {
       deportiva: "Tavo ya te dijo: con media quincena, varios no juegan. Y él no los va a detener.",

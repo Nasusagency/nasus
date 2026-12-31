@@ -117,6 +117,8 @@ export type Semana = Medidas & {
   familia?: Partial<Record<Puesto, number>>;
   /** Quien ya es mayor de edad: lo completo le llega a esa persona y no a su familia. */
   adulto?: Partial<Record<Puesto, true>>;
+  /** Lo que quien guía agrega al resultado completo de cada quien, y las faltas que tenían motivo: esas no cuentan. */
+  notas?: Partial<Record<Puesto, string>>; faltas?: Partial<Record<Puesto, number[]>>;
   /** Lo que se guarda para medir; el servidor lo apunta aparte y lo quita de aquí. */
   ev?: (Evento & { dia: number })[];
 };
@@ -161,20 +163,32 @@ export function liberar(previo: Semana, puesto: Puesto, otra = false): Semana {
   if (!previo.jugadores[puesto]) return previo;
   const e = structuredClone(previo), j = e.jugadores[puesto]!; j.llave = ""; j.otras = []; delete j.pidio;
   // Lo que se le mandó a la familia de una persona nunca enseña lo de quien entra en su lugar.
-  if (otra) { j.otra = true; const n = e.familia?.[puesto] ?? 0; if (n > 0) e.familia![puesto] = -n; delete e.adulto?.[puesto]; } else delete j.otra;
+  if (otra) { j.otra = true; const n = e.familia?.[puesto] ?? 0; if (n > 0) e.familia![puesto] = -n; delete e.adulto?.[puesto]; delete e.notas?.[puesto]; delete e.faltas?.[puesto]; } else delete j.otra;
   return e;
 }
 /**
- * Al terminar, quien guía manda el resultado completo: a su mamá, su papá o su tutor o, si ya es mayor de edad, a esa misma persona.
- * Dejar de compartirlo, o cambiar para quién es, apaga el enlace anterior para siempre.
+ * Quien guía le manda a su mamá, su papá o su tutor (o, si ya es mayor de edad, a esa misma persona) un enlace que sirve desde el primer
+ * día: mientras juegan enseña una decisión de cada semana y, al terminar, el resultado completo. Dejar de compartirlo, o cambiar para
+ * quién es, apaga el enlace anterior para siempre.
  */
 export function compartir(previo: Semana, puesto: Puesto, si: boolean, adulto = false): Paso {
   const ya = previo.familia?.[puesto] ?? 0;
-  if (previo.fase !== "final") return { e: previo, error: "Se puede compartir cuando termine la partida." };
   if (!previo.jugadores[puesto]) return { e: previo, error: "Ese puesto no lo tomó nadie." };
   if (ya > 0 === si && (!si || !!previo.adulto?.[puesto] === adulto)) return { e: previo };
   const adultos = { ...previo.adulto }; if (si && adulto) adultos[puesto] = true; else delete adultos[puesto];
   return { e: { ...previo, familia: { ...previo.familia, [puesto]: si ? Math.abs(ya) + 1 : -ya }, adulto: adultos } };
+}
+export const NOTA_MAX = 500;
+/** La nota de quien guía. Vacía, se quita. */
+export function anotar(previo: Semana, puesto: Puesto, texto: unknown): Paso {
+  if (!previo.jugadores[puesto]) return { e: previo, error: "Ese puesto no lo tomó nadie." };
+  const t = limpio(texto, NOTA_MAX), notas = { ...previo.notas }; if (t) notas[puesto] = t; else delete notas[puesto];
+  return { e: { ...previo, notas } };
+}
+/** Esa falta tenía motivo: deja de contar. Se puede quitar. */
+export function justificar(previo: Semana, puesto: Puesto, dia: unknown, si: boolean): Paso {
+  if (!previo.jugadores[puesto] || !Number.isInteger(dia) || (dia as number) < 1 || (dia as number) > previo.dia) return { e: previo, error: "Ese día no existe." };
+  const van = (previo.faltas?.[puesto] ?? []).filter((d) => d !== dia); return { e: { ...previo, faltas: { ...previo.faltas, [puesto]: si ? [...van, dia as number].sort((a, b) => a - b) : van } } };
 }
 /** Los seis números sirven este rato, una sola vez y solo si alguien los pidió. */
 export const SIRVEN = 4 * 60_000;

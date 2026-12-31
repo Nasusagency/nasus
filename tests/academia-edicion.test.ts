@@ -23,8 +23,8 @@ const MUESTRA: Record<Guion["tipo"], Origen[]> = {
   club: [1, 2, 3].map((semilla) => ({ semilla })),
   empresa: [E("globos", "oslo", "rival"), E("pasteles", "guadalajara", "deuda"), E("robots", "luna", "mala-fama"), E("jabones", "merida", "desconocida"), E("comics", "cairo", "equipo")].map((empresa, i) => ({ semilla: i + 1, empresa })),
 };
-/** Solo números y claves: lo que lleva espacios es texto para leer, y cambiarlo no cambia lo que pasa. */
-const hueso = (x: unknown) => JSON.stringify(x, (_, y) => (typeof y === "string" && /[\s¿¡]/.test(y) ? "" : typeof y === "function" ? undefined : y));
+/** Solo números y claves: lo que lleva espacios es texto para leer, y cambiarlo no cambia lo que pasa. `platica` es para la familia. */
+const hueso = (x: unknown) => JSON.stringify(x, (k, y) => (k === "platica" ? undefined : typeof y === "string" && /[\s¿¡]/.test(y) ? "" : typeof y === "function" ? undefined : y));
 
 /** Una partida completa sin azar: cinco personas que escogen siempre igual, para que lo único que pueda moverla sea la historia. */
 function corre(o: Origen, w: number): unknown {

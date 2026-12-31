@@ -25,7 +25,7 @@ export const GUARDA_DIAS = 45;
 /** Quién ve qué, por qué y hasta cuándo. Se dice una vez, al entrar y antes de escribir el apodo; en el juego no se repite. */
 export const QUIEN_VE: readonly (readonly [quien: string, que: string])[] = [
   ["Tú", "Al terminar, lo que se te dio y algo para probar."],
-  ["Tu mamá, tu papá o tu tutor", "El resultado completo, para platicarlo contigo. Si ya eres mayor de edad, te llega a ti."],
+  ["Tu mamá, tu papá o tu tutor", "Cada semana, una decisión que te tocó. Al final, todo el resultado. Si ya eres mayor de edad, te llega a ti."],
   ["Quien guía la partida", "Lo que decides, y si escribes algo que preocupe."],
   ["Tu equipo", "Lo que firman juntos. Al final, también lo que sabía cada puesto."],
 ];

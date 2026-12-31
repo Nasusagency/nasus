@@ -55,6 +55,8 @@ export type Acuerdo = {
   becario: 0 | 1 | 2;
   /** El juego de esa junta, qué clase de cosa sabe cada quien, cómo se oye si lo cuenta y a quién le duele cada decisión. */
   juego: JuegoId; clase: Partial<Record<Puesto, Clase>>; cuenta: Partial<Record<Puesto, string>>; duele: Duele;
+  /** Lo lleva la decisión más difícil de cada semana: qué le puede contar en casa quien acompaña a esa persona. No cambia nada del juego. */
+  platica?: string;
 };
 /** Sale el primero de ese día que aplique; el último siempre aplica (`si` vacío). */
 /** `foto`: qué se ve en la foto del periódico, si ya existe (`fotos.ts`). */

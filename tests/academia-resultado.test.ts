@@ -6,14 +6,14 @@ import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { FACTORES, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { CORTES, basica, cambio, estadoDe, momentos, resultado } from "@/lib/academia/resultado";
 import { claveFamilia, leerClave } from "@/lib/academia/resultado-store";
-import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, MEJOR, PASO, PESO, QUIERE, type Par, type Voz } from "@/lib/academia/resultado-textos";
+import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, LIMITES, MEJOR, PASO, PESABA, PESO, QUIERE, SITUACION, VOTO, type Par, type Voz } from "@/lib/academia/resultado-textos";
 import { compartir, entrar, liberar, nuevaSemana, vistaGuia, type Semana } from "@/lib/academia/semana";
 import { NOMBRES, azar, inventa, semana } from "./academia-robots";
 
 const F = Object.keys(FACTORES) as Factor[], club = { nombre: "Barrio Norte FC", color: "#00f2ff" };
 const hoja = (datos: Dato[], dias = 5, voz: Voz = "tu", puesto: Puesto = "finanzas") => resultado({ apodo: NOMBRES[puesto], puesto, club, guion: CLUB }, datos, dias, voz);
 const JEFE: Par[] = [CON_JEFE.pregunto(1), CON_JEFE.pregunto(6), CON_JEFE.reclamo(1), CON_JEFE.reclamo(3), ...([[0, 1], [1, 1], [0, 6], [1, 6], [2, 6], [6, 6]] as const).flatMap(([n, de]) => [CON_JEFE.faltaba(n, de), CON_JEFE.senalo(n, de), CON_JEFE.conto(n, de)])];
-const PARES: Par[] = [...JEFE, ...Object.values(PESO), ...Object.values(QUIERE), LE_FUE(1, 0, 0)!, LE_FUE(4, 2, 1)!, LE_FUE(0, 1, 9)!, ...Object.values(DE_TALLERES).flatMap((x) => [x.bien, x.mal]), ...Object.values(ESTADOS), ...Object.values(MEJOR), ...Object.values(PASO), ...Object.values(DE_QUE), ...Object.values(CUANTAS).flatMap((f) => [f(1), f(7)]), ...F.flatMap((f) => [DICE[f].nombre, DICE[f].alto, DICE[f].medio, DICE[f].bajo])];
+const PARES: Par[] = [...JEFE, ...LIMITES, SITUACION.horas, ...[SITUACION.sabia(1), SITUACION.sabia(9), SITUACION.equipo(1, 5), SITUACION.equipo(3, 5), SITUACION.equipo(4, 5), SITUACION.equipo(5, 5)], VOTO.uno("X"), VOTO.dos("X", "Y"), VOTO.firmaron("X"), ...Object.values(PESABA), ...Object.values(PESO), ...Object.values(QUIERE), LE_FUE(1, 0, 0)!, LE_FUE(4, 2, 1)!, LE_FUE(0, 1, 9)!, ...Object.values(DE_TALLERES).flatMap((x) => [x.bien, x.mal]), ...Object.values(ESTADOS), ...Object.values(MEJOR), ...Object.values(PASO), ...Object.values(DE_QUE), ...Object.values(CUANTAS).flatMap((f) => [f(1), f(7)]), ...F.flatMap((f) => [DICE[f].nombre, DICE[f].alto, DICE[f].medio, DICE[f].bajo])];
 const CONSEJOS = [...EN_CASA, ...DEL_JEFE, ...F.flatMap((f) => [DICE[f].hazlo, DICE[f].casa])];
 
 test("los textos: a cada quien en su voz, sin diagnósticos, sin masculino ni femenino y sin llamarle mentira a nada", () => {
@@ -102,10 +102,10 @@ test("el enlace con el resultado completo: solo al terminar, solo de esa persona
   const antes = process.env.ADMIN_JWT_SECRET; process.env.ADMIN_JWT_SECRET = "secreto-de-prueba-secreto-de-prueba";
   try {
     let e: Semana = entrar(nuevaSemana({ nombre: "X", color: "", semilla: 1 }), "finanzas", "Beto", "h1").e; const c = "abcdefg";
-    assert.match(compartir(e, "finanzas", true).error!, /cuando termine/); e = { ...e, fase: "final" }; assert.match(compartir(e, "prensa", true).error!, /nadie/); assert.equal(claveFamilia(c, e, "finanzas"), null); assert.equal(compartir(e, "finanzas", false).e, e);
+    assert.match(compartir(e, "prensa", true).error!, /nadie/); assert.equal(claveFamilia(c, e, "finanzas"), null); assert.equal(compartir(e, "finanzas", false).e, e);
     e = compartir(e, "finanzas", true).e; const k = claveFamilia(c, e, "finanzas")!; assert.match(k, /^abcdefg21-[0-9a-f]{40}$/); assert.deepEqual(leerClave(k), { codigo: c, p: "finanzas", vez: 1 }); assert.equal(claveFamilia(c, e, "prensa"), null); assert.equal(compartir(e, "finanzas", true).e, e, "volver a tocar no cambia el enlace");
     for (const x of ["", k.slice(1), `${k}0`, k.toUpperCase(), k.replace("abcdefg2", "abcdefg1"), k.replace("abcdefg", "abcdefh"), k.replace("21-", "22-"), k.replace("21-", "201-"), k.replace(/.$/, (y) => (y === "0" ? "1" : "0")), `${c}21-${"0".repeat(40)}`, "../../etc"]) assert.equal(leerClave(x), null, x);
-    const no = compartir(e, "finanzas", false).e; assert.equal(claveFamilia(c, no, "finanzas"), null); const otra = compartir(no, "finanzas", true).e; assert.notEqual(claveFamilia(c, otra, "finanzas"), k, "el de antes ya no abre"); assert.equal(claveFamilia(c, { ...e, fase: "noche" }, "finanzas"), null);
+    const no = compartir(e, "finanzas", false).e; assert.equal(claveFamilia(c, no, "finanzas"), null); const otra = compartir(no, "finanzas", true).e; assert.notEqual(claveFamilia(c, otra, "finanzas"), k, "el de antes ya no abre"); assert.equal(claveFamilia(c, { ...e, fase: "final" }, "finanzas"), k, "el mismo enlace sirve mientras juegan y al terminar");
     // De la familia a la propia persona, si ya es mayor de edad: es otro enlace y el que tenía su familia deja de abrir.
     const mayor = compartir(e, "finanzas", true, true).e, m = claveFamilia(c, mayor, "finanzas"); assert.equal(mayor.adulto!.finanzas, true); assert.notEqual(m, k); assert.equal(compartir(mayor, "finanzas", true, true).e, mayor);
     const casa = compartir(mayor, "finanzas", true).e; assert.equal(casa.adulto!.finanzas, undefined); assert.notEqual(claveFamilia(c, casa, "finanzas"), m); assert.equal(compartir(mayor, "finanzas", false).e.adulto!.finanzas, undefined);

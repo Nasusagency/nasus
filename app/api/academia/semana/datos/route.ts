@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   try {
     const [s, datos, avisos] = await Promise.all([conSemana(codigo), decisiones(codigo), avisosDados(codigo)]);
     if (!s) return new Response("Esa partida ya no existe.", { status: 404 });
-    const libro = escribirXlsx(hojas(s.e.club.nombre, guionDe(s.e), Object.fromEntries(LISTA_PUESTOS.map((p) => [p, s.e.jugadores[p]?.apodo])), datos, avisos, historia(s.e)));
+    const libro = escribirXlsx(hojas(s.e.club.nombre, guionDe(s.e), Object.fromEntries(LISTA_PUESTOS.map((p) => [p, s.e.jugadores[p]?.apodo])), datos, avisos, historia(s.e), s.e.faltas));
     return new Response(libro, { headers: { "content-type": MIME_XLSX, "content-disposition": `attachment; filename="semana-${codigo}.xlsx"`, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
   } catch (err) { console.error("[academia] datos", err instanceof Error ? err.message.slice(0, 40) : "error"); return new Response("No se pudo armar el archivo.", { status: 502 }); }
 }

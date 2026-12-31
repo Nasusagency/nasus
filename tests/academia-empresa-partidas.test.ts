@@ -114,7 +114,8 @@ test("tres semanas con robots y sus juntas: cada dato cabe en la base, cada quie
     for (const p of g) {
       const peso = JSON.stringify(vista(e, p, T0)).length; assert.ok(peso < 45_000, `lo que baja el celular pesa ${peso}`);
       for (const voz of ["tu", "su"] as const) {
-        const h = resultado({ apodo: NOMBRES[p], puesto: p, club: e.club, guion }, datos, 15, voz), texto = JSON.stringify({ ...h, apodo: "", casa: [] }); assert.ok(!/undefined|NaN|minti|mentir|escond/.test(texto)); cuantos.push(h.lineas.length); assert.ok(h.lineas.length >= 6, `${p}: ${h.lineas.map((x) => x.f)}`); assert.equal(h.dias, 15); assert.ok(h.diario.length > 8 && h.diario.some((x) => /de la semana 3$/.test(x.dia)));
+        const h = resultado({ apodo: NOMBRES[p], puesto: p, club: e.club, guion }, datos, 15, voz), texto = JSON.stringify({ ...h, apodo: "", casa: [] }); // Lo que va entre «» son las opciones como salieron en el juego; de la persona nunca se dice.
+        assert.ok(!/undefined|NaN|minti|mentir|escond/.test(texto.replace(/«[^»]*»/g, "«»"))); cuantos.push(h.lineas.length); assert.ok(h.lineas.length >= 6, `${p}: ${h.lineas.map((x) => x.f)}`); assert.equal(h.dias, 15); assert.ok(h.diario.length > 8 && h.diario.some((x) => /de la semana 3$/.test(x.dia)));
         // «Beto» también es alguien del taller en la historia: de ese sí se puede hablar.
         for (const q of g) if (q !== p && q !== "finanzas") assert.ok(!new RegExp(`(?<!\\p{L})${NOMBRES[q]}(?!\\p{L})`, "u").test(texto), `sale ${NOMBRES[q]} en lo de ${NOMBRES[p]}`);
       }

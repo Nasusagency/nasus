@@ -162,7 +162,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [0, 3], porque: "Hay que trabajar igual para ganar la mitad." }, { a: [1], porque: "Quien no pueda pagar más se va a cruzar la calle." }, { a: [2, 0], porque: "Es el trabajo de otra persona, y al taller le toca hacer como que es suyo." }] },
     },
     {
-      id: "nomina", dia: 5, juego: "comun", becario: 1, asunto: "La primera nómina", firman: TODOS, minimo: 3, forzoso: "finanzas",
+      id: "nomina", dia: 5, juego: "comun", becario: 1, platica: "Cuéntale de una quincena difícil: qué se pagó primero y por qué.", asunto: "La primera nómina", firman: TODOS, minimo: 3, forzoso: "finanzas",
       cuerpo: `Hoy se paga la nómina: $38,000. Y el lunes hay que comprar ${Material} para la fiesta: $21,000. No alcanza para las dos cosas con calma. Firman al menos tres, y uno es Finanzas. No hay opción buena: escojan a quién le toca.`,
       sabes: {
         deportiva: "Dos del taller te dijeron que, si hoy no cobran completo, el lunes buscan trabajo en otro lado.",
@@ -336,7 +336,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [1], porque: "Don Rubén le tiene que pagar a quien más coraje le da." }, { a: [0], porque: "El taller va a dormir menos toda la semana." }, { a: [2], porque: "La gente de la fiesta va a recibir algo que no es lo que pidió." }] },
     },
     {
-      id: "retiro", dia: 10, juego: "comun", becario: 1, asunto: "Un niño se llevó un susto", firman: TODOS, minimo: 3, forzoso: "finanzas",
+      id: "retiro", dia: 10, juego: "comun", becario: 1, platica: "Cuéntale de una vez que algo salió mal en tu trabajo y alguien tuvo que dar la cara.", asunto: "Un niño se llevó un susto", firman: TODOS, minimo: 3, forzoso: "finanzas",
       cuerpo: `${x.susto} Ya está bien, y su mamá solo quiere saber si le puede pasar a alguien más. Puede que haya otr${o}s así. Firman al menos tres, y uno es Finanzas.`,
       sabes: {
         deportiva: `Revisaste la caja de ese día: hay ${x.piezas(5)} iguales. De los demás días no sabes.`,
@@ -510,7 +510,7 @@ export function acuerdosDe(x: Mundo): Acuerdo[] {
         { a: [0, 3], porque: "Van a trabajar toda la noche, y mañana hay que cargar y manejar." }, { a: [1], porque: "Los vecinos dejan su noche para sacar un trabajo que no es suyo." }, { a: [2], porque: "La gente de la fiesta va a recibir menos de lo que espera." }] },
     },
     {
-      id: "oferta", dia: 15, juego: "orden", becario: 1, asunto: "Les quieren comprar la empresa", firman: TODOS, minimo: 3, forzoso: "finanzas",
+      id: "oferta", dia: 15, juego: "orden", becario: 1, platica: "Cuéntale de algo que no venderías aunque te lo pagaran bien.", asunto: "Les quieren comprar la empresa", firman: TODOS, minimo: 3, forzoso: "finanzas",
       cuerpo: "Hoy es la fiesta. Un señor de traje ofrece $90,000 por todo: el nombre, a Bertha y la libreta de la tía. Quiere la respuesta antes de que empiece la música. Firman al menos tres, y uno es Finanzas.",
       sabes: {
         deportiva: "Lupe te dijo que, si venden, ella no se va con Bertha: se va a su casa. Te pidió no usarlo para convencer a nadie.",

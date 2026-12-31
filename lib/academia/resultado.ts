@@ -3,11 +3,12 @@
  * El completo (`resultado`) es para quien la acompaña o, si es mayor de edad, para ella: solo cambia la voz. En los niveles 1 y 2, en
  * su celular solo sale lo básico (`basica`). Nunca trae a otra persona del equipo ni la compara.
  */
-import { nombreDia } from "./dias";
-import type { Puesto } from "./futbol";
+import { nombreDia, semanaDe } from "./dias";
+import { suyosDe, votoDe } from "./dilema";
+import { LISTA_PUESTOS, type Puesto } from "./futbol";
 import { acuerdoDe, type Guion } from "./guion";
 import { JUEGOS, type JuegoId } from "./juegos";
-import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, MEJOR, PASO, PESO, QUIERE, type Estado, type Par, type Voz } from "./resultado-textos";
+import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, LIMITES, MEJOR, PASO, PESABA, PESO, QUIERE, SITUACION, VOTO, type Estado, type Par, type Voz } from "./resultado-textos";
 import { esCambio, esPorque, type Cambia, type Porque } from "./porque";
 import { DE_TALLER, FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
 import { RONDAS, TALLERES, type TallerId } from "./talleres";
@@ -117,10 +118,17 @@ function conJefe(mios: Dato[]): Par[] {
   ];
 }
 
-export type Quien = { apodo: string; puesto: Puesto; club: { nombre: string; color: string }; guion: Guion };
+export type Quien = { apodo: string; puesto: Puesto; club: { nombre: string; color: string }; guion: Guion; /** Qué opción quedó firmada en cada acuerdo. */ firmado?: Record<string, number> };
+const minus = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+/** Cómo le fue en cada semana. Solo si en todas hubo con qué comparar. */
+const JUSTAS = 3;
+function porSemana(o: Ocasion[], dias: number): string | null {
+  const s = Array.from({ length: semanaDe(dias) }, (_, i) => o.filter((x) => semanaDe(x.dia) === i + 1)); if (s.length < 2 || s.some((x) => x.length < JUSTAS)) return null;
+  return s.map((x, i) => `Semana ${i + 1}: ${x.filter((y) => nivel(y.v) === 2).length} de ${x.length}`).join(". ") + ".";
+}
 /** El resultado completo. `dias` = cuántos días se han jugado. */
 export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
-  const i = voz === "tu" ? 0 : 1, p = q.puesto, m = medir(datos, p), desde = datos.findLastIndex((x) => x.puesto === p && x.tipo === "relevo"), mios = datos.slice(desde + 1).filter((x) => x.puesto === p), todos = momentos(datos, p, q.guion), dichos = new Set<Momento>(), ya = new Map<string, number>();
+  const i = voz === "tu" ? 0 : 1, p = q.puesto, m = medir(datos, p), mios = suyosDe(datos, p), todos = momentos(datos, p, q.guion), dichos = new Set<Momento>(), ya = new Map<string, number>();
   const hechas = (o: Ocasion[]) => o.filter((x) => nivel(x.v) === 2).length;
   const linea = (f: Factor) => {
     const x: Medido = m[f], e = x.valor === null ? null : estadoDe(f, x.valor), c = cambio(x.ocasiones, dias);
@@ -128,6 +136,7 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
       f, nombre: DICE[f].nombre[i], estado: e, etiqueta: e && ESTADOS[e][i], dice: e && DICE[f][e][i], valor: x.valor, decisiones: x.de, dias: x.dias, si: hechas(x.ocasiones), medias: x.ocasiones.filter((o) => nivel(o.v) === 1).length, veces: x.ocasiones.length,
       puntos: [...x.ocasiones].sort((a, b) => a.dia - b.dia).map((o) => ({ dia: o.dia, nivel: nivel(o.v), que: `${nombreDia(o.dia)}. ${deQue(o.de, q.guion)[i]}` })),
       cambio: c && `${c.sube ? "Subió" : "Bajó"}: al principio ${hechas(c.antes)} de ${c.antes.length}, al final ${hechas(c.despues)} de ${c.despues.length}.`,
+      semanas: porSemana(x.ocasiones, dias),
     };
   };
   const lineas = LISTA.map(linea), sabidas = lineas.filter((x) => x.valor !== null).sort((a, b) => b.valor! - a.valor! || b.veces - a.veces);
@@ -143,9 +152,14 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
   const resto = sabidas.filter((x) => x.estado !== "alto" && !fuertes.some((y) => y.f === x.f)).reverse(), bajos = resto.filter((x) => x.estado === "bajo");
   const practicar = (bajos.length ? bajos.slice(0, 2) : resto.slice(0, 1)).map((x) => ({ ...tarjeta(x, false), hazlo: DICE[x.f].hazlo, casa: DICE[x.f].casa }));
   const juntas = mios.filter((x) => x.tipo === "junta_termina"), entro = mios.filter((x) => x.tipo === "junta_empieza"), con = (x: Dato) => datos.filter((y) => y.tipo === "junta_empieza" && y.junta === x.junta && y.dia === x.dia && y.puesto !== p), minutos = (t: string) => mios.filter((x) => x.tipo === t).reduce((s, x) => s + (Number(x.dato.min) || 0), 0);
-  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia"), jefe = conJefe(mios).map((x) => x[i]), dijo = susPalabras(mios);
+  const llamadas = mios.filter((x) => x.tipo === "llamada" && !x.dato.acuerdo), llego = mios.filter((x) => x.tipo === "dia"), jefe = conJefe(mios).map((x) => x[i]), dijo = susPalabras(mios), supo = new Set(mios.filter((x) => x.tipo === "carta").map((x) => `${x.dia} ${x.junta}`)).size;
+  /** Qué votó ese día, si le tocó junta, y qué se firmó. */
+  const voto = (d: number) => q.guion.acuerdos.filter((a) => a.dia === d).flatMap((a) => {
+    const v = votoDe(mios, a.id), t = (k: number) => a.opciones[k].texto, f = v && q.firmado?.[a.id];
+    return v ? [{ en: a.asunto, texto: [(v.primero === v.final ? VOTO.uno(t(v.final)) : VOTO.dos(t(v.primero), t(v.final)))[i], v.porque && PESABA[v.porque][i], typeof f === "number" && f !== v.final && VOTO.firmaron(t(f))[i]].filter(Boolean).join(" ") }] : [];
+  });
   return {
-    voz, apodo: q.apodo, club: q.club, cuenta: q.guion.cuenta, cargo: q.guion.puestos[p].nombre, hace: q.guion.puestos[p].hace, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
+    voz, apodo: q.apodo, club: q.club, cuenta: q.guion.cuenta, cargo: q.guion.puestos[p].nombre, /** «Finanzas: sabe cuánto hay de verdad.» */ puesto: `${q.guion.puestos[p].nombre}: ${minus(q.guion.puestos[p].hace)}.`, decisiones: mios.filter((x) => !SOLO.has(x.tipo)).length,
     /** Lo que más importa aquí: cuánto habló y con cuánta gente. */
     convivio: { minutos: minutos("junta_termina") + minutos("se_fue"), juntas: juntas.length, personas: new Set(entro.flatMap((x) => con(x).map((y) => y.puesto))).size, deFrente: new Set(entro.filter((x) => !x.dato.lejos && con(x).some((y) => !y.dato.lejos)).map((x) => `${x.dia} ${x.junta}`)).size, llamadas: llamadas.length, minLlamadas: Math.round(llamadas.reduce((s, x) => s + (Number(x.dato.seg) || 0), 0) / 60), llego: llego.filter((x) => x.dato.llego).length, dias: llego.length },
     mejor: MEJOR[altos.length ? "alto" : "medio"][i], fuertes, practicar, lineas: sabidas, faltan: lineas.filter((x) => x.valor === null).map(pendiente),
@@ -153,11 +167,12 @@ export function resultado(q: Quien, datos: Dato[], dias: number, voz: Voz) {
     diario: Array.from({ length: dias }, (_, d) => {
       const o: Momento[] = [], hoy = todos.filter((x) => x.dia === d + 1 && !dichos.has(x)), vale = (x: Momento) => x.peso - 2 * (ya.get(x.dice[0]) ?? 0);
       while (o.length < 2) { const x = hoy.filter((y) => !o.includes(y) && (y.bien || o.every((z) => z.bien))).sort((m, n) => vale(n) - vale(m))[0]; if (!x) break; o.push(x); ya.set(x.dice[0], (ya.get(x.dice[0]) ?? 0) + 1); }
-      return { dia: nombreDia(d + 1), momentos: o.map((x) => ({ texto: x.dice[i], en: x.en, bien: x.bien })) };
-    }).filter((x) => x.momentos.length),
+      return { dia: nombreDia(d + 1), votos: voto(d + 1), momentos: o.map((x) => ({ texto: x.dice[i], en: x.en, bien: x.bien })) };
+    }).filter((x) => x.momentos.length + x.votos.length),
     jefe: jefe.length ? { dice: jefe, sirve: DEL_JEFE[i] } : null,
     /** Dicho por esa persona: qué pesó más en cada votación y qué cambiaría al terminar cada día. */
     peso: dijo.peso.map((x) => ({ texto: PESO[x.k][i], veces: x.veces })), quiso: dijo.quiso.map((x) => ({ texto: QUIERE[x.k][i], veces: x.veces })), fue: dijo.fue?.[i] ?? null,
+    situacion: [...(supo ? [SITUACION.sabia(supo)] : []), SITUACION.horas, SITUACION.equipo(new Set(datos.map((x) => x.puesto)).size, LISTA_PUESTOS.length)].map((x) => x[i]), limites: LIMITES.map((x) => x[i]),
     dias, casa: voz === "su" ? EN_CASA : [],
   };
 }
@@ -173,7 +188,7 @@ export function basica(q: Quien, datos: Dato[], dias: number) {
     const y = buenos.find((x) => x.f === f);
     return { f, nombre: DICE[f].nombre[0], dice: altos.includes(f) ? DICE[f].alto[0] : null, momento: y ? { dia: nombreDia(y.dia), en: y.en, texto: y.dice[0] } : null };
   });
-  const { minutos, minLlamadas, juntas, personas } = h.convivio, desde = datos.findLastIndex((x) => x.puesto === q.puesto && x.tipo === "relevo"), dijo = susPalabras(datos.slice(desde + 1).filter((x) => x.puesto === q.puesto)), meta = dijo.quiso.find((x) => x.k !== "igual");
+  const { minutos, minLlamadas, juntas, personas } = h.convivio, dijo = susPalabras(suyosDe(datos, q.puesto)), meta = dijo.quiso.find((x) => x.k !== "igual");
   return { apodo: h.apodo, club: h.club, cargo: h.cargo, decisiones: h.decisiones, convivio: { minutos: minutos + minLlamadas, juntas, personas }, logros, prueba: h.practicar[0]?.hazlo ?? null,
     /** Su propia meta, la que más repitió, y cuántas veces dijo que la cumplió. */
     meta: meta ? { texto: QUIERE[meta.k][0], hizo: dijo.hizo } : null };

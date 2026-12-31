@@ -15,7 +15,7 @@ test("los nombres: Nix Academy son el 1 y el 2; el 3 es Nasus Criterio", () => {
 
 test("quién ve qué se dice al entrar: qué, para qué y hasta cuándo, sin asustar a nadie", () => {
   const t = QUIEN_VE.flat().join(" "); assert.deepEqual(QUIEN_VE.map(([q]) => q), ["Tú", "Tu mamá, tu papá o tu tutor", "Quien guía la partida", "Tu equipo"]);
-  assert.match(t, /resultado completo, para platicarlo contigo/); assert.match(t, /mayor de edad, te llega a ti/); assert.match(SE_BORRA, new RegExp(`${GUARDA_DIAS} días`)); assert.ok(QUIEN_VE.every(([, x]) => x.length <= 110)); assert.ok(!/vigil|report|acus|castig/i.test(t));
+  assert.match(t, /una decisión que te tocó\. Al final, todo el resultado/); assert.match(t, /mayor de edad, te llega a ti/); assert.match(SE_BORRA, new RegExp(`${GUARDA_DIAS} días`)); assert.ok(QUIEN_VE.every(([, x]) => x.length <= 110)); assert.ok(!/vigil|report|acus|castig/i.test(t));
 });
 
 test("los 45 días cuentan desde la última vez que se jugó: ningún curso se borra a la mitad, tampoco uno de una vez por semana", () => {

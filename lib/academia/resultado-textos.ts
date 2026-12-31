@@ -12,6 +12,7 @@ export type Voz = "tu" | "su";
 /** Primero a la persona («contaste»), luego a quien la acompaña («contó»). */
 export type Par = readonly [tu: string, su: string];
 const igual = (x: string): Par => [x, x];
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export type Estado = "alto" | "medio" | "bajo";
 export const ESTADOS: Record<Estado, Par> = { alto: ["Se te da", "Se le da"], medio: ["Vas bien", "Va bien"], bajo: ["Te toca practicar", "Le toca practicar"] };
@@ -196,6 +197,40 @@ export const PESO: Record<Porque, Par> = {
   aqui: igual("Algo que contaron en la junta"), sabia: ["Algo que ya sabías", "Algo que ya sabía"], dinero: igual("El dinero"), gente: igual("A quién le afectaba"),
   seguro: igual("Que fuera lo más seguro"), corazonada: igual("Una corazonada"), sumo: ["Te sumaste, aunque harías otra cosa", "Se sumó, aunque haría otra cosa"],
 };
+/** Lo mismo, para contar un voto. */
+export const PESABA: Record<Porque, Par> = {
+  aqui: igual("Pesó más algo que contaron en la junta."), sabia: ["Pesó más algo que ya sabías.", "Pesó más algo que ya sabía."], dinero: igual("Pesó más el dinero."), gente: igual("Pesó más a quién le afectaba."),
+  seguro: igual("Pesó más que fuera lo más seguro."), corazonada: igual("Pesó más una corazonada."), sumo: ["Te sumaste, aunque harías otra cosa.", "Se sumó, aunque haría otra cosa."],
+};
+/** Una opción entre comillas. Si trae comillas adentro, esas van sencillas. */
+const cita = (x: string) => (/^«[^«»]*»$/.test(x) ? x : `«${x.replace(/«/g, "“").replace(/»/g, "”")}»`);
+/** Qué votó en una junta. Lo que va entre comillas son las opciones como salieron en el juego. */
+export const VOTO = {
+  uno: (x: string): Par => [`Votaste por ${cita(x)}.`, `Votó por ${cita(x)}.`],
+  dos: (x: string, y: string): Par => [`Primero votaste por ${cita(x)} y al final por ${cita(y)}.`, `Primero votó por ${cita(x)} y al final por ${cita(y)}.`],
+  firmaron: (x: string): Par => igual(`Se firmó ${cita(x)}.`),
+} as const;
+/** Para platicar una decisión. A quien ya es mayor de edad se le pregunta por lo suyo. */
+export const PLATICA = {
+  igual: ["Escogerías lo mismo. ¿Por la misma razón?", "Escogieron lo mismo. Cuéntale tu razón: a lo mejor no es la misma."],
+  otra: ["Hoy escogerías otra cosa. ¿Qué cambió?", "Escogieron distinto. Antes de explicarle lo tuyo, pregúntale qué sabía que tú no."],
+  cambio: ["En la junta cambiaste de opinión. ¿Qué escuchaste?", "En la junta cambió de opinión. Pregúntale qué escuchó."],
+  firmaron: ["Se firmó algo distinto de lo que votaste. ¿Qué te faltó decir?", "Se firmó algo distinto de lo que votó. Pregúntale qué le faltó decir."],
+  nada: ["¿Qué tendría que haber pasado para que votaras otra cosa?", "Pregúntale qué tendría que haber pasado para que votara otra cosa."],
+  casa: "Cuéntale de una vez que te tocó decidir algo así, y cómo salió.",
+} as const;
+/** En qué situación decidía: sin esto, lo que hizo no se entiende. */
+export const SITUACION = {
+  sabia: (n: number): Par => [`En ${plural(n, "junta", "juntas")} sabías algo que nadie más sabía.`, `En ${plural(n, "junta", "juntas")} sabía algo que nadie más sabía.`],
+  horas: ["Cada día tenías ocho horas, o diez desde casa, y no alcanzaban para todo.", "Cada día tenía ocho horas, o diez desde casa, y no alcanzaban para todo."] as Par,
+  equipo: (n: number, de: number): Par => (n === 1 ? ["Jugaste sin equipo: nadie te pudo dar otra opinión.", "Jugó sin equipo: nadie le pudo dar otra opinión."] : igual(n === de ? `Jugaron ${n} personas, una en cada puesto.` : `Jugaron ${n} personas; a ${plural(de - n, "puesto lo", "puestos los")} cubrió el becario.`)),
+} as const;
+/** Hasta dónde llega esto y qué hacer si algo no cuadra. */
+export const LIMITES: readonly Par[] = [
+  igual("Lo armó el programa con reglas fijas. No lo escribió una inteligencia artificial."),
+  igual("Faltar o quedarse sin internet no dice nada de nadie. Una falta con motivo se puede quitar de la cuenta."),
+  ["Si algo no te cuadra, díselo a quien guía: puede corregirlo y agregar una nota aquí.", "Si algo no cuadra, díganselo a quien guía: puede corregirlo y agregar una nota aquí."],
+];
 /** Lo que dijo, al terminar cada día, que cambiaría. */
 export const QUIERE: Record<Cambia, Par> = {
   contar: ["Contar antes lo que sabes", "Contar antes lo que sabe"], preguntar: igual("Preguntar más antes de decidir"), escuchar: igual("Escuchar antes de contestar"),
