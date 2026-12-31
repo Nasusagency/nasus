@@ -1,8 +1,9 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import type { Puesto } from "./futbol";
+import { ultimas } from "./compania";
 import { SIN, abrirJunta, anotar, entrarJunta, empezar, jugar, mirar, preguntasDe, resultado, verJunta, type Junta, type Jugada, type VistaJunta } from "./junta";
-import { conSala, conSemana, quienEs, type Sala } from "./semana-store";
+import { conSala, conSemana, quienEs, senales, type Sala } from "./semana-store";
 import { cerrarPorJunta, citados, llegoAJunta, marcarSala, puedeJunta, type Semana } from "./semana";
 import { ACUERDOS } from "./semana-historia";
 
@@ -23,6 +24,9 @@ const marca = (codigo: string, id: string, j: Junta | null) => conSemana(codigo,
 /** Nadie dentro, o todos se fueron sin empezar: se puede abrir otra. */
 const sola = (j: Junta | null, ahora: number) => !j || !j.gente.length || (j.etapa === "sala" && j.gente.every((p) => ahora - (j.visto[p] ?? 0) > SIN));
 
+/** A quién se espera. Pasado un rato, solo a quien sigue por aquí: ahí hace falta saber cuándo dio señales cada quien. */
+const esperados = async (codigo: string, e: Semana, id: string, ahora: number) => citados(e, id, ahora, ultimas(e, ahora) ? await senales(codigo) : {});
+
 /** Firmaron: se lleva a la semana y se anota aquí. Si algo se cortó a la mitad, la siguiente visita lo termina. */
 async function llevar(codigo: string, id: string, cookie: string | undefined, j: Junta): Promise<Junta> {
   if (j.etapa !== "fin" || j.final?.estado !== "falta") return j;
@@ -41,7 +45,7 @@ async function responder(codigo: string, id: string, cookie: string | undefined,
   if (j.etapa !== "sala") return { dentro: true, junta: verJunta(j, p, ahora, null), ...error };
   const hoy = e ?? (await conSemana(codigo))?.e; if (!hoy) return { dentro: false, puerta: null, cerrado: true, error: "Esa partida ya no existe." };
   const no = puedeJunta(hoy, p, id); if (no) return { dentro: false, puerta: null, cerrado: true, error: no };
-  return { dentro: true, junta: verJunta(j, p, ahora, citados(hoy, id, ahora)), ...error };
+  return { dentro: true, junta: verJunta(j, p, ahora, await esperados(codigo, hoy, id, ahora)), ...error };
 }
 
 export async function verSala(codigo: string, id: string, cookie: string | undefined): Promise<RespuestaJunta | "nadie" | null> {
@@ -55,9 +59,10 @@ export async function hacerEnSala(codigo: string, id: string, cookie: string | u
     const p = quienEs(s.e, cookie); if (!p) return "nadie";
     const no = puedeJunta(s.e, p, id); if (no) return { dentro: false, puerta: null, cerrado: true, error: no };
     const yo = { nombre: s.e.jugadores[p]!.apodo, lejos: s.e.jugadores[p]!.lugar === "casa" }; let llego = false;
+    const con = b.a === "empezar" ? await esperados(codigo, s.e, id, ahora) : null;
     const x = await conJunta(codigo, id, cookie, (j) => {
       llego = false;
-      if (b.a === "empezar") { if (!j?.gente.includes(p)) return { j, guardar: false }; const v = mirar(j, p, ahora).j; return empezar(v, citados(s.e, id, ahora), ahora); }
+      if (b.a === "empezar") { if (!j?.gente.includes(p)) return { j, guardar: false }; const v = mirar(j, p, ahora).j; return empezar(v, con!, ahora); }
       if (j?.gente.includes(p)) return mirar(j, p, ahora);
       if (b.a === "abrir") {
         if (j && !sola(j, ahora)) return { j, guardar: false, error: `${j.quien[j.gente[0]]!.nombre} ya abrió la sala. Pídele los cuatro números.` };

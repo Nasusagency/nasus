@@ -40,12 +40,14 @@ returns jsonb language sql stable set search_path = '' as $$
   where s.codigo = p_codigo
 $$;
 
--- Las partidas que hay que revisar: alguien pidió avisos y el día está abierto, ya le tocaba abrir o acaba de terminar.
+-- Las partidas que hay que revisar: alguien pidió avisos y el día está abierto, abre en un cuarto de hora (ANTES en insistir.ts), le movieron
+-- la fecha hace poco o acaba de terminar.
 create or replace function public.academia_por_avisar()
 returns setof text language sql stable set search_path = '' as $$
   select s.codigo from public.academia_semanas s
   where exists (select 1 from public.academia_aparatos a where a.codigo = s.codigo)
-    and (s.estado ->> 'fase' = 'abierto' or (s.estado ->> 'abreEn')::numeric <= extract(epoch from now()) * 1000
+    and (s.estado ->> 'fase' = 'abierto' or (s.estado ->> 'abreEn')::numeric <= extract(epoch from now() + interval '16 minutes') * 1000
+      or (s.estado ->> 'cambio')::numeric > extract(epoch from now() - interval '12 hours') * 1000
       or (s.estado ->> 'fase' = 'final' and s.actualizada_at > now() - interval '30 minutes'))
   order by s.actualizada_at limit 300
 $$;

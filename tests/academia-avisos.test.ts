@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LISTA_PUESTOS, PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { CLASES, busca, falta, mensajes, reloj, type Busca } from "@/lib/academia/insistir";
+import { CLASES, busca, falta, mensajes, type Busca } from "@/lib/academia/insistir";
+import { hora as reloj, type Horario } from "@/lib/academia/horario";
 import * as TEXTOS from "@/lib/academia/insistir-textos";
 import { calendario } from "@/lib/academia/calendario";
-import { abrirDia, actuar, alCorriente, cerrarDia, entrar, liberar, marcarSala, nuevaSemana, soloEste, pideNumeros, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
+import { abrirDia, actuar, alCorriente, alargar, cerrarDia, entrar, liberar, marcarSala, nuevaSemana, ponerHorario, soloEste, pideNumeros, sumarAparato, vista, type Accion, type Semana } from "@/lib/academia/semana";
 import { ACUERDOS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 import { huella, quienEs } from "@/lib/academia/semana-store";
 import { AUSENTE, SIN, abrirJunta, type Junta } from "@/lib/academia/junta";
@@ -15,8 +16,10 @@ process.env.ADMIN_JWT_SECRET = "pruebapruebapruebapruebaprueba12";
 const MIN = 60_000, HORA = 60 * MIN, NOMBRES: Record<Puesto, string> = { deportiva: "Ana", finanzas: "Beto", patrocinios: "Caro", prensa: "Dani", operaciones: "Eli" };
 /** Lunes 11 de enero de 2027 a esa hora de México. */
 const hora = (h: number, m = 0, dia = 0) => Date.UTC(2027, 0, 11 + dia, 6 + h, m);
-const crear = (ritmo: "real" | "guia" = "real", x: { corte?: number; semilla?: number; puestos?: readonly Puesto[]; abre?: number } = {}): Semana => {
-  let e = nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", ritmo, corte: x.corte ?? 21, semilla: x.semilla ?? 5 });
+/** Un día completo de trabajo, de 7 a 9 de la noche. Sirve para ver cada regla por separado; la sesión de hora y media se prueba aparte. */
+const LARGO: Horario = { empieza: 7 * 60, dura: 14 * 60, dias: [1, 2, 3, 4, 5], cada: 1 };
+const crear = (ritmo: "real" | "guia" = "real", x: { horario?: Partial<Horario>; semilla?: number; puestos?: readonly Puesto[]; abre?: number } = {}): Semana => {
+  let e: Semana = { ...nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", ritmo, semilla: x.semilla ?? 5 }), horario: { ...LARGO, ...x.horario } };
   for (const p of x.puestos ?? LISTA_PUESTOS) e = entrar(e, p, NOMBRES[p], `hash-${p}`).e;
   return abrirDia(e, x.abre ?? hora(7)).e;
 };
@@ -27,24 +30,53 @@ const de = (x: Busca[], c: string) => x.filter((y) => y.clase === c);
 /** Las claves de Don Rubén que saldrían en un día si la persona nunca vuelve y el reloj pasa cada cinco minutos. */
 function enElDia(e: Semana, p: Puesto, dia = 0, linea: Linea | null = null) { const o = new Map<string, { t: number; x: Busca }>(); for (let m = 0; m < 24 * 60; m += 5) { const t = hora(0, m, dia); for (const x of de(van(e, p, t, { linea }), "jefe")) if (!o.has(x.clave)) o.set(x.clave, { t, x }); } return [...o.values()]; }
 
-test("Don Rubén insiste cinco veces al día, a sus horas, y siempre dice algo distinto", () => {
-  const e = crear(), hoy = enElDia(e, "prensa");
-  assert.deepEqual(hoy.map((y) => reloj(y.t)), ["10:00 a.m.", "1:00 p.m.", "4:00 p.m.", "7:00 p.m.", "8:30 p.m."]);
-  assert.equal(new Set(hoy.map((y) => y.x.texto)).size, 5); assert.ok(hoy.every((y) => y.x.titulo === "Don Rubén"));
-  assert.match(hoy[3].x.texto, /9:00 p\.m\..*te falta llegar/); assert.match(hoy[4].x.texto, /Te falta llegar/);
-  // Con otro horario se acomoda: nunca antes de las ocho ni después de las nueve, aunque el día cierre a las once de la noche.
-  assert.deepEqual(enElDia(crear("real", { corte: 23 }), "prensa").map((y) => reloj(y.t)), ["10:00 a.m.", "1:00 p.m.", "4:00 p.m.", "8:30 p.m."]);
-  assert.deepEqual(enElDia(crear("real", { corte: 14 }), "prensa").map((y) => reloj(y.t)), ["10:00 a.m.", "12:00 p.m.", "1:30 p.m."]);
-  // Si empiezan a media tarde no se le juntan las de la mañana.
-  assert.deepEqual(enElDia(crear("real", { abre: hora(15) }), "prensa").map((y) => reloj(y.t)), ["4:00 p.m.", "7:00 p.m.", "8:30 p.m."]);
-  // Si empezaron de noche, el día siguiente es el que cuenta.
-  assert.deepEqual(enElDia(crear("real", { abre: hora(22) }), "prensa"), []); assert.equal(enElDia(crear("real", { abre: hora(22) }), "prensa", 1).length, 5);
+/** De 2:00 a 3:30 de la tarde, como sale de fábrica. */
+const corta = (x: Parameters<typeof crear>[1] = {}) => crear("real", { ...x, horario: { empieza: 14 * 60, dura: 90, ...x.horario }, abre: x.abre ?? hora(14) });
+test("Don Rubén insiste cinco veces al día, repartidas en lo que dura, y siempre dice algo distinto", () => {
+  const horas = (e: Semana) => enElDia(e, "prensa").map((y) => reloj(y.t));
+  for (const [e, cuando] of [[crear(), ["8:35 a.m.", "10:55 a.m.", "2:00 p.m.", "7:00 p.m.", "8:30 p.m."]], [corta(), ["2:10 p.m.", "2:25 p.m.", "2:45 p.m.", "3:00 p.m.", "3:20 p.m."]]] as const) {
+    assert.deepEqual(horas(e), cuando); const hoy = enElDia(e, "prensa"); assert.equal(new Set(hoy.map((y) => y.x.texto)).size, 5); assert.ok(hoy.every((y) => y.x.titulo === "Don Rubén")); assert.ok(hoy[3].x.texto.includes(reloj(e.cierraEn!)) && /te falta llegar/.test(hoy[3].x.texto)); assert.match(hoy[4].x.texto, /Te falta llegar/);
+  }
+  // Los últimos dicen cuánto queda de verdad: media hora en un día largo, diez minutos en la sesión.
+  assert.match(enElDia(corta(), "prensa").map((y) => y.x.texto).join("|"), /10 minutos/); assert.doesNotMatch(enElDia(corta(), "prensa").map((y) => y.x.texto).join("|"), /media hora|treinta/i);
+  // Nunca antes de las ocho ni después de las nueve, aunque la sesión sea temprano o acabe a las diez de la noche.
+  assert.deepEqual(horas(crear("real", { horario: { dura: 90 } })), ["8:00 a.m.", "8:20 a.m."]); assert.deepEqual(horas(crear("real", { horario: { empieza: 20 * 60, dura: 120 }, abre: hora(20) })), ["8:15 p.m.", "8:35 p.m.", "9:00 p.m."]);
+  // Si quien guía la abrió más tarde, todo se recorre: a nadie se le juntan.
+  assert.deepEqual(horas(corta({ abre: hora(16) })), ["4:10 p.m.", "4:25 p.m.", "4:45 p.m.", "5:00 p.m.", "5:20 p.m."]);
+  // Quince minutos más mueven lo que falta, y lo que ya dijo no lo repite.
+  const e = alargar(corta(), hora(15, 5)).e; assert.equal(e.cierraEn, hora(15, 45)); assert.deepEqual(new Set(enElDia(e, "prensa").map((y) => y.x.clave)), new Set(enElDia(corta(), "prensa").map((y) => y.x.clave))); assert.equal(horas(e).at(-1), "3:35 p.m.");
+});
+
+test("en hora y media todo va más rápido, y el orden sigue siendo el mismo", () => {
+  let e = corta(); const t = hora(14, 26); assert.equal(de(van(e, "prensa", t, { linea: visto("prensa", t - 9 * MIN) }), "jefe").length, 0, "acaba de estar aquí"); assert.equal(de(van(e, "prensa", t, { linea: visto("prensa", t - 11 * MIN) }), "jefe").length, 1);
+  assert.equal(de(van(e, "prensa", hora(15, 21), { linea: visto("prensa", hora(15, 15)) }), "jefe").length, 1, "ya casi cierra: cinco minutos fuera bastan");
+  for (const q of LISTA_PUESTOS) e = ok(e, q, { a: "fichar", lugar: "oficina" }, hora(14, 5));
+  e = ok(e, "deportiva", { a: "citar", id: "una-cosa", hora: hora(14, 40) }, hora(14, 10)); e = ok(e, "finanzas", { a: "cita", id: "una-cosa", va: true }, hora(14, 11));
+  assert.equal(de(van(e, "patrocinios", hora(14, 12)), "cita").length, 1); assert.equal(de(van(e, "finanzas", hora(14, 29)), "cita").length, 0); assert.match(de(van(e, "finanzas", hora(14, 30)), "cita")[0].texto, /Vete acercando/);
+  const q = LISTA_PUESTOS.find((k) => k !== "finanzas" && TURNOS[k][0].tarea.opciones?.some((o) => (o.efecto.caja ?? 0) <= -8_000))!, i = TURNOS[q][0].tarea.opciones!.findIndex((o) => (o.efecto.caja ?? 0) <= -8_000); e = ok(e, q, { a: "tarea", i }, hora(14, 15));
+  assert.match(de(van(e, "finanzas", hora(14, 16)), "permiso")[0].clave, /:1$/); assert.match(de(van(e, "finanzas", hora(14, 25)), "permiso")[0].clave, /:2$/);
+});
+
+test("avisa quince minutos antes de abrir y cuando mueven la fecha", () => {
+  let e = nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", semilla: 5 }); for (const p of ["prensa", "finanzas"] as const) e = entrar(e, p, NOMBRES[p], `hash-${p}`).e;
+  e = ponerHorario(e, {}, hora(9, 0, -2)).e; assert.equal(e.abreEn, hora(14)); assert.deepEqual(van(e, "prensa", hora(13, 40)), []);
+  const [x] = van(e, "prensa", hora(13, 45)); assert.deepEqual([x.titulo, x.vence, x.clase], ["Prueba FC abre a las 2:00 p.m.", hora(14), "dia"]); assert.ok(TEXTOS.PRONTO.includes(x.texto)); assert.deepEqual(van(e, "deportiva", hora(13, 45)), [], "a un puesto sin nadie no");
+  // Mover la fecha se avisa luego luego, una sola vez por fecha.
+  const m = ponerHorario(e, { horario: { ...e.horario, empieza: 16 * 60 + 30 }, cuando: hora(16, 30, 1) }, hora(10)).e, [y] = van(m, "prensa", hora(10, 1)); assert.deepEqual([y.titulo, y.texto], ["Hay nueva fecha", "Prueba FC abre el martes 12 de enero a las 4:30 p.m."]);
+  assert.deepEqual(van(ponerHorario(e, {}, hora(10)).e, "prensa", hora(10, 1)), [], "si quedó igual no hay nada que avisar");
+  const cerca = ponerHorario(e, { cuando: hora(14, 0, 1) }, hora(13, 50, 1)).e; assert.deepEqual(van(cerca, "prensa", hora(13, 51, 1)).map((z) => z.clave.split(":")[1]), ["antes"], "si ya mero abre, con uno basta");
+  // Se había detenido: en cuanto hay fecha se enteran quienes ya estaban; quien todavía no entra no tiene de qué enterarse.
+  const quieta = { ...e, abreEn: null }; assert.deepEqual(van(ponerHorario(quieta, {}, hora(10)).e, "prensa", hora(10, 1)).map((z) => z.titulo), ["Hay nueva fecha"]); assert.equal(ponerHorario(nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", semilla: 5 }), {}, hora(10)).e.cambio, undefined);
+  assert.deepEqual(van(m, "prensa", hora(23, 30)), [], "de madrugada no");
+  // Ya abierto, el de la mañana trae el titular; si no llegó nadie y se repite el día, vuelve a avisar.
+  let o = alCorriente(e, hora(14)); assert.deepEqual(van(o, "prensa", hora(14)).map((z) => z.clave), ["dia:1"]); o = alCorriente(o, hora(15, 31)); assert.equal(o.pospuesto, true); assert.deepEqual(van(o, "prensa", hora(16)), []);
+  o = alCorriente(o, hora(14, 0, 1)); assert.equal(o.dia, 1); assert.deepEqual(van(o, "prensa", hora(14, 11, 1)).map((z) => z.clave), ["dia:1-1", "jefe:1-1:v0"]);
 });
 
 test("en toda la semana no se le repite un mensaje a la misma persona", () => {
   for (const semilla of [1, 7, 99]) for (const p of LISTA_PUESTOS) {
     let e = crear("real", { semilla }); const todos: string[] = [];
-    for (let d = 0; d < 5; d++) { assert.equal(e.dia, d + 1); todos.push(...enElDia(e, p, d).map((y) => y.x.texto)); if (d < 4) e = alCorriente(e, hora(7, 0, d + 1)); }
+    for (let d = 0; d < 5; d++) { assert.equal(e.dia, d + 1); todos.push(...enElDia(e, p, d).map((y) => y.x.texto)); if (d < 4) e = abrirDia(cerrarDia(e, hora(21, 0, d)), hora(7, 0, d + 1)).e; }
     assert.equal(todos.length, 25); assert.ok(new Set(todos).size >= 22, `${p} ${semilla}: ${new Set(todos).size}`);
   }
 });
@@ -58,7 +90,7 @@ test("deja en paz a quien está adentro, a quien ya terminó y a quien se lo pid
   assert.equal(e.jugadores.prensa!.jefe, crear().jugadores.prensa!.jefe, "no le cuesta nada pedirlo");
   // Pero si alguien del equipo la necesita, sí le llega, y mañana Don Rubén regresa.
   assert.equal(de(van(e, "prensa", t, { linea: marcar(null, "finanzas", "sesion1", "prensa", t).l }), "llamada").length, 1);
-  const m = alCorriente(e, hora(7, 0, 1)); assert.equal(vista(m, "prensa", hora(13, 0, 1)).yo.calla, false); assert.equal(de(van(m, "prensa", hora(13, 2, 1)), "jefe").length, 1);
+  const m = abrirDia(cerrarDia(e, hora(21)), hora(7, 0, 1)).e; assert.equal(vista(m, "prensa", hora(13, 0, 1)).yo.calla, false); assert.equal(de(van(m, "prensa", hora(13, 2, 1)), "jefe").length, 1);
   e = ok(ok(m, "prensa", { a: "fichar", lugar: "oficina" }, hora(9, 0, 1)), "prensa", { a: "calla", si: false }, hora(9, 0, 1));
   assert.deepEqual(falta(e, "prensa", hora(9, 0, 1))!.que, "tarea");
 });
@@ -133,7 +165,7 @@ test("los avisos no cuentan secretos, no regañan de más y caben en la pantalla
   for (const semilla of [2, 8]) for (const ritmo of ["real", "guia"] as const) for (let d = 0; d < 5; d++) {
     let e = crear(ritmo, { semilla }); for (let k = 0; k < d; k++) e = abrirDia(cerrarDia(e, hora(21, 0, k)), hora(7, 0, k + 1)).e;
     for (const llegan of [false, true]) { if (llegan) for (const p of LISTA_PUESTOS) e = ok(e, p, { a: "fichar", lugar: "oficina" }, hora(9, 0, d)); for (const p of LISTA_PUESTOS) for (let h = 8; h < 21; h++) for (const x of van(e, p, hora(h, 31, d))) {
-      assert.ok(x.titulo.length <= 60 && x.texto.length <= 170, `${x.titulo} | ${x.texto}`); assert.match(x.clave, /^[a-z0-9:-]{3,80}$/); assert.ok(CLASES.includes(x.clase)); assert.doesNotMatch(`${x.titulo} ${x.texto}`, /\{|undefined|NaN/);
+      assert.ok(x.titulo.length <= 60 && x.texto.length <= 170, `${x.titulo} | ${x.texto}`); assert.match(x.clave, /^[a-z0-9:-]{3,80}$/); assert.ok(CLASES.includes(x.clase)); assert.doesNotMatch(`${x.titulo} ${x.texto}`, /\{|undefined|NaN|\.\.|a las \D/);
       for (const s of secretos) assert.ok(!x.texto.includes(s) && !s.split(/(?<=[.?!])\s+/).some((y) => y.length > 25 && x.texto.includes(y)), `${x.clave}: ${x.texto}`);
     } }
   }
@@ -144,7 +176,7 @@ test("los avisos no cuentan secretos, no regañan de más y caben en la pantalla
 });
 
 test("al llegar encuentra lo que le escribieron, sin prender avisos", () => {
-  const e = crear(); assert.deepEqual(mensajes(e, "prensa", hora(9)), []); const m = vista(e, "prensa", hora(17)).buscado; assert.deepEqual(m.map((x) => reloj(x.hora)), ["10:00 a.m.", "1:00 p.m.", "4:00 p.m."]);
+  const e = crear(); assert.deepEqual(mensajes(e, "prensa", hora(8, 30)), []); const m = vista(e, "prensa", hora(17)).buscado; assert.deepEqual(m.map((x) => reloj(x.hora)), ["8:32 a.m.", "10:55 a.m.", "2:00 p.m."]); assert.equal(vista(corta(), "prensa", hora(15, 1)).buscado.length, 4);
   assert.deepEqual(m.map((x) => x.texto), enElDia(e, "prensa").slice(0, 3).map((y) => y.x.texto), "los mismos que le llegaron al celular");
   assert.deepEqual(vista(ok(e, "prensa", { a: "fichar", lugar: "oficina" }, hora(17)), "prensa", hora(17)).buscado, []); assert.deepEqual(vista(crear("guia"), "prensa", hora(17)).buscado, []);
 });
@@ -177,8 +209,3 @@ test("el mismo puesto en varios aparatos, con seis números que cambian", () => 
   assert.equal(quienEs(entrar(f, "prensa", "Nueva", huella("nueva")).e, "prensa.otro3"), null, "quien llega nuevo no hereda los aparatos de antes");
 });
 
-test("la cita se puede guardar en el calendario", () => {
-  const c = calendario({ id: "abc-una-cosa-1", titulo: "Junta: Solo alcanza, para una; cosa", donde: "Prueba FC", desde: hora(17), enlace: "https://nasus.mx/academia/semana/abcdefg", ahora: hora(10) });
-  assert.match(c, /DTSTART:20270111T230000Z\r\n/); assert.match(c, /DTEND:20270111T233000Z\r\n/); assert.match(c, /SUMMARY:Junta: Solo alcanza\\, para una\\; cosa\r\n/); assert.match(c, /TRIGGER:-PT10M\r\n/); assert.ok(c.endsWith("END:VCALENDAR\r\n"));
-  for (const r of c.split("\r\n")) assert.ok(Buffer.byteLength(r) <= 75, r); assert.ok(PUESTOS.prensa && HORA);
-});

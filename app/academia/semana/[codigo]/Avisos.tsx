@@ -118,7 +118,7 @@ export function TusAparatos({ a, v, codigo, pedir, hacer, soloEste }: { a: Aviso
   return <>
     <section className={`${tarjeta} p-5`}><Rotulo>Que te encuentren</Rotulo>
       <div className="mt-2 flex items-start gap-3"><Icono de="campana" no={a.estado !== "prendido"} className={`mt-0.5 h-7 w-7 ${a.estado === "prendido" ? "text-[#00f2ff]" : "text-zinc-400"}`} /><p className="min-w-0 flex-1 text-base leading-relaxed text-zinc-300">{{
-        viendo: "Revisando este aparato…", prendido: "Los avisos llegan a este aparato, de 8 de la mañana a 9 de la noche. Si alguien te marca o te espera, hasta las 11.", apagado: "Aquí no te llegan avisos: nadie te encuentra si cierras la página.",
+        viendo: "Revisando este aparato…", prendido: `Los avisos llegan a este aparato ${v.ritmo === "real" ? "un rato antes de abrir y mientras dura el día" : "mientras el día está abierto"}.`, apagado: "Aquí no te llegan avisos: nadie te encuentra si cierras la página.",
         negado: "Tu navegador los tiene bloqueados para esta página. Se cambia en el candado de la barra de arriba, en Notificaciones.", iphone: "En iPhone llegan si la agregas a tu pantalla de inicio.", no: "Este navegador no puede recibir avisos. Ábrela en Chrome o en Safari.",
       }[a.estado]}</p></div>
       {a.estado === "iphone" && <EnIphone pedir={pedir} n={n} />}

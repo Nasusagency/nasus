@@ -80,6 +80,13 @@ export async function conSala<T extends { ev?: object[] }, R extends { x: T | nu
   throw new Error("ocupada");
 }
 
+/** La última vez que cada quien tuvo la página abierta. */
+export async function senales(codigo: string): Promise<Partial<Record<Puesto, number>>> {
+  const { data, error } = await base().from("academia_juntas").select("aqui:estado->aqui").eq("codigo", codigo).eq("id", "linea").maybeSingle();
+  if (error) throw new Error(error.code || "senales");
+  return (data as { aqui?: Partial<Record<Puesto, number>> } | null)?.aqui ?? {};
+}
+
 /** Quién es, según la cookie de ese aparato. Se compara contra las huellas guardadas, no contra la llave. */
 export function quienCon(huellas: (p: Puesto) => (string | undefined)[] | undefined, cookie: string | undefined): Puesto | null {
   const [p, llave] = (cookie ?? "").split("."), puesto = LISTA_PUESTOS.find((x) => x === p);

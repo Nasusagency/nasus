@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Piezas que comparten los juegos de la academia. */
 export const display = "font-[family-name:var(--font-display)]";
 export const tarjeta = "rounded-2xl border border-white/10 bg-[#0b0b12]";
-export const campo = "w-full rounded-xl border-2 border-white/15 bg-[#050508] px-4 py-3 text-base text-[#f6f3ec] outline-none placeholder:text-zinc-600 focus:border-[#00f2ff]/70";
+export const campo = "[color-scheme:dark] w-full rounded-xl border-2 border-white/15 bg-[#050508] px-4 py-3 text-base text-[#f6f3ec] outline-none placeholder:text-zinc-600 focus:border-[#00f2ff]/70";
 
 export const Tecla = ({ children, tono = "", className = "", ...p }: { children: ReactNode; tono?: "" | "papel" | "noche"; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
   <button type="button" {...p} className={`mi-tecla ${tono && `mi-tecla--${tono}`} min-h-13 rounded-xl px-6 py-3 text-base font-bold sm:text-lg ${className}`}>{children}</button>;

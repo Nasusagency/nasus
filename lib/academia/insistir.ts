@@ -5,8 +5,9 @@
  */
 import { solo } from "./compania";
 import { DIAS, medianoche } from "./dias";
+import { fecha, hora as reloj, rato } from "./horario";
 import { LISTA_PUESTOS, PUESTOS, pesos, type Puesto } from "./futbol";
-import { APURA, JUNTA, LLEGA, MEDIA, PERMISO, RACHA, REPORTE, SOLO, TAREA } from "./insistir-textos";
+import { APURA, JUNTA, LLEGA, MEDIA, PERMISO, PRONTO, RACHA, REPORTE, SOLO, TAREA } from "./insistir-textos";
 import { AUSENTE, SIN, type Junta } from "./junta";
 import { TIMBRA, type Linea } from "./linea";
 import type { Semana } from "./semana";
@@ -20,19 +21,23 @@ export type Busca = { clave: string; clase: Clase; titulo: string; texto: string
 /** Con la página enfrente ya se enteró: estos no se vuelven a mandar. Los demás sí, si se va sin resolverlo. */
 export const UNA_VEZ: readonly Clase[] = ["llamada", "recado", "dia"];
 
-/** A qué horas pregunta Don Rubén y cuánto antes del cierre aprieta. */
-const PREGUNTA = [10, 13, 16].map((h) => h * HORA), APRIETA = [2 * HORA, 30 * MIN];
+/**
+ * Todo se reparte según lo que dura la sesión. Don Rubén pregunta a esta parte del día y aprieta cuando falta un tercio y un noveno:
+ * de 2:00 a 3:30 son las 2:10, 2:25, 2:45, 3:00 y 3:20. En un día de muchas horas aprieta dos horas y media hora antes.
+ */
+const PREGUNTA = [0.11, 0.28, 0.5], APRIETA = [[3, 2 * HORA], [9, 30 * MIN]] as const;
+/** Lo que cabe esperar entre un recordatorio y otro: diez minutos en una sesión de hora y media, hasta una hora si dura todo el día. */
+const pausa = (e: Semana, max = HORA) => Math.min(max, Math.max(5 * MIN, Math.round((e.dura ?? 9 * HORA) / 9 / MIN) * MIN));
 /** Si quien guía mueve los días, todo pasa en una tarde: ahí pregunta según el rato que llevas fuera. */
 const FUERA = [10 * MIN, 30 * MIN, 90 * MIN];
-/** No pregunta a quien entró hace menos de esto. */
-const RATO = HORA;
+/** Cuánto antes de la sesión se avisa que ya mero. El reloj pasa cada cinco minutos. */
+export const ANTES = 15 * MIN;
 /** De qué hora a qué hora se vale escribirle a alguien. Una llamada o alguien esperando en la sala tienen más margen. */
 const CALMA = [8, 21], GENTE = [7, 23];
 
 const hace = (t: number) => (t - medianoche(t)) / HORA;
 const entre = (t: number, [de, a]: number[]) => hace(t) >= de && hace(t) <= a;
 const lista = (x: string[]) => new Intl.ListFormat("es-MX").format(x);
-export const reloj = (t: number) => new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", hour: "numeric", minute: "2-digit" }).format(t);
 const nombre = (e: Semana, p: Puesto) => e.jugadores[p]?.apodo || PUESTOS[p].nombre;
 const pon = (t: string, x: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k: string) => x[k] ?? "");
 /** El que sigue de una lista revuelta: en la semana no se le repite ninguno a la misma persona mientras alcancen. */
@@ -55,21 +60,19 @@ export function falta(e: Semana, p: Puesto, ahora: number): { que: "llegar" | "t
   return { que: tarea ? (j.tarea.estado === "permiso" ? "permiso" : "tarea") : junta ? "junta" : "reporte", junta, todo };
 }
 
-/** Las veces que Don Rubén ya preguntó hoy, de la primera a la última. Máximo cinco. */
+/** Las veces que Don Rubén ya preguntó hoy, de la primera a la última. Máximo cinco: cada una tiene su número y sale una vez. */
 type Vez = { k: number; hora: number; aprieta: 0 | 1 | 2 };
 function veces(e: Semana, ahora: number, visto: number): Vez[] {
-  const hoy = medianoche(ahora), abrio = e.abrioEn ?? 0, c = e.cierraEn;
+  const abrio = e.abrioEn ?? 0, c = e.cierraEn, d = e.dura ?? 0;
   if (e.ritmo === "guia") return FUERA.map((m, k): Vez => ({ k, hora: Math.max(visto, abrio) + m, aprieta: 0 })).filter((x) => x.hora <= ahora && entre(x.hora, CALMA));
-  if (!c) return [];
-  const o: Vez[] = PREGUNTA.map((h, k): Vez => ({ k, hora: hoy + h, aprieta: 0 })).filter((x) => x.hora >= abrio + HORA && x.hora <= c - APRIETA[0] - 30 * MIN);
-  // Si el día cierra muy noche, aprieta a las ocho y media: después de las nueve no se molesta a nadie.
-  const tope = medianoche(c) + 20.5 * HORA; APRIETA.forEach((m, i) => { const hora = i ? c - m : Math.min(c - m, tope); if (hora > abrio && entre(hora, CALMA)) o.push({ k: 3 + i, hora, aprieta: (i + 1) as 1 | 2 }); });
-  return o.filter((x) => x.hora >= hoy && x.hora <= ahora);
+  if (!c || !d) return [];
+  return [...PREGUNTA.map((f, k): Vez => ({ k, hora: abrio + Math.round((d * f) / MIN) * MIN, aprieta: 0 })), ...APRIETA.map(([parte, max], i): Vez => ({ k: 3 + i, hora: c - Math.min(max, Math.round(d / parte / MIN) * MIN), aprieta: (i + 1) as 1 | 2 }))]
+    .filter((x) => x.hora <= ahora && entre(x.hora, CALMA));
 }
 function pregunta(e: Semana, p: Puesto, x: Vez): string {
   const f = falta(e, p, x.hora); if (!f) return "";
   const n = (Math.max(1, e.dia) - 1) * 3 + (x.k % 3), finanzas = nombre(e, "finanzas"), racha = e.jugadores[p]!.racha ?? 0;
-  const con = { hora: reloj(x.hora), cierra: e.cierraEn ? reloj(e.cierraEn) : "", que: lista(f.todo), asunto: f.junta?.asunto ?? "", con: lista(f.junta?.con ?? []), finanzas, racha: String(racha) };
+  const con = { hora: reloj(x.hora), cierra: e.cierraEn ? reloj(e.cierraEn) : "", quedan: e.cierraEn ? rato(Math.max(1, Math.round((e.cierraEn - x.hora) / MIN))) : "", que: lista(f.todo), asunto: f.junta?.asunto ?? "", con: lista(f.junta?.con ?? []), finanzas, racha: String(racha) };
   const de = x.aprieta === 1 ? APURA : x.aprieta === 2 ? MEDIA : f.que === "llegar" ? (racha > 1 && x.k === 0 ? RACHA : LLEGA) : f.que === "tarea" ? TAREA : f.que === "permiso" ? PERMISO : f.que === "reporte" ? REPORTE : f.junta!.con.length ? JUNTA : SOLO;
   return pon(frase(de, e, p, x.aprieta ? e.dia : n), con);
 }
@@ -84,8 +87,14 @@ export function busca(e: Semana, x: { linea: Linea | null; juntas: Junta[] }, p:
   const j = e.jugadores[p], o: Busca[] = [], club = e.club.nombre, visto = x.linea?.ve?.[p] ?? 0; if (!j?.llave) return o;
   const va = (clase: Clase, clave: string, titulo: string, texto: string, vence: number) => { if (vence > ahora) o.push({ clase, clave: `${clase}:${clave}`, titulo, texto, vence }); };
   if (e.fase === "final") { if (entre(ahora, GENTE)) va("dia", "final", "Terminó el partido", `Entra a ver cómo quedó ${club}.`, ahora + 12 * HORA); return o; }
+  // Movieron la fecha: quien ya la había apuntado se tiene que enterar. Si ya mero abre, basta con el aviso de siempre.
+  if (e.abreEn && e.cambio && ahora < e.abreEn - ANTES - MIN && entre(ahora, GENTE)) va("dia", `cambio:${Math.round(e.abreEn / MIN)}`, "Hay nueva fecha", `${club} abre el ${fecha(e.abreEn)} a las ${reloj(e.abreEn)}`, Math.min(e.abreEn, e.cambio + 12 * HORA));
+  // Ya mero abre: para que llegue con el celular cargado y a tiempo.
+  if (e.abreEn && ahora >= e.abreEn - ANTES - MIN && entre(ahora, GENTE)) va("dia", `antes:${Math.round(e.abreEn / MIN)}`, `${club} abre a las ${reloj(e.abreEn)}`, frase(PRONTO, e, p, e.dia), e.abreEn);
   if (e.fase !== "abierto") return o;
-  const guia = e.ritmo === "guia", gente = guia || entre(ahora, GENTE), calma = guia || entre(ahora, CALMA), cierra = e.cierraEn ?? ahora + 12 * HORA;
+  /** Un día que se vuelve a abrir porque no llegó nadie vuelve a avisar. */
+  const hoy = `${e.dia}${e.faltaron ? `-${e.faltaron}` : ""}`;
+  const guia = e.ritmo === "guia", r = pausa(e, 30 * MIN), gente = guia || entre(ahora, GENTE), calma = guia || entre(ahora, CALMA), cierra = e.cierraEn ?? ahora + 12 * HORA;
   if (gente) {
     const c = x.linea?.llamadas.find((y) => y.timbra[p]), t = c?.timbra[p];
     if (t) va("llamada", `${c!.id}:${t.desde}`, `${nombre(e, t.de)} te está llamando`, `${club}. Toca para contestar.`, t.desde + TIMBRA);
@@ -104,22 +113,23 @@ export function busca(e: Semana, x: { linea: Linea | null; juntas: Junta[] }, p:
   if (p === "finanzas") for (const q of LISTA_PUESTOS) {
     const t = e.jugadores[q]?.tarea; if (t?.estado !== "permiso") continue;
     const monto = -(TURNOS[q][e.dia - 1].tarea.opciones![t.opcion!].efecto.caja ?? 0), desde = t.desde ?? ahora, clave = `${e.dia}:${q}:${desde}`;
-    va("permiso", `${clave}:1`, `${nombre(e, q)} necesita tu sí`, `Quiere gastar ${pesos(monto)}. Sin ti no puede seguir.`, desde + 30 * MIN);
-    if (ahora - desde >= 30 * MIN) va("permiso", `${clave}:2`, `${nombre(e, q)} sigue esperándote`, `Dile que sí o dile que no, pero contéstale. Son ${pesos(monto)}.`, cierra);
+    va("permiso", `${clave}:1`, `${nombre(e, q)} necesita tu sí`, `Quiere gastar ${pesos(monto)}. Sin ti no puede seguir.`, desde + r);
+    if (ahora - desde >= r) va("permiso", `${clave}:2`, `${nombre(e, q)} sigue esperándote`, `Dile que sí o dile que no, pero contéstale. Son ${pesos(monto)}.`, cierra);
   }
   for (const a of ACUERDOS) {
     const f = e.acuerdos[a.id], c = f?.cita; if (a.dia !== e.dia || !c || f.cerrado || f.sala?.gente.length || !a.firman.includes(p)) continue;
-    const clave = `${a.id}:${c.hora}`, dijo = c.van[p], van = LISTA_PUESTOS.filter((q) => q !== p && c.van[q]).map((q) => nombre(e, q));
-    if (dijo === undefined && ahora < c.hora - 12 * MIN) va("cita", clave, `${nombre(e, c.de)} quiere verte a las ${reloj(c.hora)}`, `Es por «${a.asunto}». Di si llegas.`, c.hora);
+    const antes = Math.min(12 * MIN, r), clave = `${a.id}:${c.hora}`, dijo = c.van[p], van = LISTA_PUESTOS.filter((q) => q !== p && c.van[q]).map((q) => nombre(e, q));
+    if (dijo === undefined && ahora < c.hora - antes) va("cita", clave, `${nombre(e, c.de)} quiere verte a las ${reloj(c.hora)}`, `Es por «${a.asunto}». Di si llegas.`, c.hora);
     if (dijo === false) continue;
-    if (ahora >= c.hora - 12 * MIN && ahora < c.hora) va("cita", `${clave}:antes`, `Junta a las ${reloj(c.hora)}`, `«${a.asunto}»${van.length ? ` con ${lista(van)}` : ""}. Vete acercando.`, c.hora);
+    if (ahora >= c.hora - antes && ahora < c.hora) va("cita", `${clave}:antes`, `Junta a las ${reloj(c.hora)}`, `«${a.asunto}»${van.length ? ` con ${lista(van)}` : ""}. Vete acercando.`, c.hora);
     if (ahora >= c.hora && dijo) va("cita", `${clave}:ya`, "Ya es hora y la sala está vacía", `Quedaron de verse a las ${reloj(c.hora)} por «${a.asunto}». Ábrela tú.`, c.hora + 20 * MIN);
   }
   // Lo que le contestó alguien del equipo. Lo de Don Rubén y lo que notó comiendo con alguien lo lee adentro.
   j.avisos.filter((a) => a.dia === e.dia).forEach((a, i) => { if (LISTA_PUESTOS.some((q) => q !== p && nombre(e, q) === a.de)) va("recado", `${e.dia}:${i}`, a.de, a.texto, cierra); });
   // El titular del periódico invita a entrar y no le cuenta a nadie algo que no deba saber: es el mismo para todos.
-  if (!j.lugar) { const t = e.diario.find((d) => d.dia === e.dia); va("dia", `${e.dia}`, `${DIAS[e.dia - 1]} en ${club}`, t?.titular ?? "Ya abrió la oficina. Te están esperando.", Math.min(cierra, (e.abrioEn ?? ahora) + 3 * HORA)); }
+  if (!j.lugar) { const t = e.diario.find((d) => d.dia === e.dia); va("dia", hoy, `${DIAS[e.dia - 1]} en ${club}`, t?.titular ?? "Ya abrió la oficina. Te están esperando.", Math.min(cierra, (e.abrioEn ?? ahora) + 3 * HORA)); }
   const u = j.calla === e.dia ? undefined : veces(e, ahora, visto).at(-1), fuera = ahora - visto;
-  if (u && (guia || fuera >= (u.aprieta ? FUERA[0] : RATO))) { const t = pregunta(e, p, u); if (t) va("jefe", guia ? `${e.dia}:g${u.k}` : `${e.dia}:${Math.round(u.hora / MIN)}`, "Don Rubén", t, Math.min(cierra, u.hora + 3 * HORA)); }
+  // No pregunta a quien acaba de estar aquí; ya casi al cierre, con menos rato basta.
+  if (u && (guia || fuera >= (u.aprieta ? Math.min(FUERA[0], pausa(e) / 2) : pausa(e)))) { const t = pregunta(e, p, u); if (t) va("jefe", `${hoy}:${guia ? "g" : "v"}${u.k}`, "Don Rubén", t, Math.min(cierra, u.hora + 3 * HORA)); }
   return o.sort((a, b) => CLASES.indexOf(a.clase) - CLASES.indexOf(b.clase));
 }

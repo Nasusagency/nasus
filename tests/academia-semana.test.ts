@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { quienEs, huella } from "@/lib/academia/semana-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, compromisos, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, programar, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
+import { abrirDia, actuar, alCorriente, alertar, cerrarDia, cerrarPorJunta, citados, compromisos, entrar, liberar, llegoAJunta, mandarEscrito, marcarSala, nuevaSemana, opcionesPing, pidePermiso, puedeJunta, solo, vista, vistaGuia, type Accion, type Lugar, type Semana } from "@/lib/academia/semana";
 import type { Resultado } from "@/lib/academia/junta";
 import { ACUERDOS, DIAS, TITULARES, TURNOS } from "@/lib/academia/semana-historia";
 
 const T0 = Date.UTC(2027, 0, 11, 15); // lunes 9:00 en México
 const crear = (ritmo: "real" | "guia" = "guia", semilla = 5, puestos: readonly Puesto[] = LISTA_PUESTOS) => {
-  let e = nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", ritmo, corte: 21, semilla });
+  let e = nuevaSemana({ nombre: "Prueba FC", color: "#00f2ff", ritmo, semilla });
   for (const p of puestos) e = entrar(e, p, `A-${p}`, `hash-${p}`).e;
   return e;
 };
@@ -132,13 +132,18 @@ test("quien invita a alguien que no firma: esa persona cuenta para verse, pero n
   const f = junta(e, "boletos", 1, ["patrocinios", "prensa"]); assert.deepEqual(f.acuerdos.boletos.firmas, { patrocinios: "persona", operaciones: "becario" }); assert.equal(f.jugadores.prensa!.hechos.length, 0); assert.equal(f.jugadores.prensa!.equipo, e.jugadores.prensa!.equipo + 4);
 });
 
-test("a quién se espera: a quien tiene celular; ya casi al cierre, a nadie; y solo decide quien de verdad no tiene con quién", () => {
-  const lunes = Date.UTC(2027, 0, 11, 15), seis = Date.UTC(2027, 0, 12, 0); let e = abrirDia(crear("real"), lunes).e; assert.equal(e.cierraEn, Date.UTC(2027, 0, 12, 3));
-  assert.deepEqual(citados(e, "una-cosa", lunes).puestos, ["deportiva", "patrocinios", "finanzas"]); assert.match(citados(e, "una-cosa", lunes).sinEsperar, /desde las 6 p\.m\./);
-  assert.deepEqual(citados(liberar(e, "finanzas"), "una-cosa", lunes).puestos, ["deportiva", "patrocinios"]); assert.deepEqual(citados(e, "una-cosa", seis).puestos, []); assert.equal(citados(e, "una-cosa", seis).sinEsperar, "");
-  e = ok(e, "deportiva", { a: "fichar", lugar: "oficina" }, lunes); assert.equal(solo(e, "deportiva", lunes), false); assert.equal(vista(e, "deportiva", lunes).acuerdos[0].solo, false);
-  assert.equal(solo(e, "deportiva", seis), true, "son las 6 y nadie más llegó"); assert.equal(vista(e, "deportiva", seis).acuerdos[0].solo, true); assert.equal(solo(ok(e, "prensa", { a: "fichar", lugar: "casa" }, lunes), "deportiva", seis), false);
-  const s = ok(e, "deportiva", { a: "decidir", id: "una-cosa", i: 1 }, seis); assert.equal(s.acuerdos["una-cosa"].cerrado?.como, "solo"); assert.deepEqual(s.acuerdos["una-cosa"].firmas, { deportiva: "persona", patrocinios: "becario", finanzas: "becario" });
+/** Lunes 11 de enero de 2027, a esa hora de México. Con el horario de fábrica se juega de 2:00 a 3:30. */
+const lunesA = (h: number, m = 0, dia = 0) => Date.UTC(2027, 0, 11 + dia, 6 + h, m);
+test("a quién se espera: a quien tiene celular; pasado un tercio del día, a quien llegó y sigue ahí; y solo decide quien de verdad no tiene con quién", () => {
+  const dos = lunesA(14), media = lunesA(14, 30); let e = abrirDia(crear("real"), dos).e; assert.equal(e.cierraEn, lunesA(15, 30));
+  assert.deepEqual(citados(e, "una-cosa", dos).puestos, ["deportiva", "patrocinios", "finanzas"]); assert.match(citados(e, "una-cosa", media - 1).sinEsperar, /desde las 2:30 p\.m\./); assert.equal(citados(e, "una-cosa", media - 1).puestos.length, 3);
+  assert.deepEqual(citados(liberar(e, "finanzas"), "una-cosa", dos).puestos, ["deportiva", "patrocinios"]); assert.deepEqual(citados(e, "una-cosa", media).puestos, []); assert.equal(citados(e, "una-cosa", media).sinEsperar, "");
+  e = ok(e, "deportiva", { a: "fichar", lugar: "oficina" }, dos); assert.equal(solo(e, "deportiva", dos), false); assert.equal(vista(e, "deportiva", dos).acuerdos[0].solo, false);
+  assert.equal(solo(e, "deportiva", media), true, "son las 2:30 y nadie más llegó"); assert.equal(vista(e, "deportiva", media).acuerdos[0].solo, true); assert.equal(solo(ok(e, "prensa", { a: "fichar", lugar: "casa" }, dos), "deportiva", media), false);
+  // Alguien que firma sí llegó: aunque ya sea tarde no empiezan a sus espaldas, salvo que lleve diez minutos sin aparecer.
+  const f = ok(e, "finanzas", { a: "fichar", lugar: "oficina" }, dos), t = media + 5 * 60_000; assert.deepEqual(citados(f, "una-cosa", t, { deportiva: t, finanzas: t - 60_000 }).puestos, ["deportiva", "finanzas"]); assert.match(citados(f, "una-cosa", t, { deportiva: t, finanzas: t - 60_000 }).sinEsperar, /ya se fue/);
+  assert.deepEqual(citados(f, "una-cosa", t, { deportiva: t, finanzas: t - 11 * 60_000 }).puestos, ["deportiva"]);
+  const s = ok(e, "deportiva", { a: "decidir", id: "una-cosa", i: 1 }, media); assert.equal(s.acuerdos["una-cosa"].cerrado?.como, "solo"); assert.deepEqual(s.acuerdos["una-cosa"].firmas, { deportiva: "persona", patrocinios: "becario", finanzas: "becario" });
   // Con quien guía moviendo los días no hay hora: esa persona libera el lugar de quien no vino.
   let g = abrirDia(crear("guia", 5, ["deportiva", "prensa"]), T0).e; g = ok(g, "deportiva", { a: "fichar", lugar: "oficina" }); assert.equal(solo(g, "deportiva", T0 + 9e7), false); assert.match(citados(g, "una-cosa", T0).sinEsperar, /quien guía/); assert.equal(solo(liberar(g, "prensa"), "deportiva", T0), true);
   // Quien juega sin compañía puede decidir aunque ya haya entregado su día.
@@ -146,20 +151,22 @@ test("a quién se espera: a quien tiene celular; ya casi al cierre, a nadie; y s
 });
 
 test("la cita: alguien pone hora, los demás dicen si van y se sabe qué tan puntual llegó cada quien", () => {
-  const lunes = Date.UTC(2027, 0, 11, 15), cinco = Date.UTC(2027, 0, 11, 23); let e = abrirDia(crear("real"), lunes).e; for (const p of ["deportiva", "finanzas"] as const) e = ok(e, p, { a: "fichar", lugar: "oficina" }, lunes);
-  for (const hora of [lunes - 3_600_000, cinco + 1, e.cierraEn!, "5" as unknown as number]) assert.match(actuar(e, "deportiva", { a: "citar", id: "una-cosa", hora }, lunes).error!, /ya no se puede/);
+  const dos = lunesA(14), cita = lunesA(14, 40); let e = abrirDia(crear("real"), dos).e; for (const p of ["deportiva", "finanzas"] as const) e = ok(e, p, { a: "fichar", lugar: "oficina" }, dos);
+  for (const hora of [lunesA(13), cita + 1, cita + 60_000, e.cierraEn!, "5" as unknown as number]) assert.match(actuar(e, "deportiva", { a: "citar", id: "una-cosa", hora }, dos).error!, /ya no se puede/);
   assert.match(actuar(abrirDia(crear(), T0).e, "deportiva", { a: "citar", id: "una-cosa", hora: T0 }, T0).error!, /dónde trabajas/);
-  e = ok(e, "deportiva", { a: "citar", id: "una-cosa", hora: cinco }, lunes); let v = vista(e, "finanzas", lunes).acuerdos[0].cita!; assert.deepEqual([v.hora, v.de, v.mia, v.van], [cinco, "A-deportiva", null, ["A-deportiva"]]);
-  e = ok(e, "finanzas", { a: "cita", id: "una-cosa", va: true }, lunes); v = vista(e, "deportiva", lunes).acuerdos[0].cita!; assert.deepEqual(v.van, ["A-deportiva", "A-finanzas"]);
-  const n = e.ev!.length, x = llegoAJunta(e, "finanzas", "una-cosa", cinco + 7 * 60_000); assert.deepEqual(x.ev!.slice(n), [{ dia: 1, puesto: "finanzas", tipo: "puntual", dato: { acuerdo: "una-cosa", tarde: 7 } }]); assert.equal(llegoAJunta(e, "prensa", "una-cosa", cinco), e, "a quien no dijo que iba no se le mide");
+  e = ok(e, "deportiva", { a: "citar", id: "una-cosa", hora: cita }, dos); let v = vista(e, "finanzas", dos).acuerdos[0].cita!; assert.deepEqual([v.hora, v.de, v.mia, v.van], [cita, "A-deportiva", null, ["A-deportiva"]]);
+  e = ok(e, "finanzas", { a: "cita", id: "una-cosa", va: true }, dos); v = vista(e, "deportiva", dos).acuerdos[0].cita!; assert.deepEqual(v.van, ["A-deportiva", "A-finanzas"]);
+  const n = e.ev!.length, x = llegoAJunta(e, "finanzas", "una-cosa", cita + 7 * 60_000); assert.deepEqual(x.ev!.slice(n), [{ dia: 1, puesto: "finanzas", tipo: "puntual", dato: { acuerdo: "una-cosa", tarde: 7 } }]); assert.equal(llegoAJunta(e, "prensa", "una-cosa", cita), e, "a quien no dijo que iba no se le mide");
+  // En hora y media las citas van de diez en diez y no hace falta apuntarlas; en un día largo, sí.
+  assert.deepEqual(vista(e, "prensa", dos).citas, { cada: 10, apunta: false }); const l = crear("real"); l.horario = { ...l.horario, empieza: 420, dura: 840 }; assert.deepEqual(vista(abrirDia(l, lunesA(7)).e, "prensa", lunesA(7)).citas, { cada: 15, apunta: true });
 });
 
 test("si dio la hora y siguen en junta, el día los espera un rato; si la dejaron abierta, no se queda abierto para siempre", () => {
-  const lunes = Date.UTC(2027, 0, 11, 15); let e = abrirDia(crear("real"), lunes).e; for (const p of ["deportiva", "patrocinios", "finanzas"] as const) e = ok(e, p, { a: "fichar", lugar: "oficina" }, lunes);
+  const dos = lunesA(14); let e = abrirDia(crear("real"), dos).e; for (const p of ["deportiva", "patrocinios", "finanzas"] as const) e = ok(e, p, { a: "fichar", lugar: "oficina" }, dos);
   const c = e.cierraEn!, dentro = marcarSala(e, "una-cosa", { gente: ["deportiva", "patrocinios"], inicio: c - 600_000 }); assert.equal(marcarSala(dentro, "una-cosa", { gente: ["deportiva", "patrocinios"], inicio: c - 600_000 }), dentro);
-  assert.equal(alCorriente(e, c + 1).fase, "noche"); assert.equal(alCorriente(marcarSala(e, "una-cosa", { gente: ["deportiva"], inicio: null }), c + 1).fase, "noche", "abrir la sala no basta"); assert.equal(alCorriente(dentro, c + 39 * 60_000).fase, "abierto");
+  assert.equal(alCorriente(e, c + 1).fase, "noche"); assert.equal(alCorriente(marcarSala(e, "una-cosa", { gente: ["deportiva"], inicio: null }), c + 1).fase, "noche", "abrir la sala no basta"); assert.equal(alCorriente(dentro, c + 29 * 60_000).fase, "abierto");
   const f = junta(alCorriente(dentro, c + 5 * 60_000), "una-cosa", 1, ["deportiva", "patrocinios"], {}, c + 5 * 60_000); assert.equal(alCorriente(f, c + 6 * 60_000).fase, "noche"); assert.equal(alCorriente(f, c + 6 * 60_000).acuerdos["una-cosa"].cerrado?.decidido, true);
-  const tarde = alCorriente(dentro, c + 41 * 60_000); assert.equal(tarde.fase, "noche"); assert.equal(tarde.abreEn, Date.UTC(2027, 0, 12, 13)); assert.equal(tarde.acuerdos["una-cosa"].cerrado?.decidido, false);
+  const tarde = alCorriente(dentro, c + 31 * 60_000); assert.equal(tarde.fase, "noche"); assert.equal(tarde.abreEn, lunesA(14, 0, 1)); assert.equal(tarde.acuerdos["una-cosa"].cerrado?.decidido, false);
 });
 
 test("lo que se avisa a quien guía no aparece en el juego, y a quien guía le llega sin lo que se escribió", () => {
@@ -218,27 +225,6 @@ test("la comida: pide la firma de quien va, deja recibo y Finanzas decide si la 
   assert.match(vista(e, "patrocinios").yo.avisos[0].texto, /Solo alcanza para una cosa/); assert.equal(e.jugadores.patrocinios!.horas, 6);
   const g = vista(e, "finanzas").finanzas!.gastos; assert.equal(g.length, 1);
   assert.equal(ok(e, "finanzas", { a: "gasto", id: g[0].id, si: true }).caja, 119_300); assert.equal(ok(e, "finanzas", { a: "gasto", id: g[0].id, si: false }).caja, 120_000);
-});
-
-test("reloj real: cierra solo, descansa el fin de semana y se pone al corriente aunque nadie abra la página", () => {
-  const jueves = Date.UTC(2027, 0, 14, 16);
-  let e = abrirDia(crear("real"), jueves).e;
-  assert.equal(e.cierraEn, Date.UTC(2027, 0, 15, 3), "9 de la noche en México");
-  assert.equal(alCorriente(e, jueves + 1000), e);
-  e = alCorriente(e, e.cierraEn! + 1); assert.equal(e.fase, "noche"); assert.equal(e.abreEn, Date.UTC(2027, 0, 15, 13), "viernes a las 7");
-  e = alCorriente(e, Date.UTC(2027, 0, 17, 12)); assert.equal(e.fase, "noche"); assert.equal(e.dia, 2); assert.equal(e.abreEn, Date.UTC(2027, 0, 18, 13), "abre el lunes");
-  e = alCorriente(e, Date.UTC(2027, 2, 1)); assert.equal(e.fase, "final"); assert.equal(e.dia, 5); assert.ok(vista(e, "prensa").final);
-  assert.equal(abrirDia(crear("real"), Date.UTC(2027, 0, 12, 2)).e.cierraEn, Date.UTC(2027, 0, 13, 3), "empezar de noche da hasta mañana");
-});
-
-test("puede empezar sola en lunes, y si nadie entró a tiempo no arranca a medias", () => {
-  const miercoles = Date.UTC(2027, 0, 13, 18), lunes = Date.UTC(2027, 0, 18, 13);
-  let e = programar(crear("real"), miercoles).e; assert.equal(e.abreEn, lunes, "lunes 7:00 en México"); assert.equal(vista(e, "prensa").abreEn, lunes); assert.equal(e.fase, "espera");
-  assert.equal(alCorriente(e, lunes - 1), e); e = alCorriente(e, lunes + 60_000); assert.equal(e.fase, "abierto"); assert.equal(e.dia, 1); assert.equal(e.cierraEn, Date.UTC(2027, 0, 19, 3));
-  assert.equal(programar(crear("real"), Date.UTC(2027, 0, 11, 12)).e.abreEn, Date.UTC(2027, 0, 11, 13), "lunes a las 6: hoy mismo"); assert.equal(programar(crear("real"), Date.UTC(2027, 0, 11, 13)).e.abreEn, lunes);
-  assert.match(programar(crear("guia"), miercoles).error!, /la mueves tú/); assert.match(programar(e, miercoles).error!, /ya empezó/);
-  const sola = programar(crear("real", 5, []), miercoles).e, tarde = alCorriente(sola, lunes + 2 * 86_400_000); assert.equal(tarde.fase, "espera"); assert.equal(tarde.abreEn, null);
-  assert.equal(alCorriente(entrar(tarde, "prensa", "Ana", "x").e, lunes + 3 * 86_400_000).fase, "espera");
 });
 
 test("se puede jugar con menos de cinco y cambiar de celular sin perder lo que llevaba", () => {

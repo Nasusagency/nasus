@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import { avisa, conAvisos, olvidar } from "@/lib/academia/avisos-store";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { abrirDia, cerrarDia, liberar, nuevaSemana, programar, vistaGuia } from "@/lib/academia/semana";
+import { abrirDia, alargar, liberar, nuevaSemana, ponerHorario, terminarDia, vistaGuia } from "@/lib/academia/semana";
 import { borrarSemana, conSemana, crearSemana, esCodigo, listaSemanas } from "@/lib/academia/semana-store";
 import { mismoOrigen } from "@/lib/simulador/flujo";
 
@@ -23,15 +23,17 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => null) as Record<string, unknown> | null;
   try {
     if (b?.a === "crear") {
-      await crearSemana(nuevaSemana({ nombre: b.nombre, color: b.color, ritmo: b.ritmo, corte: b.corte, semilla: Math.floor(Math.random() * 2 ** 32) }));
-      return await lista();
+      const r = ponerHorario(nuevaSemana({ nombre: b.nombre, color: b.color, semilla: Math.floor(Math.random() * 2 ** 32) }), b, Date.now());
+      if (r.error) return Response.json({ error: r.error }, { status: 409 });
+      await crearSemana(r.e); return await lista();
     }
     if (!esCodigo(b?.codigo)) return Response.json({ error: "datos" }, { status: 400 });
     if (b.a === "borrar") { await borrarSemana(b.codigo); return await lista(); }
     const r = await conSemana(b.codigo, (e) => {
       if (b.a === "abrir") return abrirDia(e, Date.now());
-      if (b.a === "programar") return programar(e, Date.now());
-      if (b.a === "cerrar") return { e: cerrarDia(e, Date.now()) };
+      if (b.a === "horario") return ponerHorario(e, b, Date.now());
+      if (b.a === "mas") return alargar(e, Date.now());
+      if (b.a === "cerrar") return { e: terminarDia(e, Date.now()) };
       if (b.a === "liberar" && LISTA_PUESTOS.includes(b.puesto as Puesto)) return { e: liberar(e, b.puesto as Puesto) };
       return { e, error: "No se entendió." };
     });

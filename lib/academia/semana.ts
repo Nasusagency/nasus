@@ -4,8 +4,9 @@
  * sale del servidor y solo trae lo de ese puesto.
  */
 import { COLORES, ESTADIO, LISTA_PUESTOS, PUESTOS, asistencia, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
-import { ULTIMAS, solo, ultimas } from "./compania";
-import { DIA_MS, MX, medianoche } from "./dias";
+import { esperaHasta, solo, ultimas } from "./compania";
+import { MX } from "./dias";
+import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "./horario";
 import { mensajes } from "./insistir";
 import type { Medida } from "./juegos";
 import type { Citados, Evento, Resultado } from "./junta";
@@ -18,10 +19,14 @@ export const HORAS: Record<Lugar, number> = { oficina: 8, casa: 10 };
 export const PERMISO = 8_000;
 export const COMIDA = { horas: 2, cuesta: 700 };
 export const AYUDA = 2;
+const MIN = 60_000;
 /** Si dio la hora y estaban en junta, el día los espera este rato. */
-const ESPERA = 40 * 60_000;
+const ESPERA = 30 * MIN;
+/** «Quince minutos más»: cuánto se alarga cada vez y hasta dónde. */
+export const MAS = 15 * MIN; const MAS_TOPE = 2 * 60 * MIN;
+/** Desde cuánto dura un día para que las citas vayan de quince en quince y valga la pena apuntarlas en el calendario. */
+const LARGO = 3 * 60 * MIN;
 const NOMINA = 65_000, LUZ = 20_000, RENTA = 35_000, LAVANDERIA = 18_000, PRECIO = 50, CUPO_TOTAL = 3_000, CUPO_SIN_NORTE = 2_200;
-const HORA = 3_600_000, ABRE = 7;
 /** Cuántos aparatos más puede tener abiertos la misma persona, además del primero. */
 const OTROS = 3;
 
@@ -59,9 +64,17 @@ export type Gasto = { id: string; dia: number; de: Puesto; con: Puesto; monto: n
 export type Fase = "espera" | "abierto" | "noche" | "final";
 export type Semana = Medidas & {
   v: 1; semilla: number; tiros: number; club: { nombre: string; color: string };
-  /** `real`: el día cierra y abre solo. `guia`: lo mueve quien guía. */
-  ritmo: "real" | "guia"; corte: number;
-  dia: number; fase: Fase; cierraEn: number | null; abreEn: number | null; abrioEn?: number;
+  nivel: NumNivel;
+  /** `real`: cada día abre y cierra solo, a la hora de `horario`. `guia`: lo mueve quien guía y no hay hora. */
+  ritmo: "real" | "guia"; horario: Horario;
+  /** `dura`: cuánto iba a durar el día abierto, en milisegundos. No cambia si se alarga ni si se mueve el horario de los que siguen. */
+  dia: number; fase: Fase; cierraEn: number | null; abreEn: number | null; abrioEn?: number; dura?: number;
+  /** Cuándo cambió la fecha de la siguiente sesión, para avisarles. */
+  cambio?: number;
+  /** Quien guía ya escogió otra fecha para la siguiente sesión y el día sigue abierto. */
+  luego?: number;
+  /** A la última sesión no llegó nadie: ese mismo día se vuelve a abrir. `faltaron`: cuántas veces seguidas va. */
+  pospuesto?: boolean; faltaron?: number;
   fuerza: number; deuda: number; banderas: string[];
   jugadores: Partial<Record<Puesto, Jugador>>;
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
@@ -92,11 +105,11 @@ const avisar = (e: Semana, p: Puesto, de: string, texto: string) => { const a = 
 /** Lo que llega del celular es texto de cualquiera: solo sirve 0, 1 o 2. */
 const cual = (i: unknown): i is 0 | 1 | 2 => i === 0 || i === 1 || i === 2;
 
-export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo: unknown; corte: unknown; semilla: number }): Semana {
-  const corte = Number(p.corte), m = { caja: 120_000, aficion: 45, animo: 48, confianza: 50 };
+export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo?: unknown; semilla: number }): Semana {
+  const m = { caja: 120_000, aficion: 45, animo: 48, confianza: 50 }, nivel: NumNivel = 1;
   return {
     v: 1, semilla: p.semilla >>> 0, tiros: 0, club: { nombre: limpio(p.nombre, 24) || "Barrio Norte FC", color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
-    ritmo: p.ritmo === "guia" ? "guia" : "real", corte: Number.isInteger(corte) && corte >= 14 && corte <= 23 ? corte : 21,
+    nivel, ritmo: p.ritmo === "guia" ? "guia" : "real", horario: horarioDe(nivel),
     dia: 0, fase: "espera", cierraEn: null, abreEn: null, ...m, fuerza: 0, deuda: 0, banderas: [], jugadores: {}, acuerdos: {}, gastos: [], alAbrir: m, diario: [], noche: [], partido: null, gente: 0, alertas: [],
   };
 }
@@ -135,48 +148,73 @@ export function soloEste(previo: Semana, puesto: Puesto, llave: string): Semana 
 }
 
 // ── El reloj ────────────────────────────────────────────────────────────────
-const habil = (t: number) => { const d = new Date(t - MX).getUTCDay(); return d > 0 && d < 6; };
-function cierre(e: Semana, ahora: number): number {
-  const hoy = medianoche(ahora) + e.corte * HORA;
-  // Quien empieza de noche tiene hasta el día siguiente: nadie estrena un día de media hora.
-  return hoy - ahora >= 2 * HORA ? hoy : hoy + DIA_MS;
-}
-function apertura(ahora: number): number { let m = medianoche(ahora) + DIA_MS; while (!habil(m)) m += DIA_MS; return m + ABRE * HORA; }
-
 function nuevoDia(e: Semana, j: Jugador) {
   j.firma = String(Math.floor(1000 + azar(e) * 9000)); j.intentos = 0;
   Object.assign(j, { lugar: null, horas: 0, listo: false, comio: false, ayudo: false, ping: "", hechos: [], tarea: { estado: "libre", opcion: null, paso: "" } });
   for (const p of j.pendientes) { j.jefe = tope(j.jefe + p.jefe); j.avisos.push({ dia: e.dia, de: JEFE, texto: p.texto }); }
   j.pendientes = [];
 }
-/** Abre el día siguiente: periódico nuevo, firmas nuevas y todo lo que ayer quedó escondido. */
+/** Abre el día siguiente: periódico nuevo, firmas nuevas y todo lo que ayer quedó escondido. Si a la última no llegó nadie, abre ese mismo. */
 export function abrirDia(previo: Semana, ahora: number): Paso {
-  if ((previo.fase !== "espera" && previo.fase !== "noche") || previo.dia >= DIAS.length) return { e: previo };
+  if ((previo.fase !== "espera" && previo.fase !== "noche") || (previo.dia >= DIAS.length && !previo.pospuesto)) return { e: previo };
   if (!jugadores(previo).length) return { e: previo, error: "Todavía no entra nadie." };
-  const e = structuredClone(previo);
-  e.dia++; e.fase = "abierto"; e.abreEn = null; e.abrioEn = ahora; e.cierraEn = e.ritmo === "real" ? cierre(e, ahora) : null;
-  const t = TITULARES.find((x) => x.dia === e.dia && (!x.si || tiene(e, x.si)));
-  if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota });
+  const e = structuredClone(previo), otraVez = e.pospuesto; delete e.pospuesto; delete e.cambio;
+  // Dura lo que dice el horario desde que abre: si quien guía lo abre a mano, a nadie le toca un día más corto.
+  e.fase = "abierto"; e.abreEn = null; e.abrioEn = ahora; e.dura = e.horario.dura * MIN; e.cierraEn = e.ritmo === "real" ? ahora + e.dura : null;
+  if (!otraVez) {
+    e.dia++; delete e.faltaron;
+    const t = TITULARES.find((x) => x.dia === e.dia && (!x.si || tiene(e, x.si)));
+    if (t) e.diario.push({ dia: e.dia, titular: t.titular, nota: t.nota });
+    for (const a of ACUERDOS) if (a.dia === e.dia) e.acuerdos[a.id] = { opcion: null, firmas: {}, cerrado: null, sala: null, cita: null, junta: null };
+    e.noche = [];
+  }
   for (const [, j] of jugadores(e)) nuevoDia(e, j);
-  for (const a of ACUERDOS) if (a.dia === e.dia) e.acuerdos[a.id] = { opcion: null, firmas: {}, cerrado: null, sala: null, cita: null, junta: null };
-  e.alAbrir = medidas(e); e.noche = [];
+  e.alAbrir = medidas(e);
   return { e };
 }
-/** Deja la semana lista para empezar sola el próximo lunes a las 7: así los días del juego caen en los de verdad. */
-export function programar(previo: Semana, ahora: number): Paso {
-  if (previo.fase !== "espera" || previo.ritmo !== "real") return { e: previo, error: "Esta semana ya empezó o la mueves tú." };
-  let m = medianoche(ahora) + ABRE * HORA;
-  while (m <= ahora || new Date(m - MX).getUTCDay() !== 1) m += DIA_MS;
-  return { e: { ...previo, abreEn: m } };
+/** Cuándo se abre la siguiente sesión, contando desde la que se jugó. */
+const toca = (e: Semana, ahora: number) => (e.luego && e.luego > ahora ? e.luego : siguiente(e.horario, e.abrioEn ?? ahora));
+/** Cuántos días del juego faltan. El que nadie vino a jugar todavía cuenta. */
+const porJugar = (e: Semana) => DIAS.length - e.dia + (e.pospuesto ? 1 : 0);
+/**
+ * Termina el día. Con horario fijo, si no llegó nadie no se pierde: se juega en la siguiente sesión. A la segunda seguida se
+ * detiene hasta que quien guía escoja otra fecha.
+ */
+export function terminarDia(e: Semana, ahora: number): Semana {
+  if (e.fase !== "abierto" || e.ritmo !== "real" || LISTA_PUESTOS.some((p) => e.jugadores[p]?.lugar)) return cerrarDia(e, ahora);
+  const faltaron = (e.faltaron ?? 0) + 1; return { ...e, fase: "noche", pospuesto: true, faltaron, cierraEn: null, abreEn: faltaron > 1 ? null : toca(e, ahora), luego: undefined };
+}
+/**
+ * Quien guía escoge o cambia el horario: qué días, a qué hora, cuánto dura y cuándo es la siguiente sesión. Se puede en cualquier
+ * momento. El día que ya está abierto termina a la hora que tenía: el cambio cuenta desde el siguiente.
+ */
+export function ponerHorario(previo: Semana, x: { ritmo?: unknown; horario?: unknown; cuando?: unknown }, ahora: number): Paso {
+  if (previo.fase === "final") return { e: previo, error: "Esta semana ya terminó." };
+  const r = leerHorario(x.horario ?? previo.horario); if (!r.h) return { e: previo, error: r.error };
+  const ritmo = x.ritmo === "real" || x.ritmo === "guia" ? x.ritmo : previo.ritmo, e: Semana = { ...previo, ritmo, horario: r.h, luego: undefined }, cuando = x.cuando as number | undefined;
+  const dias = posibles(r.h, ahora, 60); if (ritmo === "real" && cuando !== undefined && !dias.includes(cuando)) return { e: previo, error: "Escoge otra vez qué día se juega." };
+  // De moverlo a mano a que corra solo: su hora se cuenta desde este momento.
+  if (e.fase === "abierto") { if (ritmo !== previo.ritmo) Object.assign(e, ritmo === "real" ? { abrioEn: ahora, dura: r.h.dura * MIN, cierraEn: ahora + r.h.dura * MIN } : { cierraEn: null }); return { e: { ...e, luego: ritmo === "real" ? cuando : undefined } }; }
+  if (ritmo === "guia") return { e: { ...e, abreEn: null } };
+  // Sin escoger día: se empieza en lunes y, ya empezada, sigue la que toque después de la última.
+  const t = cuando ?? (e.fase === "espera" ? sugerida(r.h, ahora) : toca(e, ahora));
+  const abreEn = t > ahora ? t : dias[0]; // Solo se avisa si ya había alguien dentro: a quien entre después le aparece la fecha buena.
+  return { e: { ...e, abreEn, cambio: previo.abreEn !== abreEn && jugadores(e).some(([, j]) => j.llave) ? ahora : previo.cambio } };
+}
+/** Quince minutos más para el día que está abierto. */
+export function alargar(previo: Semana, ahora: number): Paso {
+  if (previo.fase !== "abierto" || !previo.cierraEn) return { e: previo, error: "No hay un día abierto con hora de cierre." };
+  const c = Math.max(previo.cierraEn, ahora) + MAS; if (c > (previo.abrioEn ?? 0) + (previo.dura ?? 0) + MAS_TOPE) return { e: previo, error: "Ya se alargó dos horas. Mejor sigan en la próxima." };
+  return { e: { ...previo, cierraEn: c } };
 }
 const enJunta = (e: Semana) => ACUERDOS.some((a) => a.dia === e.dia && e.acuerdos[a.id] && !e.acuerdos[a.id].cerrado && !!e.acuerdos[a.id].sala?.inicio);
 /** Pone la partida al corriente con la hora. Se llama en cada visita: no hace falta un reloj aparte. */
 export function alCorriente(e: Semana, ahora: number): Semana {
-  for (let i = 0; i < 12; i++) {
-    if (e.fase === "abierto" && e.cierraEn && ahora >= e.cierraEn + (enJunta(e) ? ESPERA : 0)) e = cerrarDia(e, e.cierraEn);
+  for (let i = 0; i < 2 * DIAS.length + 2; i++) {
+    if (e.fase === "abierto" && e.cierraEn && ahora >= e.cierraEn + (enJunta(e) ? ESPERA : 0)) e = terminarDia(e, e.cierraEn);
     else if ((e.fase === "noche" || e.fase === "espera") && e.abreEn && ahora >= e.abreEn) {
       const r = abrirDia(e, e.abreEn);
-      // Llegó el lunes y no había nadie: se queda en espera, no arranca sola cuando entre el primero.
+      // Dio la hora y no había nadie: se queda en espera, no arranca sola cuando entre el primero.
       if (r.error) return { ...e, abreEn: null };
       e = r.e;
     }
@@ -205,11 +243,17 @@ function hacer(e: Semana, p: Puesto, i: number) {
 /** Nadie del equipo ocupa los puestos que firman esto: lo resuelve el becario al cerrar el día, y nadie paga por no haberlo decidido. */
 const huerfano = (e: Semana, a: Acuerdo) => a.firman.every((p) => !e.jugadores[p]);
 const delBecario = (f?: Firmado) => f?.cerrado?.como === "becario";
-/** A quién hay que esperar para empezar una junta. */
-export function citados(e: Semana, id: string, ahora: number): Citados {
-  const ya = ultimas(e, ahora), h = e.cierraEn ? new Date(e.cierraEn - ULTIMAS * HORA - MX).getUTCHours() : 0;
-  return { puestos: ya ? [] : acuerdo(id)!.firman.filter((p) => e.jugadores[p]?.llave), nombres: Object.fromEntries(LISTA_PUESTOS.map((p) => [p, nombre(e, p)])),
-    sinEsperar: ya ? "" : e.ritmo === "real" && e.cierraEn ? `Si alguien no llega, desde las ${h > 12 ? h - 12 : h} ${h >= 12 ? "p.m." : "a.m."} pueden empezar sin esa persona.` : "Si alguien no vino hoy, quien guía puede liberar su lugar." };
+/** Quien llegó hoy pero lleva este rato sin dar señales ya se fue. */
+const SE_FUE = 10 * MIN;
+/**
+ * A quién hay que esperar para empezar una junta. Al principio, a todos los que firman; pasado un rato, solo a quien sí llegó y
+ * sigue por aquí. `aqui`: la última vez que cada quien dio señales.
+ */
+export function citados(e: Semana, id: string, ahora: number, aqui: Partial<Record<Puesto, number>> = {}): Citados {
+  const ya = ultimas(e, ahora), h = esperaHasta(e);
+  const puestos = acuerdo(id)!.firman.filter((p) => { const j = e.jugadores[p]; return !!j?.llave && (!ya || (!!j.lugar && ahora - (aqui[p] ?? 0) < SE_FUE)); });
+  return { puestos, nombres: Object.fromEntries(LISTA_PUESTOS.map((p) => [p, nombre(e, p)])),
+    sinEsperar: ya ? (puestos.length ? "Si alguien ya se fue, en unos minutos pueden empezar sin esa persona." : "") : h ? `Si alguien no llega, desde las ${hora(h)} pueden empezar sin esa persona.` : "Si alguien no vino hoy, quien guía puede liberar su lugar." };
 }
 /** Por qué no puede entrar a esa junta; vacío si sí puede. Quien no firma también entra: para opinar o para que nadie decida solo. */
 export function puedeJunta(e: Semana, p: Puesto, id: string): string {
@@ -322,7 +366,7 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
   if (x.a === "citar") {
     const f = e.acuerdos[x.id], h = x.hora;
     if (!f || f.cerrado || f.sala?.inicio || acuerdo(x.id)?.dia !== e.dia) return no("Ese acuerdo ya se cerró.");
-    if (e.ritmo !== "real" || !e.cierraEn || typeof h !== "number" || h % (15 * 60_000) !== 0 || h < ahora - 60_000 || h >= e.cierraEn) return no("Esa hora ya no se puede.");
+    if (e.ritmo !== "real" || !e.cierraEn || typeof h !== "number" || h % (5 * MIN) !== 0 || h < ahora - MIN || h >= e.cierraEn) return no("Esa hora ya no se puede.");
     f.cita = { hora: h, de: p, van: { [p]: true } }; apunta(e, p, "cita", { acuerdo: x.id, propuso: true, va: true }); return { e };
   }
   if (x.a === "cita") {
@@ -462,7 +506,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
   if (e.dia === 5) partido(e, n);
   e.noche = n; e.cierraEn = null;
   e.fase = e.dia >= DIAS.length ? "final" : "noche";
-  e.abreEn = e.ritmo === "real" && e.fase === "noche" ? apertura(ahora) : null;
+  e.abreEn = e.ritmo === "real" && e.fase === "noche" ? toca(e, ahora) : null; delete e.luego;
   return e;
 }
 
@@ -513,7 +557,11 @@ const barajar = (clave: string) => { let h = 7; for (const c of clave) h = Math.
 export function vista(e: Semana, p: Puesto, ahora = 0) {
   const j = e.jugadores[p]!, d = Math.max(0, e.dia - 1), turno = e.dia ? TURNOS[p][d] : null, t = turno?.tarea, final = e.fase === "final";
   return {
-    club: e.club, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
+    club: e.club, ritmo: e.ritmo, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, dura: e.horario.dura, pospuesto: !!e.pospuesto,
+    /** Las sesiones que faltan, para apuntarlas en su calendario. */
+    faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+    /** De cuántos en cuántos minutos se puede poner una cita, y si vale la pena apuntarla. */
+    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
     yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
@@ -558,7 +606,9 @@ export function cierreSemana(e: Semana) {
 }
 /** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
 export const vistaGuia = (e: Semana) => ({
-  club: e.club, ritmo: e.ritmo, corte: e.corte, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
+  club: e.club, nivel: e.nivel, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+  /** Cuándo es la siguiente, si el día está abierto. */
+  sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < DIAS.length ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: PUESTOS[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),
   acuerdos: ACUERDOS.filter((a) => a.dia === e.dia && e.acuerdos[a.id] && !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return { asunto: a.asunto, cerrado: !!f.cerrado, llevan: a.firman.filter((q) => e.jugadores[q]).map((q) => nombre(e, q)), sala: f.sala && !f.cerrado ? { gente: f.sala.gente.map((q) => nombre(e, q)), inicio: f.sala.inicio } : null }; }),
   alertas: e.alertas.map((x) => ({ nombre: nombre(e, x.puesto), dia: x.dia, clase: x.clase, hora: x.hora })),

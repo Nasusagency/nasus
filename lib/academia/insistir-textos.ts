@@ -1,12 +1,20 @@
 /**
  * Academia · lo que escribe Don Rubén cuando no apareces. Insiste mucho y exagera sobre sí mismo; nunca insulta, amenaza ni se
  * mete con la familia o la vida de nadie. Se leen en la pantalla bloqueada: aquí no va nada de la historia. Cualquiera puede
- * salir en la mañana o en la tarde: ninguno supone la hora.
+ * salir en la mañana o en la tarde, en una sesión de una hora o en un día completo: ninguno supone la hora ni cuánto falta.
  */
+/** Ya mero abre la oficina. Uno por sesión. */
+export const PRONTO = [
+  "Ya voy por las llaves. Te aparté lugar.",
+  "Puse café. Es del malo, pero es gratis.",
+  "Ensayé mi saludo de entrada. No me dejes con la mano estirada.",
+  "Traje pan. Somos cinco y hay cuatro: tú sabrás.",
+  "Hoy sí llegas antes que yo. Lo presiento.",
+];
 /** Todavía no llega a trabajar. */
 export const LLEGA = [
   "Son las {hora} y tu silla sigue fría.",
-  "Les dije a todos que estabas en el baño. Desde las 8.",
+  "Les dije a todos que estabas en el baño. Ya se me acabaron las excusas.",
   "Tu café ya se enfrió. Me lo tomé de todos modos.",
   "Puse una planta en tu lugar. Contesta más rápido que tú.",
   "Aparté tu lugar con mi suéter. Ya tengo frío.",
@@ -72,13 +80,13 @@ export const APURA = [
   "A las {cierra} apago la luz. Te falta {que}.",
   "Todavía alcanzas: cierro a las {cierra} y te falta {que}.",
   "Me dijeron que hoy sí. Cierro a las {cierra} y te falta {que}.",
-  "Cierro a las {cierra}. Te falta {que}. Lo digo sin mirarte.",
+  "A las {cierra} bajo la cortina. Te falta {que}. Lo digo sin mirarte.",
 ];
-/** Falta media hora. */
+/** Ya no queda casi nada: media hora o diez minutos, según lo que dure el día. */
 export const MEDIA = [
-  "Media hora. Te falta {que}. No digo más.",
+  "Quedan {quedan}. Te falta {que}. No digo más.",
   "Tengo las llaves en la mano. Te falta {que}.",
-  "Treinta minutos. Te falta {que}. Estoy contando en voz alta.",
+  "Cierro en {quedan}. Te falta {que}. Estoy contando en voz alta.",
   "Ya quieren trapear tu lugar. Te falta {que}.",
   "Última llamada. Te falta {que}. Dije «última» y me dio sentimiento.",
 ];

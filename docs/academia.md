@@ -24,7 +24,7 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | Para quién | Desde prepa, sin saber nada | Prepa avanzada y universidad | Por terminar la carrera, con licenciatura, maestría o doctorado |
 | Empresa | Inventada y divertida (un club, una agencia de influencers) | De verdad en todo menos el nombre: una farmacéutica que arranca o que hay que reestructurar | Un producto nuevo dentro de una empresa |
 | Con quién | De 3 a 5, casi siempre juntos | Equipos de 4 a 8 | Una persona y su tutor |
-| Tiempo | Tres semanas, media hora o una hora al día | Curso de verano: tres semanas intensas | Una o dos horas por semana |
+| Tiempo, de fábrica | Tres semanas, de lunes a viernes, de 2:00 a 3:30 | Curso de verano: igual, de lunes a viernes de 2:00 a 3:30 | Una sesión de hora y media por semana |
 | Cómo se siente | Juegos y decisiones | Juntas con personajes de IA, más datos que cuidar, antes y después | Correos, tono, números. Cualquier descuido cuesta, como en la vida real |
 | IA | Ninguna | En las juntas y al revisar escritos | En casi todo, con una persona de experiencia que revisa |
 | Al final | Qué hiciste y qué te toca practicar | Lo mismo, comparado con el primer día | Portafolio con evidencia para el CV y plan de trabajo |
@@ -41,6 +41,23 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
+
+## El horario
+
+Un día del juego es una sesión de hora y media de verdad. De fábrica: de 2:00 a 3:30, de lunes a viernes, y cada nivel trae el
+suyo. Quien guía lo cambia cuando quiera: qué días, a qué hora, cuánto dura y cada cuánto (todos esos días, un día sí y uno no,
+una vez por semana…). También puede mover una sola fecha, dar quince minutos más o abrir y cerrar a mano.
+
+- El cambio cuenta desde la siguiente sesión: el día que ya está abierto termina a la hora que tenía.
+- Si todos terminan antes, el día cierra antes. Si dan las 3:30 y hay gente en junta, se les espera hasta media hora.
+- A una sesión a la que no llegó nadie no se le cobra nada a nadie: ese día se juega en la siguiente. Si pasa dos veces seguidas,
+  se detiene y quien guía escoge otra fecha.
+- A quien todavía no llega se le espera el primer tercio del día (a las 2:30 ya pueden empezar la junta sin esa persona). A quien
+  sí llegó se le sigue esperando mientras no lleve diez minutos sin aparecer.
+- Cada quien puede apuntar todas las sesiones en su calendario con un toque.
+
+Lo que hay hoy para un día llena unos 40 o 50 minutos (estimado, falta medirlo con gente). Llenar la hora y media completa es parte
+de la fase 4.
 
 Ninguna fase empieza sin probar la anterior con gente de verdad. La primera prueba es con adultos conocidos.
 
@@ -90,8 +107,10 @@ insiste, con humor, hasta que termina su día.
 
 Es insistente a propósito, pero con límites, porque lo van a usar menores:
 
-- Don Rubén escribe a lo más cinco veces al día, entre 8 de la mañana y 9 de la noche. Nunca insulta, amenaza ni habla de la vida
-  de nadie. Con un toque se le calla por hoy, sin castigo.
+- Don Rubén escribe a lo más cinco veces por sesión (2:10, 2:25, 2:45, 3:00 y 3:20 si es de 2:00 a 3:30) y nunca antes de las 8 de
+  la mañana ni después de las 9 de la noche. Nunca insulta, amenaza ni habla de la vida de nadie. Con un toque
+  se le calla por hoy, sin castigo.
+- Quince minutos antes de abrir llega un aviso, y otro si mueven la fecha.
 - Una llamada o alguien esperando en la sala avisan de 7 de la mañana a 11 de la noche.
 - En la pantalla bloqueada nunca sale algo que solo deba saber una persona.
 - La racha cuenta los días en que llegó y entregó. Perderla no quita puntos.

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import Escena from "@/app/_ui/Escena";
 import { PUESTOS, pesos, type Puesto } from "@/lib/academia/futbol";
 import type { Accion, Vista } from "@/lib/academia/semana";
+import { alCalendario } from "@/lib/academia/calendario";
 import { DIAS } from "@/lib/academia/dias";
+import { fecha, franja, hora } from "@/lib/academia/horario";
 import Cancha from "../../futbol/Cancha";
 import Cara from "../../_ui/Cara";
 import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../../_ui/Piezas";
@@ -26,7 +28,6 @@ const PAUSA = {
   tono: "Así no se lo puedes mandar. Escríbelo de otra forma.",
   cuidado: "Esto suena a algo tuyo y es más importante que el juego. Platícalo hoy con alguien de confianza. También puedes llamar gratis, a cualquier hora, a la Línea de la Vida: 800 911 2000. Si hay peligro ahorita, marca 911.",
 };
-const enMx = (t: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", ...o }).format(t);
 /** Cómo firmó cada quien, dicho para leerse de corrido. */
 function comoFue(a: Vista["acuerdos"][number], yo: Puesto): string {
   const f = a.firman.filter((x) => x.forma), juntos = f.every((x) => x.forma === "persona"), quien = (x: (typeof f)[number]) => (x.puesto === yo ? "tú" : x.nombre);
@@ -69,11 +70,26 @@ function Entrada({ p, firmas, sala, entrar, juntar }: { p: Puerta; firmas: Firma
   </main>;
 }
 
-function Espera({ v, ofrece }: { v: Vista; ofrece: ReactNode }) {
+/** Cuándo se juega la siguiente, y todas las que faltan en el calendario de su celular. */
+function Siguiente({ v, codigo, antes }: { v: Vista; codigo: string; antes: string }) {
+  if (!v.abreEn) return null;
+  const n = v.faltan.length;
+  return <section className="rounded-xl border-l-4 border-[var(--club)] bg-white/[0.04] p-4 text-left"><p className="text-base text-zinc-300">{antes}</p><p className={`${display} mt-1 text-2xl font-bold leading-tight first-letter:uppercase`}>{fecha(v.abreEn)}</p><p className="mt-1 text-lg">{franja(v.abreEn, v.dura)}</p>
+    <button type="button" onClick={() => alCalendario("sesiones", { id: codigo, titulo: v.club.nombre, donde: "Con tu equipo", cuerpo: "Entra aquí:", horas: v.faltan, dura: v.dura, antes: 15 })} className="mt-2 min-h-11 text-left text-base text-zinc-300 underline">{n > 1 ? `Apuntar las ${n} en mi calendario` : "Apuntarla en mi calendario"}</button></section>;
+}
+/** Lo que le queda al día. En uno largo basta la hora de cierre. */
+function Quedan({ cierra }: { cierra: number }) {
+  const [ahora, setAhora] = useState(0);
+  useEffect(() => { const va = () => setAhora(Date.now()), t0 = setTimeout(va, 0), t = setInterval(va, 15_000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
+  const m = Math.ceil((cierra - ahora) / 60_000);
+  return <span className={ahora && m <= 15 ? "font-bold text-[#c4a882]" : ""}>{!ahora || m > 180 ? `cierra ${hora(cierra)}` : m > 0 ? `cierra en ${m < 60 ? "" : `${Math.floor(m / 60)} h `}${m < 60 || m % 60 ? `${m % 60} min` : ""}`.trim() : "ya dio la hora"}</span>;
+}
+
+function Espera({ v, codigo, ofrece }: { v: Vista; codigo: string; ofrece: ReactNode }) {
   const todos = [{ puesto: v.yo.puesto, cargo: PUESTOS[v.yo.puesto].nombre, apodo: v.yo.apodo as string | null }, ...v.equipo];
   return <main className="mx-auto max-w-xl px-5 py-12 text-center"><Escudo {...v.club} className="mx-auto h-28" /><h1 className={`${display} mt-6 text-3xl font-bold`}>{v.yo.apodo}, ya tienes tu lugar</h1><p className="mt-2 text-lg text-zinc-400">{v.club.nombre}</p>
     <ul className="mt-8 grid gap-2 text-left">{todos.map((q) => <li key={q.puesto} className={`${tarjeta} flex items-center gap-3 p-3 ${q.apodo ? "" : "opacity-50"}`}>{q.apodo ? <Cara jugador={q.apodo} color={v.club.color} className="mi-entra h-12 w-12" /> : <span className="h-12 w-12 shrink-0 rounded-lg border-2 border-dashed border-white/20" />}<span className="min-w-0"><b className="block">{q.apodo ?? "Libre"}</b><span className="text-sm text-zinc-400">{q.cargo}</span></span></li>)}</ul>
-    <p className="mt-8 text-zinc-400">{v.abreEn ? `Empieza el ${enMx(v.abreEn, { weekday: "long", day: "numeric", month: "long" }).replace(",", "")} a las 7 de la mañana.` : "Esperen a que quien guía abra el lunes."}</p>
+    <div className="mt-8">{v.abreEn ? <Siguiente v={v} codigo={codigo} antes="Empiezan el" /> : <p className="text-zinc-400">{v.ritmo === "real" ? "Falta que quien guía escoja el día." : "Esperen a que quien guía abra el lunes."}</p>}</div>
     <div className="mt-8">{ofrece}</div></main>;
 }
 
@@ -84,7 +100,7 @@ function Periodico({ d }: { d: NonNullable<Vista["diario"]> }) {
 function Llegada({ v, hacer, ofrece }: { v: Vista; hacer: Hacer; ofrece: ReactNode }) {
   return <main className="mi-entra mx-auto max-w-xl px-5 py-8">
     <Rotulo>{DIAS[v.dia - 1]}</Rotulo><h1 className={`${display} mt-2 text-3xl font-bold leading-tight sm:text-4xl`}>{v.dia === 5 ? "Hoy es el partido" : `${v.saludo}, ${v.yo.apodo}`}</h1>
-    <MientrasNoEstabas v={v} hora={(t) => enMx(t, { hour: "numeric", minute: "2-digit" })} />
+    <MientrasNoEstabas v={v} hora={hora} />
     {v.diario && <div className="mt-6"><Periodico d={v.diario} /></div>}
     {v.yo.avisos.length > 0 && <div className="mt-5"><Dicen v={v} /></div>}
     <h2 className="mt-8 text-xl font-bold">¿Desde dónde trabajas hoy?</h2>
@@ -177,14 +193,16 @@ function Yo({ v, codigo, hacer, aparatos }: { v: Vista; codigo: string; hacer: H
 }
 
 const Cuentas = ({ v }: { v: Vista }) => <ul className="mt-4 grid gap-2">{v.noche.map((x, i) => <li key={i} className="flex justify-between gap-4 border-b border-white/10 pb-2 text-base"><span>{x.texto}</span>{x.monto !== undefined && <b className={`shrink-0 whitespace-nowrap tabular-nums ${x.monto > 0 ? "text-[#00f2ff]" : "text-[#c4a882]"}`}>{x.monto > 0 ? "+" : ""}{pesos(x.monto)}</b>}</li>)}</ul>;
-function Noche({ v }: { v: Vista }) {
+function Noche({ v, codigo }: { v: Vista; codigo: string }) {
+  // Con horario fijo, un día al que no llegó nadie no se pierde.
+  if (v.pospuesto) return <main className="mi-entra mx-auto max-w-xl px-5 py-12"><Escudo {...v.club} className="h-24" /><h1 className={`${display} mt-6 text-3xl font-bold leading-tight sm:text-4xl`}>Hoy no llegó nadie</h1><p className="mt-3 text-lg leading-relaxed text-zinc-300">{v.abreEn ? "No se perdió nada: el becario les guardó el día completo." : "Ya van dos veces seguidas. Falta que quien guía escoja otra fecha."}</p><div className="mt-8"><Siguiente v={v} codigo={codigo} antes={`El ${DIAS[v.dia - 1].toLowerCase()} se juega el`} /></div></main>;
   return <main className="mi-entra mx-auto max-w-xl px-5 py-8"><Rotulo>{DIAS[v.dia - 1]} en la noche</Rotulo><h1 className={`${display} mt-2 text-3xl font-bold leading-tight sm:text-4xl`}>Se acabó el día</h1>
     {v.tarea?.paso && <section className="mt-6"><p className="text-sm text-zinc-400">Lo tuyo</p><p className="mt-1 text-lg font-bold leading-snug">{v.tarea.paso}</p></section>}
     {v.acuerdos.map((a) => <section key={a.id} className="mt-5"><p className="text-sm text-zinc-400">{a.asunto}</p><p className="mt-1 text-lg font-bold leading-snug">{a.cerrado?.paso}</p></section>)}
     <div className="mt-6"><Racha dia={v.dia} racha={v.yo.racha} /></div>
     <Cuentas v={v} />
     <ul className="mt-6 grid grid-cols-2 gap-3">{([["Caja", "caja"], ["Afición", "aficion"], ["Ánimo", "animo"], ["Confianza", "confianza"]] as const).map(([n, k]) => { const d = v[k] - v.antes[k]; return <li key={k} className={`${tarjeta} p-3`}><p className="text-sm text-zinc-400">{n}</p><p className="font-pixel text-xl tabular-nums">{k === "caja" ? pesos(v[k]) : v[k]}</p>{d !== 0 && <p className={`text-sm font-bold ${d > 0 ? "text-[#00f2ff]" : "text-[#c4a882]"}`}>{d > 0 ? "+" : "−"}{k === "caja" ? pesos(Math.abs(d)) : Math.abs(d)}</p>}</li>; })}</ul>
-    <p className="mt-8 rounded-xl border-l-4 border-[var(--club)] bg-white/[0.04] p-4 text-base">{v.abreEn ? `Regresa el ${enMx(v.abreEn, { weekday: "long" })} a las 7 de la mañana.` : "Quien guía abre el siguiente día."}</p></main>;
+    <div className="mt-8">{v.abreEn ? <Siguiente v={v} codigo={codigo} antes="Se ven el" /> : <p className="rounded-xl border-l-4 border-[var(--club)] bg-white/[0.04] p-4 text-base">Quien guía abre el siguiente día.</p>}</div></main>;
 }
 
 function Final({ v, tel }: { v: Vista; tel: Tel }) {
@@ -288,9 +306,9 @@ export default function Semana({ codigo }: { codigo: string }) {
   if (!r) return marco(<p className="p-10 text-center text-zinc-500"><span className="mi-anillo" /></p>);
   if (!r.dentro || !v) return marco(r.puestos ? <Entrada p={r as Puerta} firmas={firmas} sala={escaneada} entrar={(puesto, apodo) => mandar({ a: "entrar", puesto, apodo })} juntar={(clave) => mandar({ a: "juntar", clave })} /> : <p className="p-10 text-center text-lg">{r.error ?? "Esa partida no existe."}</p>);
   const ofrece = avisos.ofrece && <Ofrecer a={avisos} v={v} pedir={pedirClave} />;
-  if (v.fase === "espera") return marco(<Espera v={v} ofrece={ofrece} />);
+  if (v.fase === "espera") return marco(<Espera v={v} codigo={codigo} ofrece={ofrece} />);
   if (v.fase === "final") return marco(<Final v={v} tel={tel!} />);
-  if (v.fase === "noche") return marco(<Noche key={v.dia} v={v} />);
+  if (v.fase === "noche") return marco(<Noche key={v.dia} v={v} codigo={codigo} />);
   if (!v.yo.lugar) return marco(<Llegada v={v} hacer={hacer} ofrece={ofrece} />);
   const pend = { hoy: v.tarea?.estado !== "hecha" || !!v.finanzas?.permisos.length || !!v.finanzas?.gastos.length, acuerdos: v.acuerdos.some((a) => a.mio && !a.cerrado), equipo: false, yo: false };
   const invitar = (a: Vista["acuerdos"][number]) => <Invitacion key={a.id} a={a} v={v} sala={sala} hacer={hacer} />;
@@ -301,7 +319,7 @@ export default function Semana({ codigo }: { codigo: string }) {
       <div className="flex items-center gap-3"><Escudo {...v.club} className="h-9" /><div className="min-w-0 flex-1"><p className="truncate leading-tight"><span className={`${display} text-lg font-bold`}>{DIAS[v.dia - 1]}</span></p><p className="truncate text-xs text-zinc-400">{PUESTOS[v.yo.puesto].nombre}</p></div>
         <button type="button" onClick={() => { setVer("yo"); scrollTo({ top: 0 }); }} className="min-h-11 rounded-lg border border-white/20 px-3 text-sm">Mi firma</button></div>
       <div className="mt-3 flex items-end justify-between gap-4"><div className="flex-1"><p className="text-xs text-zinc-400">{v.yo.horas === 1 ? "Te queda 1 hora" : `Te quedan ${v.yo.horas} horas`} · {v.yo.lugar}</p><div className="mt-1 flex gap-[3px]" aria-hidden="true">{Array.from({ length: Math.max(v.yo.lugar === "casa" ? 10 : 8, v.yo.horas) }, (_, i) => <span key={i} className="h-3 flex-1 transition-colors duration-500" style={{ background: i < v.yo.horas ? "var(--club)" : "#22222e" }} />)}</div></div><div className="text-right"><p className="text-xs text-zinc-400">En el banco</p><p key={v.caja} className="mi-pop font-pixel text-lg tabular-nums">{pesos(v.caja)}</p></div></div>
-      <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] text-zinc-400"><span className="flex gap-3"><span>Afición <b className="text-[#f6f3ec]">{v.aficion}</b></span><span>Ánimo <b className="text-[#f6f3ec]">{v.animo}</b></span><span>Confianza <b className="text-[#f6f3ec]">{v.confianza}</b></span></span>{v.cierraEn && <span>cierra {enMx(v.cierraEn, { hour: "numeric" })}</span>}</p>
+      <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] text-zinc-400"><span className="flex gap-3"><span>Afición <b className="text-[#f6f3ec]">{v.aficion}</b></span><span>Ánimo <b className="text-[#f6f3ec]">{v.animo}</b></span><span>Confianza <b className="text-[#f6f3ec]">{v.confianza}</b></span></span>{v.cierraEn && <Quedan cierra={v.cierraEn} />}</p>
     </div></header>
     {/* Las cuatro secciones siguen montadas: cambiar de pestaña no borra el correo que se está escribiendo. */}
     <main className={`mx-auto max-w-2xl px-4 pt-6 ${v.ping ? "pb-[35rem]" : "pb-64"}`}>
