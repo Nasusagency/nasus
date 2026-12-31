@@ -19,7 +19,7 @@ export const FACTORES = {
   afecta: ["Ver a quién le afecta", "Aciertos en «¿A quién le duele?»"],
   numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final"],
   organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden"],
-  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, revisado por la IA. Lo que se revisó la propia persona no cuenta"],
+  escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA. Lo que se revisó la propia persona no cuenta"],
 } as const;
 export type Factor = keyof typeof FACTORES;
 /** Con menos decisiones que estas, o todas en un mismo día, todavía no alcanza para saberlo. */
@@ -90,7 +90,7 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
       // «ayuda» no cuenta: solo se anota cuando sí ayudó, y con puros aciertos cualquiera sale perfecto. Se cuenta como momento.
       case "puntual": { const t = n(d.tarde); pon("organizarse", t <= 5 ? 1 : t <= 15 ? 0.5 : 0); break; }
       case "dia": pon("organizarse", (si(d.llego) + si(d.termino) + si(d.entrego)) / 3); break;
-      case "correo": if (d.reviso === "ia") pon("escribir", (si(d.uno) + si(d.dos) + si(d.tres)) / 3); break;
+      case "correo": if (d.reviso === "ia" || d.reviso === "frases") pon("escribir", (si(d.uno) + si(d.dos) + si(d.tres)) / 3); break;
     }
   }
   return o;

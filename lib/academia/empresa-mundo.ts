@@ -7,7 +7,7 @@ export type ProblemaId = "deuda" | "desconocida" | "mala-fama" | "rival" | "equi
 export type Familia = "come" | "usa" | "juega" | "aparato";
 export type Clima = "frio" | "calor" | "lluvia" | "normal" | "luna" | "mar";
 /** Lo que se guarda en la partida. Con `giro` u `lugar` en «otro», manda lo que escribió quien guía. */
-export type Empresa = { giro: string; cosas?: string; art?: "los" | "las"; familia?: Familia; lugar: string; donde?: string; clima?: Clima; problema: ProblemaId };
+export type Empresa = { giro: string; cosas?: string; art?: "los" | "las"; familia?: Familia; lugar: string; donde?: string; clima?: Clima; problema: ProblemaId; /** Lo pone el servidor al crear la partida: sale en los textos. */ nombre?: string };
 
 type Cosa = {
   cosas: string; art: "los" | "las"; dibujo: string;
@@ -99,7 +99,7 @@ export type Mundo = Cosa & Sitio & {
   /** «los globos», «las velas». */
   las: string;
   /** Para que rot-o-s y nuev-a-s salgan bien. */
-  o: "o" | "a";
+  o: "o" | "a"; uno: "uno" | "una";
   /** Tantas piezas del pedido grande, de cada cien. */
   piezas: (de100: number) => string;
   /** «$1,200» */
@@ -117,7 +117,7 @@ export function mundoDe(e: Empresa, nombre: string): Mundo {
   };
   const { cosas, dibujo, material, maquina, falla, susto, gigante, prueba, precio, lote } = cosa, { ciudad, pais, en, de, tormenta, fiesta, comida, transporte, clienta, reportera, rival, inspectora, proveedor, nina } = sitio;
   return { cosas, art, dibujo, material, maquina, falla, susto, gigante, prueba, precio, lote, ciudad, pais, en, de, clima, tormenta, fiesta, comida, transporte, clienta, reportera, rival, inspectora, proveedor, nina,
-    nombre, problema: e.problema, familia, las: `${art} ${cosas}`, o, piezas: (p) => num(lote * p / 100), $: (n) => `$${num(n)}` };
+    nombre, problema: e.problema, familia, las: `${art} ${cosas}`, o, uno: o === "a" ? "una" : "uno", piezas: (p) => num(lote * p / 100), $: (n) => `$${num(n)}` };
 }
 
 // ── Lo que llega del panel ──────────────────────────────────────────────────

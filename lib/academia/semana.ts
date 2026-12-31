@@ -3,11 +3,11 @@
  * sin IA. Cada acción recibe el estado y regresa uno nuevo; la hora llega como dato. Nadie ve todo: `vista` es lo único que
  * sale del servidor y solo trae lo de ese puesto.
  */
-import { azar, tope } from "./azar";
+import { azar, dado, revuelve, tope } from "./azar";
 import { COLORES, LISTA_PUESTOS, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
 import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
-import type { Empresa } from "./empresa-mundo";
+import { nombreSugerido, type Empresa } from "./empresa-mundo";
 import { acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
 import { hora, horarioDe, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario, type NumNivel } from "./horario";
 import { mensajes } from "./insistir";
@@ -52,8 +52,8 @@ export type Jugador = {
   /** Cuatro números que cambian cada día. Darlos de frente autoriza un gasto o comprueba una comida. */
   firma: string; intentos: number;
   lugar: Lugar | null; horas: number; listo: boolean; comio: boolean; ayudo: boolean;
-  /** `desde`: a qué hora le pidió permiso a Finanzas. */
-  tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string; desde?: number };
+  /** `desde`: a qué hora le pidió permiso a Finanzas. `trajo`: cuáles de las tres cosas llevaba el correo que armó. */
+  tarea: { estado: "libre" | "permiso" | "revisar" | "hecha"; opcion: number | null; paso: string; desde?: number; trajo?: boolean[] };
   ping: "" | "espera" | Respuesta;
   hechos: Hecho[]; avisos: Aviso[]; pendientes: { texto: string; jefe: number }[];
   mintio: number; enCasa: number;
@@ -115,18 +115,18 @@ const avisar = (e: Semana, p: Puesto, de: string, texto: string) => { const a = 
 const cual = (i: unknown): i is 0 | 1 | 2 => i === 0 || i === 1 || i === 2;
 
 export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo?: unknown; semilla: number; empresa?: Empresa }): Semana {
-  const semilla = p.semilla >>> 0, x = p.empresa ? { empresa: p.empresa } : {}, m = guionDe({ semilla, ...x }).empieza, nivel: NumNivel = 1;
+  const semilla = p.semilla >>> 0, nombre = limpio(p.nombre, 24) || (p.empresa ? nombreSugerido(p.empresa) : "Barrio Norte FC"), x = p.empresa ? { empresa: { ...p.empresa, nombre } } : {}, g = guionDe({ semilla, ...x }), m = g.empieza, nivel: NumNivel = 1;
   return {
-    v: 1, semilla, tiros: 0, ...x, club: { nombre: limpio(p.nombre, 24) || "Barrio Norte FC", color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
+    v: 1, semilla, tiros: 0, ...x, club: { nombre, color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
     nivel, ritmo: p.ritmo === "guia" ? "guia" : "real", horario: horarioDe(nivel),
-    dia: 0, fase: "espera", cierraEn: null, abreEn: null, caja: m.caja, aficion: m.aficion, animo: m.animo, confianza: m.confianza, fuerza: 0, deuda: 0, banderas: [], jugadores: {}, acuerdos: {}, gastos: [], alAbrir: m, diario: [], noche: [], partido: null, gente: 0, alertas: [],
+    dia: 0, fase: "espera", cierraEn: null, abreEn: null, caja: m.caja, aficion: m.aficion, animo: m.animo, confianza: m.confianza, fuerza: 0, deuda: g.debe ?? 0, banderas: [], jugadores: {}, acuerdos: {}, gastos: [], alAbrir: m, diario: [], noche: [], partido: null, gente: 0, alertas: [],
   };
 }
 
 export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: string): Paso {
   const a = limpio(apodo, 16);
   if (!LISTA_PUESTOS.includes(puesto) || !a) return { e: previo, error: "Escribe tu apodo y elige un puesto." };
-  if (previo.fase === "final") return { e: previo, error: "Esta semana ya terminó." };
+  if (previo.fase === "final") return { e: previo, error: "Esta partida ya terminó." };
   const ya = previo.jugadores[puesto];
   if (ya?.llave) return { e: previo, error: "Ese puesto ya lo tomó alguien. Si eres tú en otro celular, pídele a quien guía que lo libere." };
   const e = structuredClone(previo);
@@ -143,7 +143,7 @@ export function liberar(previo: Semana, puesto: Puesto, otra = false): Semana {
 /** Al terminar, quien guía decide si la familia de esa persona puede ver su resultado. Dejar de compartir apaga el enlace para siempre. */
 export function compartir(previo: Semana, puesto: Puesto, si: boolean): Paso {
   const ya = previo.familia?.[puesto] ?? 0;
-  if (previo.fase !== "final") return { e: previo, error: "Se puede compartir cuando termine la semana." };
+  if (previo.fase !== "final") return { e: previo, error: "Se puede compartir cuando termine la partida." };
   if (!previo.jugadores[puesto]) return { e: previo, error: "Ese puesto no lo tomó nadie." };
   return { e: ya > 0 === si ? previo : { ...previo, familia: { ...previo.familia, [puesto]: si ? Math.abs(ya) + 1 : -ya } } };
 }
@@ -207,7 +207,7 @@ export function terminarDia(e: Semana, ahora: number): Semana {
  * momento. El día que ya está abierto termina a la hora que tenía: el cambio cuenta desde el siguiente.
  */
 export function ponerHorario(previo: Semana, x: { ritmo?: unknown; horario?: unknown; cuando?: unknown }, ahora: number): Paso {
-  if (previo.fase === "final") return { e: previo, error: "Esta semana ya terminó." };
+  if (previo.fase === "final") return { e: previo, error: "Esta partida ya terminó." };
   const r = leerHorario(x.horario ?? previo.horario); if (!r.h) return { e: previo, error: r.error };
   const ritmo = x.ritmo === "real" || x.ritmo === "guia" ? x.ritmo : previo.ritmo, e: Semana = { ...previo, ritmo, horario: r.h, luego: undefined }, cuando = x.cuando as number | undefined;
   const dias = posibles(r.h, ahora, 60); if (ritmo === "real" && cuando !== undefined && !dias.includes(cuando)) return { e: previo, error: "Escoge otra vez qué día se juega." };
@@ -331,7 +331,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "reporte"; contar: number[] } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -410,6 +410,13 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       return { e };
     }
     case "revisar": if (j.tarea.estado !== "revisar") return no("Eso ya está resuelto."); escrito(e, p, x.cumple, "yo"); return { e };
+    case "arma": {
+      const w = t.arma, f = Array.isArray(x.frases) ? x.frases : [];
+      if (!w || j.tarea.estado !== "libre") return no("Eso ya está resuelto.");
+      if (f.length < FRASES.min || f.length > FRASES.max || new Set(f).size !== f.length || f.some((i) => !Number.isInteger(i) || !w.frases[i])) return no(`Escoge de ${FRASES.min} a ${FRASES.max} frases.`);
+      if (j.horas < HORAS_ESCRIBIR) return no(`Escribirlo toma ${HORAS_ESCRIBIR} horas y te quedan ${j.horas}.`);
+      gastar(j, HORAS_ESCRIBIR); armado(e, p, f); return { e };
+    }
     case "comer": {
       if (j.comio) return no("Ya comiste con alguien hoy.");
       if (!otro(x.con)) return no("Elige con quién.");
@@ -465,6 +472,15 @@ function escrito(e: Semana, p: Puesto, cumple: boolean[], reviso: "ia" | "yo") {
   aplicar(e, r.efecto, [p]); j.tarea = { estado: "hecha", opcion: null, paso: r.paso }; j.hechos.push({ texto: `Contestar a ${t.de}`, delicado: false });
   const c = Array.isArray(cumple) ? cumple : []; apunta(e, p, "correo", { uno: c[0] === true, dos: c[1] === true, tres: c[2] === true, reviso });
 }
+/** Cuántas frases lleva un correo armado. */
+export const FRASES = { min: 3, max: 5 };
+/** Armó su correo con frases ya escritas. Una frase que ofende o esconde baja todo un nivel. */
+function armado(e: Semana, p: Puesto, frases: number[]) {
+  const j = e.jugadores[p]!, t = turno(e, p).tarea, w = t.arma!, tipos = frases.map((i) => w.frases[i][1]), trajo = [0, 1, 2].map((k) => tipos.includes(k as 0 | 1 | 2)), mal = tipos.includes("mal");
+  const n = nivel(trajo), r = w.niveles[mal ? (n === "bien" ? "regular" : "mal") : n];
+  aplicar(e, r.efecto, [p]); j.tarea = { estado: "hecha", opcion: null, paso: r.paso, trajo }; j.hechos.push({ texto: `Escribirle a ${t.de}`, delicado: false });
+  apunta(e, p, "correo", { uno: trajo[0], dos: trajo[1], tres: trajo[2], reviso: "frases", mal, largo: frases.length });
+}
 /** Mandó su correo. Con `cumple` queda resuelto; sin él (la IA no contestó) lo revisa la propia persona. */
 export function mandarEscrito(previo: Semana, p: Puesto, cumple: boolean[] | null): Paso {
   const j0 = previo.jugadores[p];
@@ -493,7 +509,7 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
     if (j) { apunta(e, p, "dia", { llego: !!j.lugar, termino: j.tarea.estado === "hecha", entrego: j.listo }); j.racha = j.lugar && j.listo ? (j.racha ?? 0) + 1 : 0; }
     if (!j || j.tarea.estado !== "hecha") {
       // Si no vino nadie, el becario hace lo mínimo; si vino y no lo hizo, se nota.
-      const r = t.escribe ? t.escribe.niveles[j?.lugar ? "mal" : "regular"] : t.opciones![k];
+      const w = t.escribe ?? t.arma, r = w ? w.niveles[j?.lugar ? "mal" : "regular"] : t.opciones![k];
       aplicar(e, r.efecto, j?.lugar ? [p] : []);
       if (j) { j.tarea = { estado: "hecha", opcion: null, paso: `${j.lugar ? "No lo terminaste. " : "No llegaste; lo cubrió el becario. "}${r.paso}` }; if (j.lugar) j.jefe = tope(j.jefe - 6); if (j.ping === "si") j.pendientes.push({ jefe: -8, texto: "Me dijiste que ya habías terminado. Fui a ver y no." }); }
     }
@@ -525,17 +541,19 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
     /** Las sesiones que faltan, para apuntarlas en su calendario. */
     faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
     /** De cuántos en cuántos minutos se puede poner una cita, y si vale la pena apuntarla. */
-    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda,
+    citas: { cada: (e.dura ?? 0) > LARGO ? 15 : 10, apunta: (e.dura ?? 0) > LARGO }, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza, antes: e.alAbrir, deuda: e.deuda, pedido: g.pedido?.(e) ?? null,
     yo: { puesto: p, apodo: j.apodo, jefe: j.jefe, equipo: j.equipo, firma: j.firma, lugar: j.lugar, horas: j.horas, listo: j.listo, comio: j.comio, ayudo: j.ayudo, sinCasa: sinCasa(j), distancia: distancia(j), hechos: j.hechos, avisos: j.avisos.filter((a) => a.dia === e.dia), mintio: j.mintio, enCasa: j.enCasa, racha: j.racha ?? 0, calla: !!e.dia && j.calla === e.dia, aparatos: 1 + (j.otras?.length ?? 0) },
     /** Los mensajes que le dejó Don Rubén antes de que llegara hoy. */
     buscado: mensajes(e, p, ahora), saludo: ((h) => (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"))(new Date(ahora - MX).getUTCHours()),
     ping: j.ping === "espera" && !j.listo && e.fase === "abierto" ? { texto: (j.lugar === "casa" && g.pings[d].casa) || g.pings[d].texto, opciones: opcionesPing(e).map((r) => ({ r, texto: RESPUESTAS[r] })) } : null,
     diario: e.diario.at(-1) ?? null,
-    notas: hoy && j.lugar ? hoy.notas.filter((n) => !n.oficina || j.lugar === "oficina").map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],
+    notas: hoy && j.lugar ? hoy.notas.filter((n) => (!n.si || tiene(e, n.si)) && (!n.oficina || j.lugar === "oficina")).map((n) => ({ de: n.de, texto: n.texto, oficina: !!n.oficina })) : [],
     // En la noche también la ve quien no llegó: así sabe qué hizo el becario en su lugar.
     tarea: t && (j.lugar || e.fase !== "abierto") ? { de: t.de, asunto: t.asunto, cuerpo: t.cuerpo, estado: j.tarea.estado, paso: j.tarea.paso, elegida: j.tarea.opcion, horas: HORAS_ESCRIBIR,
       opciones: t.opciones ? barajar(`${p}${e.dia}`).map((i) => ({ i, texto: t.opciones![i].texto, horas: t.opciones![i].horas, permiso: pidePermiso(p, t.opciones![i]) })) : null,
-      escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null } : null,
+      escribe: t.escribe ? { pide: t.escribe.pide, trae: j.tarea.estado === "revisar" ? t.escribe.trae : null } : null,
+      // Las frases van revueltas y sin decir cuál sirve. Lo que hacía falta se ve después de mandarlo.
+      arma: t.arma ? { pide: t.arma.pide, ...FRASES, frases: revuelve(dado(e.semilla, `${p}${e.dia}`), t.arma.frases.map((_, i) => i)).map((i) => ({ i, texto: t.arma!.frases[i][0] })), faltaba: j.tarea.trajo ? t.arma.trae.map((texto, i) => ({ texto, si: j.tarea.trajo![i] })) : null } : null } : null,
     acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, minimo: a.minimo ?? null,
       solo: a.firman.includes(p) && e.fase === "abierto" && solo(e, p, ahora), sala: f.sala && !f.cerrado ? { dentro: f.sala.gente.includes(p), gente: f.sala.gente.map((q) => nombre(e, q)), empezo: !!f.sala.inicio } : null,

@@ -8,6 +8,8 @@ import type { Az, Contexto, JuegoId } from "./juegos";
 import type { Clase, Lista, Pago, Problema } from "./juegos-textos";
 import type { Semana } from "./semana";
 import { CLUB } from "./club";
+import { guionDeEmpresa } from "./empresa";
+import { nombreSugerido } from "./empresa-mundo";
 
 export type Efecto = {
   caja?: number; aficion?: number; animo?: number; confianza?: number;
@@ -26,8 +28,8 @@ export type Escrito = { pide: string; trae: [string, string, string]; personaje:
  */
 export type Armado = { pide: string; trae: [string, string, string]; frases: readonly (readonly [texto: string, que: 0 | 1 | 2 | "paja" | "mal"])[]; niveles: Record<Nivel, { efecto: Efecto; paso: string }> };
 export type Tarea = { de: string; asunto: string; cuerpo: string; opciones?: readonly [Opcion, Opcion, Opcion]; escribe?: Escrito; arma?: Armado };
-/** Mensaje privado al llegar. Los de `oficina` solo los oye quien fue. */
-export type Nota = { de: string; texto: string; oficina?: true };
+/** Mensaje privado al llegar. Los de `oficina` solo los oye quien fue; con `si`, solo aparece cuando antes pasó eso. */
+export type Nota = { de: string; texto: string; oficina?: true; si?: string };
 export type Dia = { notas: readonly Nota[]; tarea: Tarea };
 
 export type OpcionAcuerdo = { texto: string; efecto: Efecto; paso: string };
@@ -57,6 +59,10 @@ export type Guion = {
   /** Cuántas sesiones dura. */
   dias: number;
   empieza: Medidas;
+  /** Lo que ya se debía desde antes. */
+  debe?: number;
+  /** Cuánto va del pedido grande, si hay uno. */
+  pedido?: (e: Semana) => { van: number; de: number };
   puestos: Record<Puesto, { nombre: string; hace: string }>;
   /** Cómo se llaman aquí las tres barras. */
   barras: { aficion: string; animo: string; confianza: string };
@@ -79,7 +85,15 @@ export type Guion = {
 /** Lo que hace falta para volver a armar el guion: siempre sale igual. */
 export type Origen = Pick<Semana, "semilla" | "empresa">;
 export const origenDe = (e: Origen): Origen => ({ semilla: e.semilla, ...(e.empresa ? { empresa: e.empresa } : {}) });
-export function guionDe(e: Origen): Guion { void e; return CLUB; }
+const ARMADOS = new Map<string, Guion>();
+/** Armar una empresa son miles de textos: las últimas se quedan en memoria. */
+export function guionDe(e: Origen): Guion {
+  if (!e.empresa) return CLUB;
+  const clave = `${e.semilla}|${JSON.stringify(e.empresa)}`, ya = ARMADOS.get(clave); if (ya) return ya;
+  const g = guionDeEmpresa(e.semilla, e.empresa, e.empresa.nombre || nombreSugerido(e.empresa));
+  if (ARMADOS.size >= 60) ARMADOS.delete(ARMADOS.keys().next().value!);
+  ARMADOS.set(clave, g); return g;
+}
 export const acuerdoDe = (g: Guion, id: string): Acuerdo | null => g.acuerdos.find((a) => a.id === id) ?? null;
 /** Si el mismo juego sale en varias juntas, a cada una le toca su parte del montón: en tres semanas no se repite nada. */
 export function contextoDe(g: Guion, id: string): Contexto {
