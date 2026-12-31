@@ -4,7 +4,7 @@
 practica: se juega a llevar una empresa y, para que avance, hay que verse, hablar y ponerse de acuerdo. Saber la teoría no es
 lo mismo que haberlo hecho todos los días; esto es la parte de haberlo hecho.
 
-Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol` hasta que se decida publicarlo.
+Estado: publicado en nasus.mx el 31-dic-2026, pero privado mientras se prueba: `/academia` solo abre con sesión de admin, a una partida se entra con su código y no sale en Google ni en el menú. Primero con adultos conocidos.
 
 ## Las seis reglas (mandan sobre todo lo demás)
 
@@ -34,13 +34,13 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 | Fase | Qué queda | Estado |
 |---|---|---|
 | 1 · La semana | Cinco días, cinco puestos, cada quien en su celular y nadie con la historia completa | Hecha |
-| **2A · La junta** | Ningún acuerdo se firma sin reunirse: seis juegos, 15 minutos juntos, cartas sobre la mesa, voto a la vez y firma. Cada decisión queda guardada | Hecha en la rama |
-| **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha en la rama |
-| **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha en la rama |
-| **3 · Medir** | El resultado de cada persona: lo que ve ella, lo que ve quien guía y lo que recibe su familia. Compara el principio con el final | Hecha en la rama |
-| **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | Hecha en la rama |
-| **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | Hecha en la rama |
-| **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | Hecha en la rama. Faltan las fotos |
+| **2A · La junta** | Ningún acuerdo se firma sin reunirse: seis juegos, 15 minutos juntos, cartas sobre la mesa, voto a la vez y firma. Cada decisión queda guardada | Hecha |
+| **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha |
+| **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha |
+| **3 · Medir** | El resultado de cada persona: lo que ve ella, lo que ve quien guía y lo que recibe su familia. Compara el principio con el final | Hecha |
+| **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | Hecha |
+| **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | Hecha |
+| **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | Hecha. Faltan las fotos |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
 

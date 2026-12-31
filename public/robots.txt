@@ -42,5 +42,6 @@ Disallow: /internal/
 Disallow: /cliente/
 Disallow: /propuesta/
 Disallow: /pagar/
+Disallow: /academia/
 
 Sitemap: https://nasus.mx/sitemap.xml
