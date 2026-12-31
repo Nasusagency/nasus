@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ codigo: string }> };
 const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { "cache-control": "no-store" } });
 
 /** La llave que el navegador necesita para poder recibir avisos. No es secreta. */
-export async function GET() { const llave = llavePublica(); return llave ? json({ llave }) : json({ error: "Los avisos no están listos." }, 503); }
+export async function GET() { const publica = llavePublica(); return publica ? json({ publica }) : json({ error: "Los avisos no están listos." }, 503); }
 
 /** Prender o apagar los avisos en este aparato. La cookie dice quién es. */
 export async function POST(req: Request, { params }: Ctx) {

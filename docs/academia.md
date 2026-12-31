@@ -35,9 +35,9 @@ Estado: privado mientras se prueba. Todo vive en la rama `claude/academia-futbol
 |---|---|---|
 | 1 · La semana | Cinco días, cinco puestos, cada quien en su celular y nadie con la historia completa | Hecha |
 | **2A · La junta** | Ningún acuerdo se firma sin reunirse: seis juegos, 15 minutos juntos, cartas sobre la mesa, voto a la vez y firma. Cada decisión queda guardada | Hecha en la rama |
-| 2B · La llamada | Voz y video dentro del juego, en una ventana que te deja seguir trabajando. Sin grabar | Sigue |
-| 2C · El trabajo te busca | Avisos al celular con la página cerrada, jefe insistente, citas a las que hay que llegar | |
-| 3 · Medir | El resultado de cada persona, lo que ve la familia o el tutor y la comparación entre semanas | |
+| **2B · La llamada** | Voz y video dentro del juego, hasta cinco a la vez, en una ventana que te deja seguir trabajando. Sin grabar | Hecha en la rama |
+| **2C · El trabajo te busca** | Avisos al celular con la página cerrada, jefe insistente, racha y citas en tu calendario | Hecha en la rama |
+| 3 · Medir | El resultado de cada persona, lo que ve la familia o el tutor y la comparación entre semanas | Sigue |
 | 4 · Tres semanas y cualquier empresa | Nivel 1 completo: la empresa se arma sola (giro, lugar y problema). Aquí entran Tiki Taka, las noticias y las imágenes | |
 | 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
 | 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
@@ -74,6 +74,32 @@ toque, y el reloj sigue mientras todos estén.
 Nadie decide solo: si un acuerdo lleva una sola firma, hay que invitar a alguien más del equipo. Los puestos vacíos los cubre
 el becario. Quien juega completamente solo decide sin junta, porque no hay con quién.
 
+## Fase 2B · La llamada
+
+- En «Equipo» se ve quién está en línea y se le marca por voz o video. Timbra 40 segundos; si no contesta, le queda la perdida.
+- Mientras hablan se puede seguir trabajando: en computadora la llamada va a un lado; en el celular, en una tira. Se puede sumar a
+  más gente, hasta cinco, y pasarla de un aparato a otro.
+- La junta también se puede hacer por video. Quien llega a la sala se suma con un toque.
+- La voz y el video van directo de un celular a otro. No pasan por Nasus ni se graban. Se guarda quién habló con quién y cuánto.
+
+## Fase 2C · El trabajo te busca
+
+A cada quien se le pregunta una vez si quiere que lo busquen. Si dice que sí, su celular le avisa con la página cerrada cuando le
+marcan, lo esperan en la sala, se salió de una junta, le piden autorizar un gasto, quedaron de verse o le contestaron. Y Don Rubén
+insiste, con humor, hasta que termina su día.
+
+Es insistente a propósito, pero con límites, porque lo van a usar menores:
+
+- Don Rubén escribe a lo más cinco veces al día, entre 8 de la mañana y 9 de la noche. Nunca insulta, amenaza ni habla de la vida
+  de nadie. Con un toque se le calla por hoy, sin castigo.
+- Una llamada o alguien esperando en la sala avisan de 7 de la mañana a 11 de la noche.
+- En la pantalla bloqueada nunca sale algo que solo deba saber una persona.
+- La racha cuenta los días en que llegó y entregó. Perderla no quita puntos.
+- Quien no prende los avisos juega igual: al entrar encuentra lo que Don Rubén le dejó escrito.
+
+El mismo puesto se puede abrir en el celular y en la computadora con seis números que sirven una vez. En iPhone los avisos solo
+funcionan si la página se agrega a la pantalla de inicio; el juego explica cómo.
+
 ## Qué se mide
 
 La base es el marco con el que la OCDE midió el trabajo en equipo en PISA 2015: entenderse, actuar y organizarse. Se le suma lo
@@ -92,8 +118,8 @@ que importa en una empresa.
 | Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden |
 | Escribir para que le entiendan | Lo que traía cada correo, revisado por la IA. Lo que se revisó la propia persona no cuenta |
 
-Quien guía lo baja en Excel desde su panel: un resumen por persona, cada junta y todas las decisiones, una por renglón. En la
-fase 3 esto se vuelve el resultado de cada persona.
+Quien guía lo baja en Excel desde su panel: un resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto
+tarda cada quien en volver cuando lo buscan. En la fase 3 esto se vuelve el resultado de cada persona.
 
 Con robots, quien juega la semana completa junta datos en unos 7 de los 10 factores. «Sostener lo que piensa» casi siempre queda
 en blanco, porque depende de que nadie más opine igual. Ojo: un factor sale desde la tercera decisión y con tan pocas el número
@@ -137,4 +163,5 @@ través de una entidad acreditada y con un estándar registrado. Si el nivel 3 f
 - OCDE, *How does PISA measure students' ability to collaborate?*: <https://www.oecd.org/education/how-does-pisa-measure-students-ability-to-collaborate_f21387f6-en>
 - Simulación del Everest (Harvard): <https://he.hbsp.harvard.edu/simulation-everest-20230925.html>
 - MIT Sloan, biblioteca de casos: <https://mitsloan.mit.edu/teaching-resources-library/about-teaching-resources-library>
+- Apple, avisos en páginas web: <https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers>
 - CONOCER, guía de acreditación: <https://conocer.gob.mx/wp-content/uploads/2026/03/guia-para-la-acreditacion-inicial.pdf>

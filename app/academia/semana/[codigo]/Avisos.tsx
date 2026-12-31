@@ -41,12 +41,12 @@ export function useAvisos(codigo: string, dentro: boolean, avisar: (x: string) =
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return va(esIphone() && !esApp() ? "iphone" : "no");
       try {
         reg.current = await navigator.serviceWorker.register("/academia/sw.js", { scope: "/academia/" }); void limpia();
-        const j = await (await fetch(url, { cache: "no-store" })).json() as { llave?: string }; if (!j.llave) return va("no");
-        llave.current = j.llave;
+        const j = await (await fetch(url, { cache: "no-store" })).json() as { publica?: string }; if (!j.publica) return va("no");
+        llave.current = j.publica;
         if (Notification.permission === "denied") return va("negado");
         if (Notification.permission !== "granted" || lee(marca) !== "si") return va("apagado");
         // Ya había dicho que sí: se renueva por si el navegador cambió la dirección.
-        const r = await manda({ a: "prender", sub: (await suscribir(reg.current, j.llave)).toJSON() }); va(r.ok ? "prendido" : "apagado");
+        const r = await manda({ a: "prender", sub: (await suscribir(reg.current, j.publica)).toJSON() }); va(r.ok ? "prendido" : "apagado");
       } catch { va("no"); }
     })(), 0);
     const ve = () => { if (document.visibilityState === "visible") void limpia(); }; document.addEventListener("visibilitychange", ve);
