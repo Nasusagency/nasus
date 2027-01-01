@@ -1,20 +1,15 @@
 import "server-only";
-import { createHash, randomBytes, randomInt } from "node:crypto";
-import { createServiceClient } from "@/lib/supabase/service";
 import { LISTA_PUESTOS, type Puesto } from "./futbol";
+import { base, espera, huella, nuevoCodigo } from "./llaves";
 import { leerTodo } from "@/lib/supabase/paginar";
 import { alCorriente, type Paso, type Semana } from "./semana";
 
 /** Partidas de «La semana», con sus juntas y decisiones (0110). Nunca escribe en consola lo que pasa en una partida. */
-const LETRAS = "abcdefghjkmnpqrstuvwxyz23456789";
-export const esCodigo = (v: unknown): v is string => typeof v === "string" && /^[a-z2-9]{7}$/.test(v);
-export const huella = (llave: string) => createHash("sha256").update(llave).digest("hex");
-export const nuevaLlave = () => randomBytes(24).toString("base64url");
+export { base, esCodigo, espera, huella, nuevaLlave } from "./llaves";
 export const galleta = (codigo: string) => `nasus_semana_${codigo}`;
-export const base = () => { const c = createServiceClient(); if (!c) throw new Error("sin_base"); return c; };
 
 export async function crearSemana(estado: Semana): Promise<string> {
-  const codigo = Array.from({ length: 7 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
+  const codigo = nuevoCodigo();
   const { error } = await base().from("academia_semanas").insert({ codigo, estado });
   if (error) throw new Error(error.code || "crear");
   return codigo;
@@ -40,7 +35,6 @@ export async function guardar(codigo: string, version: number, estado: { ev?: un
   if (error) throw new Error(error.code || "guardar");
   return data === true;
 }
-export const espera = (i: number) => new Promise((ok) => setTimeout(ok, 15 + Math.random() * 50 * (i + 1)));
 
 /**
  * Lee la partida, la pone al corriente con la hora y le aplica `hacer`. Si alguien más guardó en medio, vuelve a empezar
