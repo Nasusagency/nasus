@@ -5,6 +5,7 @@
 import { dado, revuelve, tope } from "./azar";
 import { acuerdosDe } from "./empresa-acuerdos";
 import { finanzas } from "./empresa-finanzas";
+import { DIAS, acuerdoRevuelto, avance, cobraHoy, cubreElBanco, cuenta, diaRevuelto, mueveCaja, nadieDecidio, seVaPasando, tiene, type Cuenta, type Mueve } from "./empresa-motor";
 import { Mayus, mundoDe, type Empresa, type Mundo, type ProblemaId } from "./empresa-mundo";
 import { operaciones } from "./empresa-operaciones";
 import { genteDe } from "./empresa-piezas";
@@ -17,16 +18,11 @@ import { nocheTiki, type Red } from "./tiki";
 import { redDe } from "./tiki-textos";
 import { visitaDe } from "./visitas";
 import type { Medidas, Puesto } from "./futbol";
-import type { Acuerdo, Cierre, Dia, Efecto, Guion, LineaNoche } from "./guion";
-import type { Pago } from "./juegos-textos";
+import type { Acuerdo, Cierre, Dia, Guion, LineaNoche } from "./guion";
 import type { Semana } from "./semana";
 
-/** Cuánto se le pasa cada noche a quien pensaba algo de ti. */
-const SE_PASA = 0.18;
 const RENTA = 12_000, NOMINA = 38_000, MATERIAL = 21_000, IMPUESTOS = 5_000, PEDIDO = 80_000, MULTA = 10_000;
-const DIAS = 15;
 type E = Semana;
-const tiene = (e: E, b: string) => e.banderas.includes(b);
 
 /** Cada problema se nota desde el primer día. */
 const EMPIEZA: Record<ProblemaId, { m: Medidas; debe?: number }> = {
@@ -37,11 +33,8 @@ const EMPIEZA: Record<ProblemaId, { m: Medidas; debe?: number }> = {
   equipo: { m: { caja: 64_000, aficion: 44, animo: 22, confianza: 48 } },
 };
 
-/** Algo que se decidió antes y hoy se cobra. `si`: hace falta todo eso; `no`: con eso ya no pasa. */
-type Cuenta = { dia: number; si: readonly string[]; no?: readonly string[]; texto: string; x: Pick<Efecto, "caja" | "aficion" | "animo" | "confianza" | "fuerza"> };
 function cuentasDe(x: Mundo): Cuenta[] {
-  const c = (dia: number, si: string, texto: string, ef: Cuenta["x"], no?: string): Cuenta => ({ dia, si: si.split(" "), texto, x: ef, ...(no ? { no: no.split(" ") } : {}) });
-  const Transporte = Mayus(x.transporte), Clienta = Mayus(x.clienta);
+  const c = cuenta, Transporte = Mayus(x.transporte), Clienta = Mayus(x.clienta);
   return [
     c(3, "viejosNuevos", `Una clienta supo que lo «nuevo» no era nuevo. Hubo ${x.piezas(4)} devoluciones`, { caja: -2_000, confianza: -6, aficion: -2 }),
     c(4, "proveedorBarato", "Lo que vendió el barato salió malo. Se tiró casi la mitad", { caja: -4_000, confianza: -2, fuerza: -3 }),
@@ -104,14 +97,10 @@ function tienda(e: E, x: Mundo) {
   const precio = Math.round(x.precio * (barato ? 0.65 : 1)), piezas = Math.max(1, Math.round(entra * (barato ? 1.65 : 1) / x.precio));
   return { piezas, precio, venta: piezas * precio, gasto: Math.round(piezas * x.precio * 0.3) };
 }
-/** Lo que avanza solo el pedido en un día: con el ánimo abajo, el taller va despacio, y la primera semana casi nada. Lo demás lo ponen los minijuegos de cada quien. */
-const avance = (e: E) => (e.dia <= 5 ? 1.2 : 3.3) * (0.6 + e.animo / 125);
 
 function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acuerdos: readonly Acuerdo[], red: Red) {
-  // Lo que nadie se juntó a decidir le cuesta a todos: el taller no sabe qué hacer y espera.
-  for (const a of acuerdos) if (a.dia === e.dia && e.acuerdos[a.id]?.cerrado?.como === "nadie") { e.fuerza -= 3; e.confianza = tope(e.confianza - 1); n.push({ texto: `Nadie decidió «${a.asunto}». El taller se quedó esperando` }); }
-  const mueve = (texto: string, monto: number) => { e.caja += monto; n.push({ texto, monto }); };
-  const t = tienda(e, x), raya = NOMINA + (tiene(e, "lupeAumento") ? 3_000 : 0);
+  nadieDecidio(e, n, acuerdos, "El taller");
+  const mueve = mueveCaja(e, n), t = tienda(e, x), raya = NOMINA + (tiene(e, "lupeAumento") ? 3_000 : 0);
   if (e.dia < DIAS) { mueve(`La tienda: ${t.piezas.toLocaleString("es-MX")} ${x.cosas} a ${x.$(t.precio)}`, t.venta); mueve("Material y luz del día", -t.gasto); }
   // Lo de cada semana.
   if (e.dia % 5 === 3) {
@@ -132,20 +121,10 @@ function noche(e: E, n: LineaNoche[], x: Mundo, cuentas: readonly Cuenta[], acue
   if (e.dia % 5 === 0 && e.dia > 5) mueve("Nómina", -raya);
   if (e.dia < DIAS) e.fuerza += avance(e); else fiesta(e, mueve, n, x);
   nocheTiki(e, red, n);
-  // El entusiasmo y el enojo se van pasando solos. Lo que piensan de ti también: en tres semanas nadie vive de lo que hizo el primer lunes.
-  if (e.dia < DIAS) { e.animo = tope(e.animo + (50 - e.animo) * 0.08); for (const j of Object.values(e.jugadores)) { j.jefe = tope(j.jefe + (50 - j.jefe) * SE_PASA); j.equipo = tope(j.equipo + (50 - j.equipo) * SE_PASA); } }
-  for (const c of cuentas) {
-    if (c.dia !== e.dia || !c.si.every((b) => tiene(e, b)) || c.no?.some((b) => tiene(e, b))) continue;
-    if (c.x.caja) mueve(c.texto, c.x.caja); else n.push({ texto: c.texto });
-    for (const k of ["aficion", "animo", "confianza"] as const) e[k] = tope(e[k] + (c.x[k] ?? 0));
-    e.fuerza += c.x.fuerza ?? 0;
-  }
-  e.fuerza = Math.max(0, Math.min(100, e.fuerza));
-  if (e.caja < 0) { const falta = -e.caja; e.deuda += Math.round(falta * (tiene(e, "credito") ? 1.05 : 1.1)); e.caja = 0; e.confianza = tope(e.confianza - 2); n.push({ texto: `No alcanzó: lo cubrió el banco y cobra ${tiene(e, "credito") ? 5 : 10}%`, monto: falta }); }
-  e.deuda = Math.round(e.deuda);
+  seVaPasando(e); cobraHoy(e, n, cuentas, mueve); cubreElBanco(e, n);
 }
 
-function fiesta(e: E, mueve: (texto: string, monto: number) => void, n: LineaNoche[], x: Mundo) {
+function fiesta(e: E, mueve: Mueve, n: LineaNoche[], x: Mundo) {
   e.fuerza = Math.max(0, Math.min(100, e.fuerza + 3));
   const p = pedido(e, x), paga = Math.round(PEDIDO * p.van / p.de / 100) * 100;
   mueve(p.van === p.de ? `Entregaron ${x.piezas(100)}: el pedido completo` : `Entregaron ${p.van.toLocaleString("es-MX")} de ${x.piezas(100)}`, paga);
@@ -197,21 +176,6 @@ function cierre(e: E, x: Mundo): Cierre {
       { de: "Lupe", texto: lupe }, { de: "Beto", texto: beto }, { de: "Un año después", texto: luego },
     ],
   };
-}
-
-/**
- * Los textos están escritos en orden: primero lo que cuesta y al final lo fácil. Aquí se revuelven, distinto en cada partida: ni en la
- * pantalla ni en lo que viaja al navegador puede estar siempre en el mismo lugar la opción que conviene, a quién le duele o la frase que sirve.
- */
-const tres = <T,>(x: readonly [T, T, T], o: readonly number[]) => o.map((i) => x[i]) as [T, T, T];
-function acuerdoRevuelto(semilla: number, a: Acuerdo): Acuerdo {
-  const az = dado(semilla, `opciones ${a.id}`), o = revuelve(az, [0, 1, 2]), q = revuelve(az, [0, 1, 2, 3]);
-  return { ...a, opciones: tres(a.opciones, o), becario: o.indexOf(a.becario) as 0 | 1 | 2, duele: { quienes: q.map((i) => a.duele.quienes[i]) as [string, string, string, string], por: tres(a.duele.por, o).map((p): Pago => ({ ...p, a: p.a.map((i) => q.indexOf(i)) })) as [Pago, Pago, Pago] } };
-}
-function diaRevuelto(semilla: number, clave: string, d: Dia): Dia {
-  const t = d.tarea, o = revuelve(dado(semilla, `tarea ${clave}`), [0, 1, 2]);
-  if (t.opciones) return { ...d, tarea: { ...t, opciones: tres(t.opciones, o), sin: [o.indexOf(1), o.indexOf(2)] } };
-  return t.arma ? { ...d, tarea: { ...t, arma: { ...t.arma, frases: revuelve(dado(semilla, `frases ${clave}`), t.arma.frases) } } } : d;
 }
 
 export function guionDeEmpresa(semilla: number, empresa: Empresa, nombre: string): Guion {

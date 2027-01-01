@@ -3,16 +3,17 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
-import { nombreSugerido } from "@/lib/academia/empresa-mundo";
 import { COLORES, pesos } from "@/lib/academia/puestos";
 import { nombreDia } from "@/lib/academia/dias";
 import { fecha, franja, hora } from "@/lib/academia/horario";
+import { leerNegocio, nombreDe } from "@/lib/academia/negocio";
 import { ACADEMY, comoSeLlama, horarioDe } from "@/lib/academia/niveles";
 import type { VistaGuia } from "@/lib/academia/semana";
 import Icono from "../_ui/Icono";
 import Lugar from "../_ui/Lugar";
 import { Escudo, Rotulo, Tecla, campo, display, tarjeta } from "../_ui/Piezas";
-import { ArmaEmpresa, EMPIEZA_CON, empresaDe, type Borrador } from "./Empresa";
+import { ArmaDistribuidora, EMPIEZA_CON_D, type BorradorD } from "./Distribuidora";
+import { ArmaEmpresa, EMPIEZA_CON, type Borrador } from "./Empresa";
 import PonHorario from "./Horario";
 
 type Fila = VistaGuia & { codigo: string; /** Quién prendió los avisos en su celular. */ avisos: string[] };
@@ -22,16 +23,20 @@ const lista = (x: string[]) => new Intl.ListFormat("es-MX").format(x), DE_FABRIC
 /** Solo aquí: en el juego no aparece que alguien se enteró. */
 const ALERTA = { tono: "Escribió algo fuera de tono. No salió: el juego le pidió escribirlo de otra forma.", cuidado: "Escribió algo de su vida que conviene platicar hoy, en persona y con calma. Empieza por preguntarle cómo está, no por el juego. Para orientarte, Línea de la Vida: 800 911 2000. Si hay peligro, 911." };
 
-const TIPOS = [["club", "El club", "Una semana · 5 sesiones", "Un equipo de futbol en último lugar y un partido el viernes."], ["empresa", "Una empresa", "Tres semanas · 15 sesiones", "Tú escoges qué vende y en dónde. La historia se arma sola."]] as const;
+const TIPOS = [
+  ["distribuidora", "Una distribuidora", "Tres semanas · 15 sesiones", "Como las que hay a tres calles: bodega, camiones y clientes que esperan. Hay que ponerla en orden."],
+  ["empresa", "La que se les ocurra", "Tres semanas · 15 sesiones", "Tú escoges qué fabrica y en dónde, aunque sea en la Luna. La historia se arma sola."],
+  ["club", "El club", "Una semana · 5 sesiones", "Un equipo de futbol en último lugar y un partido el viernes."],
+] as const;
 function Nueva({ mandar, ahora }: { mandar: Mandar; ahora: number }) {
-  const [tipo, setTipo] = useState<"club" | "empresa">("empresa"), [nombre, setNombre] = useState(""), [color, setColor] = useState<string>(COLORES[0]), [b, setB] = useState<Borrador>(EMPIEZA_CON), empresa = tipo === "empresa" ? empresaDe(b) : null;
+  const [tipo, setTipo] = useState<(typeof TIPOS)[number][0]>("distribuidora"), [nombre, setNombre] = useState(""), [color, setColor] = useState<string>(COLORES[0]), [b, setB] = useState<Borrador>(EMPIEZA_CON), [d, setD] = useState<BorradorD>(EMPIEZA_CON_D), manda = tipo === "club" ? null : tipo === "empresa" ? b : d, negocio = manda && leerNegocio(manda);
   return <section className={`${tarjeta} mt-8 grid gap-6 p-5 sm:p-7`}>
     <div><Rotulo>{comoSeLlama(2)}</Rotulo><h2 className={`${display} mt-1 text-2xl font-bold`}>Nueva partida</h2></div>
-    <div role="radiogroup" aria-label="Qué van a dirigir" className="grid gap-3 sm:grid-cols-2">{TIPOS.map(([k, t, dura, dice]) => <button key={k} type="button" role="radio" aria-checked={tipo === k} onClick={() => setTipo(k)} className={`mi-press rounded-xl border-2 p-4 text-left ${tipo === k ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12"}`}><span className={`${display} block text-xl font-bold`}>{t}</span><span className="block text-sm text-[#c4a882]">{dura}</span><span className="mt-1 block text-sm leading-relaxed text-zinc-300">{dice}</span></button>)}</div>
-    {tipo === "empresa" && <ArmaEmpresa b={b} pon={setB} color={color} nombre={nombre} />}
-    <div className="flex flex-wrap items-end gap-4"><label className="min-w-60 flex-1 text-sm text-zinc-400">{tipo === "club" ? "Nombre del club" : "Nombre de la empresa (si lo dejas vacío, este)"}<input value={nombre} maxLength={24} onChange={(x) => setNombre(x.target.value)} placeholder={tipo === "club" ? "Barrio Norte FC" : empresa ? nombreSugerido(empresa) : ""} className={`${campo} mt-1`} /></label>
+    <div role="radiogroup" aria-label="Qué van a dirigir" className="grid gap-3 sm:grid-cols-3">{TIPOS.map(([k, t, dura, dice]) => <button key={k} type="button" role="radio" aria-checked={tipo === k} onClick={() => setTipo(k)} className={`mi-press rounded-xl border-2 p-4 text-left ${tipo === k ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12"}`}><span className={`${display} block text-xl font-bold`}>{t}</span><span className="block text-sm text-[#c4a882]">{dura}</span><span className="mt-1 block text-sm leading-relaxed text-zinc-300">{dice}</span></button>)}</div>
+    {tipo === "empresa" && <ArmaEmpresa b={b} pon={setB} color={color} nombre={nombre} />}{tipo === "distribuidora" && <ArmaDistribuidora b={d} pon={setD} color={color} nombre={nombre} />}
+    <div className="flex flex-wrap items-end gap-4"><label className="min-w-60 flex-1 text-sm text-zinc-400">{tipo === "club" ? "Nombre del club" : "Nombre de la empresa (si lo dejas vacío, este)"}<input value={nombre} maxLength={24} onChange={(x) => setNombre(x.target.value)} placeholder={tipo === "club" ? "Barrio Norte FC" : negocio ? nombreDe(negocio) : ""} className={`${campo} mt-1`} /></label>
       <div role="radiogroup" aria-label="Color" className="flex gap-2">{COLORES.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`Color ${i + 1}`} onClick={() => setColor(c)} className={`h-12 w-10 rounded-lg border-4 ${c === color ? "border-[#f6f3ec]" : "border-transparent"}`} style={{ background: c }} />)}</div></div>
-    <PonHorario de={DE_FABRICA} ritmo="real" ahora={ahora} faltan={tipo === "club" ? 5 : 15} plan={null} primera boton="Crear" mandar={async (x) => { const si = await mandar({ a: "crear", nombre, color, ...(tipo === "empresa" ? { empresa: b } : {}), ...x }); if (si) setNombre(""); return si; }} /></section>;
+    <PonHorario de={DE_FABRICA} ritmo="real" ahora={ahora} faltan={tipo === "club" ? 5 : 15} plan={null} primera boton="Crear" mandar={async (x) => { const si = await mandar({ a: "crear", nombre, color, ...(manda ? { empresa: manda } : {}), ...x }); if (si) setNombre(""); return si; }} /></section>;
 }
 
 function Partida({ s, mandar, ahora }: { s: Fila; mandar: Mandar; ahora: number }) {

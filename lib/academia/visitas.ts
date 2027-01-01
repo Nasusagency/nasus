@@ -12,8 +12,8 @@ type Respuesta = { texto: string; horas: number; efecto: Efecto; paso: string };
 /** `sabes`: algo que quien la atiende sí ve. */
 export type Visita = { id: string; de: string; dice: string; sabes?: string; opciones: readonly Respuesta[] };
 
-const r = (texto: string, paso: string, efecto: Efecto = {}, horas = 0): Respuesta => ({ texto, horas, efecto, paso });
-const v = (id: string, de: string, dice: string, ...opciones: Respuesta[]): Visita => ({ id, de, dice, opciones });
+export const r = (texto: string, paso: string, efecto: Efecto = {}, horas = 0): Respuesta => ({ texto, horas, efecto, paso });
+export const v = (id: string, de: string, dice: string, ...opciones: Respuesta[]): Visita => ({ id, de, dice, opciones });
 
 export const EN_OFICINA: readonly ((x: Mundo) => Visita)[] = [
   () => v("paquete", "El cartero", "Traigo un paquete de 1998. Se nos perdió. ¿Firma?", r("Abrirlo ahí mismo", "Era un radio de Don Rubén. Todavía prende. Lo oyó toda la tarde.", { animo: 1 }), r("Llevárselo a Don Rubén", "Lo abrió despacio. Dijo que era alergia.", { jefe: 3 })),

@@ -1,9 +1,9 @@
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import { LISTA_PUESTOS } from "@/lib/academia/futbol";
 import { avisosDados } from "@/lib/academia/avisos-store";
-import { deQueEs } from "@/lib/academia/empresa-mundo";
 import { guionDe } from "@/lib/academia/guion";
 import { hojas } from "@/lib/academia/medir";
+import { deQueTrata } from "@/lib/academia/negocio";
 import { comoSeLlama } from "@/lib/academia/niveles";
 import type { Semana } from "@/lib/academia/semana";
 import { conSemana, decisiones, esCodigo } from "@/lib/academia/semana-store";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** Con esto se vuelve a armar la misma historia, y se sabe con cuáles se puede comparar. */
-const historia = (e: Semana) => `${comoSeLlama(e.nivel)}. ${e.empresa ? deQueEs(e.empresa) : "El club"}. Edición ${e.edicion ?? 1} de la historia, semilla ${e.semilla}. Solo se comparan partidas de la misma edición.`;
+const historia = (e: Semana) => `${comoSeLlama(e.nivel)}. ${e.empresa ? deQueTrata(e.empresa) : "El club"}. Edición ${e.edicion ?? 1} de la historia, semilla ${e.semilla}. Solo se comparan partidas de la misma edición.`;
 
 /** Todas las decisiones de una partida en Excel (`?codigo=`). Solo sesión de admin (404 sin ella). */
 export async function GET(req: Request) {

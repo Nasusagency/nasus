@@ -10,7 +10,15 @@ import type { Puesto } from "./futbol";
 import type { Efecto } from "./guion";
 import { DISTRAE, MEZCLAS, NECESITA, NOMBRES, PARADAS, PROVEEDORES, SALUDOS, TITULOS, VIDEO } from "./talleres-textos";
 
-export type TallerId = "calidad" | "mezcla" | "caja" | "facturas" | "memoria" | "necesita" | "titular" | "video" | "ruta" | "carga";
+/** Los de una empresa que hace lo que vende. */
+type DeEmpresa = "calidad" | "mezcla" | "caja" | "facturas" | "memoria" | "necesita" | "titular" | "video" | "ruta" | "carga";
+/** Los de una que lo compra y lo reparte (`distribuidora-talleres.ts`). La mitad son los mismos, con otros textos. */
+export type DeDistribuidora = "conteo" | "pedir" | "facturas" | "liquida" | "memoria" | "necesita" | "repetidos" | "contesta" | "ruta" | "carga";
+export type TallerId = DeEmpresa | DeDistribuidora;
+export const NOMBRE_TALLER: Record<TallerId, string> = {
+  calidad: "Control de calidad", mezcla: "La mezcla", caja: "La caja", facturas: "Las facturas", memoria: "De memoria", necesita: "¿Qué necesita?", titular: "El titular", video: "El video", ruta: "La ruta", carga: "La carga",
+  conteo: "El conteo", pedir: "¿Cuántas pedimos?", liquida: "El corte del chofer", repetidos: "Pedidos repetidos", contesta: "La respuesta",
+};
 export type Parada = { x: number; y: number; de: string; primero?: true };
 export type Factura = { de: string; folio: string; lineas: { que: string; n: number; precio: number; da: number }[]; total: number };
 export type Datos =
@@ -21,27 +29,31 @@ export type Datos =
   | { t: "memoria"; de: string; /** Lo que dice el cliente; se deja de ver cuando empieza a llenar la nota. */ dice: string | null; campos: { de: string; opciones: string[] }[] | null }
   | { t: "escoge"; de: string; dice: string; sabes: string | null; opciones: string[] }
   | { t: "video"; caben: number; partes: { de: string; opciones: { texto: string; seg: number }[] }[] }
-  | { t: "ruta"; ancho: number; alto: number; taller: [x: number, y: number]; paradas: Parada[] }
-  | { t: "carga"; caben: number; cajas: { mide: number; para: string; hoy: boolean }[] };
+  | { t: "ruta"; ancho: number; alto: number; taller: [x: number, y: number]; paradas: Parada[]; /** Quién maneja, y a dónde regresa: «al taller». */ quien: string; regresa: string }
+  | { t: "carga"; caben: number; cajas: { mide: number; para: string; hoy: boolean }[] }
+  | { t: "conteo"; filas: { donde: string; que: string; /** Cuántas piezas trae cada caja. */ trae: number; cajas: number; sueltas: number; sistema: number }[] }
+  | { t: "pedir"; que: string; lineas: { de: string; n: string }[]; /** La fábrica solo vende de diez en diez. */ decenas: boolean }
+  | { t: "liquida"; chofer: string; notas: { de: string; total: number; como: string }[]; gastos: { que: string; monto: number }[] }
+  | { t: "repetidos"; pedidos: { hora: string; por: string; de: string; pide: string }[] };
 /** Null: lo que mandó no se puede leer y no cuenta como intento. */
 export type Puzle = { datos: Datos; revisa: (r: unknown) => { bien: boolean; pista: string } | null; porque: string };
 
 export const RONDAS = 3;
 /** Lo que cuesta sentarse a hacerlo, en horas del juego. */
 export const HORAS_TALLER = 2;
-type Sem = 1 | 2 | 3;
+export type Sem = 1 | 2 | 3;
 const semana = (dia: number) => Math.min(3, Math.ceil(dia / 5)) as Sem;
 
-const entre = (az: () => number, a: number, b: number) => a + Math.floor(az() * (b - a + 1));
-const entero = (x: unknown, n: number): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x < n;
+export const entre = (az: () => number, a: number, b: number) => a + Math.floor(az() * (b - a + 1));
+export const entero = (x: unknown, n: number): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x < n;
 const lista = (x: unknown, largo: number, n: number): x is number[] => Array.isArray(x) && x.length === largo && x.every((y) => entero(y, n));
-const conjunto = (x: unknown, n: number): x is number[] => Array.isArray(x) && x.length <= n && new Set(x).size === x.length && x.every((y) => entero(y, n));
-const total = (x: readonly number[]) => x.reduce((s, v) => s + v, 0);
-const cuantas = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios.replace("#", String(n)));
+export const conjunto = (x: unknown, n: number): x is number[] => Array.isArray(x) && x.length <= n && new Set(x).size === x.length && x.every((y) => entero(y, n));
+export const total = (x: readonly number[]) => x.reduce((s, v) => s + v, 0);
+export const cuantas = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios.replace("#", String(n)));
 /** Las tres opciones revueltas y en qué lugar quedó la primera, que es la buena. */
-const revueltas = (az: () => number, x: readonly string[]) => { const o = revuelve(az, x.map((_, i) => i)); return { opciones: o.map((i) => x[i]), buena: o.indexOf(0) }; };
+export const revueltas = (az: () => number, x: readonly string[]) => { const o = revuelve(az, x.map((_, i) => i)); return { opciones: o.map((i) => x[i]), buena: o.indexOf(0) }; };
 
-type Arma = (x: Mundo, az: () => number, sem: Sem, /** Cuál toca de un montón que no se repite en toda la partida. */ toca: (n: number, clave: string) => number, ronda: number) => Puzle;
+export type Arma<M = Mundo> = (x: M, az: () => number, sem: Sem, /** Cuál toca de un montón que no se repite en toda la partida. */ toca: (n: number, clave: string) => number, ronda: number) => Puzle;
 
 // ── Producto ────────────────────────────────────────────────────────────────
 /** Doce piezas y unas cuantas salieron mal. Cada semana el defecto es más chiquito. */
@@ -109,8 +121,8 @@ const caja: Arma = (x, az, sem) => {
   };
 };
 /** Tres o cuatro facturas y una está mal: la cuenta, el total, el precio que se había acordado o que ya se había pagado. */
-const facturas: Arma = (x, az, sem) => {
-  const cuantasSon = sem === 1 ? 3 : 4, de = revuelve(az, PROVEEDORES).slice(0, cuantasSon), folio = () => `${elige(az, ["A", "B", "C", "F"])}-${entre(az, 104, 989)}`;
+export const facturasDe = (proveedores: typeof PROVEEDORES): Arma<{ $: (n: number) => string }> => (x, az, sem) => {
+  const cuantasSon = sem === 1 ? 3 : 4, de = revuelve(az, proveedores).slice(0, cuantasSon), folio = () => `${elige(az, ["A", "B", "C", "F"])}-${entre(az, 104, 989)}`;
   const todas: Factura[] = de.map(([nombre, vende]) => { const lineas = revuelve(az, vende).slice(0, sem === 3 ? 3 : 2).map(([que, precio]) => { const n = entre(az, 2, 9); return { que, n, precio, da: n * precio }; }); return { de: nombre, folio: folio(), lineas, total: total(lineas.map((l) => l.da)) }; });
   const mala = entre(az, 0, cuantasSon - 1), f = todas[mala], l = f.lineas[entre(az, 0, f.lineas.length - 1)], clase = elige(az, sem === 1 ? ["linea", "suma"] : sem === 2 ? ["linea", "suma", "precio"] : ["suma", "precio", "doble"] as const);
   const pagadas = sem === 3 ? [folio(), folio(), ...(clase === "doble" ? [f.folio] : [folio()])] : []; let acordado: { que: string; precio: number } | null = null, porque = "";
@@ -171,8 +183,9 @@ const permuta = (n: number): number[][] => (n ? permuta(n - 1).flatMap((p) => Ar
 const lejos = (a: readonly [number, number], b: readonly [number, number]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 /** Salir del taller, pasar por todos y regresar, andando lo menos posible. */
 export const cuadras = (taller: readonly [number, number], paradas: readonly Parada[], orden: readonly number[]) => { const p = [taller, ...orden.map((i) => [paradas[i].x, paradas[i].y] as const), taller]; return p.slice(1).reduce((s, q, i) => s + lejos(p[i], q), 0); };
-const ruta: Arma = (x, az, sem) => {
-  const ancho = 6, alto = 5, n = sem + 3, ordenes = permuta(n), nombres = revuelve(az, [Clienta(x), ...revuelve(az, PARADAS).slice(0, n - 1)]);
+/** `nombres`: a quién se le lleva; tantos como paradas (cuatro la primera semana, seis la última). */
+export function laRuta(az: () => number, sem: Sem, nombres: readonly string[], quien: string, regresa: string): Puzle {
+  const ancho = 6, alto = 5, n = nombres.length, ordenes = permuta(n);
   for (;;) {
     const sitios = revuelve(az, Array.from({ length: ancho * alto }, (_, i) => [i % ancho, Math.floor(i / ancho)] as const)), taller: [number, number] = [...sitios[0]], primero = sem > 1 ? entre(az, 0, n - 1) : -1;
     const paradas: Parada[] = nombres.map((de, i) => ({ x: sitios[i + 1][0], y: sitios[i + 1][1], de, ...(i === primero ? { primero: true as const } : {}) })), sirven = ordenes.filter((o) => primero < 0 || o[0] === primero), mejor = Math.min(...sirven.map((o) => cuadras(taller, paradas, o)));
@@ -180,19 +193,20 @@ const ruta: Arma = (x, az, sem) => {
     if (cuadras(taller, paradas, nombres.map((_, i) => i)) < mejor * 1.3 || mejor < 12) continue;
     const vale = Math.floor(mejor * 1.1);
     return {
-      datos: { t: "ruta", ancho, alto, taller, paradas },
+      datos: { t: "ruta", ancho, alto, taller, paradas, quien, regresa },
       revisa: (r) => {
         if (!lista(r, n, n) || new Set(r).size !== n) return null; const d = cuadras(taller, paradas, r);
-        return primero >= 0 && r[0] !== primero ? { bien: false, pista: `${nombres[primero]} va primero: es para antes de las doce.` } : { bien: d <= vale, pista: `Son ${d} cuadras y hay una de ${mejor}. ¿Dónde se regresa Beto por donde ya pasó?` };
+        return primero >= 0 && r[0] !== primero ? { bien: false, pista: `${nombres[primero]} va primero: es para antes de las doce.` } : { bien: d <= vale, pista: `Son ${d} cuadras y hay una de ${mejor}. ¿Dónde se regresa ${quien} por donde ya pasó?` };
       },
       porque: `La más corta son ${mejor} cuadras.`,
     };
   }
-};
+}
+const ruta: Arma = (x, az, sem) => laRuta(az, sem, revuelve(az, [Clienta(x), ...revuelve(az, PARADAS).slice(0, sem + 2)]), "Beto", "al taller");
 const Clienta = (x: Mundo) => x.clienta.charAt(0).toLocaleUpperCase("es-MX") + x.clienta.slice(1);
 /** Llenar el transporte justo, sin dejar nada de lo que va hoy. */
-const carga: Arma = (x, az, sem) => {
-  const n = [6, 7, 8][sem - 1], caben = [16, 20, 24][sem - 1], hoy = sem === 1 ? 1 : 2, para = revuelve(az, PARADAS);
+export const cargaDe = (paradas: readonly string[]): Arma<unknown> => (_x, az, sem) => {
+  const n = [6, 7, 8][sem - 1], caben = [16, 20, 24][sem - 1], hoy = sem === 1 ? 1 : 2, para = revuelve(az, paradas);
   for (;;) {
     const mide = Array.from({ length: n }, () => entre(az, 2, 9)), van = revuelve(az, mide.map((_, i) => i)).slice(0, hoy), sirven: number[] = [];
     for (let m = 1; m < 1 << n; m++) if (van.every((i) => m & (1 << i)) && mide.reduce((s, v, i) => s + (m & (1 << i) ? v : 0), 0) === caben) sirven.push(m);
@@ -208,33 +222,34 @@ const carga: Arma = (x, az, sem) => {
   }
 };
 
-type Ficha = { nombre: string; hace: (x: Mundo) => string; arma: Arma; /** Lo que gana la empresa si salen bien las tres, aparte de las piezas del pedido. */ gana: Efecto; paso: (x: Mundo) => readonly [bien: string, regular: string, mal: string] };
-export const TALLERES: Record<TallerId, Ficha> = {
-  calidad: { nombre: "Control de calidad", hace: (x) => `Encuentra l${x.o}s que salieron mal antes de que salgan a la calle.`, arma: calidad, gana: { confianza: 1 }, paso: (x) => [`Ni ${x.uno} mal${x.o} salió hoy a la calle.`, `Se te fueron un${x.o}s. Lupe l${x.o}s alcanzó en la puerta.`, `Salieron vari${x.o}s mal${x.o}s. Alguien l${x.o}s va a abrir en su casa.`] },
-  mezcla: { nombre: "La mezcla", hace: () => "La receta es para otra cantidad. Ajústala a lo de hoy.", arma: mezcla, gana: { caja: 300 }, paso: () => ["Salió exacta: no se tiró ni una gota.", "Sobró un poco de todo. Lupe lo guardó en un frasco.", "Hubo que tirar una tanda. Olía a buena intención."] },
-  caja: { nombre: "La caja", hace: () => "Da el cambio exacto con lo que hay en el cajón.", arma: caja, gana: { caja: 300 }, paso: () => ["La caja cuadró al centavo. Es la primera vez en semanas.", "La caja casi cuadró. Faltan unas monedas.", "La caja no cuadra. Alguien salió hoy muy contento con su cambio."] },
-  facturas: { nombre: "Las facturas", hace: () => "Una está mal. Encuéntrala antes de pagarla.", arma: facturas, gana: { caja: 600 }, paso: () => ["Encontraste las tres. Nadie cobró de más.", "Se pagó una que estaba mal. Ya la reclamaste.", "Se pagaron todas. Una de ellas, dos veces."] },
-  memoria: { nombre: "De memoria", hace: () => "Un cliente pide de corrido. Apréndetelo y llena la nota.", arma: memoria, gana: { confianza: 1 }, paso: () => ["Los tres pedidos salieron tal como los pidieron.", "Un pedido salió con el color de otro.", "Alguien va a recibir algo que no pidió. Con su nombre bien escrito, eso sí."] },
-  necesita: { nombre: "¿Qué necesita?", hace: () => "Entra un cliente. Escoge qué le contestas.", arma: necesita, gana: { caja: 300 }, paso: () => ["Los tres se fueron contentos. Uno ni compró y dejó propina.", "Dos volverían. El otro sigue pensando qué quisiste decir.", "Hoy se fueron sin comprar. Uno, sin despedirse."] },
-  titular: { nombre: "El titular", hace: () => "Tres noticias. Escoge el título que dice la verdad y se entiende.", arma: titular, gana: { aficion: 1 }, paso: () => ["La gente se enteró con solo leer el título.", "Uno no se entendió. Contestaste la misma pregunta doce veces.", "Nadie supo de qué hablaban. Alguien preguntó si estaban cerrando."] },
-  video: { nombre: "El video", hace: () => `Ármalo con principio, medio y final. Caben ${SEGUNDOS} segundos.`, arma: video, gana: { aficion: 1.5 }, paso: () => ["Lo vieron completo. Varias veces.", "Lo vieron hasta la mitad.", "Lo vieron dos segundos. Uno fue por error."] },
-  ruta: { nombre: "La ruta", hace: () => "Acomoda las entregas de Beto: sale del taller, pasa por todas y regresa.", arma: ruta, gana: { caja: 300 }, paso: () => ["Beto terminó temprano y todavía traía ganas.", "Beto dio una vuelta de más. Aprovechó para comprar pan.", "Beto pasó tres veces por la misma esquina. Ya lo saludan."] },
-  carga: { nombre: "La carga", hace: (x) => `Llena ${x.transporte} justo, sin dejar nada de lo que va hoy.`, arma: carga, gana: { confianza: 1 }, paso: () => ["Cerró a la primera. No se movió ni una caja.", "Quedó un hueco. Beto lo llenó con su chamarra.", "Hubo que hacer dos viajes. El segundo, con una sola caja."] },
+export type Ficha<M = Mundo> = { hace: (x: M) => string; arma: Arma<M>; /** Lo que gana la empresa si salen bien las tres, aparte de las piezas del pedido. */ gana: Efecto; paso: (x: M) => readonly [bien: string, regular: string, mal: string] };
+const TALLERES: Record<DeEmpresa, Ficha> = {
+  calidad: { hace: (x) => `Encuentra l${x.o}s que salieron mal antes de que salgan a la calle.`, arma: calidad, gana: { confianza: 1 }, paso: (x) => [`Ni ${x.uno} mal${x.o} salió hoy a la calle.`, `Se te fueron un${x.o}s. Lupe l${x.o}s alcanzó en la puerta.`, `Salieron vari${x.o}s mal${x.o}s. Alguien l${x.o}s va a abrir en su casa.`] },
+  mezcla: { hace: () => "La receta es para otra cantidad. Ajústala a lo de hoy.", arma: mezcla, gana: { caja: 300 }, paso: () => ["Salió exacta: no se tiró ni una gota.", "Sobró un poco de todo. Lupe lo guardó en un frasco.", "Hubo que tirar una tanda. Olía a buena intención."] },
+  caja: { hace: () => "Da el cambio exacto con lo que hay en el cajón.", arma: caja, gana: { caja: 300 }, paso: () => ["La caja cuadró al centavo. Es la primera vez en semanas.", "La caja casi cuadró. Faltan unas monedas.", "La caja no cuadra. Alguien salió hoy muy contento con su cambio."] },
+  facturas: { hace: () => "Una está mal. Encuéntrala antes de pagarla.", arma: facturasDe(PROVEEDORES), gana: { caja: 600 }, paso: () => ["Encontraste las tres. Nadie cobró de más.", "Se pagó una que estaba mal. Ya la reclamaste.", "Se pagaron todas. Una de ellas, dos veces."] },
+  memoria: { hace: () => "Un cliente pide de corrido. Apréndetelo y llena la nota.", arma: memoria, gana: { confianza: 1 }, paso: () => ["Los tres pedidos salieron tal como los pidieron.", "Un pedido salió con el color de otro.", "Alguien va a recibir algo que no pidió. Con su nombre bien escrito, eso sí."] },
+  necesita: { hace: () => "Entra un cliente. Escoge qué le contestas.", arma: necesita, gana: { caja: 300 }, paso: () => ["Los tres se fueron contentos. Uno ni compró y dejó propina.", "Dos volverían. El otro sigue pensando qué quisiste decir.", "Hoy se fueron sin comprar. Uno, sin despedirse."] },
+  titular: { hace: () => "Tres noticias. Escoge el título que dice la verdad y se entiende.", arma: titular, gana: { aficion: 1 }, paso: () => ["La gente se enteró con solo leer el título.", "Uno no se entendió. Contestaste la misma pregunta doce veces.", "Nadie supo de qué hablaban. Alguien preguntó si estaban cerrando."] },
+  video: { hace: () => `Ármalo con principio, medio y final. Caben ${SEGUNDOS} segundos.`, arma: video, gana: { aficion: 1.5 }, paso: () => ["Lo vieron completo. Varias veces.", "Lo vieron hasta la mitad.", "Lo vieron dos segundos. Uno fue por error."] },
+  ruta: { hace: () => "Acomoda las entregas de Beto: sale del taller, pasa por todas y regresa.", arma: ruta, gana: { caja: 300 }, paso: () => ["Beto terminó temprano y todavía traía ganas.", "Beto dio una vuelta de más. Aprovechó para comprar pan.", "Beto pasó tres veces por la misma esquina. Ya lo saludan."] },
+  carga: { hace: (x) => `Llena ${x.transporte} justo, sin dejar nada de lo que va hoy.`, arma: cargaDe(PARADAS), gana: { confianza: 1 }, paso: () => ["Cerró a la primera. No se movió ni una caja.", "Quedó un hueco. Beto lo llenó con su chamarra.", "Hubo que hacer dos viajes. El segundo, con una sola caja."] },
 };
 /** Dos por puesto, un día uno y al otro día el otro. */
-export const DE_PUESTO: Record<Puesto, readonly [TallerId, TallerId]> = { deportiva: ["calidad", "mezcla"], finanzas: ["caja", "facturas"], patrocinios: ["necesita", "memoria"], prensa: ["titular", "video"], operaciones: ["carga", "ruta"] };
+const DE_PUESTO: Record<Puesto, readonly [DeEmpresa, DeEmpresa]> = { deportiva: ["calidad", "mezcla"], finanzas: ["caja", "facturas"], patrocinios: ["necesita", "memoria"], prensa: ["titular", "video"], operaciones: ["carga", "ruta"] };
 
 export type Taller = { id: TallerId; nombre: string; hace: string; ronda: (n: number) => Puzle; /** `puntos`: de 0 a 1. */ gana: (puntos: number) => Efecto; paso: (puntos: number) => string };
 /** Cuánto avanza el pedido si salen bien las tres rondas, y cuánto si ese puesto está vacío y lo hace el becario. */
 export const AVANZA = 0.75, AVANZA_BECARIO = 0.4;
 /** Las últimas rondas armadas: la pantalla las pide cada pocos segundos. */
 const ARMADAS = new Map<string, Puzle>();
-export function tallerDe(x: Mundo, semilla: number, p: Puesto, dia: number): Taller {
-  const id = DE_PUESTO[p][(dia + 1) % 2], f = TALLERES[id], vez = Math.floor((dia - 1) / 2);
+/** Arma el de hoy con la ficha que le toca. `mundo` distingue a dos empresas con la misma semilla. */
+export function armar<M>(id: TallerId, f: Ficha<M>, x: M, mundo: string, semilla: number, p: Puesto, dia: number): Taller {
+  const vez = Math.floor((dia - 1) / 2);
   return {
-    id, nombre: f.nombre, hace: f.hace(x),
+    id, nombre: NOMBRE_TALLER[id], hace: f.hace(x),
     ronda: (n) => {
-      const k = `${semilla} ${x.cosas} ${x.o} ${x.familia} ${x.ciudad} ${p} ${dia} ${n}`, ya = ARMADAS.get(k); if (ya) return ya;
+      const k = `${mundo} ${semilla} ${p} ${dia} ${n}`, ya = ARMADAS.get(k); if (ya) return ya;
       const q = f.arma(x, dado(semilla, `taller ${p} ${dia} ${n}`), semana(dia), (de, clave) => revuelve(dado(semilla, clave), Array.from({ length: de }, (_, i) => i))[(vez * RONDAS + n) % de], n);
       if (ARMADAS.size >= 200) ARMADAS.delete(ARMADAS.keys().next().value!);
       ARMADAS.set(k, q); return q;
@@ -242,4 +257,7 @@ export function tallerDe(x: Mundo, semilla: number, p: Puesto, dia: number): Tal
     gana: (s) => ({ fuerza: AVANZA * s, ...Object.fromEntries(Object.entries(f.gana).map(([k, v]) => [k, k === "caja" ? Math.round((v as number) * s / 100) * 100 : Math.round((v as number) * s)])) }),
     paso: (s) => f.paso(x)[s >= 0.85 ? 0 : s >= 0.45 ? 1 : 2],
   };
+}
+export function tallerDe(x: Mundo, semilla: number, p: Puesto, dia: number): Taller {
+  const id = DE_PUESTO[p][(dia + 1) % 2]; return armar(id, TALLERES[id], x, `${x.cosas} ${x.o} ${x.familia} ${x.ciudad}`, semilla, p, dia);
 }

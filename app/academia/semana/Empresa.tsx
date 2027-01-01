@@ -11,10 +11,10 @@ export type Borrador = { giro: string; cosas: string; art: "los" | "las"; famili
 export const EMPIEZA_CON: Borrador = { giro: "globos", cosas: "", art: "los", familia: "usa", lugar: "oslo", donde: "", clima: "normal", problema: "deuda" };
 export const empresaDe = (b: Borrador): Empresa | null => leerEmpresa(b);
 
-const al = <T,>(x: readonly T[]) => x[Math.floor(Math.random() * x.length)];
-const boton = (si: boolean) => `mi-press min-h-11 rounded-xl border-2 text-left text-sm font-bold leading-tight ${si ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12 text-zinc-300"}`;
-const Parte = ({ titulo, children }: { titulo: string; children: ReactNode }) => <fieldset className="min-w-0"><legend className={`${display} text-xl font-bold`}>{titulo}</legend><div className="mt-3">{children}</div></fieldset>;
-const chico = "text-sm text-zinc-400";
+export const al = <T,>(x: readonly T[]) => x[Math.floor(Math.random() * x.length)];
+export const boton = (si: boolean) => `mi-press min-h-11 rounded-xl border-2 text-left text-sm font-bold leading-tight ${si ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/12 text-zinc-300"}`;
+export const Parte = ({ titulo, children }: { titulo: string; children: ReactNode }) => <fieldset className="min-w-0"><legend className={`${display} text-xl font-bold`}>{titulo}</legend><div className="mt-3">{children}</div></fieldset>;
+export const chico = "text-sm text-zinc-400";
 
 /** Qué vende, dónde está y en qué lío anda. Arriba se ve cómo va quedando. */
 export function ArmaEmpresa({ b, pon, color, nombre }: { b: Borrador; pon: (x: Borrador) => void; color: string; nombre: string }) {

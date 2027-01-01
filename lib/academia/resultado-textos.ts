@@ -166,6 +166,11 @@ export const DE_TALLERES: Partial<Record<TallerId, { bien: Par; mal: Par }>> = {
   video: { bien: ["Armaste tres videos que sí se ven completos.", "Armó tres videos que sí se ven completos."], mal: igual("Ninguno de los tres videos se hubiera visto completo.") },
   ruta: { bien: ["Acomodaste tres rutas sin vueltas de más.", "Acomodó tres rutas sin vueltas de más."], mal: igual("Las tres rutas dieron vueltas de más.") },
   carga: { bien: ["Llenaste el transporte justo las tres veces.", "Llenó el transporte justo las tres veces."], mal: igual("Ninguna de las tres cargas quedó completa.") },
+  conteo: { bien: ["Encontraste todo lo que no cuadraba en la bodega, tres veces y a la primera.", "Encontró todo lo que no cuadraba en la bodega, tres veces y a la primera."], mal: igual("Contando la bodega, ninguno de los tres conteos quedó completo.") },
+  pedir: { bien: ["Calculaste tres pedidos a la fábrica sin que faltara ni sobrara nada.", "Calculó tres pedidos a la fábrica sin que faltara ni sobrara nada."], mal: igual("Calculando qué pedir, ninguna de las tres cuentas salió.") },
+  liquida: { bien: ["Cuadraste el efectivo de tres rutas, a la primera.", "Cuadró el efectivo de tres rutas, a la primera."], mal: igual("Revisando el efectivo de las rutas, ninguna cuenta salió.") },
+  repetidos: { bien: ["Quitaste los pedidos repetidos tres veces sin tocar los demás.", "Quitó los pedidos repetidos tres veces sin tocar los demás."], mal: igual("Las tres veces se coló algún pedido repetido.") },
+  contesta: { bien: ["A tres clientes les dijiste qué pasó, qué seguía y cuándo, a la primera.", "A tres clientes les dijo qué pasó, qué seguía y cuándo, a la primera."], mal: ["A las tres respuestas que escogiste les faltaba algo.", "A las tres respuestas que escogió les faltaba algo."] },
 };
 
 /** De qué salió cada punto. Los juegos y las juntas ya traen su nombre. */

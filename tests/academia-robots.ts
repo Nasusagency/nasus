@@ -3,9 +3,9 @@ import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import type { Cuanto, Fuerte, Infiltrado, Orden, Retrato } from "@/lib/academia/juegos";
 import { LADO, dibujito, type Dibujalo, type Escala, type Trueque } from "@/lib/academia/juegos-mas";
 import { abrirJunta, empezar, entrarJunta, jugar, mirar, preguntasDe, resultado, verJunta, type Carta, type Citados, type Jugada, type Junta, type VistaJunta } from "@/lib/academia/junta";
-import type { Empresa } from "@/lib/academia/empresa-mundo";
 import { acuerdoDe, guionDe, origenDe, type Armado, type Origen } from "@/lib/academia/guion";
 import type { Dato } from "@/lib/academia/medir";
+import type { Negocio } from "@/lib/academia/negocio";
 import { CAMBIOS, FUE, porquesDe, type Cambia, type Fue } from "@/lib/academia/porque";
 import { RONDAS, type Datos } from "@/lib/academia/talleres";
 import { CACHADO, LISTA_QUES, type Excusa } from "@/lib/academia/tiki";
@@ -67,6 +67,8 @@ export function trueca(d: Trueque, p: Puesto, g: readonly Puesto[], az: () => nu
   const tiene = g.filter((q) => q !== p && d.manos[q]!.includes(quiero)), los2 = tiene.find((q) => le(q) >= 0), q = az() < tino ? los2 ?? (az() < 0.5 ? tiene[0] : undefined) : g.filter((x) => x !== p)[Math.floor(az() * (g.length - 1))];
   return q ? { da: le(q) >= 0 ? le(q) : sobra, a_quien: q } : null;
 }
+/** Lo que pide un pedido, sin importar en qué orden lo dijeron. */
+const mismo = (pide: string) => pide.replace(/cajas? de /g, "").replace(/ de /g, " ").split(" y ").map((y) => y.trim()).sort().join("+");
 /** Todas las respuestas que vale la pena probar en una ronda de taller. */
 export function* respuestas(d: Datos): Generator<unknown> {
   const listas = function* (n: number[], a: number[] = []): Generator<number[]> { if (a.length === n.length) yield a; else for (let i = 0; i < n[a.length]; i++) yield* listas(n, [...a, i]); };
@@ -80,12 +82,17 @@ export function* respuestas(d: Datos): Generator<unknown> {
     case "video": yield* listas([3, 3, 3]); return;
     case "ruta": for (const o of listas(d.paradas.map(() => d.paradas.length))) if (new Set(o).size === o.length) yield o; return;
     case "carga": for (let m = 0; m < 1 << d.cajas.length; m++) yield d.cajas.flatMap((_, i) => (m & (1 << i) ? [i] : [])); return;
+    case "conteo": yield d.filas.flatMap((f, i) => (f.cajas * f.trae + f.sueltas !== f.sistema ? [i] : [])); return;
+    case "pedir": for (let i = 0; i <= 600; i++) yield i; return;
+    // Quien suma bien: lo que le dieron en la mano, menos lo que pagó en el camino.
+    case "liquida": yield d.notas.reduce((q, y) => q + (y.como === "Efectivo" ? y.total : Number(y.como.match(/^Dejó \$([\d,]+)/)?.[1].replace(/,/g, "") ?? 0)), 0) - d.gastos.reduce((q, g) => q + g.monto, 0); return;
+    case "repetidos": { const pares = d.pedidos.flatMap((a, i) => d.pedidos.flatMap((b, k) => (k > i && a.de === b.de && mismo(a.pide) === mismo(b.pide) ? [i] : []))); yield pares; return; }
   }
 }
 /** Una respuesta bien escrita y casi siempre equivocada. */
 export function malaDe(d: Datos): unknown {
   switch (d.t) {
-    case "calidad": case "carga": return []; case "mezcla": return d.hacer === null ? 1 : [0, 0, 0]; case "caja": return [d.hay[0]]; case "facturas": return 0; case "escoge": return 1;
+    case "calidad": case "carga": case "conteo": case "repetidos": return []; case "pedir": case "liquida": return 1; case "mezcla": return d.hacer === null ? 1 : [0, 0, 0]; case "caja": return [d.hay[0]]; case "facturas": return 0; case "escoge": return 1;
     case "memoria": return d.campos!.map(() => 0); case "ruta": return d.paradas.map((_, i) => i);
     case "video": return [...respuestas(d)].find((r) => (r as number[]).reduce((q, i, k) => q + d.partes[k].opciones[i].seg, 0) <= d.caben);
   }
@@ -112,7 +119,7 @@ export function junta(id: string, g: Puesto[], semilla: number, x: { ojo?: Ojo; 
   return { j, t: t - T0, ev };
 }
 /** Una partida jugada con las reglas de verdad, de punta a punta: cómo termina y todo lo que se anota, tal como lo guarda el servidor. En el club, `w` 1 sigue después del viernes, y así. */
-export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial<Perfil> = () => ({}), w = 0, empresa?: Empresa): { e: Semana; datos: Dato[] } {
+export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial<Perfil> = () => ({}), w = 0, empresa?: Negocio): { e: Semana; datos: Dato[] } {
   const az = azar(semilla * 7919 + w * 101 + 13), datos: Dato[] = [], es = (p: Puesto) => ({ ...NORMAL, ...de(p) }), si = (x: number) => az() < x;
   let e = nuevaSemana({ nombre: "Barrio Norte FC", color: "#00f2ff", ritmo: "guia", semilla: semilla + w, empresa });
   const guion = guionDe(e), o = origenDe(e);
@@ -127,13 +134,13 @@ export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial
       if (cumplen.includes(p)) { if (arma) haz(p, { a: "arma", frases: frasesDe(arma, [si(yo.claro), si(yo.claro), si(yo.claro)]) }); else if (escribe) guarda(mandarEscrito(e, p, [si(yo.claro), si(yo.claro), si(yo.claro)]).e); else { const i = [0, 1, 2].map((k) => [az(), k]).sort((x, y) => x[0] - y[0]).map((x) => x[1]).find((k) => !pidePermiso(p, opciones![k]) && opciones![k].horas <= e.jugadores[p]!.horas)!; haz(p, { a: "tarea", i }); } }
       jefe(); const otro = van.find((q) => q !== p && !cumplen.includes(q)); if (otro && si(yo.coopera / 2) && e.jugadores[p]!.horas >= 2 && !e.jugadores[p]!.ayudo && !actuar(e, p, { a: "ayudar", a_quien: otro }, T0).error) haz(p, { a: "ayudar", a_quien: otro });
     }
-    // Lo que solo hay en una empresa: el taller, quien se asoma y Tiki Taka.
+    // Lo que solo hay en las historias de tres semanas: el taller, quien se asoma y, donde hay, Tiki Taka.
     for (const p of cumplen) {
-      const w = guion.taller?.(p, d + 1), yo = es(p), j = () => e.jugadores[p]!; if (!w || !guion.tiki) continue;
+      const w = guion.taller?.(p, d + 1), yo = es(p), j = () => e.jugadores[p]!, tiki = guion.tiki; if (!w) continue;
       if (j().horas >= 2) { haz(p, { a: "taller", abre: true }); while (j().taller!.n < RONDAS) { const q = w.ronda(j().taller!.n); if (q.datos.t === "memoria" && !j().taller!.ya) haz(p, { a: "taller", ya: true }); else haz(p, { a: "taller", r: si(yo.tino) ? [...respuestas(q.datos)].find((r) => q.revisa(r)?.bien) : malaDe(q.datos) }); } }
       const v = vista(e, p, T0).visita, caben = v?.opciones.filter((o) => o.horas <= j().horas) ?? []; if (caben.length) haz(p, { a: "visita", i: caben[Math.floor(az() * caben.length)].i });
-      if (j().horas >= 1 && si(0.35)) haz(p, { a: "ve" });
-      if (j().horas >= 1 && si(0.4)) { const con = van.find((q) => q !== p && j().lugar === "oficina" && e.jugadores[q]!.lugar === "oficina" && !e.jugadores[q]!.listo); const que = LISTA_QUES[Math.floor(az() * LISTA_QUES.length)], quiere = si(yo.claro) ? "claro" : si(0.5) ? "exagerado" : "soso"; haz(p, { a: "publica", que, i: guion.tiki.textos(p, d + 1)[que].findIndex((x) => x.como === quiere), ...(con && si(0.4) ? { con, codigo: e.jugadores[con]!.firma } : {}) }); }
+      if (tiki && j().horas >= 1 && si(0.35)) haz(p, { a: "ve" });
+      if (tiki && j().horas >= 1 && si(0.4)) { const con = van.find((q) => q !== p && j().lugar === "oficina" && e.jugadores[q]!.lugar === "oficina" && !e.jugadores[q]!.listo); const que = LISTA_QUES[Math.floor(az() * LISTA_QUES.length)], quiere = si(yo.claro) ? "claro" : si(0.5) ? "exagerado" : "soso"; haz(p, { a: "publica", que, i: tiki.textos(p, d + 1)[que].findIndex((x) => x.como === quiere), ...(con && si(0.4) ? { con, codigo: e.jugadores[con]!.firma } : {}) }); }
       for (const x of e.tiki?.posts ?? []) if (x.dia === d + 1 && x.de !== p && x.con !== p && !x.gusta.includes(p) && si(yo.coopera)) haz(p, { a: "gusta", id: x.id });
       if (j().ping === "espera") haz(p, { a: "ping", r: guion.pings[d].injusto ? "mostrar" : "si" }); if (j().cacho === "espera") haz(p, { a: "ping", r: (si(yo.verdad) ? "perdon" : "nada") satisfies Excusa & keyof typeof CACHADO });
     }

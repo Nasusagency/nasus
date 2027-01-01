@@ -1,4 +1,5 @@
 import type { Rostro } from "@/lib/academia/juegos";
+import Dibujo from "./Dibujo";
 
 /** Caras de pixeles: los personajes de la historia siempre se ven igual y cada jugador sale de su apodo. Todas inventadas. */
 type Corte = "corto" | "largo" | "chongo" | "calvo" | "gorra" | "rizado" | "casco";
@@ -23,7 +24,7 @@ const GENTE: [RegExp, Rasgos][] = [
   [/\btavo/i, { piel: PIEL[3], pelo: PELO[0], ropa: CLUB, corte: "corto", barba: true, detalle: PAPEL }],
   [/cometa/i, { piel: PIEL[2], pelo: "#e8c15a", ropa: CLUB, corte: "rizado" }],
   [/abuela/i, { piel: PIEL[3], pelo: PAPEL, ropa: "#7a4a8c", corte: "chongo", lentes: "#b9b9c4" }],
-  [/nico/i, { piel: PIEL[3], pelo: PELO[1], ropa: CLUB, corte: "corto" }],
+  [/\bnico\b/i, { piel: PIEL[3], pelo: PELO[1], ropa: CLUB, corte: "corto" }],
   [/doctora/i, { piel: PIEL[1], pelo: PELO[1], ropa: PAPEL, corte: "largo", detalle: CIAN }],
   [/ramiro/i, { piel: PIEL[3], pelo: PELO[1], ropa: "#4a5a7a", corte: "gorra", tocado: "#8b8fa3", bigote: true }],
   [/lupita/i, { piel: PIEL[2], pelo: PELO[0], ropa: CLUB, corte: "largo", banda: PAPEL }],
@@ -39,28 +40,35 @@ const PAPELES: [RegExp, Partial<Rasgos> & { corte: Corte }][] = [
   [/^lupe\b/i, { piel: PIEL[3], pelo: PELO[0], ropa: "#ff9d3c", corte: "chongo", banda: PAPEL }],
   [/^beto\b/i, { piel: PIEL[2], pelo: PELO[1], ropa: "#2f6fe0", corte: "gorra", tocado: "#e8c15a" }],
   [/^la tía/i, { piel: PIEL[1], pelo: "#b9b9c4", ropa: "#d23b3b", corte: "rizado", lentes: TINTA, detalle: "#e8c15a" }],
+  [/^chela\b/i, { piel: PIEL[3], pelo: "#b9b9c4", ropa: "#3d7a6a", corte: "chongo", lentes: DORADO }], [/^mateo\b/i, { piel: PIEL[2], pelo: PELO[0], ropa: "#7cc6ff", corte: "rizado" }],
+  [/^nely\b/i, { piel: PIEL[2], pelo: PELO[2], ropa: "#ff9d3c", corte: "largo", banda: "#007f89" }], [/^meche\b/i, { piel: PIEL[1], pelo: PELO[4], ropa: "#7a4a8c", corte: "rizado", audifonos: true }],
+  [/^iván\b/i, { piel: PIEL[0], pelo: PELO[0], ropa: "#2b3350", corte: "corto", lentes: PAPEL }], [/^contador\b/i, { piel: PIEL[1], pelo: "#b9b9c4", ropa: "#4a5a7a", corte: "corto", barba: true, lentes: DORADO, detalle: PAPEL }],
+  [/^doña elvira/i, { piel: PIEL[2], pelo: PAPEL, ropa: "#8a2f5a", corte: "chongo", lentes: "#b9b9c4" }], [/^licenciada/i, { piel: PIEL[2], pelo: PELO[0], ropa: "#2b3350", corte: "largo", detalle: "#e8c15a" }],
+  [/^ingeniero/i, { piel: PIEL[2], pelo: PELO[1], ropa: PAPEL, corte: "casco", tocado: "#e8c15a", bigote: true }], [/^(?:don )?chema/i, { piel: PIEL[3], pelo: "#d8d8de", ropa: "#5a6b3a", corte: "gorra", tocado: "#7a4a2c", bigote: true }],
   [/^toño/i, { piel: PIEL[3], pelo: PELO[0], ropa: "#ff9d3c", corte: "corto", bigote: true }], [/^mari(?:,|$)/i, { piel: PIEL[2], pelo: PELO[4], ropa: "#ff9d3c", corte: "largo" }],
   [/^tito ondas/i, { piel: PIEL[1], pelo: "#00f2ff", ropa: "#8a4bd0", corte: "rizado", lentes: PAPEL }], [/81 años/, { piel: PIEL[1], pelo: PAPEL, ropa: "#2fa85a", corte: "chongo", lentes: "#b9b9c4" }],
   [/^la comandante/i, { ropa: PAPEL, corte: "casco", tocado: PAPEL, detalle: CIAN }], [/^la capitana/i, { ropa: "#2b3350", corte: "gorra", tocado: PAPEL, detalle: DORADO }],
   [/, de la fiesta$/i, { ropa: "#8a2f5a", corte: "chongo", lentes: DORADO, detalle: DORADO }], [/, de el diario$/i, { ropa: "#c68a3e", corte: "largo", detalle: PAPEL }],
   [/el de enfrente$/i, { ropa: "#d23b3b", corte: "corto", bigote: true, detalle: "#e8c15a" }], [/, inspectora$/i, { ropa: "#2b3350", corte: "chongo", lentes: PAPEL, detalle: PAPEL }],
   [/el proveedor$/i, { ropa: "#5a6b3a", corte: "gorra", tocado: "#7a4a2c", barba: true }], [/, 8 años$/i, { ropa: "#e8c15a", corte: "largo", banda: "#ff4d5e" }],
-  [/^una llamada|^por teléfono/i, { ropa: "#4a5a7a", corte: "corto", audifonos: true }],
+  [/^una (?:llamada|voz)|^por teléfono/i, { ropa: "#4a5a7a", corte: "corto", audifonos: true }],
 ];
-const ELLA = /^(?:una|la|otra) (?:señora|vecina|maestra|muchacha|clienta|encuestadora|estudiante|abuelita|directora|amiga|hija|niña)/i, EL = /^(?:un|el) (?:señor|vecino|músico|papá|cliente|muchacho|repartidor|cartero|inspector|electricista|dueño|niño|curioso|del agua|de la tienda)/i;
-const QUIEN_SEA = /^(?:alguien|una persona|dos personas|dos del taller|doce vecinas|un grupo)/i, CALLE = ["#4a5a7a", "#7a4a8c", "#3d7a6a", "#7d5a3a", "#5a6b3a", "#7d3a4a"];
+const ELLA = /^(?:doña |maricela)|^(?:una|la|otra) (?:señorita|encargada|señora|vecina|maestra|muchacha|clienta|encuestadora|estudiante|abuelita|directora|amiga|hija|niña)/i, EL = /^don |^(?:un|el) (?:hijo|chofer|señor|vecino|músico|papá|cliente|muchacho|repartidor|cartero|inspector|electricista|dueño|niño|curioso|del agua|de la tienda)/i;
+const QUIEN_SEA = /^(?:alguien|una persona|dos personas|dos del taller|doce vecinas|un grupo|quien |los hermanos|los nietos|(?:dos|diez|veinte|treinta) (?:del almacén|clientes|niños))/i, CALLE = ["#4a5a7a", "#7a4a8c", "#3d7a6a", "#7d5a3a", "#5a6b3a", "#7d3a4a"];
+/** Lo que ya tiene su dibujo de doce por doce en `dibujos.ts`. */
+const YA_HAY: readonly (readonly [RegExp, string])[] = [[/camion|camión|montacargas/i, "camioneta"], [/paloma/i, "paloma"], [/bocina/i, "bocina"], [/^el reloj|seis de la tarde|^mañana/i, "reloj"], [/pasillo|anaquel|mesa de surtido|^el almacén|casco/i, "caja"]];
 /** Cuando quien habla no es una persona: algo que se oye, un papel, un animal o el celular. Lo primero es lo que se oye en un lugar. */
 const COSAS: [RegExp, string[]][] = [
-  [/^(?:en|junto a) |silencio/i, ["............", "............", "..########..", ".##########.", ".##oo##oo##.", ".##oo##oo##.", ".##########.", "..########..", "...##.......", "..##........", "............", "............"]],
+  [/^(?:en|junto a|junto al|afuera de) |silencio/i, ["............", "............", "..########..", ".##########.", ".##oo##oo##.", ".##oo##oo##.", ".##########.", "..########..", "...##.......", "..##........", "............", "............"]],
   [/gato/i, ["............", ".s......s...", ".ss....ss...", ".ssssssss...", ".sgsssgss...", ".ssssssss...", ".sssrrsss.s.", "..ssssss..s.", "..ssssssss..", ".sssssssss..", ".ss.ss.ss...", "............"]],
   [/perro/i, ["............", ".mm....mm...", ".mmmmmmmm...", ".mmommomm...", ".mmmmmmmm...", "..mmoomm....", "..mrrrmm..m.", "...mmmmmmmm.", "...mmmmmmm..", "...mm...mm..", "...mm...mm..", "............"]],
   [/^bertha|cable|refrigerador/i, ["............", "..ssssssss..", "..swwwwwws..", "..swgwwrws..", "..swwwwwws..", ".aaaaaaaaaa.", ".aaoooooaaa.", ".aaoooooaaa.", ".aaaaaaaaaa.", ".s##s##s##s.", "..ss....ss..", "............"]],
   [/postal|foto/i, ["............", "############", "#zzzzzzz##z#", "#zzzgzzz##z#", "#zzgggzzzzz#", "#zzzmzzzzzz#", "#zzzmzzzzzz#", "#zzzmzzwwzz#", "############", "############", "............", "............"]],
   [/banco|cuenta de la empresa|caja de la tienda/i, ["............", "...######...", "..########..", ".###oooo###.", ".###o######.", ".###oooo###.", ".######o###.", ".###oooo###.", "..########..", "...######...", "............", "............"]],
   [/carta|sobre|aviso|seguro/i, ["............", "............", "wwwwwwwwwwww", "wowwwwwwwwow", "wwowwwwwwoww", "wwwowwwwowww", "wwwwowwowwww", "wwwwwoowwwww", "wwwwwwwwwwww", "wwwwwwwwwwww", "............", "............"]],
-  [/^(?:el|la|una) (?:taller|tienda|bodega|puerta|plaza|puesto|mostrador|pared|cadena|entrada)|hospital|escuela|local|oficina/i, ["............", ".aaaaaaaaaa.", ".awawawawaa.", ".wawawawaww.", ".##########.", ".#zz#oo#zz#.", ".#zz#oo#zz#.", ".####oo####.", ".#zz#oo#zz#.", ".#zz#oo#zz#.", ".####oo####.", "............"]],
-  [/correo|celular|tel[eé]fono|número|comentario|rese|pantalla|cámara|calculadora|internet|seguridad/i, ["............", "...######...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...######...", "...##oo##...", "...######...", "............"]],
-  [/recibo|papel|lista|imprenta|nadie más|contrato|hoja|libreta|calendario|recado|buzón|cuaderno|escritorio|lo que pasó|diario/i, ["............", "..######....", "..#oooo##...", "..#oooooo#..", "..#o####o#..", "..#oooooo#..", "..#o####o#..", "..#oooooo#..", "..#o##ooo#..", "..#oooooo#..", "..########..", "............"]],
+  [/^(?:el|la|una) (?:taller|tienda|bodega|puerta|plaza|puesto|mostrador|pared|cadena|entrada|patio|calle|pastelería)|^casa ruiz|negocio que|hospital|escuela|local|oficina/i, ["............", ".aaaaaaaaaa.", ".awawawawaa.", ".wawawawaww.", ".##########.", ".#zz#oo#zz#.", ".#zz#oo#zz#.", ".####oo####.", ".#zz#oo#zz#.", ".#zz#oo#zz#.", ".####oo####.", "............"]],
+  [/correo|mensaje|publicación|celular|tel[eé]fono|número|comentario|rese|pantalla|cámara|calculadora|internet|seguridad/i, ["............", "...######...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...######...", "...##oo##...", "...######...", "............"]],
+  [/recibo|acuerdo|\bnotas?\b|papel|lista|imprenta|nadie más|contrato|hoja|libreta|calendario|recado|buzón|cuaderno|escritorio|lo que pasó|diario/i, ["............", "..######....", "..#oooo##...", "..#oooooo#..", "..#o####o#..", "..#oooooo#..", "..#o####o#..", "..#oooooo#..", "..#o##ooo#..", "..#oooooo#..", "..########..", "............"]],
   [/cama/i, ["............", "............", "ww..........", "ww..........", "wwssssssssss", "wwssssssssss", "wwaaaaaaaaaa", "wwaaaaaaaaaa", "############", "##........##", "##........##", "............"]],
   [/silla/i, ["..##........", "..##........", "..##........", "..##........", "..##........", "..########..", "..########..", "..##....##..", "..##....##..", "..##....##..", "..##....##..", "............"]],
   [/campana/i, ["............", ".....##.....", "....####....", "...######...", "...######...", "...######...", "..########..", ".##########.", "............", ".....##.....", "............", "............"]],
@@ -93,6 +101,7 @@ const deRostro = (r: Rostro): Rasgos => ({
 export default function Cara({ de = "", jugador, rostro, color, className = "h-12 w-12" }: { de?: string; jugador?: string | null; rostro?: Rostro; color: string; className?: string }) {
   const r = rostro ? deRostro(rostro) : jugador ? deApodo(jugador) : de.startsWith("«") ? null : GENTE.find(([re]) => re.test(de))?.[1] ?? deCalle(de), marco = `shrink-0 rounded-lg bg-[#2b2b3e] ${className}`;
   if (!r) {
+    const ya = /^(?:en|junto|afuera) /i.test(de) ? undefined : YA_HAY.find(([re]) => re.test(de))?.[1]; if (ya) return <span style={{ "--club": color } as React.CSSProperties} className={`${marco} grid place-items-center p-1`}><Dibujo id={ya} className="h-full w-full" /></span>;
     const filas = COSAS.find(([re]) => re.test(de || "-"))![1];
     return <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true" className={marco}>{filas.flatMap((f, y) => [...f].map((c, x) => c === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={c === "a" ? color : COLOR[c] ?? DORADO} />))}</svg>;
   }

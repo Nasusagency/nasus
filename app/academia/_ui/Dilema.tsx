@@ -28,7 +28,7 @@ export default function Dilema({ d, apodo, voz, abierto = false }: { d: Datos; a
       <ul className="mt-5 grid gap-3 print:mt-3 print:gap-2">
         {d.pesaba && <Dicho de={su ? `Por qué lo votó ${apodo}` : "Por qué lo votaste"}>{d.pesaba}</Dicho>}
         <Dicho de="Qué pasó">{d.firmo === null && "Se acabó el día y nadie firmó. "}{d.paso}</Dicho>
-        {d.diario && <Dicho de="En el periódico, días después"><b>{d.diario.titular}</b><span className="mt-1 block">{d.diario.nota}</span></Dicho>}</ul>
+        {d.diario && <Dicho de={d.diario.de}><b>{d.diario.titular}</b><span className="mt-1 block">{d.diario.nota}</span></Dicho>}</ul>
       <h4 className="mt-6 text-lg font-bold print:mt-3 print:text-base">{su ? "Para platicarlo" : "Para pensarlo"}</h4>
       <ul className="mt-2 grid gap-2 text-base leading-relaxed">{[...(mio === null ? [] : [mio === d.final ? d.igual : d.otra]), ...d.preguntas].map((x) => <li key={x} className="border-l-4 border-[var(--m)] pl-4">{x}</li>)}</ul></div>
   </article>;

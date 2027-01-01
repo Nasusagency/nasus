@@ -26,7 +26,7 @@ function Calidad({ d, manda }: De<"calidad">) {
     <Tecla className="mt-5 w-full" disabled={!m.length} onClick={() => manda(m)}>{m.length > 1 ? `Separar estas ${m.length} piezas` : "Separar esta pieza"}</Tecla></>;
 }
 
-const numero = `${campo} font-pixel !px-2 text-center text-2xl`, solo = (x: string) => x.replace(/\D/g, "").slice(0, 4);
+const numero = `${campo} font-pixel !px-2 text-center text-2xl`, solo = (x: string, cifras = 4) => x.replace(/\D/g, "").slice(0, cifras);
 function Mezcla({ d, manda }: De<"mezcla">) {
   const [n, setN] = useState<string[]>(d.hacer === null ? [""] : ["", "", ""]), [a, b] = d.hacer === null ? [`Para ${d.base}`, "Hay"] : [`Para ${d.base}`, `Para ${d.hacer}`];
   return <form onSubmit={(x) => { x.preventDefault(); manda(d.hacer === null ? Number(n[0]) : n.map(Number)); }}>
@@ -103,9 +103,9 @@ function Ruta({ d, manda }: De<"ruta">) {
       <path d={camino} fill="none" stroke="var(--club)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" /></svg>
       <span className="absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-[#f6f3ec]" style={sitio(...d.taller)}><svg viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true" className="h-6 w-6"><path d={CASA} fill="#0d0d14" /></svg></span>
       {d.paradas.map((p, i) => <button key={i} type="button" tabIndex={-1} aria-hidden="true" onClick={() => toca(i)} className="mi-press absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center" style={sitio(p.x, p.y)}><span className={`font-pixel grid h-8 w-8 place-items-center rounded-full border-2 text-base ${o.includes(i) ? "border-[var(--club)] bg-[var(--club)] text-[#050508]" : "border-[#c4a882] bg-[#050508] text-[#f6f3ec]"}`}>{LETRAS[i]}</span></button>)}</div>
-    <p className="mt-3 flex items-center justify-between gap-3 text-base"><span className="text-zinc-300">{o.length ? todas ? "Y de regreso al taller." : "¿Y luego?" : "Toca a dónde va primero."}</span><b className="font-pixel shrink-0 text-lg tabular-nums">{cuadras} cuadras</b></p>
+    <p className="mt-3 flex items-center justify-between gap-3 text-base"><span className="text-zinc-300">{o.length ? todas ? `Y de regreso ${d.regresa}.` : "¿Y luego?" : "Toca a dónde va primero."}</span><b className="font-pixel shrink-0 text-lg tabular-nums">{cuadras} cuadras</b></p>
     <ul className="mt-3 grid gap-2">{d.paradas.map((p, i) => { const k = o.indexOf(i); return <li key={i}><button type="button" aria-pressed={k >= 0} onClick={() => toca(i)} className={`${opcion} flex min-h-12 items-center gap-3 !p-2.5 !text-base ${k >= 0 ? elegida : ""}`}><span className="font-pixel grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#c4a882]">{LETRAS[i]}</span><span className="min-w-0 flex-1 leading-tight">{p.de}{p.primero && <span className="block text-sm font-normal text-[#c4a882]">Antes de las doce</span>}</span>{k >= 0 && <span className="font-pixel shrink-0 text-lg text-[var(--club)]">{k + 1}</span>}</button></li>; })}</ul>
-    <Tecla className="mt-5 w-full" disabled={!todas} onClick={() => manda(o)}>Que salga Beto</Tecla></>;
+    <Tecla className="mt-5 w-full" disabled={!todas} onClick={() => manda(o)}>Que salga {d.quien}</Tecla></>;
 }
 const TONOS = ["#00c2cc", "#c4a882", "#ff7a59", "#7cc6ff", "#b48ae0", "#5fd38d", "#e8c15a", "#e07ba0"];
 function Carga({ d, manda }: De<"carga">) {
@@ -116,6 +116,40 @@ function Carga({ d, manda }: De<"carga">) {
     <p role="status" className="mt-3 flex justify-between gap-3 text-base"><span className="text-zinc-300">{pasa ? "Así no cierra la puerta." : va === d.caben ? "Va justo." : "Tiene que ir lleno."}</span><b className={`font-pixel shrink-0 text-lg tabular-nums ${pasa ? "text-[#ff4d5e]" : ""}`}>{va} de {d.caben}</b></p>
     <ul className="mt-3 grid grid-cols-2 gap-2">{d.cajas.map((c, i) => { const si = m.includes(i); return <li key={i}><button type="button" aria-pressed={si} onClick={() => setM(quitaPon(m, i))} className={`${opcion} h-full !p-3 !text-sm ${si ? elegida : ""}`}><span className="flex items-center gap-2"><span aria-hidden="true" className="h-4 w-4 shrink-0" style={{ background: TONOS[i] }} /><span className="font-pixel text-2xl leading-none">{c.mide}</span>{c.hoy && <span className="ml-auto bg-[#c4a882] px-1.5 text-xs text-[#0d0d14]">Va hoy</span>}</span><span className="mt-1.5 block font-normal leading-tight text-zinc-300">{c.para}</span></button></li>; })}</ul>
     <Tecla className="mt-5 w-full" disabled={!m.length || pasa} onClick={() => manda(m)}>Cerrar la puerta</Tecla></>;
+}
+
+// ── La distribuidora ────────────────────────────────────────────────────────
+/** Lo que hay en cada pasillo junto a lo que dice el sistema. Se marca lo que no cuadra. */
+function Conteo({ d, manda }: De<"conteo">) {
+  const [m, setM] = useState<number[]>([]);
+  return <>
+    <ul className="grid gap-2 @xl:grid-cols-2">{d.filas.map((f, i) => { const si = m.includes(i); return <li key={f.donde}><button type="button" aria-pressed={si} onClick={() => setM(quitaPon(m, i))} className={`${opcion} h-full !p-3 ${si ? "!border-[#ff4d5e] !bg-white/[0.08]" : ""}`}>
+      <span className="flex justify-between gap-3 text-sm font-normal text-zinc-400"><span>{f.donde}</span><span className="truncate">{f.que}</span></span>
+      <span className="mt-1 flex items-end justify-between gap-3"><span className="text-lg leading-tight">{f.cajas} cajas de {f.trae}{f.sueltas > 0 && <span className="block text-base font-normal">y {f.sueltas} {f.sueltas === 1 ? "suelta" : "sueltas"}</span>}</span>
+        <span className="shrink-0 text-right text-sm font-normal text-zinc-400">El sistema dice<b className={`font-pixel block text-2xl leading-none ${si ? "text-[#ff4d5e]" : "text-[#f6f3ec]"}`}>{f.sistema}</b></span></span></button></li>; })}</ul>
+    <Tecla className="mt-5 w-full" disabled={!m.length} onClick={() => manda(m)}>{m.length > 1 ? `Estos ${m.length} no cuadran` : m.length ? "Este no cuadra" : "Toca lo que no cuadra"}</Tecla></>;
+}
+/** Una hoja con renglones y, abajo, el número que falta. */
+function Cuenta({ titulo, children, dice, antes, luego, boton, manda }: { titulo: string; children: ReactNode; dice?: string; antes: string; luego?: string; boton: string; manda: (r: unknown) => void }) {
+  const [n, setN] = useState("");
+  return <form onSubmit={(x) => { x.preventDefault(); manda(Number(n)); }}>
+    <div className={`${papel} rounded-sm p-4`}><p className={`${display} border-b-2 border-[#0d0d14] pb-1 text-xl font-bold`}>{titulo}</p>{children}</div>
+    {dice && <p className="mt-3 border-l-4 border-[#c4a882] pl-3 text-base text-zinc-200">{dice}</p>}
+    <label className="mt-4 flex flex-wrap items-center gap-3 text-base">{antes}<input value={n} onChange={(x) => setN(solo(x.target.value, 6))} inputMode="numeric" autoComplete="off" className={`${numero} !w-32`} />{luego}</label>
+    <Tecla type="submit" className="mt-5 w-full" disabled={!n}>{boton}</Tecla></form>;
+}
+const Renglon = ({ de, n, nota }: { de: string; n: string; nota?: string }) => <p className="flex justify-between gap-3 border-b border-[#0d0d14]/15 py-2 text-base leading-tight"><span>{de}{nota && <span className="block text-sm opacity-70">{nota}</span>}</span><b className="shrink-0 tabular-nums">{n}</b></p>;
+const Pedir = ({ d, manda }: De<"pedir">) => <Cuenta titulo={`Cajas de ${d.que}`} dice={d.decenas ? "La fábrica solo las vende de diez en diez." : undefined} antes="Hay que pedir" luego="cajas" boton="Mandar el pedido" manda={manda}>{d.lineas.map((l) => <Renglon key={l.de} {...l} />)}</Cuenta>;
+const Liquida = ({ d, manda }: De<"liquida">) => <Cuenta titulo={`Las notas de ${d.chofer}`} antes="Tiene que entregar  $" boton="Contar los billetes" manda={manda}>{d.notas.map((y) => <Renglon key={y.de} de={y.de} n={pesos(y.total)} nota={y.como} />)}
+  {d.gastos.length > 0 && <><p className="mt-3 text-sm font-bold">Lo que pagó en el camino, en efectivo</p>{d.gastos.map((g) => <Renglon key={g.que} de={g.que} n={pesos(g.monto)} />)}</>}</Cuenta>;
+/** Los pedidos del día, en el orden en que entraron. Se tacha el que sobra. */
+function Repetidos({ d, manda }: De<"repetidos">) {
+  const [m, setM] = useState<number[]>([]);
+  return <>
+    <ul className="grid gap-2 @xl:grid-cols-2">{d.pedidos.map((y, i) => { const si = m.includes(i); return <li key={i}><button type="button" aria-pressed={si} aria-label={`${si ? "Ya no quitar" : "Quitar"} el pedido de las ${y.hora}: ${y.de}, ${y.pide}`} onClick={() => setM(quitaPon(m, i))} className={`mi-press h-full w-full rounded-sm border-4 p-3 text-left ${papel} ${si ? "border-[#ff4d5e] opacity-70" : "border-transparent"}`}>
+      <span className="flex justify-between gap-3 text-sm"><span>{y.hora}</span><span>{y.por}</span></span>
+      <span className={`mt-1 block leading-snug ${si ? "line-through decoration-[#ff4d5e] decoration-3" : ""}`}><b className="block text-base">{y.de}</b>{y.pide}</span></button></li>; })}</ul>
+    <Tecla className="mt-5 w-full" disabled={!m.length} onClick={() => manda(m)}>{m.length > 1 ? `Quitar estos ${m.length}` : m.length ? "Quitar este" : "Toca el que sobra"}</Tecla></>;
 }
 
 /** Alguien habla: su cara y lo que dice, en un globo. */
@@ -133,11 +167,16 @@ function Ronda({ d, hacer }: { d: Datos; hacer: Hacer }) {
     case "video": return <Video d={d} manda={manda} />;
     case "ruta": return <Ruta d={d} manda={manda} />;
     case "carga": return <Carga d={d} manda={manda} />;
+    case "conteo": return <Conteo d={d} manda={manda} />;
+    case "pedir": return <Pedir d={d} manda={manda} />;
+    case "liquida": return <Liquida d={d} manda={manda} />;
+    case "repetidos": return <Repetidos d={d} manda={manda} />;
   }
 }
 
-/** «8 globos», pero «1 pieza»: el singular de lo que alguien escribió a mano no lo sabemos. */
-export const piezas = (n: number, cosas = "piezas") => (n === 1 ? "1 pieza" : `${n.toLocaleString("es-MX")} ${cosas}`);
+/** «8 globos», pero «1 pieza»: el singular de lo que alguien escribió a mano no lo sabemos. El de «cajas», sí. */
+const una = (cosas?: string) => (cosas === "cajas" ? "caja" : "pieza");
+export const piezas = (n: number, cosas = "piezas") => (n === 1 ? `1 ${una(cosas)}` : `${n.toLocaleString("es-MX")} ${cosas}`);
 /** Todavía puede hacer su minijuego de hoy: no lo ha acabado y le alcanzan las horas. */
 export const faltaTaller = (v: Vista) => { const t = v.taller; return !!t && !v.yo.listo && (t.van ?? 0) < t.rondas && (t.van !== null || v.yo.horas >= t.horas); };
 /** La pista sale debajo del botón, que en el celular puede quedar tapado: se acerca sola. */
@@ -160,7 +199,7 @@ export function MiTaller({ v, hacer }: { v: Vista; hacer: Hacer }) {
       {!acabo && <p className="mt-3 text-base leading-relaxed text-zinc-200">{v.yo.listo ? "Lo dejaste a medias. Cuenta lo que llevabas." : t.hace}</p>}
       {t.antes && t.van !== null && <p key={van} className={`mi-entra mt-3 border-l-4 pl-3 text-base leading-snug ${t.antes.bien ? "border-[#00f2ff]" : "border-[#c4a882]"}`}><b>{t.antes.bien ? "Muy bien." : "No era así."}</b> {t.antes.texto}</p>}
       {t.van === null ? <><Tecla className="mt-4 w-full" disabled={falta} onClick={() => void hacer({ a: "taller", abre: true })}>Empezar</Tecla><p className={`mt-3 text-center ${chico}`}>{falta ? "No te alcanzan las horas. Alguien de tu equipo te puede dar dos." : <>{t.horas} horas{t.piezas > 0 && <> · hasta <b className="text-[#f6f3ec]">{piezas(t.piezas, v.cuadro?.cosas)}</b> para el pedido</>}</>}</p></>
-      : acabo ? <div className="mi-entra mt-4"><p className="border-l-4 border-[var(--club)] pl-4 text-lg font-bold leading-snug">{t.paso}</p>{t.piezas > 0 && <p className="mt-4 flex items-center gap-3 text-base text-zinc-300"><span className="mi-pop font-pixel text-3xl text-[var(--club)]">+{t.piezas}</span>{t.piezas === 1 ? "pieza" : v.cuadro?.cosas ?? "piezas"} para el pedido</p>}</div>
+      : acabo ? <div className="mi-entra mt-4"><p className="border-l-4 border-[var(--club)] pl-4 text-lg font-bold leading-snug">{t.paso}</p>{t.piezas > 0 && <p className="mt-4 flex items-center gap-3 text-base text-zinc-300"><span className="mi-pop font-pixel text-3xl text-[var(--club)]">+{t.piezas}</span>{t.piezas === 1 ? una(v.cuadro?.cosas) : v.cuadro?.cosas ?? "piezas"} para el pedido</p>}</div>
       : !v.yo.listo && <div className="mi-entra mt-5" key={`${v.dia}-${van}`}><Ronda d={t.datos!} hacer={hacer} /><Pista texto={t.pista} /></div>}
     </div></section>;
 }

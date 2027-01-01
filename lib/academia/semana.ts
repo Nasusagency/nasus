@@ -7,7 +7,7 @@ import { azar, dado, revuelve, tope } from "./azar";
 import { COLORES, LISTA_PUESTOS, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
 import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
-import { deQueEs, nombreSugerido, type Empresa } from "./empresa-mundo";
+import { deQueTrata, nombreDe, type Negocio } from "./negocio";
 import type { Escena } from "./fotos";
 import { EDICION, acuerdoDe, guionDe, type Acuerdo, type Efecto, type Opcion } from "./guion";
 import { hora, leerHorario, posibles, sesiones, siguiente, sugerida, type Horario } from "./horario";
@@ -90,7 +90,7 @@ export type Fase = "espera" | "abierto" | "noche" | "final";
 export type Semana = Medidas & {
   v: 1; semilla: number; tiros: number; club: { nombre: string; color: string };
   /** Qué venden, dónde y cómo la encuentran. Sin esto, la partida es la semana del club. */
-  empresa?: Empresa;
+  empresa?: Negocio;
   /** Con qué edición de la historia empezó (`EDICION`). */
   edicion?: number;
   nivel: NumNivel;
@@ -137,8 +137,8 @@ const avisar = (e: Semana, p: Puesto, de: string, texto: string) => { const a = 
 /** Lo que llega del celular es texto de cualquiera: solo sirve 0, 1 o 2. */
 const cual = (i: unknown): i is 0 | 1 | 2 => i === 0 || i === 1 || i === 2;
 
-export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo?: unknown; semilla: number; empresa?: Empresa }): Semana {
-  const semilla = p.semilla >>> 0, nombre = limpio(p.nombre, 24) || (p.empresa ? nombreSugerido(p.empresa) : "Barrio Norte FC"), x = p.empresa ? { empresa: { ...p.empresa, nombre } } : {}, g = guionDe({ semilla, ...x }), m = g.empieza, nivel = 2;
+export function nuevaSemana(p: { nombre: unknown; color: unknown; ritmo?: unknown; semilla: number; empresa?: Negocio }): Semana {
+  const semilla = p.semilla >>> 0, nombre = limpio(p.nombre, 24) || (p.empresa ? nombreDe(p.empresa) : "Barrio Norte FC"), x = p.empresa ? { empresa: { ...p.empresa, nombre } } : {}, g = guionDe({ semilla, ...x }), m = g.empieza, nivel = 2;
   return {
     v: 1, semilla, tiros: 0, ...x, club: { nombre, color: (COLORES as readonly string[]).includes(String(p.color)) ? String(p.color) : COLORES[0] },
     edicion: EDICION[g.tipo], nivel, ritmo: p.ritmo === "guia" ? "guia" : "real", horario: horarioDe(nivel),
@@ -721,7 +721,7 @@ export function cierreSemana(e: Semana) {
 }
 /** Lo que ve quien guía: quién llegó y qué falta. Sin secretos ni mentiras, para que no los suelte sin querer. */
 export const vistaGuia = (e: Semana, g = guionDe(e)) => ({
-  club: e.club, tipo: g.tipo, que: e.empresa ? deQueEs(e.empresa) : "", cuadro: g.cuadro ?? null, pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, edicion: { suya: e.edicion ?? 1, hoy: EDICION[g.tipo] }, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
+  club: e.club, tipo: g.tipo, que: e.empresa ? deQueTrata(e.empresa) : "", cuadro: g.cuadro ?? null, pedido: g.pedido?.(e) ?? null, barras: g.barras, dias: g.dias, nivel: e.nivel, edicion: { suya: e.edicion ?? 1, hoy: EDICION[g.tipo] }, ritmo: e.ritmo, horario: e.horario, faltan: e.abreEn ? sesiones(e.horario, e.abreEn, porJugar(e)) : [],
   /** Cuándo es la siguiente, si el día está abierto. */
   sigue: e.fase === "abierto" && e.ritmo === "real" && e.dia < g.dias ? toca(e, 0) : null, pospuesto: !!e.pospuesto, dia: e.dia, fase: e.fase, cierraEn: e.cierraEn, abreEn: e.abreEn, caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza,
   puestos: LISTA_PUESTOS.map((p) => { const j = e.jugadores[p]; return { puesto: p, cargo: g.puestos[p].nombre, apodo: j?.apodo ?? null, dentro: !!j?.llave, otra: !!j?.otra, lugar: j?.lugar ?? null, tarea: j?.tarea.estado === "hecha", listo: !!j?.listo }; }),

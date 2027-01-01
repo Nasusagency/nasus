@@ -1,6 +1,7 @@
 /**
  * Academia · el guion de una partida: cuántos días dura, cómo se llama cada puesto, qué le toca a cada quien, qué hay que acordar
- * y qué pasa cada noche. El club es uno escrito a mano; una empresa se arma sola con lo que vende, dónde y cómo la encuentran.
+ * y qué pasa cada noche. El club es uno escrito a mano; una empresa que hace lo que vende o una que lo reparte se arman solas con qué
+ * venden, dónde y cómo la encuentran.
  * El motor (`semana.ts`) no sabe de qué trata la historia. Trae los secretos de todos: solo lo usa el servidor.
  */
 import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
@@ -13,8 +14,9 @@ import type { Taller } from "./talleres";
 import type { Red } from "./tiki";
 import type { Visita } from "./visitas";
 import { CLUB } from "./club";
+import { guionDeDistribuidora } from "./distribuidora";
 import { guionDeEmpresa } from "./empresa";
-import { nombreSugerido } from "./empresa-mundo";
+import { esDistribuidora, nombreDe } from "./negocio";
 
 export type Efecto = {
   caja?: number; aficion?: number; animo?: number; confianza?: number;
@@ -67,7 +69,7 @@ export type LineaNoche = { texto: string; monto?: number };
 export type Cierre = { titulo: string; secretos: Record<Puesto, string>; /** Lo que nadie supo completo. */ cuentos: { de: string; texto: string }[]; partido: Partido | null; pedido: { van: number; de: number } | null };
 
 export type Guion = {
-  tipo: "club" | "empresa"; semilla: number; jefe: string;
+  tipo: "club" | "empresa" | "distribuidora"; semilla: number; jefe: string;
   /** Cuántas sesiones dura. */
   dias: number;
   empieza: Medidas;
@@ -84,7 +86,7 @@ export type Guion = {
   /** De qué trataba el juego, para quien no lo jugó. */
   cuenta: string;
   /** Con qué se dibuja el lugar. El club no lleva: tiene su cancha. */
-  cuadro?: { lugar: string; clima: Clima; dibujo: string; /** Lo que venden, en plural. */ cosas: string };
+  cuadro?: { lugar: string; clima: Clima; dibujo: string; /** Lo que venden, en plural. */ cosas: string; /** Su local es una bodega con camiones. */ bodega?: true };
   turnos: Record<Puesto, readonly Dia[]>;
   acuerdos: readonly Acuerdo[];
   titulares: readonly Titular[];
@@ -109,7 +111,7 @@ export type Guion = {
  * pasa o lo que cuesta algo (no por una coma): así se sabe qué partidas se pueden comparar y cuáles iban a la mitad cuando cambió.
  * La vigila `tests/academia-edicion.test.ts`.
  */
-export const EDICION: Record<Guion["tipo"], number> = { club: 1, empresa: 1 };
+export const EDICION: Record<Guion["tipo"], number> = { club: 1, empresa: 1, distribuidora: 1 };
 
 /** Lo que hace falta para volver a armar el guion: siempre sale igual. */
 export type Origen = Pick<Semana, "semilla" | "empresa">;
@@ -119,7 +121,7 @@ const ARMADOS = new Map<string, Guion>();
 export function guionDe(e: Origen): Guion {
   if (!e.empresa) return CLUB;
   const clave = `${e.semilla}|${JSON.stringify(e.empresa)}`, ya = ARMADOS.get(clave); if (ya) return ya;
-  const g = guionDeEmpresa(e.semilla, e.empresa, e.empresa.nombre || nombreSugerido(e.empresa));
+  const nombre = e.empresa.nombre || nombreDe(e.empresa), g = esDistribuidora(e.empresa) ? guionDeDistribuidora(e.semilla, e.empresa, nombre) : guionDeEmpresa(e.semilla, e.empresa, nombre);
   if (ARMADOS.size >= 60) ARMADOS.delete(ARMADOS.keys().next().value!);
   ARMADOS.set(clave, g); return g;
 }

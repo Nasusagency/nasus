@@ -98,9 +98,11 @@ function Espera({ v, codigo, ofrece }: { v: Vista; codigo: string; ofrece: React
 
 /** El lugar de trabajo como está hoy. En el periódico sale sin color. */
 const Foto = ({ v, foto = false, fiesta = false, className = "rounded-2xl" }: { v: Vista; foto?: boolean; fiesta?: boolean; className?: string }) => (v.cuadro ? <Lugar c={v.cuadro} color={v.club.color} nombre={v.club.nombre} aficion={v.aficion} animo={v.animo} pedido={v.pedido} foto={foto} fiesta={fiesta} className={className} /> : null);
+/** En la bodega no hay periódico: cada mañana alguien escribe en el pizarrón y nadie sabe quién. */
+const Pizarron = ({ v, d }: { v: Vista; d: NonNullable<Vista["diario"]> }) => <article className="rounded-lg border-[10px] border-[#8a8a99] bg-[#fbfbf8] p-5 text-[#15306b]"><p className="flex justify-between gap-3 text-sm"><b>{v.periodico}</b><span>{nombreDia(d.dia)}</span></p><h2 className={`${display} mt-3 text-balance text-3xl font-bold leading-tight`}>{d.titular}</h2><p className="mt-3 text-lg leading-snug text-[#2a2a38]">{d.nota}</p><p aria-hidden="true" className="mt-4 flex gap-1.5">{["#15306b", "#b3261e", "#1f7a4a"].map((c) => <span key={c} className="h-1.5 w-9 rounded-full" style={{ background: c }} />)}</p></article>;
 /** Con foto, si ya hay una para ese titular; si no, el dibujo de la empresa. Se dice siempre que es una simulación: también eso se aprende. */
 function Periodico({ v }: { v: Vista }) {
-  const d = v.diario!, foto = fotoDe(d.foto, v.cuadro?.lugar);
+  const d = v.diario!, foto = fotoDe(d.foto, v.cuadro?.lugar); if (v.cuadro?.bodega) return <Pizarron v={v} d={d} />;
   return <article className="bg-[#f6f3ec] p-5 text-[#0d0d14]"><p className="flex justify-between gap-3 border-b-2 border-[#0d0d14] pb-1 text-xs uppercase tracking-widest"><b>{v.periodico}</b><span>{nombreDia(d.dia)}</span></p><h2 className={`${display} mt-3 text-balance text-2xl font-bold leading-tight sm:text-3xl`}>{d.titular}</h2>{foto ? <figure className="mt-3"><img src={foto.src} alt={foto.de} width={1200} height={675} className="h-auto w-full bg-[#d8d2c4] contrast-125 grayscale" /><figcaption className="mt-1 text-[11px] text-[#5b5648]">Simulación: esta foto la hizo una IA.</figcaption></figure> : v.cuadro && <Foto v={v} foto className="mt-3" />}<p className="mt-2 text-base leading-relaxed">{d.nota}</p></article>;
 }
 
@@ -213,7 +215,7 @@ const miles = (n: number) => n.toLocaleString("es-MX");
 /** Cuánto va del pedido grande y cuánto avanzó hoy. */
 function Pedido({ v }: { v: Vista }) {
   const p = v.pedido!, hoy = p.van - p.antes, llenos = Math.floor((p.van / p.de) * 20);
-  return <section className={`${tarjeta} p-4`}><p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm text-zinc-400">El pedido de la fiesta</span><span className="font-pixel text-xl tabular-nums">{miles(p.van)} de {miles(p.de)}</span></p>
+  return <section className={`${tarjeta} p-4`}><p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm text-zinc-400">{v.cuadro?.bodega ? "El pedido de Grupo Candil" : "El pedido de la fiesta"}</span><span className="font-pixel text-xl tabular-nums">{miles(p.van)} de {miles(p.de)}</span></p>
     <div className="mt-2 flex gap-[2px]" aria-hidden="true">{Array.from({ length: 20 }, (_, i) => <span key={i} className={`h-3 flex-1 ${i < llenos ? "bg-[var(--club)]" : "bg-[#22222e]"}`} />)}</div>
     {hoy !== 0 && <p className={`mt-2 text-sm font-bold ${hoy > 0 ? "text-[#00f2ff]" : "text-[#c4a882]"}`}>{hoy > 0 ? "+" : "−"}{piezas(Math.abs(hoy), v.cuadro?.cosas)} hoy</p>}</section>;
 }
@@ -256,7 +258,7 @@ function Final({ v, tel, codigo }: { v: Vista; tel: Tel; codigo: string }) {
   return <main className="mx-auto max-w-3xl px-5 py-8">{!f.partido && <Foto v={v} fiesta />}{f.partido && <Cancha partido={f.partido} color={v.club.color} nombre={v.club.nombre} saltar={visto} onFin={() => setVisto(true)} />}
     {!visto ? <button type="button" onClick={() => setVisto(true)} className="mt-4 min-h-11 w-full text-sm text-zinc-500">Saltar al resultado</button> : <div className="mi-entra">
       <h1 className={`${display} mt-6 text-balance text-4xl font-bold leading-tight sm:text-5xl`}>{!f.partido ? "" : d > 0 ? "Ganaron. " : d === 0 ? "Empataron. " : "Perdieron. "}{f.titulo}.</h1>
-      <p className="mt-3 text-lg text-zinc-300">{f.pedido && `Entregaron ${miles(f.pedido.van)} de ${miles(f.pedido.de)} ${v.cuadro?.cosas ?? ""}. `}Fueron {miles(f.gente)} personas. {f.neto >= 0 ? `Quedan ${pesos(f.neto)}.` : `Deben ${pesos(-f.neto)}.`} Cerraron {f.decididos} de {f.total} acuerdos.{f.juntas > 0 && ` Se juntaron ${f.juntas === 1 ? "una vez" : `${f.juntas} veces`}, ${f.minutos} minutos en total${f.deFrente === f.juntas ? ", siempre de frente" : `, ${f.deFrente} de frente`}.`}</p>
+      <p className="mt-3 text-lg text-zinc-300">{f.pedido && `Entregaron ${miles(f.pedido.van)} de ${miles(f.pedido.de)} ${v.cuadro?.cosas ?? ""}. `}{f.gente > 0 && `Fueron ${miles(f.gente)} personas. `}{f.neto >= 0 ? `Quedan ${pesos(f.neto)}.` : `Deben ${pesos(-f.neto)}.`} Cerraron {f.decididos} de {f.total} acuerdos.{f.juntas > 0 && ` Se juntaron ${f.juntas === 1 ? "una vez" : `${f.juntas} veces`}, ${f.minutos} minutos en total${f.deFrente === f.juntas ? ", siempre de frente" : `, ${f.deFrente} de frente`}.`}</p>
       <Cuentas v={v} />
       <h2 className={`${display} mt-12 text-3xl font-bold`}>Lo que nadie estaba diciendo</h2>
       <ul className="mt-4 grid gap-3">{f.secretos.map((s) => <li key={s.puesto} className={`${tarjeta} flex gap-3 p-4`}><Cara jugador={s.nombre} color={v.club.color} /><div className="min-w-0"><p className="font-bold text-[var(--club)]">{s.nombre}</p><p className="mt-1 text-base leading-relaxed">{s.texto}</p></div></li>)}

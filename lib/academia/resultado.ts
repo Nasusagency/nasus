@@ -11,7 +11,7 @@ import { JUEGOS, type JuegoId } from "./juegos";
 import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, LIMITES, MEJOR, PASO, PESABA, PESO, QUIERE, SITUACION, VOTO, type Estado, type Par, type Voz } from "./resultado-textos";
 import { esCambio, esPorque, type Cambia, type Porque } from "./porque";
 import { DE_TALLER, FACTORES, SUFICIENTES, evidencias, medir, type Dato, type Factor, type Medido, type Ocasion } from "./medir";
-import { RONDAS, TALLERES, type TallerId } from "./talleres";
+import { NOMBRE_TALLER, RONDAS, type TallerId } from "./talleres";
 
 /**
  * De cuánto a cuánto se dice «vas bien» y desde cuánto «se te da». No es lo mismo en todo: nadie se ofrece siempre a dar la mala
@@ -95,7 +95,7 @@ export function cambio(o: Ocasion[], dias: number): { sube: boolean; antes: Ocas
   return varia && Math.abs(d) / Math.sqrt(varia * (1 / antes.length + 1 / despues.length)) >= CAMBIO.seguro ? { sube: d > 0, antes, despues } : null;
 }
 
-const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : de in TALLERES ? TALLERES[de as TallerId].nombre : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
+const deQue = (de: string, g: Guion): Par => { const x = de in JUEGOS ? JUEGOS[de as JuegoId].nombre : de in NOMBRE_TALLER ? NOMBRE_TALLER[de as TallerId] : acuerdoDe(g, de)?.asunto; return x ? [x, x] : DE_QUE[de] ?? [de, de]; };
 const LISTA = Object.keys(FACTORES) as Factor[];
 /** Lo que se anota solo, sin que la persona haya decidido nada. */
 const SOLO = new Set(["relevo", "junta_empieza", "junta_termina", "se_fue", "llamada", "no_contesto", "dia", "reflexion"]);

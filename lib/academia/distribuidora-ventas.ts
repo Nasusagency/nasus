@@ -94,7 +94,7 @@ export function ventasD(x: MundoD, q: GenteD): readonly Dia[] {
         o("Comprársela", 1, { caja: 4_000, bandera: "lista" }, "Cuatro ventas en una tarde. Mejor que nadie pregunte cómo.", "Se compró la lista de clientes de los del Valle")),
     },
     {
-      notas: [n("Tu libreta", "En la ruta de la camioneta vieja, solo dos abren mañana a las siete. A los demás les preguntaste: pueden esperar un día.")],
+      notas: [n("Tu libreta", "De las treinta entregas de la camioneta vieja, solo a dos les urge hoy. A los demás les preguntaste: pueden esperar un día.")],
       tarea: elige("Dos clientes, el mismo día", "Alguien vende con su nombre", "Un señor ofrece cajas «de Don Rubén» más baratas. Son de otra cosa. Ya cayeron dos clientes.",
         o("Ponerle un sello a cada caja y avisarles cómo es: $1,000", 4, { caja: -1_000, aficion: 4, confianza: 2, bandera: "sello" }, "El sello es un camión chiquito. El hijo de un cliente ya los colecciona."),
         o("Mandar un aviso", 2, { confianza: 1 }, "Lo leyó la mitad."),

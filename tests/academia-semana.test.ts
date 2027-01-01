@@ -319,7 +319,7 @@ test("ninguna pantalla baja la historia, las respuestas ni las reglas: ni direct
   for (const f of pantallas) {
     const de = [...carga(f)].filter((x) => x.startsWith("lib/academia/")).map((x) => x.slice(13, -3)), extra = de.filter((x) => !libres.includes(x));
     // El panel de quien guía arma la empresa ahí mismo: solo carga los giros y los lugares, sin nada de lo que va a pasar.
-    assert.deepEqual(extra.filter((x) => !(x === "empresa-mundo" && !f.includes("[codigo]"))), [], f);
+    assert.deepEqual(extra.filter((x) => !(["empresa-mundo", "distribuidora-mundo", "negocio"].includes(x) && !f.includes("[codigo]"))), [], f);
   }
   assert.ok([...carga("app/api/academia/semana/route.ts")].some((x) => /empresa-acuerdos/.test(x)), "la prueba sí sabe seguir los imports");
 });

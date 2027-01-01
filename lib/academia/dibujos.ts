@@ -24,6 +24,11 @@ export const PRODUCTOS: Record<string, readonly string[]> = {
   libro: d(".aaaaaaaaa..", ".acaaaaaaab.", ".awwwwwwwab.", ".awnwwwnwab.", ".awwwwwwwab.", ".awwwnwwwab.", ".aaawwaaaab.", ".aaawaaaaab.", ".ayyyyyyyab.", ".aaaaaaaaab.", ".wwwwwwwwwb.", "..bbbbbbbbb."),
   mascara: d("............", "aa........aa", "aaa......aaa", ".aaaaaaaaaa.", ".accaaaaaaa.", ".annnaannna.", ".anwnaanwna.", ".aaaaaaaaaa.", ".aabbbbbbaa.", "..awbwbwba..", "...aaaaaa...", "............"),
   papalote: d(".....aa.....", "....accb....", "...accabb...", "..accaabbb..", ".waaaaabbbw.", "..aaaaabbb..", "...aaaabb...", "....aabb....", ".....ab.....", ".....w.yy...", "....w..yy...", "...rr.w....."),
+  frasco: d("...wwwwww...", "...wswsws...", "...aaaaaa...", "..aaaaaaaa..", "..acaaaaab..", "..wwwwwwww..", "..wwwrrwww..", "..wwrrrrww..", "..wwwrrwww..", "..wwwwwwww..", "..acaaaaab..", "...bbbbbb..."),
+  engrane: d("....ssss....", ".ss.ssss.ss.", ".ssssssssss.", "..ssaaaass..", "sssaacaaasss", "sssac..aasss", "sssaa..absss", "sssaaaabasss", "..ssaabbss..", ".ssssssssss.", ".ss.ssss.ss.", "....ssss...."),
+  lata: d("..ssssssss..", ".swwwwwwwws.", ".ssssssssss.", ".acaaaaaaab.", ".acaaaaaaab.", ".acwwwwwwab.", ".acwrrggwab.", ".acwrrrgwab.", ".acwwwwwwab.", ".acaaaaaabb.", ".ssssssssss.", "..ssssssss.."),
+  hueso: d(".......ww...", "......wwww..", "......wwwww.", "......wwwwww", ".....wwwwwww", "....wwwdwww.", "..wwwwdd....", "wwwwwwd.....", "wwwwwd......", ".wwwww......", "..wwww......", "...ww......."),
+  cubeta: d("...ssssss...", "..s......s..", ".s..zz....s.", ".swwzzwwzws.", ".aaaaaaaaaa.", "..acaaaaab..", "..acaaaaab..", "..acaaaaab..", "...acaaab...", "...acaaab...", "...aaaabb...", "....bbbb...."),
   caja: d("............", "bbbbbbbbbbbb", "bccccddccccb", "bbbbbddbbbbb", ".aaaaddaaaa.", ".acaaddaaaa.", ".acaaaaaaaa.", ".aaaaaaaaaa.", ".aaaaaawwwa.", ".aaaaaawnwa.", ".aaaaaawwwa.", ".bbbbbbbbbb."),
 };
 /** Lo que sale en los videos de Tiki Taka. */

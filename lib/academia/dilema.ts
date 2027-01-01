@@ -38,7 +38,7 @@ export function dilemas(q: Quien, e: Pick<Semana, "dia" | "fase" | "acuerdos" | 
     const mesa = [...new Set(datos.filter((y) => y.tipo === "carta" && y.junta === a.id && y.puesto !== p && y.dato.que === "todo").map((y) => y.puesto))].filter((k) => a.sabes[k]).map(dice);
     return [{
       id: a.id, dia: nombreDia(a.dia), asunto: a.asunto, cuerpo: sinRegla(a.cuerpo), suya: a.sabes[p] ? dice(p) : null, mesa,
-      opciones: a.opciones.map((o) => o.texto), primero: v.primero, final: v.final, firmo, pesaba: v.porque && PESABA[v.porque][i], paso: f.cerrado!.paso, diario: salio ? { titular: salio.titular, nota: salio.nota } : null,
+      opciones: a.opciones.map((o) => o.texto), primero: v.primero, final: v.final, firmo, pesaba: v.porque && PESABA[v.porque][i], paso: f.cerrado!.paso, diario: salio ? { de: g.cuadro?.bodega ? "En el pizarrón de la bodega, días después" : "En el periódico, días después", titular: salio.titular, nota: salio.nota } : null,
       /** Para platicarlo. `igual` o `otra`, según lo que escoja quien lo lee. */
       igual: PLATICA.igual[i], otra: PLATICA.otra[i], preguntas: [(v.primero !== v.final ? PLATICA.cambio : firmo !== null && firmo !== v.final ? PLATICA.firmaron : PLATICA.nada)[i], ...(voz === "su" ? [a.platica ?? PLATICA.casa] : [])],
     }];

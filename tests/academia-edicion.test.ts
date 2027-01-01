@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { LISTA_PUESTOS } from "@/lib/academia/futbol";
+import type { Distribuidora } from "@/lib/academia/distribuidora-mundo";
 import type { Empresa } from "@/lib/academia/empresa-mundo";
 import { EDICION, guionDe, type Guion, type Origen } from "@/lib/academia/guion";
 import { abrirDia, actuar, cerrarDia, cerrarPorJunta, entrar, mandarEscrito, nuevaSemana, vistaGuia, type Accion, type Semana } from "@/lib/academia/semana";
@@ -15,13 +16,15 @@ import { azar, frasesDe } from "./academia-robots";
 const HUELLAS: Record<Guion["tipo"], Record<number, string>> = {
   club: { 1: "e3fff91b4b3a2187" },
   empresa: { 1: "478ef34b6643048c" },
+  distribuidora: { 1: "ee2dd1eee0c1ad4f" },
 };
 
 const T0 = Date.UTC(2027, 0, 11, 20);
-const E = (giro: string, lugar: string, problema: string) => ({ giro, lugar, problema }) as Empresa;
+const E = (giro: string, lugar: string, problema: string) => ({ giro, lugar, problema }) as Empresa, D = (giro: string, lugar: string, problema: string) => ({ tipo: "distribuidora", giro, lugar, problema }) as Distribuidora;
 const MUESTRA: Record<Guion["tipo"], Origen[]> = {
   club: [1, 2, 3].map((semilla) => ({ semilla })),
   empresa: [E("globos", "oslo", "rival"), E("pasteles", "guadalajara", "deuda"), E("robots", "luna", "mala-fama"), E("jabones", "merida", "desconocida"), E("comics", "cairo", "equipo")].map((empresa, i) => ({ semilla: i + 1, empresa })),
+  distribuidora: [D("medicinas", "guadalajara", "desorden"), D("refacciones", "leon", "enojados"), D("abarrotes", "veracruz", "cartera"), D("utiles", "toluca", "clientes"), D("limpieza", "merida", "cansados")].map((empresa, i) => ({ semilla: i + 1, empresa })),
 };
 /** Solo números y claves: lo que lleva espacios es texto para leer, y cambiarlo no cambia lo que pasa. `platica` es para la familia. */
 const hueso = (x: unknown) => JSON.stringify(x, (k, y) => (k === "platica" ? undefined : typeof y === "string" && /[\s¿¡]/.test(y) ? "" : typeof y === "function" ? undefined : y));
@@ -53,7 +56,7 @@ const huella = (os: Origen[]) => {
 };
 
 test("la edición de cada historia dice la verdad: si cambia lo que pasa o lo que cuesta algo, sube", () => {
-  for (const tipo of ["club", "empresa"] as const) {
+  for (const tipo of ["club", "empresa", "distribuidora"] as const) {
     const h = huella(MUESTRA[tipo]), van = HUELLAS[tipo], hoy = EDICION[tipo];
     assert.equal(h, huella(MUESTRA[tipo]), "la misma historia sale siempre igual"); assert.deepEqual(Object.keys(van).map(Number), Array.from({ length: hoy }, (_, i) => i + 1), `${tipo}: cada edición guarda su huella`);
     assert.equal(h, van[hoy], `${tipo}: cambió lo que pasa en la historia. Súbele uno a EDICION.${tipo} y agrega ${hoy + 1}: "${h}"`); assert.equal(new Set(Object.values(van)).size, hoy, "dos ediciones con la misma huella son la misma");
@@ -67,7 +70,7 @@ test("la huella nota una consecuencia distinta y no nota una coma", () => {
 });
 
 test("cada partida guarda con qué edición empezó y quien guía se entera si cambió a la mitad", () => {
-  for (const o of [MUESTRA.club[0], MUESTRA.empresa[0]]) {
+  for (const o of [MUESTRA.club[0], MUESTRA.empresa[0], MUESTRA.distribuidora[0]]) {
     const e = nuevaSemana({ nombre: "X", color: "#00f2ff", ritmo: "guia", semilla: 1, empresa: o.empresa }), hoy = EDICION[guionDe(e).tipo];
     assert.equal(e.edicion, hoy); assert.deepEqual(vistaGuia(e).edicion, { suya: hoy, hoy }); assert.deepEqual(vistaGuia({ ...e, edicion: hoy - 1 }).edicion, { suya: hoy - 1, hoy });
   }

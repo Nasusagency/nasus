@@ -1,8 +1,8 @@
 import { after } from "next/server";
 import { isAdminRequest } from "@/lib/admin/require-admin";
 import { avisa, conAvisos, olvidar } from "@/lib/academia/avisos-store";
-import { leerEmpresa } from "@/lib/academia/empresa-mundo";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
+import { leerNegocio } from "@/lib/academia/negocio";
 import { abrirDia, alargar, anotar, compartir, justificar, liberar, nuevaSemana, ponerHorario, terminarDia, vistaGuia } from "@/lib/academia/semana";
 import { borrarSemana, conSemana, crearSemana, esCodigo, listaSemanas } from "@/lib/academia/semana-store";
 import { mismoOrigen } from "@/lib/simulador/flujo";
@@ -24,8 +24,8 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => null) as Record<string, unknown> | null;
   try {
     if (b?.a === "crear") {
-      const empresa = b.empresa === undefined ? undefined : leerEmpresa(b.empresa);
-      if (empresa === null) return Response.json({ error: "Falta algo de la empresa: qué vende, dónde está o en qué lío anda. Solo letras y números." }, { status: 400 });
+      const empresa = b.empresa === undefined ? undefined : leerNegocio(b.empresa);
+      if (empresa === null) return Response.json({ error: "Falta algo de la empresa: qué vende, dónde está o cómo la encuentran. Solo letras y números." }, { status: 400 });
       const r = ponerHorario(nuevaSemana({ nombre: b.nombre, color: b.color, semilla: Math.floor(Math.random() * 2 ** 32), ...(empresa ? { empresa } : {}) }), b, Date.now());
       if (r.error) return Response.json({ error: r.error }, { status: 409 });
       await crearSemana(r.e); return await lista();
