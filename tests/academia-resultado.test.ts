@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { CLUB } from "@/lib/academia/club";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { FACTORES, medir, type Dato, type Factor } from "@/lib/academia/medir";
+import { FACTORES, factoresDe, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { CORTES, basica, cambio, estadoDe, momentos, resultado } from "@/lib/academia/resultado";
 import { claveFamilia, leerClave } from "@/lib/academia/resultado-store";
 import { CON_JEFE, CUANTAS, DEL_JEFE, DE_QUE, DE_TALLERES, DICE, EN_CASA, ESTADOS, LE_FUE, LIMITES, MEJOR, PASO, PESABA, PESO, QUIERE, SITUACION, VOTO, type Par, type Voz } from "@/lib/academia/resultado-textos";
@@ -30,7 +30,7 @@ test("los textos: a cada quien en su voz, sin diagnósticos, sin masculino ni fe
 });
 
 test("sin datos, o todos de un día, no se le pone nombre a nada y se dice qué falta", () => {
-  const nada = hoja([]); assert.deepEqual([nada.lineas, nada.fuertes, nada.practicar, nada.diario, nada.decisiones], [[], [], [], [], 0]); assert.equal(nada.faltan.length, F.length); assert.ok(nada.faltan.every((x) => x.pista === "No se dio la ocasión."));
+  const nada = hoja([]); assert.deepEqual([nada.lineas, nada.fuertes, nada.practicar, nada.diario, nada.decisiones], [[], [], [], [], 0]); assert.equal(nada.faltan.length, factoresDe(CLUB).length); assert.ok(nada.faltan.every((x) => x.pista === "No se dio la ocasión."));
   const lunes = inventa(1, 1, azar(3)).filter((x) => x.dia === 1), h = hoja(lunes, 1); assert.deepEqual([h.lineas, h.fuertes], [[], []]);
   assert.equal(h.faltan.find((x) => x.f === "entenderse")!.pista, "Bien en 8 de 8, pero todo el mismo lunes. Falta verlo otro día."); assert.equal(h.faltan.find((x) => x.f === "afecta")!.pista, "Va una decisión y hacen falta 4.");
 });
@@ -59,7 +59,7 @@ test("semanas completas con robots: cada quien con lo suyo, con pruebas y sin na
       assert.ok(!/minti|mentir|escond|"cierto"|"opcion"|undefined|NaN/.test(texto), texto.slice(0, 200)); assert.ok(texto.length < 14_000, String(texto.length));
       assert.ok(h.fuertes.length <= 3 && h.practicar.length <= 2 && (h.lineas.length === 0 || h.fuertes.length + h.practicar.length > 0)); const arriba = [...h.fuertes, ...h.practicar].map((x) => x.f); assert.equal(new Set(arriba).size, arriba.length, "nada sale en los dos lados");
       for (const x of h.lineas) { assert.equal(x.puntos.length, x.veces); assert.equal(x.si + x.medias + x.puntos.filter((y) => y.nivel === 0).length, x.veces); assert.ok(x.dias >= 2 && x.decisiones >= 4); }
-      assert.equal(h.lineas.length + h.faltan.length, F.length); const ya = [...h.fuertes, ...h.practicar].flatMap((x) => (x.momento ? [`${x.momento.dia}|${x.momento.en}|${x.momento.texto}`] : []));
+      assert.equal(h.lineas.length + h.faltan.length, factoresDe(CLUB).length); const ya = [...h.fuertes, ...h.practicar].flatMap((x) => (x.momento ? [`${x.momento.dia}|${x.momento.en}|${x.momento.texto}`] : []));
       for (const d of h.diario) { assert.ok(d.momentos.length <= 2 && d.momentos.filter((y) => !y.bien).length <= 1, "a lo más uno que no salió bien"); for (const y of d.momentos) assert.ok(!ya.includes(`${d.dia}|${y.en}|${y.texto}`), "no se repite"); }
       // Lo que le dijo a Don Rubén sale en números y con para qué sirve; si nunca le preguntó nada, no sale.
       const suyos = datos.filter((x) => x.puesto === p), pidio = suyos.filter((x) => x.tipo === "jefe").length, delicados = suyos.some((x) => x.tipo === "reporte" && Number(x.dato.delicados) > 0);

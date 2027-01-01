@@ -1,6 +1,7 @@
 /**
- * Academia · qué se puede decir de cada persona a partir de lo que decidió. Puro y sin IA: diez factores de 0 a 100, cada uno
- * con cuántas decisiones lo respaldan; con pocas no se dice nada. No es una prueba psicológica: es lo que hizo aquí.
+ * Academia · qué se puede decir de cada persona a partir de lo que decidió. Puro y sin IA: diez factores de 0 a 100, doce si la historia
+ * trae pendientes con fecha, cada uno con cuántas decisiones lo respaldan; con pocas no se dice nada. No es una prueba psicológica: es
+ * lo que hizo aquí.
  */
 import type { AvisoDado } from "./avisos-store";
 import type { Celda, HojaXlsx } from "@/lib/excel/escribir";
@@ -21,8 +22,12 @@ export const FACTORES = {
   numeros: ["Manejar números", "Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja, Las facturas y El corte del chofer; en Producto, La mezcla; en Compras, El conteo y ¿Cuántas pedimos?; en Operaciones y Reparto, La carga"],
   organizarse: ["Organizarse", "Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones y Reparto, La ruta; en Atención a clientes, Pedidos repetidos"],
   escribir: ["Escribir para que le entiendan", "Lo que traía cada correo, armado con frases o revisado por la IA; lo que se revisó la propia persona no cuenta. En Tiki Taka, contar su video claro y sin prometer de más. En Redes, El titular y El video; en Atención a clientes, La respuesta"],
+  seguimiento: ["Dar seguimiento", "Lo que le pidieron con fecha: contestarlo a tiempo, avisar que hacen falta más días o dejar que se pase"],
+  aclarar: ["Preguntar antes de decidir", "Cuando le pidieron algo y faltaba un dato: si lo consiguió antes de contestar, preguntando o con su equipo. Atinarle sin preguntar no cuenta ni a favor ni en contra"],
 } as const;
 export type Factor = keyof typeof FACTORES;
+/** De qué se puede decir algo en esta historia: los dos últimos solo existen donde hay pendientes con fecha. */
+export const factoresDe = (g: Pick<Guion, "bandeja">) => (Object.keys(FACTORES) as Factor[]).filter((f) => g.bandeja || (f !== "seguimiento" && f !== "aclarar"));
 /** De qué factor dice algo cada minijuego. Encontrar las piezas que salieron mal no dice nada de estos diez: solo se guarda. */
 export const DE_TALLER: Partial<Record<TallerId, Factor>> = { mezcla: "numeros", caja: "numeros", facturas: "numeros", memoria: "entenderse", necesita: "entenderse", titular: "escribir", video: "escribir", ruta: "organizarse", carga: "numeros", conteo: "numeros", pedir: "numeros", liquida: "numeros", repetidos: "organizarse", contesta: "escribir" };
 /** Con menos decisiones que estas, o todas en un mismo día, todavía no alcanza para saberlo. */
@@ -55,7 +60,7 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
   const o: Evidencia[] = [], solo = new Map<string, boolean>(), votos = votaciones(datos);
   for (const x of datos) {
     if (x.puesto !== p) continue;
-    const { tipo, dato: d, junta } = x, de = String(tipo === "ronda" ? d.juego : tipo === "taller" ? d.cual : junta ?? tipo), pon = (f: Factor, v: number) => { o.push({ f, v, dia: x.dia, de, x }); };
+    const { tipo, dato: d, junta } = x, de = String(tipo === "ronda" ? d.juego : tipo === "taller" || tipo === "asunto" ? d.cual : junta ?? tipo), pon = (f: Factor, v: number) => { o.push({ f, v, dia: x.dia, de, x }); };
     switch (tipo) {
       case "relevo": o.length = 0; solo.clear(); break;
       case "ronda":
@@ -94,6 +99,11 @@ export function evidencias(datos: Dato[], p: Puesto): Evidencia[] {
       case "puntual": { const t = n(d.tarde); pon("organizarse", t <= 5 ? 1 : t <= 15 ? 0.5 : 0); break; }
       case "dia": pon("organizarse", (si(d.llego) + si(d.termino) + si(d.entrego)) / 3); break;
       case "taller": { const f = DE_TALLER[d.cual as TallerId]; if (f) pon(f, !d.acerto ? 0 : d.intentos === 1 ? 1 : 0.6); break; }
+      case "asunto":
+        // Avisar que hacen falta más días también es cumplir. Pasárselo a quien sí sabía cuenta como haber preguntado.
+        if (d.hizo === "resolvio") { pon("seguimiento", d.pidio_tiempo ? 0.9 : 1); if (d.busco === true || (d.busco === false && !d.sirve)) pon("aclarar", si(d.busco)); }
+        else if (d.hizo === "vencio") pon("seguimiento", 0); else if (d.hizo === "hallo") pon("aclarar", 1);
+        break;
       case "publica": pon("escribir", d.texto === "claro" ? 1 : d.texto === "soso" ? 0.5 : 0); break;
       case "correo": if (d.reviso === "ia" || d.reviso === "frases") pon("escribir", (si(d.uno) + si(d.dos) + si(d.tres)) / 3); break;
     }
@@ -124,12 +134,12 @@ const mitad = (x: number[]) => (x.length ? x.sort((a, b) => a - b)[Math.floor((x
 /** Lo que escogió, con sus palabras: el número solo no le dice nada a quien abre el libro. */
 function escogio(g: Guion, x: Dato): string {
   const i = x.dato.opcion, a = x.junta ?? x.dato.acuerdo; if (typeof i !== "number") return "";
-  const de = x.tipo === "tarea" ? g.turnos[x.puesto][x.dia - 1]?.tarea.opciones : x.tipo === "visita" ? [false, true].map((casa) => g.visita?.(x.puesto, x.dia, casa)).find((w) => w?.id === x.dato.cual)?.opciones : a ? acuerdoDe(g, String(a))?.opciones : undefined;
+  const de = x.tipo === "tarea" ? g.turnos[x.puesto][x.dia - 1]?.tarea.opciones : x.tipo === "visita" ? [false, true].map((casa) => g.visita?.(x.puesto, x.dia, casa)).find((w) => w?.id === x.dato.cual)?.opciones : x.tipo === "asunto" ? g.bandeja?.find((y) => y.id === x.dato.cual)?.opciones : a ? acuerdoDe(g, String(a))?.opciones : undefined;
   return de?.[i]?.texto ?? "";
 }
 /** El libro que baja quien guía: resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto tarda cada quien en volver. */
 export function hojas(club: string, g: Guion, apodos: Partial<Record<Puesto, string>>, datos: Dato[], avisos: AvisoDado[] = [], historia = "", faltas?: Partial<Record<Puesto, number[]>>): HojaXlsx[] {
-  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), cuentan = sinFaltas(datos, faltas), r = new Map(gente.map((p) => [p, medir(cuentan, p)])), f = Object.keys(FACTORES) as Factor[], quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
+  const gente = LISTA_PUESTOS.filter((p) => apodos[p]), cuentan = sinFaltas(datos, faltas), r = new Map(gente.map((p) => [p, medir(cuentan, p)])), f = factoresDe(g), quien = gente.map((p) => `${apodos[p]} (${g.puestos[p].nombre})`);
   // Si un puesto cambió de persona, lo de antes sale con el apodo de quien lo hizo.
   const era = new Map<Dato, string>(), hoy = { ...apodos }; for (const x of [...datos].reverse()) { era.set(x, hoy[x.puesto] ?? g.puestos[x.puesto].nombre); if (x.tipo === "relevo") hoy[x.puesto] = String(x.dato.antes ?? "") || undefined; }
   const claves = [...new Set(datos.flatMap((x) => Object.keys(x.dato)))].filter((k) => k !== "acuerdo" && k !== "antes").sort(), fin = datos.filter((x) => x.tipo === "junta_termina"), juntas = [...new Set(fin.map((x) => x.junta))];

@@ -16,7 +16,7 @@ import { azar, frasesDe } from "./academia-robots";
 const HUELLAS: Record<Guion["tipo"], Record<number, string>> = {
   club: { 1: "e3fff91b4b3a2187" },
   empresa: { 1: "478ef34b6643048c" },
-  distribuidora: { 1: "ee2dd1eee0c1ad4f" },
+  distribuidora: { 1: "2df365f36784584c" },
 };
 
 const T0 = Date.UTC(2027, 0, 11, 20);
@@ -42,6 +42,8 @@ function corre(o: Origen, w: number): unknown {
       if (arma) haz(p, { a: "arma", frases: frasesDe(arma, bien) }); else if (escribe) e = mandarEscrito(e, p, bien).e;
       else for (const k of [i, (i + 1) % 3, (i + 2) % 3]) if (haz(p, { a: "tarea", i: k })) break;
       const v = g.visita?.(p, d + 1, e.jugadores[p]!.lugar === "casa"); if (v) haz(p, { a: "visita", i: Math.floor(az() * v.opciones.length) });
+      // Con los pendientes: uno de cada cuatro se queda sin contestar, para que también cuente lo que pasa cuando se pasa la fecha.
+      for (const a of g.bandeja ?? []) if (e.asuntos?.[a.id]?.de === p && !e.asuntos[a.id].fin && (a.dia + w + a.id.length) % 4) { if (a.falta && a.dia === d + 1) haz(p, { a: "asunto", id: a.id, hace: "preguntar" }); else haz(p, { a: "asunto", id: a.id, hace: "resolver", i: (a.sirve + w) % 3 }); }
       haz(p, { a: "reporte", contar: e.jugadores[p]!.hechos.flatMap((_, k) => ((k + w) % 2 ? [] : [k])) });
     }
     if (e.fase === "abierto") e = cerrarDia(e, T0);
@@ -51,7 +53,7 @@ function corre(o: Origen, w: number): unknown {
 }
 const huella = (os: Origen[]) => {
   const h = createHash("sha256");
-  for (const o of os) { const g = guionDe(o), az = azar(o.semilla); h.update(hueso([g.dias, g.empieza, g.debe ?? 0, g.turnos, g.acuerdos, g.titulares, g.listas.length, g.pings, g.problemas.map((p) => p(az))])); for (const w of [0, 1, 2]) h.update(hueso(corre(o, w))); }
+  for (const o of os) { const g = guionDe(o), az = azar(o.semilla); h.update(hueso([g.dias, g.empieza, g.debe ?? 0, g.turnos, g.acuerdos, g.titulares, g.listas.length, g.pings, g.problemas.map((p) => p(az)), ...(g.bandeja ? [g.bandeja] : [])])); for (const w of [0, 1, 2]) h.update(hueso(corre(o, w))); }
   return h.digest("hex").slice(0, 16);
 };
 

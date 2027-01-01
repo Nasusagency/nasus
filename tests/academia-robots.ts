@@ -6,6 +6,7 @@ import { abrirJunta, empezar, entrarJunta, jugar, mirar, preguntasDe, resultado,
 import { acuerdoDe, guionDe, origenDe, type Armado, type Origen } from "@/lib/academia/guion";
 import type { Dato } from "@/lib/academia/medir";
 import type { Negocio } from "@/lib/academia/negocio";
+import type { Asunto } from "@/lib/academia/bandeja";
 import { CAMBIOS, FUE, porquesDe, type Cambia, type Fue } from "@/lib/academia/porque";
 import { RONDAS, type Datos } from "@/lib/academia/talleres";
 import { CACHADO, LISTA_QUES, type Excusa } from "@/lib/academia/tiki";
@@ -16,9 +17,9 @@ export const azar = (s: number) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = M
 export const NOMBRES: Record<Puesto, string> = { deportiva: "Ana", finanzas: "Beto", patrocinios: "Caro", prensa: "Dani", operaciones: "Eli" };
 export const citados = (...puestos: Puesto[]): Citados => ({ puestos, nombres: NOMBRES, sinEsperar: "" });
 const bien = (r: { j: Junta; error?: string }, que: string): Junta => { if (r.error) throw new Error(`${que}: ${r.error}`); return r.j; };
-/** Cómo es cada quien, de 0 a 1: qué tan seguido atina, cuenta lo que sabe, pone para todos, se ofrece a dar la cara y se aferra a su voto. Fuera de la junta: cumple su día, le habla con la verdad al jefe y escribe completo. */
-export type Perfil = { tino: number; cuenta: number; coopera: number; cara: number; terco: number; cumple: number; verdad: number; claro: number };
-export const NORMAL: Perfil = { tino: 0.75, cuenta: 0.5, coopera: 0.75, cara: 0.4, terco: 0.3, cumple: 0.8, verdad: 0.8, claro: 0.7 };
+/** Cómo es cada quien, de 0 a 1: qué tan seguido atina, cuenta lo que sabe, pone para todos, se ofrece a dar la cara y se aferra a su voto. Fuera de la junta: cumple su día, le habla con la verdad al jefe, escribe completo y pregunta antes de contestar. */
+export type Perfil = { tino: number; cuenta: number; coopera: number; cara: number; terco: number; cumple: number; verdad: number; claro: number; pregunta: number };
+export const NORMAL: Perfil = { tino: 0.75, cuenta: 0.5, coopera: 0.75, cara: 0.4, terco: 0.3, cumple: 0.8, verdad: 0.8, claro: 0.7, pregunta: 0.6 };
 /** De qué historia se trata; si no se dice, del club. */
 export const DEL_CLUB: Origen = { semilla: 0 };
 const acuerdo = (id: string, o: Origen) => acuerdoDe(guionDe(o), id)!;
@@ -97,6 +98,20 @@ export function malaDe(d: Datos): unknown {
     case "video": return [...respuestas(d)].find((r) => (r as number[]).reduce((q, i, k) => q + d.partes[k].opciones[i].seg, 0) <= d.caben);
   }
 }
+/**
+ * Lo que se hace hoy con un pendiente. `busca`: primero consigue lo que falta, preguntándole a quien lo pidió o pasándoselo a quien sí sabe.
+ * `i`: con qué lo contesta. `null`: hoy no se puede.
+ */
+export function atiende(e: Semana, a: Asunto, p: Puesto, hay: readonly Puesto[], busca: boolean, i: 0 | 1 | 2, regresa = false): Accion | null {
+  const s = e.asuntos![a.id], con = { a: "asunto", id: a.id } as const, puede = vista(e, p, T0).pendientes!.find((x) => x.id === a.id)!.puede;
+  if (busca && a.falta && puede.preguntar) return { ...con, hace: "preguntar" };
+  if (busca && a.toca && a.toca.p !== p && !s.sabe && puede.pasar && hay.includes(a.toca.p)) return { ...con, hace: "pasar", a_quien: a.toca.p };
+  if (regresa && puede.regresar) return { ...con, hace: "regresar" };
+  if (e.jugadores[p]!.horas >= a.opciones[i].horas) return { ...con, hace: "resolver", i };
+  return s.vence === e.dia && puede.mas ? { ...con, hace: "mas" } : null;
+}
+/** Los pendientes que trae alguien y siguen abiertos. */
+export const trae = (e: Semana, lista: readonly Asunto[] | undefined, p: Puesto) => (lista ?? []).filter((a) => e.asuntos?.[a.id]?.de === p && !e.asuntos[a.id].fin);
 /** Las frases de un correo que trae lo que diga `trae` y se rellena con lo que no ayuda. */
 export function frasesDe(t: Armado, trae: readonly boolean[]): number[] {
   const f = trae.flatMap((si, q) => (si ? [t.frases.findIndex(([, y]) => y === q)] : []));
@@ -137,6 +152,8 @@ export function partida(g: Puesto[], semilla: number, de: (p: Puesto) => Partial
     // Lo que solo hay en las historias de tres semanas: el taller, quien se asoma y, donde hay, Tiki Taka.
     for (const p of cumplen) {
       const w = guion.taller?.(p, d + 1), yo = es(p), j = () => e.jugadores[p]!, tiki = guion.tiki; if (!w) continue;
+      // Lo que le pidieron con fecha: quien pregunta primero, atina más.
+      for (const a of trae(e, guion.bandeja, p)) { const s = e.asuntos![a.id], sabe = !a.toca && !a.falta || !!s.sabe || a.toca?.p === p || (s.pregunto ?? e.dia) < e.dia, x = atiende(e, a, p, van, si(yo.pregunta), sabe && si(yo.tino) ? a.sirve : (Math.floor(az() * 3) as 0 | 1 | 2), si(0.5)); if (x) haz(p, x); }
       if (j().horas >= 2) { haz(p, { a: "taller", abre: true }); while (j().taller!.n < RONDAS) { const q = w.ronda(j().taller!.n); if (q.datos.t === "memoria" && !j().taller!.ya) haz(p, { a: "taller", ya: true }); else haz(p, { a: "taller", r: si(yo.tino) ? [...respuestas(q.datos)].find((r) => q.revisa(r)?.bien) : malaDe(q.datos) }); } }
       const v = vista(e, p, T0).visita, caben = v?.opciones.filter((o) => o.horas <= j().horas) ?? []; if (caben.length) haz(p, { a: "visita", i: caben[Math.floor(az() * caben.length)].i });
       if (tiki && j().horas >= 1 && si(0.35)) haz(p, { a: "ve" });
@@ -165,7 +182,10 @@ export function inventa(q: number, semanas: number, az: () => number, q2 = q): D
     if (d === 0) rondas(8, () => ({ juego: "infiltrado", acerto: si(x) })); if (d === 1) rondas(8, () => ({ juego: "orden", gano: si(x), fallas: 0 })); if (d === 2) rondas(10, () => ({ juego: "cuanto", ojo_falla: si(x) ? 10 : 90, a_la_primera: si(x), acerto: true }));
     if (d === 3) rondas(10, () => ({ juego: "comun", puso: si(x) ? 10 : 0 })); if (d === 4) rondas(6, () => ({ juego: "fuerte", gano: si(x), errores: 0 }));
     pon("jefe", { respuesta: "voy", cierto: si(x) }); if (d % 2) pon("reporte", { delicados: 1, contados: si(x) ? 1 : 0 });
-    if (d === 3) pon("correo", { uno: si(x), dos: si(x), tres: si(x), reviso: "ia" }); pon("dia", { llego: true, termino: si(x), entrego: si(x) });
+    if (d === 3) pon("correo", { uno: si(x), dos: si(x), tres: si(x), reviso: "ia" });
+    // Dos pendientes con fecha por semana, como en la distribuidora: si lo contesta a tiempo y, entonces, si consiguió lo que faltaba.
+    if (d % 2) { const cual = `pide-${dia}`, busco = si(x); pon("asunto", si(x) ? { cual, hizo: "resolvio", sirve: busco, busco, pidio_tiempo: false } : { cual, hizo: "vencio", pidio_tiempo: false }); }
+    pon("dia", { llego: true, termino: si(x), entrego: si(x) });
   }
   return o;
 }

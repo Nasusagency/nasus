@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
-import { DIAS_DISTINTOS, FACTORES, SUFICIENTES, evidencias, hojas, medir, type Dato, type Factor } from "@/lib/academia/medir";
+import { DIAS_DISTINTOS, FACTORES, SUFICIENTES, evidencias, factoresDe, hojas, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { CLUB } from "@/lib/academia/club";
 import { ACUERDOS } from "@/lib/academia/semana-historia";
 import { NORMAL, grupo, junta, type Perfil } from "./academia-robots";
@@ -68,7 +68,7 @@ test("lo que se mide distingue a quien actúa distinto, y no se mueve en lo que 
 
 test("el libro: resumen, juntas y una decisión por renglón, con apodos y sin fórmulas", () => {
   const datos = juntas(3, () => NORMAL), h = hojas("=2+2 FC", CLUB, Object.fromEntries(LISTA_PUESTOS.map((p) => [p, `A-${p}`])), datos.map((x) => ({ ...x, creado_at: "2027-01-05T03:30:00Z" })));
-  assert.deepEqual(h.map((x) => x.nombre), ["Resumen", "Juntas", "Decisiones", "Avisos"]); assert.equal(h[0].filas.filter((x) => F.some((f) => FACTORES[f][0] === x[0])).length, F.length * 3); assert.equal(h[1].filas.length, 1 + 6); assert.equal(h[2].filas.length, 1 + datos.length);
+  assert.deepEqual(h.map((x) => x.nombre), ["Resumen", "Juntas", "Decisiones", "Avisos"]); assert.equal(h[0].filas.filter((x) => F.some((f) => FACTORES[f][0] === x[0])).length, factoresDe(CLUB).length * 3); assert.equal(h[1].filas.length, 1 + 6); assert.equal(h[2].filas.length, 1 + datos.length);
   // El número de la opción no le dice nada a quien abre el libro: al lado va lo que decía.
   const que = h[2].filas[0].indexOf("Qué escogió"); for (const [i, x] of datos.entries()) assert.equal(!!h[2].filas[i + 1][que], typeof x.dato.opcion === "number", JSON.stringify(x)); const votos = new Set(datos.flatMap((x, i) => (x.tipo === "voto" ? [h[2].filas[i + 1][que]] : []))); assert.ok(votos.size > 3);
   assert.equal(h[2].filas[1][1], "2027-01-04 21:30", "hora de México"); for (const x of h) for (const y of x.filas) for (const z of y) assert.ok(z === null || z === undefined || ["string", "number"].includes(typeof z), typeof z);

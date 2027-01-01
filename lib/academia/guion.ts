@@ -4,6 +4,7 @@
  * venden, dónde y cómo la encuentran.
  * El motor (`semana.ts`) no sabe de qué trata la historia. Trae los secretos de todos: solo lo usa el servidor.
  */
+import type { Asunto } from "./bandeja";
 import type { Medidas, Nivel, Partido, Puesto } from "./futbol";
 import type { Clima } from "./empresa-mundo";
 import type { Escena } from "./fotos";
@@ -95,6 +96,8 @@ export type Guion = {
   pings: readonly Ping[];
   /** El minijuego de cada puesto, uno al día. Sin esto, el puesto solo tiene su pendiente. */
   taller?: (p: Puesto, dia: number) => Taller;
+  /** Lo que la gente le va pidiendo a cada puesto, con fecha. Sin esto no hay lista de pendientes. */
+  bandeja?: readonly Asunto[];
   /** Quién se asoma sin avisar cuando ya hizo algo. `casa`: hoy trabaja desde ahí. */
   visita?: (p: Puesto, dia: number, casa: boolean) => Visita;
   /** Tiki Taka: los videos de cada día y lo que puede subir el equipo. */

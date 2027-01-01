@@ -99,6 +99,22 @@ export const DICE: Record<Factor, Dice> = {
     hazlo: "Antes de mandar un mensaje, revisa que diga qué pasó, qué necesitas y para cuándo.",
     casa: "Pídele que escriba por ti un mensaje de verdad: una invitación, una queja o una duda.",
   },
+  seguimiento: {
+    nombre: igual("Dar seguimiento"),
+    alto: ["Lo que te pidieron con fecha, casi siempre lo contestaste a tiempo.", "Lo que le pidieron con fecha, casi siempre lo contestó a tiempo."],
+    medio: ["No todo lo que te pidieron con fecha lo contestaste a tiempo.", "No todo lo que le pidieron con fecha lo contestó a tiempo."],
+    bajo: ["A varias cosas que te pidieron se les pasó la fecha.", "A varias cosas que le pidieron se les pasó la fecha."],
+    hazlo: "Cuando digas «yo lo hago», di también qué día. Y si no vas a llegar, avisa antes.",
+    casa: "Pídele algo con fecha, no «cuando puedas». Y no se lo recuerdes.",
+  },
+  aclarar: {
+    nombre: igual("Preguntar antes de decidir"),
+    alto: ["Cuando faltaba un dato, casi siempre lo conseguiste antes de contestar.", "Cuando faltaba un dato, casi siempre lo consiguió antes de contestar."],
+    medio: ["Cuando faltaba un dato, a veces lo conseguiste antes de contestar y a veces no.", "Cuando faltaba un dato, a veces lo consiguió antes de contestar y a veces no."],
+    bajo: ["Casi siempre contestaste sin buscar el dato que faltaba.", "Casi siempre contestó sin buscar el dato que faltaba."],
+    hazlo: "Antes de decir que sí a algo, haz una pregunta más: ¿cuánto?, ¿cuándo? o ¿para quién?",
+    casa: "Pídele algo sin decirle todo y espera a ver qué te pregunta.",
+  },
 };
 
 const veces = (n: number) => (n === 1 ? "una vez" : `${n} veces`);
@@ -145,6 +161,14 @@ export const PASO = {
   falto: ["Ese día no llegaste.", "Ese día no llegó."],
   sinEntregar: ["No alcanzaste a entregar tu día.", "No alcanzó a entregar su día."],
   entrego: ["Terminaste y entregaste todo.", "Terminó y entregó todo."],
+  contesto: ["Lo contestaste antes de que venciera.", "Lo contestó antes de que venciera."],
+  aviso: ["Avisaste que te hacían falta más días y cumpliste.", "Avisó que le hacían falta más días y cumplió."],
+  vencio: ["Se te pasó la fecha.", "Se le pasó la fecha."],
+  pregunto: ["Preguntaste lo que faltaba antes de contestar.", "Preguntó lo que faltaba antes de contestar."],
+  busco: ["El dato que faltaba lo sabía alguien de tu equipo y lo conseguiste.", "El dato que faltaba lo sabía alguien de su equipo y lo consiguió."],
+  hallo: ["No tenías el dato y se lo pasaste a quien sí.", "No tenía el dato y se lo pasó a quien sí."],
+  sinPreguntar: ["Contestaste sin preguntar y no era lo que necesitaban.", "Contestó sin preguntar y no era lo que necesitaban."],
+  regreso: ["Te pasaron algo y lo regresaste con lo que sabías.", "Le pasaron algo y lo regresó con lo que sabía."],
 } as const satisfies Record<string, Par>;
 export const CUANTAS = {
   infiltrado: (n: number): Par => [`Descubriste al infiltrado ${veces(n)}.`, `Descubrió al infiltrado ${veces(n)}.`],

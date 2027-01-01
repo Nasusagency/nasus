@@ -8,10 +8,11 @@ import { LISTA_PUESTOS, type Puesto } from "@/lib/academia/futbol";
 import { guionDe, type Acuerdo, type Tarea } from "@/lib/academia/guion";
 import { FACTORES, hojas, medir, type Dato, type Factor } from "@/lib/academia/medir";
 import { nombreDe, type Negocio } from "@/lib/academia/negocio";
+import type { Asunto } from "@/lib/academia/bandeja";
 import { resultado } from "@/lib/academia/resultado";
 import { abrirDia, actuar, cerrarDia, cerrarPorJunta, entrar, nuevaSemana, pidePermiso, sinCasa, vista, vistaGuia, type Accion, type Semana } from "@/lib/academia/semana";
 import { RONDAS } from "@/lib/academia/talleres";
-import { NOMBRES, azar, frasesDe, malaDe, partida, respuestas, type Perfil } from "./academia-robots";
+import { NOMBRES, atiende, azar, frasesDe, malaDe, partida, respuestas, trae, type Perfil } from "./academia-robots";
 
 /** Lo que cambia de una historia a otra. */
 export type Historia = {
@@ -21,6 +22,8 @@ export type Historia = {
   al: (az: () => number, problema?: string) => Negocio;
   /** Sus acuerdos como están escritos, sin revolver. */
   crudos: (n: Negocio, nombre: string) => readonly Acuerdo[];
+  /** Igual, lo que le piden a cada puesto, si la historia lo tiene. */
+  pide?: (n: Negocio, nombre: string) => readonly Omit<Asunto, "sirve">[];
 };
 
 const T0 = Date.UTC(2027, 0, 11, 20);
@@ -52,6 +55,11 @@ export function juega(h: Historia, semilla: number, empresa: Negocio, m: Modo, g
       assert.equal(r.error, undefined, a.id); e = { ...r.e, ev: undefined };
     }
     mira(e);
+    // Quien cuida consigue primero lo que falta; lo fácil es dejarlo para mañana, y mañana ya se pasó.
+    for (const p of gente) for (const a of trae(e, g.bandeja, p)) {
+      const k = m.escoge(az); if (k === 2 && az() < 0.8) continue;
+      const i = a.opciones.findIndex((o) => o.texto === h.pide!(empresa, e.club.nombre).find((y) => y.id === a.id)!.opciones[k].texto) as 0 | 1 | 2, x = atiende(e, a, p, gente, !k, i, az() < 0.5); if (x) { haz(p, x); mira(e); }
+    }
     for (const p of gente) if (j(p).horas >= 2) {
       const w = g.taller!(p, d); haz(p, { a: "taller", abre: true }); mira(e);
       while (j(p).taller!.n < RONDAS) { const q = w.ronda(j(p).taller!.n); if (q.datos.t === "memoria" && !j(p).taller!.ya) haz(p, { a: "taller", ya: true }); else haz(p, { a: "taller", r: az() < m.tino ? [...respuestas(q.datos)].find((r) => q.revisa(r)?.bien) : malaDe(q.datos) }); }
@@ -79,14 +87,14 @@ export function pruebaPartidas(h: Historia) {
 
   test("a nadie le llega lo que solo sabe otra persona, lo que va a pasar ni la respuesta de nada", () => {
     // Claves que solo existen en el servidor. `trae` y `si` sí viajan: es lo que le faltó a su correo, ya mandado.
-    const prohibidas = /"(llave|otras|pidio|semilla|efecto|bandera|banderas|buenas|duele|clase|sin|revisa|porque|niveles|delicados|jugadores|injusto|deuda|como":"(?!junta|solo|becario|nadie))"/, junto = (x: unknown) => JSON.stringify(x).slice(1, -1);
-    let vistas = 0; for (const [s, problema] of [[1, h.problemas[0]], [2, h.problemas[4]]] as const) {
+    const prohibidas = /"(llave|otras|pidio|semilla|efecto|bandera|banderas|buenas|duele|clase|sin|revisa|porque|niveles|delicados|jugadores|injusto|deuda|sirve|toca|falta|tarde|como":"(?!junta|solo|becario|nadie))"/, junto = (x: unknown) => JSON.stringify(x).slice(1, -1);
+    let vistas = 0, pendientes = 0; for (const [s, problema] of [[1, h.problemas[0]], [2, h.problemas[4]]] as const) {
       const empresa = h.al(azar(s + 700), problema);
       juega(h, s + 60, empresa, AZAR, LISTA_PUESTOS, (e) => {
         if (e.fase === "final") return; const g = guionDe(e), d = e.dia - 1, sale = (de: string, V: string, texto: string | undefined, que: string) => assert.ok(!texto || !V.includes(junto(texto)), `día ${e.dia}, a ${de} le llega ${que}: ${texto}`);
         const guia = JSON.stringify(vistaGuia(e)); assert.doesNotMatch(guia, /"(llave|firma|jefe|cierto|hechos|sabes|notas|semilla|banderas|deuda)"/);
         for (const p of LISTA_PUESTOS) {
-          const v = vista(e, p, T0), V = JSON.stringify(v), suyas = new Set(v.notas.map((n) => n.texto)), j = e.jugadores[p]!; vistas++;
+          const v = vista(e, p, T0), V = JSON.stringify(v), pend = v.pendientes ?? [], suyas = new Set([...v.notas.map((n) => n.texto), ...pend.flatMap((x) => (x.sabes ? [x.sabes.dice] : []))]), j = e.jugadores[p]!; vistas++;
           assert.equal(V.match(prohibidas), null, `${p}: ${V.match(prohibidas)}`); assert.deepEqual(V.match(/"firma":"\d+"/g), [`"firma":"${j.firma}"`]); assert.equal(/"debe":/.test(V), p === "finanzas" && !!j.lugar);
           for (const q of LISTA_PUESTOS) {
             for (const [k, t] of g.turnos[q].entries()) {
@@ -101,13 +109,19 @@ export function pruebaPartidas(h: Historia) {
             for (const [q, t] of Object.entries(a.sabes)) if (q !== p || a.dia !== e.dia) { sale(p, V, t, `lo que sabe ${q}`); sale("quien guía", guia, t, `lo que sabe ${q}`); }
             if (a.dia > e.dia) sale(p, V, a.cuerpo, "un acuerdo de otro día"); if (a.dia === e.dia && !e.acuerdos[a.id].cerrado) for (const o of a.opciones) sale(p, V, o.paso, "lo que va a pasar con un acuerdo");
           }
+          // De un pendiente: solo los suyos, sin decir que falta algo ni qué va a pasar. Lo que sabe otro puesto, cuando ya se lo contaron.
+          for (const a of g.bandeja ?? []) {
+            const x = pend.find((y) => y.id === a.id), s = e.asuntos?.[a.id]; if (x) { assert.ok(x.de === a.de && (s!.de === p || a.p === p)); pendientes++; } else for (const t of [a.dice, a.ves]) sale(p, V, t, "un pendiente que no es suyo");
+            if (!x?.pregunta?.contesta) sale(p, V, a.falta?.dice, "lo que no ha preguntado"); if (a.toca && !suyas.has(a.toca.sabe)) sale(p, V, a.toca.sabe, "lo que sabe otro puesto de un pendiente");
+            if (!x?.fin) for (const o of a.opciones) sale(p, V, o.paso, "lo que va a pasar con un pendiente"); if (s?.fin?.opcion !== null) sale(p, V, a.tarde.paso, "qué pasa si se le pasa la fecha"); for (const t of [a.dice, a.falta?.dice, a.toca?.sabe]) sale("quien guía", guia, t, "un pendiente");
+          }
           for (const t of g.titulares) if (t.dia > e.dia) sale(p, V, t.nota, "un titular de otro día");
           if (v.visita?.opciones.length) for (const o of [false, true].flatMap((casa) => g.visita!(p, e.dia, casa)?.opciones ?? [])) sale(p, V, o.paso, "lo que va a pasar con la visita");
           assert.ok(!v.equipo.some((o) => Object.keys(o).some((k) => !["puesto", "cargo", "apodo", "lugar", "listo"].includes(k)))); assert.doesNotMatch(JSON.stringify(v.tiki ?? {}), /"(claro|exagerado|soso)"/);
         }
       });
     }
-    assert.ok(vistas > 1_000, String(vistas));
+    assert.ok(vistas > 1_000, String(vistas)); if (h.pide) assert.ok(pendientes > 300, String(pendientes));
   });
 
   test("con una, dos, tres o cinco personas nadie se atora: los quince días pasan y todo queda decidido por alguien", () => {
@@ -141,9 +155,9 @@ export function pruebaPartidas(h: Historia) {
   });
 
   test("tres semanas distinguen a quien actúa distinto, también en lo que solo hay en estas historias", () => {
-    const poco: Partial<Perfil> = { tino: 0.15, cuenta: 0.1, claro: 0.1, cumple: 0.3, terco: 0.1 }, mucho: Partial<Perfil> = { tino: 0.95, cuenta: 0.9, claro: 0.95, cumple: 1, terco: 0.9 }, dif = new Map<Factor, number[]>();
+    const poco: Partial<Perfil> = { tino: 0.15, cuenta: 0.1, claro: 0.1, cumple: 0.3, terco: 0.1, pregunta: 0.05 }, mucho: Partial<Perfil> = { tino: 0.95, cuenta: 0.9, claro: 0.95, cumple: 1, terco: 0.9, pregunta: 0.95 }, dif = new Map<Factor, number[]>();
     for (const s of [1, 2]) { const [a, b]: Puesto[] = s === 1 ? ["prensa", "operaciones"] : ["patrocinios", "deportiva"], { datos } = partida([...LISTA_PUESTOS], s + 60, (p) => (p === a ? poco : p === b ? mucho : {}), 0, h.al(azar(s + 700))), x = medir(datos, a), y = medir(datos, b); for (const f of Object.keys(FACTORES) as Factor[]) if (x[f].valor !== null && y[f].valor !== null) dif.set(f, [...(dif.get(f) ?? []), y[f].valor! - x[f].valor!]); }
-    for (const f of ["entenderse", "compartir", "escribir", "organizarse", "sostener", "numeros"] as const) assert.ok(dif.get(f)?.every((d) => d > 12), `${f}: ${dif.get(f)}`);
+    if (process.env.VER) console.log(Object.fromEntries(dif)); for (const f of ["entenderse", "compartir", "escribir", "organizarse", "sostener", "numeros", ...(h.pide ? (["seguimiento", "aclarar"] as const) : [])] as const) assert.ok(dif.get(f)?.every((d) => d > 12), `${f}: ${dif.get(f)}`);
   });
 
   test("ni el orden ni el número delatan cuál conviene: en cada partida salen en otro lugar", () => {

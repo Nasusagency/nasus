@@ -4,10 +4,12 @@
  * y la misma empresa sale igual. Entra y sale el mismo dinero que en `empresa.ts`, para que las dos cuesten lo mismo de sacar adelante.
  */
 import { dado, revuelve, tope } from "./azar";
+import { asuntoRevuelto } from "./bandeja";
 import { DIAS, acuerdoRevuelto, avance, cobraHoy, cubreElBanco, cuenta, diaRevuelto, mueveCaja, nadieDecidio, seVaPasando, tiene, type Cuenta, type Mueve } from "./empresa-motor";
 import { Mayus } from "./empresa-mundo";
 import { acuerdosDeD } from "./distribuidora-acuerdos";
 import { atencion } from "./distribuidora-atencion";
+import { bandejaDeD } from "./distribuidora-bandeja";
 import { compras } from "./distribuidora-compras";
 import { finanzasD } from "./distribuidora-finanzas";
 import { genteD, mundoDeD, type Distribuidora, type EncargoId, type MundoD } from "./distribuidora-mundo";
@@ -186,7 +188,10 @@ function cierre(e: E, x: MundoD): Cierre {
 }
 
 export function guionDeDistribuidora(semilla: number, d: Distribuidora, nombre: string): Guion {
-  const x = mundoDeD(d, nombre), q = genteD(x), cuentas = cuentasDe(x), acuerdos = acuerdosDeD(x).map((a) => acuerdoRevuelto(semilla, a)), turno = (p: Puesto, dias: readonly Dia[]) => dias.map((y, i) => diaRevuelto(semilla, `${p}${i + 1}`, y)), { m, debe } = EMPIEZA[x.problema];
+  const x = mundoDeD(d, nombre), q = genteD(x), cuentas = cuentasDe(x), acuerdos = acuerdosDeD(x).map((a) => acuerdoRevuelto(semilla, a)), { m, debe } = EMPIEZA[x.problema], bandeja = bandejaDeD(x, q).map((a) => asuntoRevuelto(semilla, a));
+  /** Lo que le falta a un pendiente y sabe otro puesto: le llega ese mismo día, con sus mensajes. */
+  const sabe = (p: Puesto, dia: number) => bandeja.flatMap((a) => (a.dia === dia && a.toca?.p === p ? [{ de: a.toca.de, texto: a.toca.sabe }] : []));
+  const turno = (p: Puesto, dias: readonly Dia[]) => dias.map((y, i) => diaRevuelto(semilla, `${p}${i + 1}`, { ...y, notas: [...y.notas, ...sabe(p, i + 1)] }));
   return {
     tipo: "distribuidora", semilla, jefe: q.jefe, dias: DIAS, empieza: m, ...(debe ? { debe } : {}),
     puestos: {
@@ -197,7 +202,7 @@ export function guionDeDistribuidora(semilla: number, d: Distribuidora, nombre: 
     cuenta: `es una distribuidora inventada que les lleva ${x.cosas} a ${x.las} ${x.de}. Llevaba 18 años trabajando de memoria, y había tres semanas para ordenarla y entregar su pedido más grande.`,
     cuadro: { lugar: d.lugar, clima: x.clima, dibujo: x.dibujo, cosas: "cajas", bodega: true },
     turnos: { deportiva: turno("deportiva", compras(x, q)), finanzas: turno("finanzas", finanzasD(x, q)), patrocinios: turno("patrocinios", ventasD(x, q)), prensa: turno("prensa", atencion(x, q)), operaciones: turno("operaciones", reparto(x, q)) },
-    acuerdos, titulares: pizarronDe(x), listas: listasDeD(x), problemas: problemasDeD(x), pings: pingsDeD(x),
+    acuerdos, bandeja, titulares: pizarronDe(x), listas: listasDeD(x), problemas: problemasDeD(x), pings: pingsDeD(x),
     taller: (p, dia) => tallerDeD(x, semilla, p, dia), visita: (p, dia, casa) => { const w = visitaDeD(x, semilla, p, dia, casa); return { ...w, opciones: revuelve(dado(semilla, `asoma ${w.id}`), w.opciones) }; },
     pedido: (e) => pedido(e, x), noche: (e, n) => noche(e, n, x, cuentas, acuerdos), compromisos, cierre: (e) => cierre(e, x),
   };

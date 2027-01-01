@@ -104,10 +104,19 @@ export function atencion(x: MundoD, q: GenteD): readonly Dia[] {
     },
     {
       notas: [oye("En la oficina", "Chela hojeó el manual nuevo. Se detuvo en la página 4 y lo dejó en la mesa, muy derechito.")],
-      tarea: elige(q.jefe, "Ya escribí la hoja para los clientes", "Hay que explicar en una hoja cómo se pide ahora. Don Rubén escribió tres, por los dos lados.",
-        o("Probar versiones con cinco clientes antes de imprimir", 4, { aficion: 5, confianza: 1 }, "El primero la leyó al revés. La quinta versión la entendió un niño de ocho años."),
-        o("Poner el teléfono y el horario", 1, { aficion: 1 }, "Se entiende. No dice para qué."),
-        o("Imprimir las tres hojas de Don Rubén", 1, { aficion: -1 }, "Empiezan con la historia de su abuelo.")),
+      tarea: arma("Los clientes", "¿Cómo se pide ahora?", "Hay que explicarlo en una hoja. Don Rubén ya escribió tres, por los dos lados. Empiezan con la historia de su abuelo.",
+        "Escríbela de nuevo. Tiene que caber en media hoja y entenderse a la primera.", ["Dice cómo se pide", "Dice hasta qué hora", "Dice qué hacer si no se puede"], [
+          ["Para pedir, mande un mensaje con tres cosas: qué quiere, cuántas cajas y para qué día.", 0],
+          ["Pida antes de las cuatro. Lo que llegue después entra al día siguiente.", 1],
+          ["¿No puede por mensaje? Llame y pregunte por Meche.", 2],
+          ["Todo empezó con mi abuelo y una carretilla.", "paja"],
+          ["Nos renovamos para servirle mejor.", "paja"],
+          ["Ya no se reciben pedidos como antes.", "mal"],
+          ["Para cualquier duda, consulte el sistema.", "mal"],
+        ],
+        [{ aficion: 5, confianza: 1 }, "Un niño de ocho años la leyó en voz alta y le explicó a su mamá cómo se pide."],
+        [{ aficion: 1 }, "Se entiende casi todo. Por lo que falta llamaron once."],
+        [{ aficion: -1, confianza: -1 }, "Alguien la usó para envolver un foco."]),
     },
     {
       notas: [n("Una clienta", "Si se van a dedicar a los grandes, díganmelo con tiempo. No me ofendo. Nada más necesito saber.")],
@@ -125,10 +134,19 @@ export function atencion(x: MundoD, q: GenteD): readonly Dia[] {
     },
     {
       notas: [n(q.meche, "Hoy contesto yo. Con mi nombre.")],
-      tarea: elige(q.elvira, "¿Es cierto lo que dicen?", "Dicen que ahora nada más les van a vender a los grandes. Yo prefiero preguntar.",
-        o("Contarle lo que se decide hoy y preguntarle qué haría", 3, { confianza: 6 }, "Lo pensó un rato. «Yo no pondría todos los huevos con una sola señora», dijo."),
-        o("Decirle que no se preocupe", 1, { aficion: 2 }, "«Cuando me dicen eso me preocupo», contestó."),
-        o("«Para nada, ¿quién le dijo eso?»", 1, { aficion: 1, confianza: -3 }, "Colgó despacito. Ya se lo habían contado en dos lados.")),
+      tarea: arma(q.elvira, "¿Es cierto lo que dicen?", "Dicen que ahora nada más les van a vender a los grandes. Yo prefiero preguntar.",
+        "Contéstale. Se decide hoy, y todavía no sabes cómo va a quedar.", ["Contesta lo que preguntó", "Dice qué falta por saber", "Dice cuándo le avisa, pase lo que pase"], [
+          ["Sí nos lo propusieron: venderle todo a una sola cadena.", 0],
+          ["Lo decidimos hoy. Todavía no sé cómo va a quedar.", 1],
+          ["A las cinco le llamo yo, sea cual sea la respuesta.", 2],
+          ["Usted es muy importante para nosotros.", "paja"],
+          ["Qué gusto saludarla.", "paja"],
+          ["Para nada. ¿Quién le dijo eso?", "mal"],
+          ["No se preocupe.", "mal"],
+        ],
+        [{ confianza: 6 }, "Lo pensó un rato. «Yo no pondría todos los huevos con una sola señora», contestó."],
+        [{ confianza: 2 }, "«Gracias por contestarme», puso. Y luego: «¿Pero sí o no?»"],
+        [{ confianza: -3 }, "No volvió a preguntar. Ya se lo habían contado en dos lados."]),
     },
   ];
 }

@@ -4,6 +4,7 @@
  * sale del servidor y solo trae lo de ese puesto.
  */
 import { azar, dado, revuelve, tope } from "./azar";
+import { llegan, mueve, vencidos, verPendientes, type Hace, type Lleva } from "./bandeja";
 import { COLORES, LISTA_PUESTOS, type Medidas, type Nivel, type Partido, type Puesto } from "./futbol";
 import { esperaHasta, solo, ultimas } from "./compania";
 import { MX } from "./dias";
@@ -107,6 +108,8 @@ export type Semana = Medidas & {
   fuerza: number; deuda: number; banderas: string[];
   jugadores: Partial<Record<Puesto, Jugador>>;
   acuerdos: Record<string, Firmado>; gastos: Gasto[];
+  /** Cómo va cada pendiente que ya llegó, en las historias que tienen (`bandeja.ts`). */
+  asuntos?: Record<string, Lleva>;
   /** Lo que ha subido el equipo a Tiki Taka. */
   tiki?: Tiki;
   alAbrir: Medidas & { fuerza?: number }; diario: { dia: number; titular: string; nota: string; foto?: Escena }[]; noche: { texto: string; monto?: number }[];
@@ -156,7 +159,7 @@ export function entrar(previo: Semana, puesto: Puesto, apodo: unknown, llave: st
   // Al liberar un puesto se conserva lo que llevaba: solo cambia de celular. Si entra otra persona, sigue con el trabajo pero lo que opinaban de la anterior no le toca.
   if (ya?.otra) { Object.assign(e.jugadores[puesto]!, { jefe: 50, equipo: 50, racha: 0, pendientes: [], avisos: [] }); delete e.jugadores[puesto]!.otra; delete e.jugadores[puesto]!.meta; apunta(e, puesto, "relevo", { antes: ya.apodo }); }
   e.jugadores[puesto] = ya ? { ...e.jugadores[puesto]!, apodo: a, llave, otras: [], pidio: undefined } : { apodo: a, llave, jefe: 50, equipo: 50, firma: "", intentos: 0, lugar: null, horas: 0, listo: false, comio: false, ayudo: false, tarea: { estado: "libre", opcion: null, paso: "" }, ping: "", hechos: [], avisos: [], pendientes: [] };
-  if (!ya && e.fase === "abierto") nuevoDia(e, e.jugadores[puesto]!);
+  if (!ya && e.fase === "abierto") { nuevoDia(e, e.jugadores[puesto]!); llegan(e, guionDe(e).bandeja); }
   return { e };
 }
 export function liberar(previo: Semana, puesto: Puesto, otra = false): Semana {
@@ -229,6 +232,7 @@ export function abrirDia(previo: Semana, ahora: number): Paso {
     for (const a of g.acuerdos) if (a.dia === e.dia) e.acuerdos[a.id] = { opcion: null, firmas: {}, cerrado: null, sala: null, cita: null, junta: null };
     e.noche = [];
   }
+  llegan(e, guionDe(e).bandeja);
   for (const [, j] of jugadores(e)) nuevoDia(e, j);
   e.alAbrir = medidas(e);
   return { e };
@@ -376,7 +380,7 @@ export type Accion =
   | { a: "fichar"; lugar: Lugar } | { a: "tarea"; i: number } | { a: "permiso"; codigo: string } | { a: "retirar" }
   | { a: "autorizar"; de: Puesto; si: boolean } | { a: "gasto"; id: string; si: boolean }
   | { a: "decidir"; id: string; i: number } | { a: "citar"; id: string; hora: number } | { a: "cita"; id: string; va: boolean }
-  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta | Excusa } | { a: "ve" } | { a: "publica"; que: Que; i: number; con?: Puesto; codigo?: string } | { a: "gusta"; id: string } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "reporte"; contar: number[]; cambia?: Cambia; fue?: Fue } | { a: "calla"; si: boolean };
+  | { a: "comer"; con: Puesto; codigo: string } | { a: "ayudar"; a_quien: Puesto } | { a: "ping"; r: Respuesta | Excusa } | { a: "ve" } | { a: "publica"; que: Que; i: number; con?: Puesto; codigo?: string } | { a: "gusta"; id: string } | { a: "revisar"; cumple: boolean[] } | { a: "arma"; frases: number[] } | { a: "taller"; abre?: true; ya?: true; r?: unknown } | { a: "visita"; i: number } | { a: "asunto"; id: string; hace: Hace; i?: number; a_quien?: Puesto } | { a: "reporte"; contar: number[]; cambia?: Cambia; fue?: Fue } | { a: "calla"; si: boolean };
 
 export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Paso {
   const no = (error: string): Paso => ({ e: previo, error });
@@ -484,6 +488,11 @@ export function actuar(previo: Semana, p: Puesto, x: Accion, ahora: number): Pas
       if (j.horas < o.horas) return no(`Eso toma ${o.horas === 1 ? "una hora" : `${o.horas} horas`} y te quedan ${j.horas}.`);
       if (o.horas) gastar(j, o.horas); aplicar(e, o.efecto, [p]); j.visita = { opcion: x.i, paso: o.paso }; apunta(e, p, "visita", { cual: w.id, opcion: x.i }); return { e };
     }
+    case "asunto": {
+      const g = guionDe(e), r = mueve(e, g.bandeja ?? [], g.dias, p, x); if ("error" in r) return no(r.error);
+      if (r.horas) gastar(j, r.horas); if (r.efecto) aplicar(e, r.efecto, [p]); if (r.hecho) j.hechos.push({ texto: r.hecho, delicado: false });
+      for (const [q, dato] of r.anota) apunta(e, q, "asunto", dato); if (r.avisa) avisar(e, r.avisa[0], j.apodo, r.avisa[1]); return { e };
+    }
     case "ve": {
       const n = j.visto ?? 0; if (!guionDe(e).tiki || n >= TANDAS.length) return no("Ya viste todos los de hoy.");
       if (j.horas < HORA) return no("Ya no te quedan horas. Cuando entregues tu día, los ves sin que cuenten.");
@@ -575,10 +584,12 @@ function escrito(e: Semana, p: Puesto, cumple: boolean[], reviso: "ia" | "yo") {
 /** Cuántas frases lleva un correo armado. */
 export const FRASES = { min: 3, max: 5 };
 /** Armó su correo con frases ya escritas. Una frase que ofende o esconde baja todo un nivel. */
+/** «Escribirle al banco», «Escribirles a nueve clientes», «Escribirle a Don Rubén». */
+const escribirle = (de: string) => { const q = de.replace(/^(El|La|Los|Las|Un|Una|Nueve|Treinta) /, (x) => x.toLowerCase()); return `Escribirle${/^(los|las|nueve|treinta) /.test(q) ? "s" : ""} a ${q}`.replace(" a el ", " al "); };
 function armado(e: Semana, p: Puesto, frases: number[]) {
   const j = e.jugadores[p]!, t = turno(e, p).tarea, w = t.arma!, tipos = frases.map((i) => w.frases[i][1]), trajo = [0, 1, 2].map((k) => tipos.includes(k as 0 | 1 | 2)), mal = tipos.includes("mal");
   const n = nivel(trajo), r = w.niveles[mal ? (n === "bien" ? "regular" : "mal") : n];
-  aplicar(e, r.efecto, [p]); j.tarea = { estado: "hecha", opcion: null, paso: r.paso, trajo }; j.hechos.push({ texto: `Escribirle a ${t.de}`, delicado: false });
+  aplicar(e, r.efecto, [p]); j.tarea = { estado: "hecha", opcion: null, paso: r.paso, trajo }; j.hechos.push({ texto: escribirle(t.de), delicado: false });
   apunta(e, p, "correo", { uno: trajo[0], dos: trajo[1], tres: trajo[2], reviso: "frases", mal, largo: frases.length });
 }
 /** Mandó su correo. Con `cumple` queda resuelto; sin él (la IA no contestó) lo revisa la propia persona. */
@@ -624,6 +635,8 @@ export function cerrarDia(previo: Semana, ahora: number): Semana {
     aplicar(e, a.nadie.efecto, []); f.cerrado = { paso: a.nadie.paso, decidido: false, como: "nadie" };
     for (const p of a.firman) if (e.jugadores[p]) e.jugadores[p]!.jefe = tope(e.jugadores[p]!.jefe - 4);
   }
+  // A lo que venció hoy se le nota en la noche, sin decir de quién era.
+  for (const x of vencidos(e, g.bandeja ?? [])) { aplicar(e, x.efecto, []); n.push({ texto: x.paso, ...(x.efecto.caja ? { monto: x.efecto.caja } : {}) }); apunta(e, x.de, "asunto", x.anota); }
   for (const x of e.gastos) if (x.estado === "espera" && x.dia === e.dia) { x.estado = "si"; e.caja -= x.monto; n.push({ texto: `Comida de ${nombre(e, x.de)} y ${nombre(e, x.con)}: nadie la revisó`, monto: -x.monto }); }
   g.noche(e, n);
   e.noche = n; e.cierraEn = null;
@@ -692,6 +705,8 @@ export function vista(e: Semana, p: Puesto, ahora = 0) {
       // Las frases van revueltas y sin decir cuál sirve. Lo que hacía falta se ve después de mandarlo.
       arma: t.arma ? { pide: t.arma.pide, ...FRASES, frases: revuelve(dado(e.semilla, `${p}${e.dia}`), t.arma.frases.map((_, i) => i)).map((i) => ({ i, texto: t.arma!.frases[i][0] })), faltaba: j.tarea.trajo ? t.arma.trae.map((texto, i) => ({ texto, si: j.tarea.trajo![i] })) : null } : null } : null,
     taller: verTaller(e, p), visita: verVisita(e, p), tiki: verTiki(e, p),
+    // En la noche, solo los que se cerraron hoy.
+    pendientes: g.bandeja && e.dia && (e.fase === "noche" || (j.lugar && e.fase === "abierto")) ? verPendientes(e, g.bandeja, g.dias, p, (q) => nombre(e, q)).filter((x) => x.fin || e.fase === "abierto") : null,
     // Con dos juntas el mismo día, la suya va primero.
     acuerdos: losDeHoy(e).filter((a) => e.fase !== "abierto" || !huerfano(e, a)).sort((a, b) => +b.firman.includes(p) - +a.firman.includes(p)).map((a) => { const f = e.acuerdos[a.id]; return {
       id: a.id, asunto: a.asunto, cuerpo: a.cuerpo, mio: a.firman.includes(p), sabes: j.lugar ? a.sabes[p] ?? null : null, opciones: a.opciones.map((o) => o.texto), opcion: f.opcion, minimo: a.minimo ?? null,

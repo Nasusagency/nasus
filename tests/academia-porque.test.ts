@@ -51,5 +51,5 @@ test("lo que dice de sí misma se cuenta, nunca se califica", () => {
     assert.equal(h.peso.reduce((s, x) => s + x.veces, 0), votos); assert.equal(h.quiso.reduce((s, x) => s + x.veces, 0), datos.filter((x) => x.puesto === p && x.tipo === "reflexion").length); assert.deepEqual(h.peso.map((x) => x.veces), h.peso.map((x) => x.veces).toSorted((a, b) => b - a));
     assert.equal(h.decisiones, resultado(q, sin, 5, "su").decisiones, "pensar no cuenta como decidir"); const b = basica(q, datos, 5); if (b.meta) { assert.ok(!/harías igual/.test(b.meta.texto)); assert.equal(b.meta.hizo, datos.filter((x) => x.puesto === p && x.dato.fue === "si").length); }
   }
-  const t: string[] = [...Object.values({ ...PORQUES, ...CAMBIOS }).map((x) => x.yo), ...Object.values(FUE)]; assert.ok(t.every((x) => x.length <= 34)); assert.equal(new Set(t).size, t.length); assert.equal(Object.keys(FACTORES).length, 10);
+  const t: string[] = [...Object.values({ ...PORQUES, ...CAMBIOS }).map((x) => x.yo), ...Object.values(FUE)]; assert.ok(t.every((x) => x.length <= 34)); assert.equal(new Set(t).size, t.length); assert.equal(Object.keys(FACTORES).length, 12);
 });
