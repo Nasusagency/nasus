@@ -19,7 +19,7 @@ export function Leer({ papeles, terminar }: { papeles: readonly UnPapel[]; termi
   return <div className="mt-8 grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">
     <nav aria-label="Los papeles" className="order-2 lg:order-1"><ol className="grid gap-1 lg:sticky lg:top-28">{papeles.map((x, i) => <li key={x.id}><button type="button" aria-current={i === k ? "true" : undefined} onClick={() => ir(i)} className={`flex min-h-11 w-full items-center gap-3 border-l-4 px-3 py-2 text-left text-base leading-snug transition-colors ${i === k ? "border-[#00f2ff] bg-white/[0.06] font-bold" : "border-transparent hover:border-white/30"}`}><span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 ${abiertos.includes(i) ? "bg-[#f6f3ec]" : "border-2 border-zinc-500"}`} /><span>{x.titulo}{!abiertos.includes(i) && <span className="sr-only"> (sin abrir)</span>}</span></button></li>)}</ol></nav>
     <div className="order-1 min-w-0 lg:order-2"><Papel key={p.id} p={p} className="mi-entra" />
-      <Barra>{faltan >= 0 ? <Tecla onClick={() => ir(k + 1 < papeles.length && !abiertos.includes(k + 1) ? k + 1 : faltan)}>Siguiente</Tecla> : <Tecla onClick={terminar}>Ya los leí</Tecla>}<p className="font-pixel text-base text-zinc-400">{abiertos.length} de {papeles.length}</p></Barra></div></div>;
+      <Barra>{faltan >= 0 ? <Tecla onClick={() => ir(k + 1 < papeles.length && !abiertos.includes(k + 1) ? k + 1 : faltan)}>Siguiente</Tecla> : <Tecla onClick={terminar}>Ya los leí</Tecla>}<p className="text-base text-zinc-400">{abiertos.length} de {papeles.length}</p></Barra></div></div>;
 }
 
 export function Papeles({ v, mandar }: Paso) {

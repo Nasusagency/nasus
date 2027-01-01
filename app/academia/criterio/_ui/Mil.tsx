@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { campo } from "@/app/academia/_ui/Piezas";
+import { campo, display } from "@/app/academia/_ui/Piezas";
 import type { Cuenta } from "@/lib/criterio/futuros";
 import type { Vista } from "@/lib/criterio/sesion";
 import { cifra, Texto } from "./Piezas";
@@ -43,25 +43,25 @@ export function Mosaico({ todos, elegido, elegir }: { todos: string; elegido: nu
 /** Cuántos de cada uno, con un botón para ver uno por dentro. */
 export function Leyenda({ todos, como, ver }: { todos: string; como: LosMil["como"]; ver: (n: number) => void }) {
   const de = (k: Como) => [...todos].flatMap((x, i) => (DE_LETRA[x] === k ? [i] : []));
-  return <ul className="mt-5 divide-y divide-white/10 border-y border-white/10">{COMOS.map((k) => { const l = de(k); return <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><Cuadro como={k} className="h-5 w-5" /><span className="font-pixel w-14 text-2xl tabular-nums">{cifra(l.length)}</span><span className="min-w-0 flex-1 basis-52 text-base leading-snug sm:text-lg">{como[k]}</span>{l.length > 0 && <Texto onClick={() => ver(l[Math.floor(Math.random() * l.length)])}>Ver uno</Texto>}</li>; })}</ul>;
+  return <ul className="mt-5 divide-y divide-white/10 border-y border-white/10">{COMOS.map((k) => { const l = de(k); return <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><Cuadro como={k} className="h-5 w-5" /><span className={`${display} w-14 text-2xl font-bold tabular-nums`}>{cifra(l.length)}</span><span className="min-w-0 flex-1 basis-52 text-base leading-snug sm:text-lg">{como[k]}</span>{l.length > 0 && <Texto onClick={() => ver(l[Math.floor(Math.random() * l.length)])}>Ver uno</Texto>}</li>; })}</ul>;
 }
 
 export const valor = (m: Metrica, n: number) => (m.de === "pesos" ? `${n < 0 ? "−" : ""}$${cifra(Math.abs(n))}` : cifra(n));
-const UNIDAD: Record<Metrica["de"], string> = { mil: "de cada mil futuros", cien: "de cada cien personas", pesos: "en el futuro de en medio" };
+const UNIDAD: Record<Metrica["de"], string> = { mil: "de cada mil futuros", cien: "de cada cien personas", pesos: "en un futuro típico" };
 /** Una barra con su número. El dinero sale del centro: a la izquierda falta, a la derecha sobra. */
-const Barrita = ({ m, n, tope, nombre, tono }: { m: Metrica; n: number; tope: number; nombre: string; tono: string }) => { const plata = m.de === "pesos", p = (Math.abs(n) / tope) * (plata ? 50 : 100); return <div className="flex items-center gap-3"><dt className="w-24 shrink-0 text-sm leading-tight text-[var(--s,#a1a1aa)] sm:w-44">{nombre}</dt><span aria-hidden="true" className="relative h-3 flex-1 bg-[var(--r,rgb(255_255_255/.1))] [print-color-adjust:exact]"><span className="absolute inset-y-0 transition-[width,left] duration-500 motion-reduce:transition-none [print-color-adjust:exact]" style={{ width: `${p}%`, left: plata ? `${n < 0 ? 50 - p : 50}%` : 0, background: tono }} />{plata && <span className="absolute -inset-y-1 left-1/2 w-px bg-[var(--s,#a1a1aa)]" />}</span><dd className={`shrink-0 text-right text-base font-bold tabular-nums ${plata ? "w-24" : "w-12"}`}>{valor(m, n)}</dd></div>; };
+const Barrita = ({ m, n, tope, nombre, tono }: { m: Metrica; n: number; tope: number; nombre: string; tono: string }) => { const plata = m.de === "pesos", p = (Math.abs(n) / tope) * (plata ? 50 : 100); return <div className="flex items-center gap-3"><dt className="w-24 shrink-0 text-sm leading-tight text-[var(--s,#a1a1aa)] sm:w-44 print:w-28">{nombre}</dt><span aria-hidden="true" className="relative h-3 flex-1 bg-[var(--r,rgb(255_255_255/.1))] [print-color-adjust:exact]"><span className="absolute inset-y-0 transition-[width,left] duration-500 motion-reduce:transition-none [print-color-adjust:exact]" style={{ width: `${p}%`, left: plata ? `${n < 0 ? 50 - p : 50}%` : 0, background: tono }} />{plata && <span className="absolute -inset-y-1 left-1/2 w-px bg-[var(--s,#a1a1aa)]" />}</span><dd className={`shrink-0 text-right text-base font-bold tabular-nums ${plata ? "w-24" : "w-12"}`}>{valor(m, n)}</dd></div>; };
 /** Cada cosa que se mide, con las filas que se comparan. La que importa va en color y las demás en gris. */
 export function Barras({ metricas, filas, tope }: { metricas: LosMil["metricas"]; filas: readonly { id: string; nombre: string; mia: boolean; cuenta: Cuenta }[]; /** El dinero más grande que se compara. */ tope: number }) {
-  return <div className="mt-6 grid gap-x-12 gap-y-7 lg:grid-cols-2">{metricas.map((m) => <div key={m.id} className="break-inside-avoid"><p className="text-base font-bold leading-snug">{m.nombre} <span className="font-normal text-[var(--s,#a1a1aa)]">{UNIDAD[m.de]}</span></p><dl className="mt-2 grid gap-1.5">{filas.map((f) => <Barrita key={f.id} m={m} n={f.cuenta[m.id]} nombre={f.nombre} tope={m.de === "mil" ? 1_000 : m.de === "cien" ? 100 : tope} tono={f.mia ? "var(--m,#00f2ff)" : "#71717a"} />)}</dl></div>)}</div>;
+  return <div className="mt-6 grid gap-x-12 gap-y-7 lg:grid-cols-2 print:mt-4 print:grid-cols-2 print:gap-x-8 print:gap-y-5">{metricas.map((m) => <div key={m.id} className="break-inside-avoid"><p className="text-base font-bold leading-snug">{m.nombre} <span className="font-normal text-[var(--s,#a1a1aa)]">{UNIDAD[m.de]}</span></p><dl className="mt-2 grid gap-1.5">{filas.map((f) => <Barrita key={f.id} m={m} n={f.cuenta[m.id]} nombre={f.nombre} tope={m.de === "mil" ? 1_000 : m.de === "cien" ? 100 : tope} tono={f.mia ? "var(--m,#00f2ff)" : "#71717a"} />)}</dl></div>)}</div>;
 }
 export const topeDe = (cuentas: readonly Cuenta[]) => Math.max(1, ...cuentas.map((c) => Math.abs(c.caja)));
 
 /** Cambia una cosa y mira qué se mueve. Es la misma suerte: la diferencia es solo por lo que se decidió. */
-export function YSi({ mil, opciones }: { mil: LosMil; opciones: readonly { id: string; nombre: string }[] }) {
+export function YSi({ mil, pregunta, opciones }: { mil: LosMil; pregunta: string; opciones: readonly { id: string; nombre: string }[] }) {
   const suyo: Record<string, string> = mil.plan ?? { opcion: opciones[0].id, ...Object.fromEntries(mil.ajustes.map((a) => [a.id, a.opciones[0].id])) }, [x, setX] = useState(suyo), clave = (p: Record<string, string>) => [p.opcion, ...mil.ajustes.map((a) => p[a.id])].join("."), otro = clave(x) !== clave(suyo);
-  const preguntas = [{ id: "opcion", pregunta: "¿Qué sale?", de: opciones.map((o) => ({ id: o.id, texto: o.nombre })) }, ...mil.ajustes.map((a) => ({ id: a.id, pregunta: a.pregunta, de: a.opciones }))];
+  const preguntas = [{ id: "opcion", pregunta, de: opciones.map((o) => ({ id: o.id, texto: o.nombre })) }, ...mil.ajustes.map((a) => ({ id: a.id, pregunta: a.pregunta, de: a.opciones }))];
   const filas = [...(mil.plan ? [{ id: "suyo", nombre: "Lo tuyo", mia: true, cuenta: mil.tabla[clave(suyo)] }] : []), { id: "asi", nombre: mil.plan ? "Cambiándole" : "Así", mia: !mil.plan, cuenta: mil.tabla[clave(x)] }];
   return <><div className="mt-5 grid gap-4 sm:grid-cols-2">{preguntas.map((q) => <label key={q.id} className="flex flex-col justify-end text-base leading-snug text-zinc-300">{q.pregunta}<select value={x[q.id]} onChange={(e) => setX({ ...x, [q.id]: e.target.value })} className={`${campo} mt-1.5 ${x[q.id] !== suyo[q.id] ? "!border-[#00f2ff]" : ""}`}>{q.de.map((o) => <option key={o.id} value={o.id}>{o.texto}</option>)}</select></label>)}</div>
-    {mil.plan && <p className="mt-3 min-h-11">{otro ? <Texto onClick={() => setX(suyo)}>Regresar a lo mío</Texto> : <span className="text-base text-zinc-400">Esto es lo que tú decidiste. Cámbiale algo.</span>}</p>}
+    {mil.plan && <p className="mt-3 min-h-11">{otro ? <Texto onClick={() => setX(suyo)}>Regresar a lo mío</Texto> : <span className="text-base text-zinc-400">Así lo decidiste tú.</span>}</p>}
     <Barras metricas={mil.metricas} filas={filas} tope={topeDe(Object.values(mil.tabla))} /></>;
 }

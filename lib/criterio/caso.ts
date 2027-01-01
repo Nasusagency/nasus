@@ -34,7 +34,7 @@ export type Opcion = { id: string; nombre: string; dice: string; contraria: stri
 export type Ajuste = { id: string; pregunta: string; opciones: readonly { id: string; texto: string }[] };
 /** El problema nuevo: otra historia con la misma forma por dentro. `fijate` es para quien evalúa. */
 export type Nuevo = { titulo: string; dibujo: Dibujo; cuerpo: readonly string[]; opciones: readonly { id: string; texto: string }[]; fijate: readonly string[] };
-export type Guion = { minutos: number; di: string; pregunta: readonly string[]; fijate?: string };
+export type Guion = { minutos: number; di: string; pregunta: readonly string[]; fijate?: string; /** Lo que cambia si participa una sola persona. */ deAUno?: { di?: string; pregunta?: readonly string[]; fijate?: string } };
 
 export type Caso = {
   id: string;
@@ -76,6 +76,7 @@ export function revisarCaso(c: Caso): string[] {
   pide(c.cambio.papeles.length >= 1, "Falta lo que cambia a la mitad.");
   pide(c.pesan.length >= 4, "Faltan cosas que puedan pesar en la decisión.");
   for (const m of MOMENTOS) pide(!!c.guion[m]?.di && c.guion[m].minutos > 0, `Falta el guion de «${NOMBRE_MOMENTO[m]}».`);
+  pide(!!c.guion.debate?.deAUno?.di, "Falta qué dice quien modera en el debate si participa una sola persona.");
   if (c.origen.tipo === "inventado") pide(c.cierre.tipo === "modelo" && c.cierre.reglas.length >= 4, "Un caso inventado se cierra con un cálculo y sus reglas a la vista.");
   else { pide(c.cierre.tipo === "historia", "Un caso real se cierra con lo que pasó de verdad."); pide(c.origen.fuentes.length >= 2, "Un caso real necesita al menos dos fuentes independientes."); }
   return f;

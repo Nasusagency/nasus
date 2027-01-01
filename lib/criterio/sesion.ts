@@ -251,7 +251,7 @@ export function hoja(e: Sesion, id: string) {
     nombre: p.nombre, sesion: e.nombre, cuando: e.desde, caso: portada(c), origen: c.origen,
     primera: p.decide ? { ...p.decide, opcion: nombreOpcion(c, p.decide.opcion)! } : null,
     sabes: c.sabes.map((s) => ({ id: s.id, texto: s.texto, mia: p.sabes[s.id] ?? null, clase: s.clase, porque: s.porque })),
-    llamo: c.llamadas.filter((l) => p.llamo.includes(l.id)).map(ficha), solo: solo(e, c, p).map((l) => l.id), noSupo: c.llamadas.filter((l) => !p.llamo.includes(l.id)).map((l) => ({ ...ficha(l), quienes: e.personas.filter((q) => q.llamo.includes(l.id)).map((q) => q.nombre) })),
+    llamo: c.llamadas.filter((l) => p.llamo.includes(l.id)).map(ficha), solo: e.personas.length > 1 ? solo(e, c, p).map((l) => l.id) : [], noSupo: c.llamadas.filter((l) => !p.llamo.includes(l.id)).map((l) => ({ ...ficha(l), quienes: e.personas.filter((q) => q.llamo.includes(l.id)).map((q) => q.nombre) })),
     debate: { con: grupo.filter((q) => q !== id).map(n), oyo: p.oyo ? { de: p.oyo.de ? n(p.oyo.de) : n(""), que: p.oyo.que } : null, aportes: LISTA_APORTES.flatMap((k) => { const v = veces(e, id, k); return v ? [{ id: k, dice: APORTES[k], veces: v }] : []; }) },
     segunda: p.otra ? { ...p.otra, opcion: nombreOpcion(c, p.otra.opcion)!, cambio: !!p.decide && p.decide.opcion !== p.otra.opcion } : null,
     ajustes: p.ajustes ? c.ajustes.map((a) => ({ id: a.id, pregunta: a.pregunta, dice: a.opciones.find((o) => o.id === p.ajustes![a.id])!.texto })) : [],
@@ -316,11 +316,13 @@ export function verFuturo(e: Sesion, id: string, n: number) {
 export const puerta = (e: Sesion) => ({ nombre: e.nombre, portada: portada(casoDe(e.caso)), abierta: !ya(e, "debate") && e.personas.length < CABEN, sueltos: e.personas.filter((p) => !p.llave).map((p) => ({ id: p.id, nombre: p.nombre })) });
 export type Puerta = ReturnType<typeof puerta>;
 
+/** Qué dice quien modera en este momento. Con una sola persona no hay pareja ni grupo: quien modera le lleva la contraria. */
+const guionDe = (c: Caso, e: Sesion) => { const { deAUno, ...g } = c.guion[e.momento]; return e.momento !== "sala" && e.personas.length === 1 ? { ...g, ...deAUno } : g; };
 /** Lo que ve quien modera: todo, con el guion del momento. */
 export function vistaModera(e: Sesion, ahora: number) {
   const c = casoDe(e.caso);
   return {
-    nombre: e.nombre, portada: portada(c), momento: e.momento, desde: e.desde, ultimo: e.ultimo ?? null, ahora, guion: c.guion[e.momento],
+    nombre: e.nombre, portada: portada(c), momento: e.momento, desde: e.desde, ultimo: e.ultimo ?? null, ahora, guion: guionDe(c, e),
     momentos: MOMENTOS.map((k) => ({ id: k, nombre: nombreDe(k, real(c)), minutos: c.guion[k].minutos })),
     gente: e.personas.map((p) => ({ id: p.id, nombre: p.nombre, dentro: !!p.llave, paso: pasoDe(e, p), aportes: Object.fromEntries(LISTA_APORTES.map((k) => [k, veces(e, p.id, k)])) as Record<Aporte, number>, hoja: hoja(e, p.id), evidencias: evidencias(e, p.id), evaluaciones: e.evaluaciones[p.id] ?? [] })),
     debate: ya(e, "debate") ? { eligieron: eligieron(e, c), parejas: e.parejas.map((g) => g.map((q) => deId(e, q)!.nombre)), defiende: e.defiende ? { nombre: deId(e, e.defiende.quien)?.nombre ?? "", opcion: nombreOpcion(c, e.defiende.opcion)! } : null, objeciones: c.opciones.map((o) => ({ id: o.id, nombre: o.nombre, dice: o.objeciones })), nadie: nadie(e, c).map(ficha) } : null,

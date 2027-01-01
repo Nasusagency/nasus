@@ -267,3 +267,14 @@ test("privado: modera quien tiene sesión de admin y nadie más adivina códigos
   for (const t of [lista, modera, gente, readFileSync("lib/criterio/store.ts", "utf8")]) for (const l of t.match(/console\.\w+\([^\n]*/g) ?? []) assert.match(l, /err instanceof Error \? err\.message\.slice\(0, 40\) : "error"/, "en consola, solo códigos");
   assert.deepEqual(LISTA_APORTES.length, 6);
 });
+
+test("con una sola persona, quien modera le habla a ella y nadie menciona a un grupo", () => {
+  const plural = /\b(cada quien|pareja|todos|demás|alguien más|nadie|léanlos|lean|llamen|decidan|quién usa|quién pregunta)\b/i;
+  corre(1, 5, { mira: (e) => {
+    const v = vistaModera(e, T0); assert.equal("deAUno" in v.guion, false, "lo que no toca no sale");
+    if (e.momento === "sala") return;
+    for (const t of [v.guion.di, v.guion.fijate ?? "", ...v.guion.pregunta]) assert.doesNotMatch(t, plural, `${e.momento}: ${t}`);
+    assert.deepEqual(v.gente[0].hoja.solo, [], "solo ella participa: no hay de quién más decir que no lo supo");
+  } });
+  corre(3, 5, { hasta: "debate", mira: (e) => { if (e.momento === "debate") assert.match(vistaModera(e, T0).guion.di, /pareja/); } });
+});
