@@ -16,8 +16,8 @@ const MAPA = `https://www.google.com/maps/search/?api=1&query=${encodeURICompone
 const WHATSAPP = "";
 /** La carta se abre al llegar Año Nuevo (hora del centro de México). */
 const ABRE_CARTA = new Date("2027-01-01T00:00:00-06:00").getTime();
-/** Cada elemento es un párrafo. Se escribe letra por letra al abrirse. */
-const CARTA: string[] = [
+/** Cada elemento es un párrafo. El texto real viene de REGALO_CARTA (el repositorio es público). Se escribe letra por letra al abrirse. */
+const CARTA_PENDIENTE: string[] = [
   "Aquí va tu carta.",
   "Todavía la estoy escribiendo, así que tendrás que esperar a que empiece el año para leerla.",
 ];
@@ -235,7 +235,7 @@ function Escritura({ parrafos }: { parrafos: string[] }) {
   );
 }
 
-function Carta() {
+function Carta({ texto }: { texto: string[] }) {
   const [ahora, setAhora] = useState<number | null>(null);
   const [forzar, setForzar] = useState(false);
   const [ref, visible] = useVisible<HTMLElement>();
@@ -264,7 +264,7 @@ function Carta() {
       <p className={s.kicker}>I · Una carta</p>
       {abierta ? (
         <div className={s.papel}>
-          <Escritura parrafos={CARTA} />
+          <Escritura parrafos={texto.length ? texto : CARTA_PENDIENTE} />
         </div>
       ) : (
         <div className={s.cartaCerrada}>
@@ -529,7 +529,7 @@ function Cita({ e, onCambiar }: { e: Eleccion; onCambiar: () => void }) {
 
 /* ──────────────────────────────── Página ──────────────────────────────── */
 
-export default function Regalo() {
+export default function Regalo({ carta = [] }: { carta?: string[] }) {
   const [abierto, setAbierto] = useState(false);
   /** null = todavía no se sabe (evita parpadeo); false = falta pasar el control de seguridad. */
   const [llave, setLlave] = useState<boolean | null>(null);
@@ -616,7 +616,7 @@ export default function Regalo() {
             </span>
           </header>
 
-          <Carta />
+          <Carta texto={carta} />
 
           {cita ? (
             <>

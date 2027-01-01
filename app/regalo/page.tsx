@@ -20,9 +20,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#1a0f0a" };
 
 export default function Page() {
+  // Párrafos separados por una línea en blanco. Vive en Vercel, no en el repositorio.
+  const carta = (process.env.REGALO_CARTA ?? "").replace(/\\n/g, "\n").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   return (
     <div className={`${serif.variable} ${sans.variable}`}>
-      <Regalo />
+      <Regalo carta={carta} />
     </div>
   );
 }
