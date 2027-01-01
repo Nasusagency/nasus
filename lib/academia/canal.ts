@@ -94,15 +94,15 @@ export function estrenar(previo: Estado, p: { idea: string; cuando: Cuando }): E
   if (previo.fase !== "previa") return previo;
   const e = structuredClone(previo), idea = ideasDe(e).find((x) => x.id === p.idea) ?? ideasDe(e)[0], cuando: Cuando = Object.hasOwn(CUANDO, p.cuando) ? p.cuando : "manana";
   const [menos, mas] = alcance(e, idea.tipo), seFue = azar(e) < CUANDO[cuando].falla, suerte = azar(e), falla = seFue ? FALLAS[e.jornada - 1] : null;
-  const vistas = Math.round((menos + (mas - menos) * (idea.tipo === "nuevo" ? suerte ** 1.3 : suerte)) * CUANDO[cuando].factor * (falla ? 0.8 : 1) / 100) * 100;
-  const cree = e.confianza, llegan = vistas * 0.096 * (0.7 + cree * 0.0076), seVan = e.seguidores * (0.015 + Math.max(0, 50 - cree) * 0.0012);
-  const antes = e.seguidores, tono = vistas >= antes * 0.9 ? "bien" : "igual";
+  const vieron = Math.round((menos + (mas - menos) * (idea.tipo === "nuevo" ? suerte ** 1.3 : suerte)) * CUANDO[cuando].factor * (falla ? 0.8 : 1) / 100) * 100;
+  const cree = e.confianza, llegan = vieron * 0.096 * (0.7 + cree * 0.0076), seVan = e.seguidores * (0.015 + Math.max(0, 50 - cree) * 0.0012);
+  const antes = e.seguidores, tono = vieron >= antes * 0.9 ? "bien" : "igual";
   e.seguidores = cientos(antes + llegan - seVan);
-  e.estreno = { idea: idea.id, cuando, vistas, antes, despues: e.seguidores, falla: falla?.paso ?? null, comentarios: comentan(e, idea, tono, falla?.comenta ?? null) };
+  e.estreno = { idea: idea.id, cuando, vistas: vieron, antes, despues: e.seguidores, falla: falla?.paso ?? null, comentarios: comentan(e, idea, tono, falla?.comenta ?? null) };
   e.historial.push(e.seguidores); e.hechos.push(idea.tipo);
 
   // El corte: cada peso con su nombre.
-  const r: Renglon[] = [[`Vistas: ${Math.round(vistas / 1000).toLocaleString("es-MX")} mil × ${pesos(POR_MIL)} por cada mil`, Math.round(vistas / 1000) * POR_MIL]];
+  const r: Renglon[] = [[`Vistas: ${Math.round(vieron / 1000).toLocaleString("es-MX")} mil × ${pesos(POR_MIL)} por cada mil`, Math.round(vieron / 1000) * POR_MIL]];
   if (e.banderas.includes("video")) r.push(["El video de la broma, que sigue arriba", Math.round(4_000 * 0.8 ** (e.jornada - 1) / 100) * 100]);
   if (e.ingreso) r.push(["Marcas", e.ingreso]);
   r.push(["Ximena, comida y pasajes", -e.nomina]);
@@ -120,6 +120,8 @@ export function estrenar(previo: Estado, p: { idea: string; cuando: Cuando }): E
   return e;
 }
 
+/** «148 mil vistas», «1.2 millones de vistas». */
+export const vistas = (n: number) => `${mil(n)}${n >= 1_000_000 ? " de" : ""} vistas`;
 /** «148 mil», «1.2 millones». */
 export const mil = (n: number) => n >= 1_000_000 ? `${(Math.round(n / 100_000) / 10).toLocaleString("es-MX")} millones` : `${Math.round(n / 1000).toLocaleString("es-MX")} mil`;
 export const volvieron = (e: Estado) => e.seguidores >= ANTES;

@@ -9,6 +9,7 @@ import { Rotulo, Tecla, Titulo, campo, display, tarjeta } from "../_ui/Piezas";
 import type { Libreto, Paso } from "./libreto";
 
 const MIN = 25, MAX = 900;
+const alInicio = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 function Cambios({ d, aficion }: { d: Medidas; aficion: string }) {
   const hay = ([["caja", "Caja"], ["aficion", aficion], ["animo", "Ánimo"], ["confianza", "Confianza"]] as [keyof Medidas, string][]).filter(([k]) => d[k]);
@@ -32,10 +33,10 @@ function Lectura1({ s, quien, tapar }: { s: Secreto; quien: string; tapar: () =>
 /** La tarjeta de una sola persona: se lee antes de decidir, con los ojos de los demás cerrados. */
 function Carta({ s, quien, leida, leer }: { s: Secreto; quien: string; leida: boolean; leer: (v: boolean) => void }) {
   const [abierta, setAbierta] = useState(false);
-  if (leida) return <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-dashed border-[#c4a882]/50 px-4 py-2 text-sm text-zinc-300 sm:text-base"><span><b className="text-[#c4a882]">{quien}</b> ya sabe algo más de esto.</span><button type="button" onClick={() => leer(false)} className="min-h-11 text-sm text-zinc-400 underline underline-offset-4 hover:text-[#f6f3ec]">Leerlo otra vez</button></p>;
+  if (leida) return <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-dashed border-[#c4a882]/50 px-4 py-2 text-sm text-zinc-300 sm:text-base"><span><b className="text-[#c4a882]">{alInicio(quien)}</b> ya sabe algo más de esto.</span><button type="button" onClick={() => leer(false)} className="min-h-11 text-sm text-zinc-400 underline underline-offset-4 hover:text-[#f6f3ec]">Leerlo otra vez</button></p>;
   return <div className="mi-entra mt-4 rounded-2xl border-2 border-dashed border-[#c4a882] p-5 sm:p-6">
     <p className={`${display} text-2xl font-bold leading-tight sm:text-3xl`}>Hay una tarjeta solo para {quien}</p>
-    <p className="mt-2 text-base leading-relaxed text-zinc-300 sm:text-lg">Los demás cierran los ojos. De verdad. {quien} la lee en silencio, la tapa y avisa.</p>
+    <p className="mt-2 text-base leading-relaxed text-zinc-300 sm:text-lg">Los demás cierran los ojos, de verdad, hasta que la lea en silencio y la tape.</p>
     <Tecla tono="papel" className="mt-5" onClick={() => setAbierta(true)}>Ya cerraron los ojos</Tecla>
     {abierta && <Lectura1 s={s} quien={quien} tapar={() => { setAbierta(false); leer(true); }} />}
   </div>;
@@ -43,7 +44,7 @@ function Carta({ s, quien, leida, leer }: { s: Secreto; quien: string; leida: bo
 /** Al terminar se destapa. Primero se adivina: es la parte que hace platicar. */
 function Destape({ s, quien }: { s: Secreto; quien: string }) {
   const [abierta, setAbierta] = useState(false);
-  if (s.calla) return <p className="mt-6 rounded-xl border border-dashed border-[#c4a882]/50 px-4 py-3 text-base text-zinc-300 sm:text-lg"><b className="text-[#c4a882]">{quien}</b> sabe algo que todavía no toca destapar. Va a regresar.</p>;
+  if (s.calla) return <p className="mt-6 rounded-xl border border-dashed border-[#c4a882]/50 px-4 py-3 text-base text-zinc-300 sm:text-lg"><b className="text-[#c4a882]">{alInicio(quien)}</b> sabe algo que todavía no toca destapar. Va a regresar.</p>;
   return <div className="mt-6 rounded-2xl border-2 border-dashed border-[#c4a882] p-5">
     <p className="text-sm text-zinc-400 sm:text-base">Lo que solo sabía <b className="text-[#c4a882]">{quien}</b></p>
     {abierta ? <div className="mi-entra"><p className="mt-2 text-lg leading-relaxed sm:text-xl">{s.dice}</p><p className={`${display} mt-3 text-xl font-bold leading-snug sm:text-2xl`}>{s.luego}</p></div>
@@ -89,7 +90,7 @@ function Escribir<E extends Base>({ l, e, id, enviar }: { l: Libreto<E>; e: E; i
 export default function Correos<E extends Base>({ l, e, poner }: { l: Libreto<E> } & Paso<E>) {
   const { correo, elegir, contestar, cerrarExtra, aPrevia } = l.motor;
   const [abierto, setAbierto] = useState<string | null>(null), [resultado, setResultado] = useState<Anotacion | null>(null), [leidas, setLeidas] = useState<string[]>([]);
-  const lista = [...e.pendientes.map((id) => correo(id)!), ...e.extras], quien = (k: Secreto["para"]) => e.gente[k] || l.puestos[k].nombre;
+  const lista = [...e.pendientes.map((id) => correo(id)!), ...e.extras], quien = (k: Secreto["para"]) => e.gente[k] || `quien lleva ${l.puestos[k].nombre}`;
   const hacer = (x: E) => { if (x === e) return; setResultado(x.bitacora.at(-1)!); setAbierto(null); poner(x); scrollTo({ top: 0 }); };
   if (resultado) {
     const s = correo(resultado.id)?.secreto;

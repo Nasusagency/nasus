@@ -308,22 +308,22 @@ export type Idea = { id: string; nombre: string; dice: string; tipo: Tipo; dibuj
 export const IDEAS: Idea[][] = [
   [
     { id: "no-reirse", nombre: "Reto: no reírse", dice: "El de siempre. Nacho pierde en el segundo tres.", tipo: "seguro", dibujo: "chat", comenta: ["yo también perdí en el segundo tres", "otra vez este… y otra vez me reí"] },
-    { id: "balsa", nombre: "Una balsa de botellas", dice: "Cruzar la fuente del parque sin mojarse. O mojándose.", tipo: "nuevo", dibujo: "foto", comenta: ["se hundió con una dignidad", "quien traía botas de hule ya sabía"] },
+    { id: "balsa", nombre: "Una balsa de botellas", dice: "Cruzar la fuente del parque sin mojarse. O mojándose.", tipo: "nuevo", dibujo: "balsa", comenta: ["se hundió con una dignidad", "quien traía botas de hule ya sabía"] },
     { id: "preguntas", nombre: "Contestar lo que pregunten", dice: "Todo. También lo incómodo.", tipo: "gente", dibujo: "chats", comenta: ["contestaron la mía, ya puedo dormir", "por fin hablaron de la señora de los tamales"] },
   ],
   [
-    { id: "dulces", nombre: "Probar dulces raros", dice: "Nacho hace caras. Con eso alcanza.", tipo: "seguro", dibujo: "tienda", comenta: ["la cara del segundo dulce ya es mi foto de perfil", "¿quién inventó el de chícharo y por qué?"] },
-    { id: "miedo", nombre: "Una película de miedo de tres minutos", dice: "En un salón vacío, con una sola lámpara.", tipo: "nuevo", dibujo: "ventana", comenta: ["apagué la luz para verlo. fue un error", "salió una escoba y grité"] },
+    { id: "dulces", nombre: "Probar dulces raros", dice: "Nacho hace caras. Con eso alcanza.", tipo: "seguro", dibujo: "dulce", comenta: ["la cara del segundo dulce ya es mi foto de perfil", "¿quién inventó el de chícharo y por qué?"] },
+    { id: "miedo", nombre: "Una película de miedo de tres minutos", dice: "En un salón vacío, con una sola lámpara.", tipo: "nuevo", dibujo: "linterna", comenta: ["apagué la luz para verlo. fue un error", "salió una escoba y grité"] },
     { id: "inventos", nombre: "Armar los inventos de la gente", dice: "Ellos mandan la idea y ustedes la construyen.", tipo: "gente", dibujo: "engrane", comenta: ["ARMARON EL MÍO. no sirve, pero lo armaron", "el paraguas para zapatos es un buen producto y nadie me va a convencer de lo contrario"] },
   ],
   [
     { id: "no-reirse-2", nombre: "Reto: no reírse, parte 2", dice: "Ahora con agua en la boca.", tipo: "seguro", dibujo: "chat", comenta: ["un saludo a quien trapeó después", "cuatro segundos. es récord"] },
     { id: "verdad", nombre: "Un día entero diciendo la verdad", dice: "Toda, a todos. Hasta a la tía.", tipo: "nuevo", dibujo: "voz", comenta: ["«¿te gustó el suéter?» «no, tía»", "yo no duro ni el desayuno"] },
-    { id: "pan", nombre: "Una noche con quien hace el pan", dice: "Empieza a las 4 de la mañana. Ustedes cargan la harina.", tipo: "gente", dibujo: "tienda", comenta: ["ese señor le vendía pan a mi abuelo", "nunca había pensado a qué hora se despierta el pan"] },
+    { id: "pan", nombre: "Una noche con quien hace el pan", dice: "Empieza a las 4 de la mañana. Ustedes cargan la harina.", tipo: "gente", dibujo: "pan", comenta: ["ese señor le vendía pan a mi abuelo", "nunca había pensado a qué hora se despierta el pan"] },
   ],
   [
     { id: "veinte", nombre: "Lo más raro por $20", dice: "Gana quien traiga algo que nadie sepa qué es.", tipo: "seguro", dibujo: "moneda", comenta: ["sigo sin saber qué era lo tercero", "yo tengo dos de esos y tampoco sé"] },
-    { id: "paraguas", nombre: "Un partido de futbol con paraguas", dice: "Nadie puede cerrar el suyo.", tipo: "nuevo", dibujo: "balon", comenta: ["portería con sombrilla de playa: es trampa y la respeto", "que esto sea un deporte de verdad, por favor"] },
+    { id: "paraguas", nombre: "Un partido de futbol con paraguas", dice: "Nadie puede cerrar el suyo.", tipo: "nuevo", dibujo: "paraguas", comenta: ["portería con sombrilla de playa: es trampa y la respeto", "que esto sea un deporte de verdad, por favor"] },
     { id: "mejor-dia", nombre: "Que cada quien cuente su mejor día", dice: "Una silla, una cámara y quien quiera sentarse.", tipo: "gente", dibujo: "personas", comenta: ["el señor que vio nevar una sola vez. ya lloré", "le puse pausa para llamarle a mi mamá"] },
   ],
   [
@@ -332,9 +332,9 @@ export const IDEAS: Idea[][] = [
     { id: "cartas", nombre: "Leer las cartas que les mandan", dice: "De papel. Llegaron 212.", tipo: "gente", dibujo: "sobre", comenta: ["leyeron la mía con voz de locutor, me puedo ir en paz", "¿todavía se pueden mandar cartas?"] },
   ],
   [
-    { id: "lo-mejor", nombre: "Lo mejor de la temporada", dice: "Diez minutos con lo que ya funcionó.", tipo: "seguro", dibujo: "calendario", comenta: ["faltó lo del zapato", "los quiero, pero esto ya lo vi"] },
+    { id: "lo-mejor", nombre: "Lo mejor de la temporada", dice: "Diez minutos con lo que ya funcionó.", tipo: "seguro", dibujo: "camara", comenta: ["faltó lo del zapato", "los quiero, pero esto ya lo vi"] },
     { id: "sin-cortes", nombre: "Cinco minutos sin un solo corte", dice: "Si alguien se equivoca, empiezan de cero.", tipo: "nuevo", dibujo: "blanco", comenta: ["minuto 4:40 y yo sin respirar", "¿cuántas veces lo repitieron? digan la verdad"] },
-    { id: "mesa", nombre: "Una mesa larga en la calle", dice: "Cada vecino trae una silla y un plato.", tipo: "gente", dibujo: "personas", comenta: ["quiero vivir en esa calle", "quien llevó la silla de oficina entendió todo"] },
+    { id: "mesa", nombre: "Una mesa larga en la calle", dice: "Cada vecino trae una silla y un plato.", tipo: "gente", dibujo: "mesa", comenta: ["quiero vivir en esa calle", "quien llevó la silla de oficina entendió todo"] },
   ],
 ];
 
