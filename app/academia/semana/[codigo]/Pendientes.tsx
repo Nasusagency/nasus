@@ -19,9 +19,10 @@ const cuando = (dia: number, hoy: number) => (dia <= hoy ? "hoy" : dia === hoy +
 export const venceHoy = (v: Vista) => (v.pendientes ?? []).filter((x) => !x.fin && !x.con && x.vence <= v.dia);
 
 function Pendiente({ v, x, abierto, hacer }: { v: Vista; x: Uno; abierto: boolean; hacer: Hacer }) {
-  const [pasa, setPasa] = useState(false), hoy = x.vence <= v.dia, sigue = !x.fin && !x.con && !v.yo.listo, hay = v.equipo.filter((q) => q.apodo);
+  // Con lo que había al abrir: si alguien te pasa otra cosa mientras lees, esta no se cierra.
+  const [abre] = useState(abierto), [pasa, setPasa] = useState(false), hoy = x.vence <= v.dia, sigue = !x.fin && !x.con && !v.yo.listo, hay = v.equipo.filter((q) => q.apodo);
   const mueve = (hace: Hace, mas: { i?: number; a_quien?: Puesto } = {}) => hacer({ a: "asunto", id: x.id, hace, ...mas });
-  return <li><details open={abierto} className={`${tarjeta} ${hoy && !x.fin && !x.con ? "!border-2 !border-[#c4a882]/60" : ""}`}>
+  return <li><details open={abre} className={`${tarjeta} ${hoy && !x.fin && !x.con ? "!border-2 !border-[#c4a882]/60" : ""}`}>
     <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden"><Cara de={x.de} color={v.club.color} />
       <span className="min-w-0 flex-1"><span className="block text-sm text-zinc-400">{x.de}</span><span className="block text-lg font-bold leading-snug">{x.asunto}</span>
         <span className={`block text-sm ${x.fin ? "text-[#00f2ff]" : hoy && !x.con ? "font-bold text-[#c4a882]" : "text-zinc-400"}`}>{x.fin ? (x.con ? `Lo resolvió ${x.con}` : "Resuelto") : `${x.con ? `Lo tiene ${x.con}. ` : ""}Vence ${cuando(x.vence, v.dia)}`}</span></span>
