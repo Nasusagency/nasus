@@ -22,15 +22,14 @@ Estado: publicado en nasus.mx el 31-dic-2026, pero privado mientras se prueba: `
 
 ## Los tres niveles
 
-| | 1 · Jugar | 2 · Aprender haciendo | 3 · Profesional |
+| | 1 · Nix Academy | 2 · Nix Academy | 3 · Nasus Criterio |
 |---|---|---|---|
-| Para quién | Desde prepa, sin saber nada | Prepa avanzada y universidad | Por terminar la carrera, con licenciatura, maestría o doctorado |
-| Empresa | Inventada y divertida (un club, una agencia de influencers) | De verdad en todo menos el nombre: una farmacéutica que arranca o que hay que reestructurar | Un producto nuevo dentro de una empresa |
-| Con quién | De 3 a 5, casi siempre juntos | Equipos de 4 a 8 | Una persona y su tutor |
-| Tiempo, de fábrica | Tres semanas, de lunes a viernes, de 2:00 a 3:30 | Curso de verano: igual, de lunes a viernes de 2:00 a 3:30 | Una sesión de hora y media por semana |
-| Cómo se siente | Juegos y decisiones | Juntas con personajes de IA, más datos que cuidar, antes y después | Correos, tono, números. Cualquier descuido cuesta, como en la vida real |
-| IA | Ninguna | En las juntas y al revisar escritos | En casi todo, con una persona de experiencia que revisa |
-| Al final | Qué hiciste y qué te toca practicar | Lo mismo, comparado con el primer día | Portafolio con evidencia para el CV y plan de trabajo |
+| Qué es | Juego social de mesa | Empresa simulada de tres semanas | Casos reales complejos y práctica profesional |
+| Para quién | Amigos, desde prepa | Sobre todo antes de la universidad | Universidad, maestría o doctorado; prepa con ajustes |
+| Duración | 1 a 2 horas | Tres semanas, hora y media al día | La que pida el caso |
+| Qué se guarda | Nada | Las decisiones y el resultado | La evidencia de cada competencia |
+| Quién ve qué | No se mide a nadie | Quien juega, lo básico; su familia, todo | Quien participa ve todo lo suyo |
+| Estado | «El club» | Las partidas: el club, cualquier empresa y una distribuidora | Sin empezar |
 
 ## Fases
 
@@ -44,8 +43,10 @@ Estado: publicado en nasus.mx el 31-dic-2026, pero privado mientras se prueba: `
 | **4A · Cualquier empresa, tres semanas** | La empresa se arma sola con lo que venden, dónde y en qué problema está. Quince días con historia propia, sin IA | Hecha |
 | **4B · Llenar la hora y media** | Un taller por puesto cada día, cuatro juegos nuevos de junta, correos que se arman con frases y visitas inesperadas | Hecha |
 | **4C · Tiki Taka, periódico e imágenes** | Videos cortos que se pueden ver y publicar, periódico con imagen y el dibujo de la empresa | Hecha. Faltan las fotos |
-| 5 · Nivel 2 | Primer caso realista, juntas con IA y curso de verano | |
-| 6 · Nivel 3 | Producto nuevo, trabajo en solitario, tutor y portafolio | |
+| **4D · Una distribuidora** | Una empresa creíble de tres semanas con pendientes con fecha: la base del nivel 2 | Hecha |
+| 5 · Nivel 1 | Otro juego de mesa para escoger, además del club | Sin empezar |
+| 6 · Nivel 2 | Probar con gente; juntas y revisiones con agentes de IA | Pendiente de definir |
+| 7 · Nivel 3 (Nasus Criterio) | Casos reales, práctica, tutor y portafolio | Sin empezar |
 
 ## El horario
 
@@ -142,6 +143,8 @@ que importa en una empresa.
 | Manejar números | Rondas de ¿Cuánto es?: el cálculo a ojo y el final. En Finanzas, La caja y Las facturas; en Producto, La mezcla; en Operaciones, La carga |
 | Organizarse | Llegar, terminar y entregar cada día; puntualidad en las citas; El orden. En Operaciones, La ruta |
 | Escribir para que le entiendan | Lo que traía cada correo, armado con frases (empresa) o revisado por la IA (club). El texto de su video en Tiki Taka. En Redes, El titular y El video. Lo que se revisó la propia persona no cuenta |
+| Dar seguimiento | Solo si la historia tiene pendientes con fecha: contestar a tiempo, avisar que hacen falta más días o dejar que se pase |
+| Preguntar antes de decidir | Solo si hay pendientes: cuando faltaba un dato, conseguirlo antes de contestar. Atinarle sin preguntar no cuenta ni a favor ni en contra |
 
 Quien guía baja todo en Excel desde su panel: un resumen por persona, cada junta, todas las decisiones (una por renglón) y cuánto
 tarda cada quien en volver cuando lo buscan.
@@ -294,6 +297,18 @@ Esto se le pega a Muse:
 
 Cuando estén, cada una se revisa a ojo y se guarda con `npm run academia:foto -- <archivo> <escena>` (la vuelve a dibujar sin metadatos),
 y se anota en `HAY`, en `lib/academia/fotos.ts`.
+
+## Fase 4D · Una distribuidora
+
+La empresa verosímil del nivel 2: una distribuidora inventada que lleva sus cajas con cuatro camiones, catorce personas y 120 clientes,
+y que lleva 18 años trabajando de memoria. En tres semanas hay que ponerla en orden y entregar su pedido más grande. Quien guía escoge
+qué reparte, en qué ciudad y cómo la encuentran. Todo está escrito a mano y no usa IA.
+
+- **Dos cosas nuevas.** Además del trabajo diario, a cada puesto le llegan **pendientes con fecha** (ocho por puesto): se puede
+  preguntar (contestan al día siguiente), pedir más días, pasárselo a alguien, regresarlo o contestar. Casi ninguno se entiende a la
+  primera. Y cada puesto escribe cuatro mensajes armados con frases.
+- **Quien sí sabe.** Algunos pendientes solo los puede contestar bien otro puesto, con algo que ese puesto sabe: hay que ir a buscarlo.
+- **Lo que se vence** se cobra en la noche, sin decir de quién era.
 
 ## Menores y adultos
 
