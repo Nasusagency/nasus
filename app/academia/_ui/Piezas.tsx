@@ -11,6 +11,11 @@ export const Tecla = ({ children, tono = "", className = "", ...p }: { children:
 export function Toques<T extends string>({ pregunta, de, elegido, elegir, className = "" }: { pregunta: string; de: readonly (readonly [T, string])[]; elegido: T | ""; elegir: (x: T) => void; className?: string }) {
   return <fieldset className={className}><legend className="text-lg font-bold leading-snug">{pregunta}</legend><div className="mt-3 flex flex-wrap gap-2">{de.map(([k, t]) => <button key={k} type="button" aria-pressed={elegido === k} onClick={() => elegir(k)} className={`mi-press min-h-11 rounded-xl border-2 px-4 py-2 text-left text-base leading-snug transition-colors ${elegido === k ? "border-[#00f2ff] bg-[#00f2ff]/10" : "border-white/15 hover:border-white/40"}`}>{t}</button>)}</div></fieldset>;
 }
+/** Tres caminos para escoger uno, cada uno con lo que implica. */
+export function Opciones<T extends string | number>({ titulo, valor, poner, lista }: { titulo: string; valor: T; poner: (v: T) => void; lista: { v: T; nombre: string; dice: string }[] }) {
+  return <fieldset className="mt-8"><legend className="text-lg font-bold sm:text-xl">{titulo}</legend><div className="mt-3 grid gap-3 sm:grid-cols-3">{lista.map((o) => <label key={o.v} className={`cursor-pointer rounded-xl border-2 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#f6f3ec] ${o.v === valor ? "border-[var(--club)] bg-white/[0.06]" : "border-white/10 hover:border-white/30"}`}>
+    <input type="radio" name={titulo} checked={o.v === valor} onChange={() => poner(o.v)} className="sr-only" /><span className="block text-lg font-bold">{o.nombre}</span><span className="text-sm text-zinc-400 sm:text-base">{o.dice}</span></label>)}</div></fieldset>;
+}
 export const Rotulo = ({ children, className = "" }: { children: ReactNode; className?: string }) => <p className={`font-pixel text-sm uppercase tracking-wide text-[#c4a882] ${className}`}>{children}</p>;
 export const Titulo = ({ children }: { children: ReactNode }) => <h1 className={`${display} text-balance text-2xl font-bold leading-tight sm:text-4xl`}>{children}</h1>;
 

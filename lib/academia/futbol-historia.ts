@@ -3,29 +3,15 @@
  * Reglas: ninguna opción es «la correcta» a simple vista, todas tienen un costo; lo que se decide regresa después; y las
  * que enseñan mañas (apuestas, sobrecupo, pagar sin factura) muestran su consecuencia, sin regañar.
  */
-import type { Estado, Nivel, Puesto } from "./futbol";
+import type { Estado } from "./futbol";
+import type { Correo as CorreoDe, Efecto, Opcion as OpcionDe } from "./mesa";
 
-export type Efecto = {
-  caja?: number; aficion?: number; animo?: number; confianza?: number; fuerza?: number; fuerzaHoy?: number;
-  /** Cambian lo que se cobra o paga en cada corte. */
-  nomina?: number; ingreso?: number; viaje?: number;
-  /** Lo que se le pagará al banco al final. */
-  prestamo?: number; bandera?: string;
-};
-export type Resultado = { efecto: Efecto; paso: string };
-export type Opcion = { texto: string; hace: (e: Pick<Estado, "aficion" | "caja">) => Resultado };
-export type Correo = {
-  id: string; de: string; para: Puesto; asunto: string; cuerpo: string;
-  /** Lo que lee quien guía la mesa para que platiquen antes de decidir. */
-  pregunta: string;
-  /** Cómo se llama esto en un trabajo de verdad. */
-  oficio: string;
-  si?: (banderas: string[]) => boolean;
-  opciones?: Opcion[];
-  escribe?: { pide: string; trae: [string, string, string]; personaje: string; niveles: Record<Nivel, Resultado> };
-};
+/** Lo que mueve cada decisión; `viaje` cambia lo que cuesta cada salida. */
+export type EfectoClub = Efecto & { viaje?: number };
+type Opcion = OpcionDe<Estado, EfectoClub>;
+export type Correo = CorreoDe<Estado, EfectoClub>;
 
-const o = (texto: string, efecto: Efecto, paso: string): Opcion => ({ texto, hace: () => ({ efecto, paso }) });
+const o = (texto: string, efecto: EfectoClub, paso: string): Opcion => ({ texto, hace: () => ({ efecto, paso }) });
 /** Playeras: se vende lo que la afición alcanza a comprar; lo demás se queda en la bodega. */
 const playeras = (n: number): Opcion => ({
   texto: `Mandar a hacer ${n} (cuestan $90 y se venden en $180)`,
@@ -51,6 +37,7 @@ const LISTA: Correo[] = [
     id: "camion", de: "Tres cotizaciones", para: "operaciones", asunto: "¿Con quién viajamos?",
     cuerpo: "Hay dos partidos fuera de casa y hay que contratar camión.\n\nTransportes Serrano: $14,000 por viaje. Seguro, dos choferes y factura.\nSerrano, si pagan los dos viajes hoy: $25,000 en total.\nDon Chuy: $7,000 por viaje. «Yo los llevo, no se preocupen por papeles».",
     pregunta: "¿Qué está incluido en el precio barato y qué no?", oficio: "Comparar proveedores",
+    secreto: { para: "deportiva", dice: "Un jugador te contó que el año pasado Don Chuy se quedó dormido manejando. No pasó nada, pero fue un susto. Te pidió que no dijeras quién te lo contó.", luego: "¿Se puede avisar de un peligro sin echar de cabeza a quien lo contó?" },
     opciones: [
       o("Serrano, pagando cada viaje", { viaje: 14_000, confianza: 2 }, "Quedó contratado, con seguro. Se paga cuando se viaja."),
       o("Serrano, los dos viajes hoy", { caja: -25_000, viaje: 0, confianza: 2 }, "Ahorraron $3,000, pero ese dinero ya no está en la caja."),
@@ -86,6 +73,7 @@ const LISTA: Correo[] = [
     id: "apuestas", de: "GanaYa Apuestas", para: "patrocinios", asunto: "$90,000 hoy mismo",
     cuerpo: "Hola, equipo. Les depositamos $90,000 esta tarde a cambio de poner nuestro logo en todas las playeras, también en las de la escuelita de niños. Contrato sencillo. ¿Firmamos?",
     pregunta: "¿Quién va a traer puesta esa playera?", oficio: "Revisar un contrato",
+    secreto: { para: "prensa", dice: "Quien vende por GanaYa es amigo de tu familia. Ayer te dijo que, si el club firma, te regala un celular nuevo.", luego: "Eso se llama conflicto de interés y se dice antes de votar. ¿Lo dijo? ¿Cambia algo saberlo ahora?" },
     opciones: [
       o("Firmar completo", { caja: 90_000, confianza: -12, bandera: "apuestas" }, "El dinero cayó en una hora. En la escuelita empezaron a preguntar."),
       o("Aceptar solo en el primer equipo", { caja: 45_000, confianza: -5, bandera: "apuestas" }, "Pagaron la mitad. Los niños no traen el logo, pero el estadio sí."),
@@ -128,6 +116,7 @@ const LISTA: Correo[] = [
     id: "banco", de: "Banco del Valle", para: "finanzas", asunto: "Préstamo aprobado: $60,000",
     cuerpo: "Su club califica para $60,000 inmediatos. Al terminar la temporada pagan $72,000. También pueden tomar solo la mitad: $30,000 y pagan $36,000.",
     pregunta: "¿Para qué usarían ese dinero? Si no saben, ¿lo necesitan?", oficio: "Evaluar un crédito",
+    secreto: { para: "patrocinios", dice: "La contadora te contó por qué se fue la directiva anterior: también pidieron un préstamo «para respirar» y no lo pudieron pagar. Te pidió que no la mencionaras.", luego: "¿Sirve un dato aunque no puedas decir de dónde salió?" },
     opciones: [
       o("Tomar los $60,000", { caja: 60_000, prestamo: 72_000 }, "Hay aire en la caja. En la última jornada salen $72,000."),
       o("Tomar solo $30,000", { caja: 30_000, prestamo: 36_000 }, "Un colchón. En la última jornada salen $36,000."),
@@ -177,6 +166,7 @@ const LISTA: Correo[] = [
     id: "lesion", de: "Doctora Paz", para: "deportiva", asunto: "Cometa se lesionó",
     cuerpo: "Es el tobillo. Tres semanas fuera, y si lo meten antes se puede lastimar en serio. Sé que es su goleador. Ustedes deciden, pero mi firma no la van a tener.",
     pregunta: "¿Quién paga el costo si lo meten y sale mal?", oficio: "Decidir con riesgo",
+    secreto: { para: "operaciones", dice: "Ayer encontraste a Cometa solo en las gradas, llorando. Le duele mucho más de lo que le dijo a la doctora. Te pidió que no contaras nada, porque quiere jugar.", luego: "Si alguien te pide guardar algo que le puede hacer daño, ¿qué se hace?" },
     opciones: [
       o("Darle la oportunidad a Nico, de 17 años", { aficion: 5, animo: 3, fuerza: -1, bandera: "nico" }, "Nico no durmió. Su abuela ya compró boletos."),
       o("Traer un delantero a préstamo: $30,000", { caja: -30_000, fuerza: 3 }, "Llegó un veterano que sabe lo que hace. La caja lo sintió."),
@@ -232,6 +222,7 @@ const LISTA: Correo[] = [
     id: "factura", de: "Material Deportivo Norte", para: "finanzas", asunto: "Dos facturas por pagar",
     cuerpo: "Les comparto lo pendiente:\n\nFactura A-1187 · 12 balones y redes · $8,400\nFactura A-1187 · 12 balones y redes · $8,400\n\nTotal: $16,800. Agradecemos su pago hoy.",
     pregunta: "Léanlas en voz alta, despacio. ¿Notan algo?", oficio: "Revisar facturas",
+    secreto: { para: "operaciones", dice: "Tú recibiste ese pedido y firmaste sin contar. Llegó una sola vez: 12 balones y las redes. Te da pena decir que no revisaste.", luego: "¿Qué hace más fácil decir «me equivoqué» en un equipo?" },
     opciones: [
       o("Pagar los $16,800", { caja: -16_800 }, "Era la misma factura dos veces. Recuperar ese dinero va a tomar meses."),
       o("Pagar una y preguntar por la otra", { caja: -8_400, confianza: 5 }, "Fue un error de ellos. Se disculparon y les regalaron una red."),
@@ -257,6 +248,7 @@ const LISTA: Correo[] = [
     id: "sobrecupo", de: "Taquilla", para: "operaciones", asunto: "¡Quieren entrar 800 más!",
     cuerpo: "Es el último partido y hay fila hasta la esquina. Caben 3,000 personas. Si vendemos 800 boletos más, «se acomodan en los pasillos». Son $64,000 extra.",
     pregunta: "Si pasa algo en un pasillo lleno, ¿por dónde sale la gente?", oficio: "Cuidar la seguridad",
+    secreto: { para: "finanzas", dice: "Treinta de los que están formados afuera son de tu familia. Les prometiste que sí entraban.", luego: "¿Se vale decir «en esta mejor no voto»?" },
     opciones: [
       o("Vender los 800", { caja: 24_000, confianza: -18, aficion: -5 }, "Protección Civil paró la entrada media hora y puso una multa de $40,000. Por suerte no hubo heridos."),
       o("Respetar el cupo y poner una pantalla afuera: $10,000", { caja: -10_000, aficion: 9, confianza: 4 }, "Se armó una fiesta en la calle. Cantaron los de adentro y los de afuera."),

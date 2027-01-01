@@ -15,6 +15,7 @@ type Juego = { href: string; nombre: string; dice: string; dibujo: Parameters<ty
 const NIVELES: { n: NumNivel; titulo: string; dice: string; juegos: Juego[] }[] = [
   { n: 1, titulo: "Un juego de mesa para una tarde", dice: "Todos frente a la misma pantalla. No se guarda nada ni se mide a nadie: es para jugar y discutir.", juegos: [
     { href: "/academia/futbol", nombre: "El club", dice: "Un club en último lugar y una temporada para salvarlo. De 3 a 8 personas.", dibujo: "balon" },
+    { href: "/academia/canal", nombre: "El canal", dice: "Una broma que salió mal y seis videos para que la gente regrese. De 3 a 8 personas.", dibujo: "foto" },
   ] },
   { n: 2, titulo: "Una empresa completa, en equipo", dice: "De una a tres semanas, hora y media al día. Cada quien desde su celular, con lo que sabe y lo que calla.", juegos: [
     { href: "/academia/semana", nombre: "Las partidas", dice: "Crear una, ver cómo van y mandar los resultados. Un club o la empresa que escojas.", dibujo: "telefono" },

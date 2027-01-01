@@ -123,5 +123,5 @@ test("mientras se prueba es privado: sesión de admin, sin buscadores y sin medi
   const pagina = readFileSync("app/academia/futbol/page.tsx", "utf8"), api = readFileSync("app/api/academia/correo/route.ts", "utf8");
   assert.match(pagina, /verifyAdminToken[\s\S]+notFound\(\)/); assert.match(pagina, /index: false/); assert.match(api, /isAdminRequest\(req\)\)\) return new Response\("Not found", \{ status: 404 \}\)/);
   assert.ok(rutaPrivada("/academia/futbol")); assert.match(readFileSync("public/robots.txt", "utf8"), /Disallow: \/academia\//);
-  assert.match(readFileSync("app/academia/futbol/Juego.tsx", "utf8"), /data-clarity-mask="True"/);
+  assert.match(readFileSync("app/academia/_mesa/Mesa.tsx", "utf8"), /data-clarity-mask="True"/);
 });

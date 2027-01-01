@@ -3,11 +3,15 @@
  * que va en último lugar durante seis jornadas. La portada es el futbol; adentro hay una empresa: proveedores, nómina,
  * inventario, facturas y correos. El dinero, los marcadores y las consecuencias los calcula el código, nunca la IA.
  */
-import { CORREOS, RANURAS, type Correo, type Efecto } from "./futbol-historia";
-import { COLORES, LISTA_PUESTOS, pesos, type Puesto } from "./puestos";
+import { azar, tope, type Dado } from "./azar";
+import { CORREOS, RANURAS, type EfectoClub } from "./futbol-historia";
+import { TANDAS, cuenta, mesa, type Base, type Renglon, type Sorpresa } from "./mesa";
+import { pesos } from "./puestos";
 
 export * from "./puestos";
-export const JORNADAS = 6;
+export { nivelDe, oficios } from "./mesa";
+export type { Anotacion, Corte, CorreoExtra, Fase, Medidas, Nivel, Renglon } from "./mesa";
+export const JORNADAS = TANDAS;
 export const CUPO = 3000;
 export const ESTADIO = 8000;
 export const BOLETOS = [
@@ -34,143 +38,40 @@ export const CALENDARIO = [
 const LIGA_INICIAL: [string, number][] = [["Club Relámpago", 17], ["Atlético Barranca", 15], ["Deportivo Volcán", 13], ["Unión Cantera", 11], ["Faro FC", 10], ["Real Mezquite", 8], ["Sporting Nopal", 8]];
 export const NUESTRO = "nosotros";
 
-export type Fase = "correos" | "previa" | "partido" | "corte" | "final";
-export type Nivel = "bien" | "regular" | "mal";
 export type Gol = { minuto: number; nuestro: boolean };
 export type Partido = { rival: string; casa: boolean; nuestros: number; suyos: number; goles: Gol[] };
-export type Renglon = [string, number];
-export type Corte = { renglones: Renglon[]; antes: number; despues: number; gente: number | null; prestado: number };
-export type Medidas = { caja: number; aficion: number; animo: number; confianza: number };
-export type Anotacion = { jornada: number; id: string; asunto: string; puesto: Puesto; eligio: string; paso: string; oficio: string; delta: Medidas };
-/** Correo que escribe la persona invitada o la crisis que lanza quien guía. */
-export type CorreoExtra = Pick<Correo, "id" | "de" | "asunto" | "cuerpo" | "para">;
-
-export type Estado = Medidas & {
-  v: 1; semilla: number; tiros: number;
-  club: { nombre: string; color: string };
-  gente: Record<Puesto, string>;
-  jornada: number; fase: Fase;
-  /** Se suman a la fuerza del equipo. `fuerzaHoy` solo dura un partido. */
-  fuerza: number; fuerzaHoy: number;
-  nomina: number; ingreso: number; viaje: number; deuda: number; prestamo: number;
-  banderas: string[]; pendientes: string[]; extras: CorreoExtra[];
+export type Estado = Base & {
+  /** Lo que cuesta cada viaje. */
+  viaje: number;
   liga: { nombre: string; puntos: number; dif: number }[];
-  partido: Partido | null; corte: Corte | null; bitacora: Anotacion[];
+  partido: Partido | null;
 };
 
-const tope = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const limpio = (s: unknown, max: number) => String(s ?? "").replace(/[\p{C}<>]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
-
-/** Número entre 0 y 1 que depende solo de la semilla y de cuántos se han pedido: la misma partida se puede repetir. */
-function azar(e: Estado): number {
-  let t = (e.semilla + 0x6d2b79f5 * ++e.tiros) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-function poisson(e: Estado, media: number): number {
+function poisson(e: Dado, media: number): number {
   const l = Math.exp(-media);
   let k = 0, p = azar(e);
   while (p > l && k < 7) { k++; p *= azar(e); }
   return k;
 }
 
-export function nuevaPartida(p: { nombre: string; color: string; gente?: Partial<Record<Puesto, string>>; semilla: number }): Estado {
-  const e: Estado = {
-    v: 1, semilla: p.semilla >>> 0, tiros: 0,
-    club: { nombre: limpio(p.nombre, 24) || "Barrio Norte FC", color: (COLORES as readonly string[]).includes(p.color) ? p.color : COLORES[0] },
-    gente: Object.fromEntries(LISTA_PUESTOS.map((k) => [k, limpio(p.gente?.[k], 16)])) as Record<Puesto, string>,
-    jornada: 1, fase: "correos", caja: 120_000, aficion: 45, animo: 45, confianza: 50, fuerza: 0, fuerzaHoy: 0,
-    nomina: 65_000, ingreso: 0, viaje: 14_000, deuda: 0, prestamo: 0, banderas: [], pendientes: [], extras: [],
-    liga: [...LIGA_INICIAL.map(([nombre, puntos]) => ({ nombre, puntos, dif: 0 })), { nombre: NUESTRO, puntos: 6, dif: 0 }],
-    partido: null, corte: null, bitacora: [],
-  };
-  e.pendientes = correosDe(e);
-  return e;
-}
-
-/** De cada ranura de la jornada sale el primer correo que aplica según lo que decidieron antes. */
-export function correosDe(e: Estado): string[] {
-  return (RANURAS[e.jornada - 1] ?? []).map((ids) => ids.find((id) => CORREOS[id].si?.(e.banderas) ?? true)!).filter(Boolean);
-}
-export const correo = (id: string): Correo | null => Object.hasOwn(CORREOS, id) ? CORREOS[id] : null;
-
-function aplicar(e: Estado, x: Efecto) {
-  e.caja += x.caja ?? 0;
-  e.aficion = tope(e.aficion + (x.aficion ?? 0));
-  e.animo = tope(e.animo + (x.animo ?? 0));
-  e.confianza = tope(e.confianza + (x.confianza ?? 0));
-  e.fuerza += x.fuerza ?? 0;
-  e.fuerzaHoy += x.fuerzaHoy ?? 0;
-  e.nomina += x.nomina ?? 0;
-  e.ingreso += x.ingreso ?? 0;
-  e.prestamo += x.prestamo ?? 0;
-  if (x.viaje !== undefined) e.viaje = x.viaje;
-  if (x.bandera && !e.banderas.includes(x.bandera)) e.banderas.push(x.bandera);
-}
-const medidas = (e: Medidas): Medidas => ({ caja: e.caja, aficion: e.aficion, animo: e.animo, confianza: e.confianza });
-const resta = (a: Medidas, b: Medidas): Medidas => ({ caja: a.caja - b.caja, aficion: a.aficion - b.aficion, animo: a.animo - b.animo, confianza: a.confianza - b.confianza });
-
-function cerrar(previo: Estado, c: { id: string; asunto: string; para: Puesto; oficio: string }, efecto: Efecto, eligio: string, paso: string): Estado {
-  const e = structuredClone(previo);
-  aplicar(e, efecto);
-  e.pendientes = e.pendientes.filter((x) => x !== c.id);
-  e.extras = e.extras.filter((x) => x.id !== c.id);
-  e.bitacora.push({ jornada: e.jornada, id: c.id, asunto: c.asunto, puesto: c.para, eligio, paso, oficio: c.oficio, delta: resta(medidas(e), medidas(previo)) });
-  return e;
-}
-
-/** Correos en los que se elige. Devuelve el mismo estado si no toca. */
-export function elegir(e: Estado, id: string, i: number): Estado {
-  const c = correo(id), o = c?.opciones?.[i];
-  if (!c || !o || e.fase !== "correos" || !e.pendientes.includes(id)) return e;
-  const r = o.hace(e);
-  return cerrar(e, c, r.efecto, o.texto, r.paso);
-}
-/** Cuántas de las tres cosas trae el correo que escribieron. */
-export const nivelDe = (cumple: boolean[]): Nivel => { const n = cumple.filter(Boolean).length; return n >= 3 ? "bien" : n === 2 ? "regular" : "mal"; };
-/** Correos que se contestan escribiendo: el nivel lo da la IA o la propia mesa, y el efecto siempre sale de aquí. */
-export function contestar(e: Estado, id: string, nivel: Nivel): Estado {
-  const c = correo(id);
-  if (!c?.escribe || e.fase !== "correos" || !e.pendientes.includes(id)) return e;
-  const r = c.escribe.niveles[nivel];
-  return cerrar(e, c, r.efecto, "Escribieron su respuesta", r.paso);
-}
-
-const SI_CONVENCE: Record<Nivel, [Efecto, string]> = {
-  bien: [{ confianza: 8, aficion: 3 }, "Convencieron a la persona invitada."],
-  regular: [{ confianza: 2 }, "La persona invitada quedó con dudas."],
-  mal: [{ confianza: -5 }, "La persona invitada no quedó convencida."],
-};
-/** Hasta dos por jornada, para que la sesión no se atore. */
-export function agregarExtra(previo: Estado, x: { de: unknown; asunto: unknown; cuerpo: unknown; para: unknown }): Estado {
-  const de = limpio(x.de, 40), asunto = limpio(x.asunto, 70), cuerpo = limpio(x.cuerpo, 600);
-  if (previo.fase !== "correos" || previo.extras.length >= 2 || !asunto || !cuerpo) return previo;
-  const e = structuredClone(previo);
-  e.extras.push({ id: `extra-${e.jornada}-${e.bitacora.length}-${e.extras.length}`, de: de || "Una persona invitada", asunto, cuerpo, para: LISTA_PUESTOS.includes(x.para as Puesto) ? x.para as Puesto : "prensa" });
-  return e;
-}
-export function cerrarExtra(e: Estado, id: string, nivel: Nivel): Estado {
-  const c = e.extras.find((x) => x.id === id);
-  return c ? cerrar(e, { ...c, oficio: "Atender a un cliente" }, ...([SI_CONVENCE[nivel][0], "Le contestaron en persona", SI_CONVENCE[nivel][1]] as const)) : e;
-}
-
 export const SORPRESAS = [
   { id: "lluvia", nombre: "Tormenta en el estadio", paso: "Se inundó la cancha y hubo que rentar bombas de agua.", efecto: { caja: -9_000, animo: -2 } },
   { id: "donativo", nombre: "Aparece un socio viejo", paso: "Un socio de hace 30 años donó dinero «para que no se muera el club».", efecto: { caja: 15_000, aficion: 3 } },
   { id: "robo", nombre: "Se perdieron los balones", paso: "Nadie anotó quién tenía la llave de la bodega. Hay que comprar balones nuevos.", efecto: { caja: -6_000, confianza: -3 } },
-] as const satisfies readonly { id: string; nombre: string; paso: string; efecto: Efecto }[];
-/** Cada sorpresa sale una sola vez por partida. */
-export function lanzarSorpresa(e: Estado, id: string): Estado {
-  const s = SORPRESAS.find((x) => x.id === id);
-  if (!s || e.fase !== "correos" || e.bitacora.some((b) => b.id === s.id)) return e;
-  return cerrar(e, { id: s.id, asunto: s.nombre, para: "operaciones", oficio: "Resolver imprevistos" }, s.efecto, "Sorpresa de quien guía", s.paso);
-}
+] as const satisfies readonly Sorpresa[];
 
-export function aPrevia(previo: Estado): Estado {
-  if (previo.fase !== "correos" || previo.pendientes.length || previo.extras.length) return previo;
-  return { ...structuredClone(previo), fase: "previa" };
-}
+/** Lo que es igual en todos los juegos de mesa vive en `mesa.ts`; aquí, la cancha, la liga y la taquilla. */
+export const CLUB = mesa<Estado, EfectoClub>({
+  correos: CORREOS, ranuras: RANURAS, sorpresas: SORPRESAS, nombre: "Barrio Norte FC",
+  empieza: () => ({
+    caja: 120_000, aficion: 45, animo: 45, confianza: 50, nomina: 65_000, ingreso: 0, viaje: 14_000,
+    liga: [...LIGA_INICIAL.map(([nombre, puntos]) => ({ nombre, puntos, dif: 0 })), { nombre: NUESTRO, puntos: 6, dif: 0 }], partido: null,
+  }),
+  aplica: (e, x) => { if (x.viaje !== undefined) e.viaje = x.viaje; },
+  limpia: (e) => { e.partido = null; },
+  sano: (e) => e.liga?.length === 8 && (e.fase !== "partido" && e.fase !== "corte" || !!e.partido),
+});
+export const { correo, correosDe, elegir, contestar, agregarExtra, cerrarExtra, lanzarSorpresa, aPrevia, verCorte, siguiente, nueva: nuevaPartida, leer: leerPartida } = CLUB;
 
 /** Gente que llega al estadio: depende de la afición y del precio, y nunca pasa del cupo. El último partido jala más. */
 export const asistencia = (aficion: number, factor: number, ultimo = false) => Math.min(CUPO, Math.round((CUPO * aficion / 100) * factor * (ultimo ? 1.3 : 0.75) / 10) * 10);
@@ -206,12 +107,8 @@ export function jugar(previo: Estado, p: { boleto: number; tactica: Tactica }): 
   if (e.jornada === JORNADAS && gente !== null && e.banderas.includes("reparto")) r.push(["Reparto de taquilla al equipo (10%)", -Math.round(gente * b.precio * 0.1)]);
   if (e.jornada === JORNADAS && e.banderas.includes("premio") && gano) r.push(["Premio por ganar el último partido", -30_000]);
   if (e.jornada === JORNADAS && e.prestamo) r.push(["Pagarle al banco el préstamo y sus intereses", -e.prestamo]);
-  const antes = e.caja;
-  let despues = antes + r.reduce((s, [, n]) => s + n, 0), prestado = 0;
   // Si no alcanza, el banco cubre lo que falta y cobra 10%.
-  if (despues < 0) { prestado = -despues; e.deuda += Math.round(prestado * 1.1); e.confianza = tope(e.confianza - 8); despues = 0; }
-  e.corte = { renglones: r, antes, despues, gente, prestado };
-  e.caja = despues;
+  cuenta(e, r, gente, (falta) => { e.deuda += Math.round(falta * 1.1); e.confianza = tope(e.confianza - 8); });
   if (cal.casa) e.aficion = tope(e.aficion + b.aficion);
   const dif = nuestros - suyos;
   e.animo = tope(e.animo + (dif > 0 ? 7 : dif === 0 ? 1 : -5));
@@ -220,16 +117,6 @@ export function jugar(previo: Estado, p: { boleto: number; tactica: Tactica }): 
   e.fase = "partido";
   return e;
 }
-export const verCorte = (e: Estado): Estado => e.fase === "partido" ? { ...e, fase: "corte" } : e;
-export function siguiente(previo: Estado): Estado {
-  if (previo.fase !== "corte") return previo;
-  const e = structuredClone(previo);
-  if (e.jornada >= JORNADAS) { e.fase = "final"; return e; }
-  e.jornada++; e.fase = "correos"; e.partido = null; e.corte = null;
-  e.pendientes = correosDe(e);
-  return e;
-}
-
 export const tabla = (e: Estado) => [...e.liga].sort((a, b) => b.puntos - a.puntos || b.dif - a.dif || (a.nombre === NUESTRO ? -1 : 1));
 export const lugar = (e: Estado) => tabla(e).findIndex((x) => x.nombre === NUESTRO) + 1;
 /** Los dos últimos bajan de división. */
@@ -247,17 +134,4 @@ export function balance(e: Estado): { titulo: string; lecturas: [string, string,
   const buenas = lecturas.filter((l) => l[2]).length;
   const titulo = salvados(e) ? (buenas >= 3 ? "Salvaron al club" : "Se salvaron, pero salió caro") : buenas >= 2 ? "Bajaron de pie" : "Una temporada muy dura";
   return { titulo, lecturas };
-}
-/** Lo que hicieron, con el nombre que tiene en un trabajo. */
-export const oficios = (e: Estado) => [...new Set(e.bitacora.map((b) => b.oficio))];
-
-/** Partida guardada en el navegador: si no cuadra, se empieza de nuevo. */
-export function leerPartida(s: string | null): Estado | null {
-  if (!s) return null;
-  try {
-    const e = JSON.parse(s) as Estado;
-    const ok = e?.v === 1 && Number.isInteger(e.jornada) && e.jornada >= 1 && e.jornada <= JORNADAS && ["correos", "previa", "partido", "corte", "final"].includes(e.fase)
-      && [e.caja, e.aficion, e.animo, e.confianza].every(Number.isFinite) && Array.isArray(e.pendientes) && e.pendientes.every((id) => correo(id)) && Array.isArray(e.extras) && Array.isArray(e.bitacora) && e.liga?.length === 8 && !!e.club?.nombre;
-    return ok ? e : null;
-  } catch { return null; }
 }
