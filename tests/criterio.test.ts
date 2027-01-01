@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { GUARDA_DIAS } from "@/lib/academia/niveles";
 import { CLASES, LISTA_CLASES, MOMENTOS, NOMBRE_MOMENTO, nombreDe, porLeer, revisarCaso, type Caso } from "@/lib/criterio/caso";
@@ -235,6 +236,28 @@ test("lo que se escribe se limpia y se recorta", () => {
 test("se guarda aparte, sin políticas, y se borra sola a los 45 días", () => {
   const sql = readFileSync("supabase/migrations/0114_criterio.sql", "utf8"); assert.match(sql, /alter table public\.criterio_sesiones enable row level security/); assert.match(sql, /revoke all on public\.criterio_sesiones from anon, authenticated/); assert.ok(!/create policy/i.test(sql));
   assert.match(sql, new RegExp(`cron\\.schedule\\('criterio-sesiones-borrar'[\\s\\S]*actualizada_at < now\\(\\) - interval '${GUARDA_DIAS} days'`));
+});
+
+test("al aparato de quien participa no bajan el caso, las respuestas ni el cálculo", () => {
+  // Sigue cada import hasta el final. Los `import type` se borran al compilar: ésos no cuentan.
+  const carga = (f: string, vistos = new Set<string>()): Set<string> => {
+    if (vistos.has(f)) return vistos; vistos.add(f);
+    for (const m of readFileSync(f, "utf8").replace(/import type [^;]+;/g, "").matchAll(/from "([^"]+)"/g)) { const base = m[1].startsWith("@/") ? m[1].slice(2) : m[1].startsWith(".") ? join(dirname(f), m[1]) : ""; const real = ["", ".ts", ".tsx"].map((x) => base + x).find((x) => base && /\.tsx?$/.test(x) && existsSync(x)); if (real) carga(real, vistos); }
+    return vistos;
+  };
+  const pantallas = (readdirSync("app/academia/criterio", { recursive: true }) as string[]).map((f) => join("app/academia/criterio", f)).filter((f) => f.endsWith(".tsx") && readFileSync(f, "utf8").startsWith('"use client"'));
+  assert.ok(pantallas.length >= 10, String(pantallas.length));
+  for (const f of pantallas) assert.deepEqual([...carga(f)].filter((x) => x.startsWith("lib/criterio/") && !["caso", "comun", "rubrica"].includes(x.slice(13, -3))), [], f);
+  assert.ok(carga("app/academia/criterio/page.tsx").has("lib/criterio/sillas.ts"), "la prueba sí sabe seguir los imports");
+  const lista = readFileSync("app/academia/criterio/page.tsx", "utf8"); assert.ok(!/casos=\{CASOS\}/.test(lista), "a la lista solo baja la portada");
+  for (const f of ["app/academia/criterio/page.tsx", "app/academia/criterio/[codigo]/modera/page.tsx"]) assert.match(readFileSync(f, "utf8"), /verifyAdminToken\(token\)\)[^\n]*notFound\(\)/); assert.match(readFileSync("app/academia/criterio/[codigo]/page.tsx", "utf8"), /index: false/);
+});
+
+test("el «¿y si…?» arma la misma clave que el cálculo, y cada paso tiene su pantalla", () => {
+  for (const clave of Object.keys(tabla())) { const [opcion, ...resto] = clave.split("."); assert.ok(SILLAS.opciones.some((o) => o.id === opcion)); assert.equal(resto.length, SILLAS.ajustes.length); resto.forEach((x, i) => assert.ok(SILLAS.ajustes[i].opciones.some((o) => o.id === x), clave)); }
+  assert.equal(Object.keys(tabla()).length, SILLAS.opciones.length * SILLAS.ajustes.reduce((n, a) => n * a.opciones.length, 1));
+  const sesion = readFileSync("app/academia/criterio/[codigo]/Sesion.tsx", "utf8"), modera = readFileSync("app/academia/criterio/[codigo]/modera/Modera.tsx", "utf8"), motor = readFileSync("lib/criterio/sesion.ts", "utf8"), pasos = [...motor.slice(motor.indexOf("export function pasoDe"), motor.indexOf("/** `id`: alguien")).matchAll(/"([a-z]+)"/g)].map((m) => m[1]).filter((x) => !(MOMENTOS as readonly string[]).includes(x) || x === "decide" || x === "debate");
+  for (const p of new Set(pasos)) { if (!["espera", "listo"].includes(p)) assert.match(sesion, new RegExp(`\\b${p}: \\(\\) =>`), p); assert.match(modera, new RegExp(`\\b${p}: "`), p); }
 });
 
 test("privado: modera quien tiene sesión de admin y nadie más adivina códigos", () => {

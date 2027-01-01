@@ -20,6 +20,9 @@ const NIVELES: { n: NumNivel; titulo: string; dice: string; juegos: Juego[] }[] 
   { n: 2, titulo: "Una empresa completa, en equipo", dice: "De una a tres semanas, hora y media al día. Cada quien desde su celular, con lo que sabe y lo que calla.", juegos: [
     { href: "/academia/semana", nombre: "Las partidas", dice: "Crear una, ver cómo van y mandar los resultados. Un club o la empresa que escojas.", dibujo: "telefono" },
   ] },
+  { n: 3, titulo: "Un caso difícil y alguien que modera", dice: "Para mayores de edad. Deciden a solas, lo discuten, cambia algo y deciden otra vez. De una a ocho personas, en menos de dos horas.", juegos: [
+    { href: "/academia/criterio", nombre: "Las sesiones", dice: "Crear una, moderarla y evaluar lo que hizo cada quien.", dibujo: "silla" },
+  ] },
 ];
 
 export default async function Page() {

@@ -248,7 +248,7 @@ function filas(e: Sesion, c: Caso, plan: Plan) { const m = MODELOS[e.caso], t = 
 export function hoja(e: Sesion, id: string) {
   const c = casoDe(e.caso), p = deId(e, id)!, n = (q: string) => (q === "modera" ? "Quien modera" : deId(e, q)?.nombre ?? "Alguien que ya no está"), grupo = e.parejas.find((g) => g.includes(id)) ?? [], plan = planDe(p), votos = e.personas.filter((q) => q !== p && q.cree);
   return {
-    nombre: p.nombre, sesion: e.nombre, caso: portada(c), origen: c.origen,
+    nombre: p.nombre, sesion: e.nombre, cuando: e.desde, caso: portada(c), origen: c.origen,
     primera: p.decide ? { ...p.decide, opcion: nombreOpcion(c, p.decide.opcion)! } : null,
     sabes: c.sabes.map((s) => ({ id: s.id, texto: s.texto, mia: p.sabes[s.id] ?? null, clase: s.clase, porque: s.porque })),
     llamo: c.llamadas.filter((l) => p.llamo.includes(l.id)).map(ficha), solo: solo(e, c, p).map((l) => l.id), noSupo: c.llamadas.filter((l) => !p.llamo.includes(l.id)).map((l) => ({ ...ficha(l), quienes: e.personas.filter((q) => q.llamo.includes(l.id)).map((q) => q.nombre) })),
@@ -298,7 +298,7 @@ export function vista(e: Sesion, id: string, ahora: number) {
     cambio: ya(e, "cambia") ? { ...c.cambio, ajustes: c.ajustes, equipo: c.equipo, plazos: c.plazos, correo: c.correo } : null,
     futuros: ya(e, "futuros") ? {
       correos: p.cree === undefined && correos.length > 1 ? correos.map(({ k, texto: t }) => ({ k, texto: t })) : [],
-      mil: m && c.cierre.tipo === "modelo" ? { reglas: c.cierre.reglas, metricas: m.METRICAS, tabla: m.tabla(), ajustes: c.ajustes, plan, todos: plan ? Array.from({ length: m.MIL }, (_, i) => m.comoSalio(m.futuro(i, plan))[0]).join("") : null, numero: e.numero ?? null, mismos: mismos(e, c) } : null,
+      mil: m && c.cierre.tipo === "modelo" ? { reglas: c.cierre.reglas, como: m.COMO, metricas: m.METRICAS, tabla: m.tabla(), ajustes: c.ajustes, plan, todos: plan ? Array.from({ length: m.MIL }, (_, i) => m.comoSalio(m.futuro(i, plan))[0]).join("") : null, numero: e.numero ?? null, mismos: mismos(e, c) } : null,
       historia: c.cierre.tipo === "historia" ? { cuerpo: c.cierre.cuerpo, fuentes: c.origen.tipo === "real" ? c.origen.fuentes : [] } : null,
       nuevo: { titulo: c.nuevo.titulo, dibujo: c.nuevo.dibujo, cuerpo: c.nuevo.cuerpo, opciones: c.nuevo.opciones },
     } : null,

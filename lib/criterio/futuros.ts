@@ -102,7 +102,8 @@ export const REGLAS: readonly string[] = [
   "La quincena se paga en las semanas 2, 4 y 6 con lo que haya en el banco.",
 ];
 /** Cómo terminó: alguien se lastimó, algo más salió mal o nada de eso. */
-export const comoSalio = (f: Futuro) => (f.lastimadas ? "herida" : f.tardes.length || !f.timbre ? "costo" : "bien");
+export const comoSalio = (f: Futuro): keyof typeof COMO => (f.lastimadas ? "herida" : f.tardes.length || !f.timbre ? "costo" : "bien");
+export const COMO = { bien: "Nadie se lastima, se paga a tiempo y Timbre se queda", costo: "Una quincena sale tarde o Timbre se va", herida: "Alguien sale lastimado" } as const;
 const pesos = (n: number) => `$${Math.abs(n).toLocaleString("es-MX")}`, semanas = (x: number[]) => (x.length < 2 ? `${x[0]}` : `${x.slice(0, -1).join(", ")} y ${x.at(-1)}`);
 /** Un futuro, contado. */
 export const contarlo = (f: Futuro): string[] => [
