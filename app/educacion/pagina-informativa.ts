@@ -20,8 +20,8 @@ const academy = {
     <section class="seccion arcade" id="juego" aria-labelledby="titulo-juego">
       <div class="arcade-texto">
         <p class="nivel">Nivel 1 · Juego en equipo</p>
-        <h2 id="titulo-juego">Una tarde para salvar al club.</h2>
-        <p>Tu club está en último lugar. Jueguen en grupo frente a la misma pantalla, repartan roles y pónganse de acuerdo sobre qué hacer antes de que termine la temporada.</p>
+        <h2 id="titulo-juego">Elijan su próxima aventura.</h2>
+        <p>Elijan con sus amigos o compañeros una temática que les apasione, repartan roles y decidan juntos. El club de fútbol es un escenario de ejemplo.</p>
         <a class="boton boton-secundario" href="#contacto">Preguntar por una partida</a>
       </div>
       <article class="arcade-reto" aria-labelledby="titulo-vestidor">
@@ -36,8 +36,8 @@ const academy = {
     <section class="seccion contraste simulador" id="simulador" aria-labelledby="titulo-simulador">
       <div>
         <p class="nivel">Nivel 2 · Simulación empresarial</p>
-        <h2 id="titulo-simulador">Una distribuidora</h2>
-        <p>Tu equipo toma las riendas de una empresa ficticia que tiene que ordenar su operación y sacar adelante su mayor pedido. Cada puesto recibe información y tareas con plazos distintos. Tus decisiones afectan el trabajo del equipo y lo que toca resolver en la siguiente sesión.</p>
+        <h2 id="titulo-simulador">Una empresa para tu equipo</h2>
+        <p>Tu equipo elige una empresa según sus intereses o lo que quiere estudiar. Cada puesto recibe información y tareas distintas. Una distribuidora es uno de los escenarios del piloto.</p>
         <ol class="proceso">
           <li><strong>Entra en tu rol.</strong> Revisa mensajes, pendientes y fechas.</li>
           <li><strong>Busca lo que falta.</strong> Habla con quien tiene la información y acuerden qué hacer.</li>
@@ -83,7 +83,7 @@ const academy = {
     </section>
     <section class="seccion precio-piloto" id="precio" aria-labelledby="titulo-precio">
       <div>
-        <p class="nivel">Nivel 2 · Una distribuidora</p>
+        <p class="nivel">Nivel 2 · Simulación empresarial</p>
         <h2 id="titulo-precio">Programa piloto de tres semanas</h2>
         <p>Trabaja en equipo en la empresa simulada, participa en sesiones guiadas y recibe una devolución individual al cierre.</p>
       </div>
@@ -93,9 +93,10 @@ const academy = {
         <a class="boton" href="#contacto">Preguntar por fechas y cupo</a>
       </div>
     </section>
-    <section class="seccion dos-columnas" id="familias" aria-labelledby="titulo-familia">
-      <div><h2 id="titulo-familia">Para madres, padres y tutores</h2><p>La devolución facilita conversar sobre un momento concreto: qué sabía tu hijo o hija, a quién preguntó y qué cambió después. Cuando corresponde y está autorizado, quien guía puede compartir un informe por enlace revocable.</p></div>
-      <div><h3>Cómo trabajamos</h3><p>Quien facilita la actividad presenta el escenario, acompaña al equipo y guía la reflexión. Se explica desde el inicio qué se observa y quién puede ver la devolución. Si la persona participante es adulta, el informe ampliado se comparte con ella.</p><a href="#contacto">Preguntar por una sesión</a></div>
+    <section class="seccion" id="familias" aria-labelledby="titulo-familia">
+      <h2 id="titulo-familia">Tu experiencia y tus resultados</h2>
+      <p>Conoce cómo se desarrollan las sesiones y cómo recibirás tu devolución. Para participantes menores de edad, explicamos los requisitos de autorización y contacto al inscribirse.</p>
+      <p>Próximamente exploraremos intercambios internacionales. Fechas y condiciones por definir.</p>
     </section>
   `,
 };
@@ -104,22 +105,22 @@ const resumenAcademy = `
   <div class="ancho academy-paneles">
     <article class="academy-panel nivel-juego" id="juego">
       <p class="nivel">Nivel 1 · Juego en equipo</p>
-      <h2>Una tarde para salvar al club</h2>
-      <p>Repartan roles y decidan juntos cómo levantar a un club en último lugar.</p>
+      <h2>Una aventura para tu equipo</h2>
+      <p>Elijan una temática, repartan roles y decidan juntos.</p>
       <a href="${guiaAcademy}#juego">Ver el juego <span aria-hidden="true">↗</span></a>
     </article>
     <article class="academy-panel nivel-simulacion" id="simulador">
       <p class="nivel">Nivel 2 · Simulación empresarial</p>
-      <h2>Dirige una distribuidora</h2>
-      <p>Tres semanas guiadas. Tu equipo toma decisiones y tú recibes una devolución individual.</p>
+      <h2>Dirige la empresa que imaginas</h2>
+      <p>Elijan una empresa que les apasione. Tres semanas guiadas y devolución individual.</p>
       <p class="precio" id="precio"><strong>$1,490</strong> <span>MXN por persona · pago único</span></p>
       <a href="${guiaAcademy}#simulador">Ver cómo funciona <span aria-hidden="true">↗</span></a>
     </article>
     <article class="academy-panel nivel-familias" id="familias">
-      <p class="nivel">Para madres, padres y tutores</p>
-      <h2>Qué se lleva tu familia</h2>
-      <p>Ve qué practicará tu hija o hijo y cuándo se puede compartir un informe.</p>
-      <a href="${guiaAcademy}#familias">Leer la guía <span aria-hidden="true">↗</span></a>
+      <p class="nivel">Próximamente · Nivel 2</p>
+      <h2>Intercambios internacionales</h2>
+      <p>Estamos explorando experiencias con equipos de otros lugares.</p>
+      <a href="#contacto">Pedir información <span aria-hidden="true">↗</span></a>
     </article>
   </div>`;
 
@@ -155,6 +156,10 @@ const criterio = {
         <article><h3>Una decisión documentada</h3><p>Dejas por escrito qué decidiste, qué evidencia usaste, qué riesgos aceptaste y qué información te habría hecho cambiar de opinión.</p></article>
         <article><h3>Retroalimentación para el siguiente caso</h3><p>Revisas cómo comparaste alternativas, argumentaste con evidencia y respondiste a objeciones. Sales con una acción concreta para practicar.</p></article>
       </div>
+    </section>
+    <section class="seccion precio-piloto" id="precio" aria-labelledby="precio-criterio">
+      <div><p class="nivel">Nivel 3 · NASUS Criterio</p><h2 id="precio-criterio">Piloto de práctica con un caso</h2><p>Analiza un caso y recibe retroalimentación. Prevemos acompañamiento de una persona con más de 20 años de experiencia empresarial, sujeto a disponibilidad.</p></div>
+      <div class="precio-tarjeta"><p class="precio"><strong>$1,990</strong> <span>MXN por persona</span></p><p>Precio propuesto para una actividad piloto. Consulta alcance, fechas y cupo.</p><a class="boton" href="#contacto">Solicitar información</a></div>
     </section>
     <section class="seccion" id="aportar" aria-labelledby="titulo-aporte">
       <h2 id="titulo-aporte">Los aportes son por invitación</h2>
@@ -195,14 +200,14 @@ export function paginaEducativa(linea: "academy" | "criterio", verGuia = false) 
     </div>
     <div class="subnavegacion"><div class="ancho barra-educacion">
       <span>Educación</span>
-      <nav aria-label="Educación en NASUS">${tabs}${portadaAcademy ? `<a href="${guiaAcademy}">Guía de Academy</a>` : `${verGuia ? '<a href="#familias">Para familias</a>' : ""}<a href="#proposito">Misión y visión</a>`}</nav>
+      <nav aria-label="Educación en NASUS">${tabs}${portadaAcademy ? `<a href="${guiaAcademy}">Guía de Academy</a>` : `${verGuia ? '<a href="#familias">Tu experiencia</a>' : ""}<a href="#proposito">Misión y visión</a>`}</nav>
     </div></div>
   </header>
   <main id="contenido">
     ${verGuia ? `<section class="ancho encabezado-guia" aria-labelledby="titulo-principal">
       <a href="/educacion/nix-academy">← Volver a Nix Academy</a>
       <h1 id="titulo-principal">Guía de Nix Academy</h1>
-      <nav aria-label="Secciones de la guía"><a href="#juego">Juego</a><a href="#simulador">Simulador</a><a href="#resultados">Resultados</a><a href="#precio">Precio</a><a href="#familias">Familias</a></nav>
+      <nav aria-label="Secciones de la guía"><a href="#juego">Juego</a><a href="#simulador">Simulador</a><a href="#resultados">Resultados</a><a href="#precio">Precio</a><a href="#familias">Tu experiencia</a></nav>
     </section>` : `<section class="ancho hero" aria-labelledby="titulo-principal">
       <div><p class="linea">${page.name}</p><h1 id="titulo-principal">${page.title}</h1><p class="entrada">${page.intro}</p>
       <div class="acciones"><a class="boton" href="#${page.anchor}">${page.action}</a>
