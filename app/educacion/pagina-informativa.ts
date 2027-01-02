@@ -35,11 +35,26 @@ const academy = {
       <article class="tarjeta-ensayo" aria-labelledby="titulo-demo">
         <p class="nivel">Prueba una decisión · Ejemplo ficticio</p>
         <h3 id="titulo-demo">El pedido sale hoy</h3>
-        <p>Estás en Operaciones. Hay 40 cajas registradas, pero Almacén todavía no confirma el conteo. ¿Qué harías primero?</p>
-        <div class="opciones-caso">
-          <details name="decision-academy"><summary>Pedir un conteo a Almacén</summary><p>Ganas una base para decidir, pero el conteo toma tiempo. Avisa a Logística qué estás verificando y cuándo podrá confirmar la salida.</p></details>
-          <details name="decision-academy"><summary>Preparar la salida con el registro actual</summary><p>Adelantas el trabajo. Si faltan cajas, tu equipo necesitará ajustar la carga o renegociar la entrega. ¿Qué puedes preparar mientras se confirma el conteo?</p></details>
-        </div>
+        <p>Estás en Operaciones. Hay 40 cajas registradas, pero Almacén todavía no confirma el conteo.</p>
+        <fieldset class="decision">
+          <legend>¿Qué harías primero?</legend>
+          <label><input type="radio" name="decision-academy" value="conteo" aria-controls="resultado-conteo"> <span>Pedir un conteo a Almacén</span></label>
+          <label><input type="radio" name="decision-academy" value="salida" aria-controls="resultado-salida"> <span>Preparar la salida con el registro actual</span></label>
+        </fieldset>
+        <section class="decision-resultado" aria-labelledby="titulo-decision-resultado">
+          <h4 id="titulo-decision-resultado">Consecuencias de tu decisión</h4>
+          <p class="decision-inicial">Elige una opción para ver el resultado. Puedes probar las dos.</p>
+          <dl id="resultado-conteo" class="decision-conteo">
+            <div><dt>Qué ganas</dt><dd>Un conteo actualizado para decidir cuántas cajas puedes enviar.</dd></div>
+            <div><dt>Qué arriesgas</dt><dd>Si el conteo tarda, Logística tendrá menos tiempo para preparar la salida.</dd></div>
+            <div><dt>Qué te falta saber</dt><dd>¿Cuánto tarda el conteo y a qué hora debe salir el camión?</dd></div>
+          </dl>
+          <dl id="resultado-salida" class="decision-salida">
+            <div><dt>Qué ganas</dt><dd>Logística puede adelantar la preparación mientras Almacén confirma las cajas.</dd></div>
+            <div><dt>Qué arriesgas</dt><dd>Si el registro está mal, quizá tengas que cambiar la carga o acordar otra entrega.</dd></div>
+            <div><dt>Qué te falta saber</dt><dd>¿Cuándo se actualizó el inventario y qué parte de la preparación se puede revertir?</dd></div>
+          </dl>
+        </section>
       </article>
     </section>
     <section class="seccion resultados" id="resultados" aria-labelledby="titulo-resultados">

@@ -76,7 +76,21 @@ article p:last-child,.seccion p:last-child { margin-bottom: 0; }
 .academy .simulador { background: linear-gradient(145deg, #15232b, #11121e 52%); }
 .simulador > div > p:not(.nivel), .resultados > p, .contacto > p { max-width: 66ch; color: var(--secundario); }
 .tarjeta-ensayo { padding: clamp(1.1rem, 3vw, 1.8rem); background: #0b131e; border-color: #3b6370; }
-.academy .opciones-caso details[open], .academy .opciones-caso details:hover { border-color: #5ea9b3; background: #17242e; }
+.decision { display: grid; min-inline-size: 0; gap: .6rem; margin: 0; padding: 0; border: 0; }
+.decision legend { margin-bottom: .65rem; padding: 0; font-weight: 750; }
+.decision label { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .6rem .75rem; border: 1px solid #3b6370; border-radius: .55rem; cursor: pointer; transition: border-color .18s ease, background-color .18s ease; }
+.decision label:hover, .decision label:has(:checked) { border-color: var(--acento); background: #17242e; }
+.decision label:has(:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+.decision input { width: 1rem; height: 1rem; flex: none; margin: 0; accent-color: var(--acento); }
+.decision-resultado { margin-top: 1rem; padding: 1rem; border: 1px solid #3b6370; border-radius: .55rem; background: #101e29; }
+.decision-resultado h4 { margin: 0 0 .6rem; font: 700 1.12rem/1.2 var(--titulos); }
+.decision-resultado p, .decision-resultado dl { margin: 0; }
+.decision-resultado dl { display: none; gap: .7rem; }
+.decision-resultado dt { color: var(--acento); font-weight: 700; }
+.decision-resultado dd { margin: .08rem 0 0; color: var(--secundario); }
+.tarjeta-ensayo:has(.decision :checked) .decision-inicial { display: none; }
+.tarjeta-ensayo:has([value="conteo"]:checked) .decision-conteo,
+.tarjeta-ensayo:has([value="salida"]:checked) .decision-salida { display: grid; }
 .proceso { display: grid; gap: .75rem; margin: 1.25rem 0; padding-inline-start: 1.5rem; color: var(--secundario); }
 .proceso li { padding-inline-start: .3rem; }
 .proceso li::marker { color: var(--acento); font-family: var(--titulos); font-weight: 700; }
@@ -95,6 +109,7 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
   html { scroll-behavior: smooth; }
   .hero > div:first-child, .hero > :last-child { animation: entrada .42s ease-out both; }
   .hero > :last-child { animation-delay: .08s; }
+  .decision-resultado dl { animation: entrada .2s ease-out both; }
   @keyframes entrada { from { opacity: .8; transform: translateY(8px); } }
 }
 @media (prefers-reduced-motion: reduce) {
