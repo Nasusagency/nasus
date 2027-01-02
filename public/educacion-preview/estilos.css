@@ -72,6 +72,23 @@ article p:last-child,.seccion p:last-child { margin-bottom: 0; }
 .pasos { display: grid; grid-template-columns: repeat(4,1fr); gap: .75rem 1.75rem; margin-bottom: 0; padding-left: 1.25rem; }
 .pasos li::marker { color: var(--acento); font-weight: 750; }
 .proposito { margin-top: 1.5rem; }
+.simulador { display: grid; grid-template-columns: 1.08fr .92fr; align-items: start; gap: 1.5rem clamp(1.5rem, 4vw, 3.25rem); }
+.academy .simulador { background: linear-gradient(145deg, #15232b, #11121e 52%); }
+.simulador > div > p:not(.nivel), .resultados > p, .contacto > p { max-width: 66ch; color: var(--secundario); }
+.tarjeta-ensayo { padding: clamp(1.1rem, 3vw, 1.8rem); background: #0b131e; border-color: #3b6370; }
+.academy .opciones-caso details[open], .academy .opciones-caso details:hover { border-color: #5ea9b3; background: #17242e; }
+.proceso { display: grid; gap: .75rem; margin: 1.25rem 0; padding-inline-start: 1.5rem; color: var(--secundario); }
+.proceso li { padding-inline-start: .3rem; }
+.proceso li::marker { color: var(--acento); font-family: var(--titulos); font-weight: 700; }
+.proceso strong, .muestra-resultado strong { color: #f7f5f0; }
+.resultados .tarjetas { margin-top: 1.3rem; }
+.muestra-resultado { border-color: #3b6370; background: #0d1720; }
+.muestra-resultado .nivel { margin-bottom: .7rem; }
+.muestra-resultado p { margin-bottom: .65rem; }
+.criterio .resultados article { border-block-start-color: #7d6952; background: #141216; }
+.contacto { border-block-start: 1px solid var(--oro); }
+.academy .contacto { background: linear-gradient(120deg, #16242c, #14131d 65%); }
+.criterio .contacto { background: #1d181a; }
 footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size: .92rem; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -85,7 +102,7 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
   .boton:hover { transform: none; }
 }
 @media (max-width: 760px) {
-  .hero { grid-template-columns: 1fr; gap: 1.75rem; }
+  .hero, .simulador { grid-template-columns: 1fr; gap: 1.75rem; }
   .nix-escena { max-width: 25rem; margin: auto; }
   .pasos { grid-template-columns: 1fr 1fr; }
 }
