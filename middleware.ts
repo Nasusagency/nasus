@@ -10,6 +10,10 @@ const ADMIN_COOKIE = "nasus_admin";
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const path = request.nextUrl.pathname;
 
+  if (path === "/educacion/nix-academy" || path === "/educacion/criterio" || path.startsWith("/educacion-preview/")) {
+    return NextResponse.next();
+  }
+
   // ── Guía pública y archivos para agentes: se registra la visita y se sirve
   //    sin pasar por Supabase Auth (no la necesitan). Ver lib/guia/log.ts. ──
   const guiaSlug = guiaSlugFromPath(path);

@@ -1,0 +1,63 @@
+:root {
+  color-scheme: dark;
+  font: 100%/1.55 system-ui, sans-serif;
+  color: #f7f5f0;
+  background: #090e17;
+  --acento: #38e0e6;
+  --oro: #e5bc85;
+  --secundario: #c0c7d3;
+  --linea: #36404d;
+  --panel: #131c29;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.criterio { --acento: #edca99; --panel: #171c24; background: #101319; }
+a { color: inherit; }
+.ancho { width: min(74rem, calc(100% - 2.5rem)); margin-inline: auto; }
+.cabecera { border-block-end: 1px solid var(--linea); border-block-start: 3px solid var(--acento); }
+.barra, footer .ancho { display: flex; justify-content: space-between; align-items: center; gap: .8rem 2rem; flex-wrap: wrap; padding-block: 1rem; }
+.marca { font-size: 1.5rem; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; text-decoration: none; }
+nav, .enlaces { display: flex; gap: .65rem 1.5rem; flex-wrap: wrap; }
+nav a { color: var(--secundario); padding-block: .35rem; font-weight: 650; text-decoration: none; }
+nav [aria-current="page"] { color: var(--acento); border-block-end: 2px solid var(--acento); }
+.hero { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 2.5rem; padding-block: clamp(3.2rem,8vw,7rem); }
+h1,h2,h3,p { margin-block-start: 0; }
+h1 { font-size: clamp(2.65rem,6.5vw,6rem); line-height: .97; letter-spacing: -.067em; margin-block-end: 1.45rem; text-wrap: balance; }
+h2 { font-size: clamp(1.55rem,3vw,2.45rem); line-height: 1.13; letter-spacing: -.025em; margin-bottom: .9rem; text-wrap: balance; }
+h3 { font-size: 1.35rem; margin-bottom: .45rem; }
+p { margin-bottom: 1rem; }
+.entrada, article p, .dos-columnas p, .familia p { color: var(--secundario); max-width: 64ch; }
+.entrada { font-size: clamp(1.1rem,2.3vw,1.35rem); max-width: 42ch; }
+.linea, .nivel { color: var(--acento); font-weight: 750; margin-bottom: .72rem; }
+.boton { display: inline-block; background: var(--acento); color: #091019; font-weight: 800; border-radius: .5rem; padding: .73rem 1rem; text-decoration: none; margin-top: .6rem; }
+.nix-escena { position: relative; isolation: isolate; text-align: center; min-width: 0; }
+.orbita { position: absolute; z-index: -1; inset: 9% 5% 10%; border: 1px solid #41697e; border-radius: 50%; background: radial-gradient(ellipse at 50% 54%, #274055, #121c30 67%, transparent 76%); }
+.nix-escena img { display: block; width: min(100%,31rem); height: auto; margin-inline: auto; }
+.nix-escena p { color: #e5bc85; font-size: .9rem; margin: 0; }
+.caso { border: 1px solid #685c4c; border-radius: 1rem; background: #1c222b; padding: clamp(1.3rem,4vw,2.5rem); box-shadow: 0 1.6rem 4rem #0005; }
+.caso h2 { font-size: clamp(1.55rem,3vw,2.35rem); }
+.caso dl { margin: 1.4rem 0; display: grid; gap: .65rem; }
+.caso dl div { border-inline-start: 2px solid var(--oro); padding-inline-start: .75rem; }
+.caso dt { font-weight: 700; color: var(--oro); }
+.caso dd { margin: 0; color: var(--secundario); }
+.pregunta { margin: 1.4rem 0 0; font-weight: 700; }
+.cuerpo { display: grid; gap: 1px; border: 1px solid var(--linea); background: var(--linea); border-radius: 1rem; overflow: hidden; margin-bottom: clamp(2rem,6vw,4.5rem); }
+.seccion { padding: clamp(1.4rem,4vw,3.3rem); background: var(--panel); scroll-margin-top: 1rem; }
+.contraste { background: #101823; }
+.tarjetas,.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 2.2rem; }
+article { padding: 1.2rem; border: 1px solid var(--linea); border-radius: .6rem; }
+article p:last-child,.seccion p:last-child { margin-bottom: 0; }
+.pasos { display: grid; grid-template-columns: repeat(4,1fr); gap: .75rem 1.75rem; margin-bottom: 0; padding-left: 1.25rem; }
+.pasos li::marker { color: var(--acento); font-weight: 750; }
+.enlaces { color: var(--acento); }
+footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size: .92rem; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; gap: 1.75rem; }
+  .nix-escena { max-width: 25rem; margin: auto; }
+  .pasos { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 500px) {
+  .tarjetas,.dos-columnas,.pasos { grid-template-columns: 1fr; }
+  .ancho { width: calc(100% - 2rem); }
+}
