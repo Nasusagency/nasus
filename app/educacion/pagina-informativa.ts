@@ -3,6 +3,7 @@ const academy = {
   title: "Aprende a decidir en equipo.",
   intro: "Juega, asume un rol y practica cómo ponerte de acuerdo cuando ninguna opción es perfecta.",
   action: "Explorar las experiencias",
+  secondaryAction: { href: "#familias", label: "Para familias" },
   anchor: "experiencias",
   visual: '<div class="nix-escena"><div class="orbita" aria-hidden="true"></div><img src="/educacion-preview/nix.png" width="1024" height="1024" alt="Nix, la mascota de Nasus que da nombre a Nix Academy"><p>Nix · Guardiana de Nasus</p></div>',
   content: `
@@ -17,7 +18,7 @@ const academy = {
       <h2 id="titulo-ciclo">Así se vive una sesión</h2>
       <ol class="pasos"><li>Entiende qué sabe tu rol.</li><li>Explica tu postura y escucha a los demás.</li><li>Decide y observa qué cambia.</li><li>Reflexiona y vuelve a intentarlo.</li></ol>
     </section>
-    <section class="seccion dos-columnas" aria-labelledby="titulo-familia">
+    <section class="seccion dos-columnas" id="familias" aria-labelledby="titulo-familia">
       <div><h2 id="titulo-familia">Lo que verían las familias</h2><p>La devolución parte de acciones observables. Por ejemplo, cuándo alguien pidió más información o revisó una decisión al escuchar otra perspectiva. La persona participante y su familia pueden conversar sobre lo ocurrido según los permisos acordados.</p></div>
       <div><h2>Probar algo distinto</h2><p>Queremos explorar proyectos locales y colaboraciones con jóvenes de otros lugares. Las fechas, los apoyos y los posibles viajes se confirmarían por separado cuando exista un programa viable.</p></div>
     </section>
@@ -29,13 +30,17 @@ const criterio = {
   title: "Decide antes de conocer el desenlace.",
   intro: "Practica decisiones profesionales a partir de casos reales, con la información que tenían las personas en ese momento.",
   action: "Conocer cómo funciona",
+  secondaryAction: { href: "#aportar", label: "Cómo se aporta un caso" },
   anchor: "experiencias",
   visual: `<aside class="caso" aria-label="Ejemplo ficticio de una actividad">
     <p class="nivel">Ejemplo ficticio</p>
     <h2>Una distribuidora detecta pedidos duplicados.</h2>
     <p>El equipo tiene dos opciones y datos incompletos.</p>
-    <dl><div><dt>Opción A</dt><dd>Introducir una revisión diaria de los pedidos.</dd></div><div><dt>Opción B</dt><dd>Cambiar el sistema completo.</dd></div></dl>
     <p class="pregunta">¿Qué necesitarías saber antes de elegir?</p>
+    <div class="opciones-caso">
+      <details><summary>Revisar los pedidos a diario</summary><p>¿Cuánto tiempo tomaría la revisión y en qué punto del proceso aparecen los duplicados?</p></details>
+      <details><summary>Cambiar el sistema completo</summary><p>¿Qué evidencia indica que el sistema causa el problema y qué tendría que seguir funcionando durante el cambio?</p></details>
+    </div>
   </aside>`,
   content: `
     <section class="seccion" id="experiencias" aria-labelledby="titulo-experiencias">
@@ -74,30 +79,43 @@ export function paginaEducativa(linea: "academy" | "criterio") {
   <link rel="stylesheet" href="/educacion-preview/estilos.css">
 </head>
 <body class="${linea}">
+  <a class="salto" href="#contenido">Saltar al contenido</a>
   <header class="cabecera">
-    <div class="ancho barra"><a class="marca" href="https://nasus.mx/" aria-label="Nasus, inicio">Nasus</a><nav aria-label="Educación en Nasus">${tabs}</nav></div>
+    <div class="ancho barra">
+      <a class="marca" href="/" aria-label="NASUS, inicio"><img src="/educacion-preview/nasus.svg" width="162" height="45" alt=""></a>
+      <nav aria-label="Sitio NASUS"><a href="/asistente/planes">Software</a><a href="/articulos">Blog</a><a href="/investigacion/laberinto-de-nasus">Investigación</a></nav>
+    </div>
+    <div class="subnavegacion"><div class="ancho barra-educacion">
+      <span>Educación</span>
+      <nav aria-label="Educación en NASUS">${tabs}<a href="#proposito">Misión y visión</a></nav>
+    </div></div>
   </header>
-  <main>
+  <main id="contenido">
     <section class="ancho hero" aria-labelledby="titulo-principal">
       <div><p class="linea">${page.name}</p><h1 id="titulo-principal">${page.title}</h1><p class="entrada">${page.intro}</p>
-      <a class="boton" href="#${page.anchor}">${page.action}</a></div>
+      <div class="acciones"><a class="boton" href="#${page.anchor}">${page.action}</a>
+      <a class="boton boton-secundario" href="${page.secondaryAction.href}">${page.secondaryAction.label}</a></div></div>
       ${page.visual}
     </section>
     <div class="ancho cuerpo">${page.content}
-      <section class="seccion familia" aria-labelledby="titulo-nasus">
-        <h2 id="titulo-nasus">Parte de Nasus</h2>
-        <p>Somos un equipo mexicano de software, inteligencia artificial y automatización. En nuestra línea educativa creamos espacios para practicar cómo las personas deciden, discuten y aprenden juntas.</p>
-        <div class="enlaces"><a href="https://nasus.mx/articulos">Artículos y noticias de Nasus</a><a href="https://nasus.mx/investigacion/laberinto-de-nasus">El Laberinto de Nasus</a></div>
+      <section class="seccion familia" id="proposito" aria-labelledby="titulo-nasus">
+        <h2 id="titulo-nasus">Qué mueve a NASUS</h2>
+        <p>Somos un equipo mexicano de software, inteligencia artificial y automatización. Diseñamos herramientas para resolver el trabajo diario y experiencias para aprender a decidir en equipo.</p>
+        <div class="tarjetas proposito">
+          <article><h3>Misión</h3><p>Ayudar a personas y organizaciones a tomar mejores decisiones con software que simplifica el trabajo y experiencias que permiten practicar, discutir y aprender de sus consecuencias.</p></article>
+          <article><h3>Visión</h3><p>Construir desde México tecnología útil y un banco de casos autorizados que lleve decisiones reales al aprendizaje y permita comprobar qué funciona.</p></article>
+        </div>
+        <div class="acciones enlaces"><a class="boton boton-secundario" href="/articulos">Leer el blog</a><a class="boton boton-secundario" href="/investigacion/laberinto-de-nasus">Explorar el Laberinto</a></div>
       </section>
     </div>
   </main>
-  <footer><div class="ancho"><span>Nasus · Guadalajara, México</span><a href="https://nasus.mx/privacidad">Privacidad</a></div></footer>
+  <footer><div class="ancho"><span>NASUS · Guadalajara, México</span><a href="/privacidad">Privacidad</a></div></footer>
 </body>
 </html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
       ...(produccion ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
     },
