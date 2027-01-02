@@ -1,10 +1,16 @@
+const contactoNasus = {
+  whatsapp: "https://wa.me/523329621602",
+  telefono: "+52 33 2962 1602",
+  correo: "contacto@nasus.mx",
+};
+
 const academy = {
   name: "Nix Academy",
   title: "Aprende a decidir en equipo.",
   intro: "Juega, asume un rol y practica cómo ponerte de acuerdo cuando ninguna opción es perfecta.",
-  action: "Explorar las experiencias",
+  action: "Conocer el simulador",
   secondaryAction: { href: "#familias", label: "Para familias" },
-  anchor: "experiencias",
+  anchor: "simulador",
   visual: '<div class="nix-escena"><div class="orbita" aria-hidden="true"></div><img src="/educacion-preview/nix.png" width="1024" height="1024" alt="Nix, la mascota de Nasus que da nombre a Nix Academy"><p>Nix · Guardiana de Nasus</p></div>',
   content: `
     <section class="seccion" id="experiencias" aria-labelledby="titulo-experiencias">
@@ -14,13 +20,39 @@ const academy = {
         <article><p class="nivel">Nivel 2</p><h3>Una empresa simulada</h3><p>Practica durante varias sesiones. Revisa mensajes, prioriza tareas y decide con tu equipo. Las consecuencias de hoy cambian lo que toca resolver después.</p></article>
       </div>
     </section>
-    <section class="seccion contraste" aria-labelledby="titulo-ciclo">
-      <h2 id="titulo-ciclo">Así se vive una sesión</h2>
-      <ol class="pasos"><li>Entiende qué sabe tu rol.</li><li>Explica tu postura y escucha a los demás.</li><li>Decide y observa qué cambia.</li><li>Reflexiona y vuelve a intentarlo.</li></ol>
+    <section class="seccion contraste simulador" id="simulador" aria-labelledby="titulo-simulador">
+      <div>
+        <p class="nivel">Simulador de Nix Academy · Nivel 2</p>
+        <h2 id="titulo-simulador">Una distribuidora</h2>
+        <p>Tu equipo toma las riendas de una empresa ficticia que tiene que ordenar su operación y sacar adelante su mayor pedido. Cada puesto recibe información y tareas con plazos distintos. Tus decisiones afectan el trabajo del equipo y lo que toca resolver en la siguiente sesión.</p>
+        <ol class="proceso">
+          <li><strong>Entra en tu rol.</strong> Revisa mensajes, pendientes y fechas.</li>
+          <li><strong>Busca lo que falta.</strong> Habla con quien tiene la información y acuerden qué hacer.</li>
+          <li><strong>Observa las consecuencias.</strong> Revisa qué consiguió el equipo y qué ajustarías.</li>
+        </ol>
+        <a class="boton boton-secundario" href="#resultados">Ver un resultado de ejemplo</a>
+      </div>
+      <article class="tarjeta-ensayo" aria-labelledby="titulo-demo">
+        <p class="nivel">Prueba una decisión · Ejemplo ficticio</p>
+        <h3 id="titulo-demo">El pedido sale hoy</h3>
+        <p>Estás en Operaciones. Hay 40 cajas registradas, pero Almacén todavía no confirma el conteo. ¿Qué harías primero?</p>
+        <div class="opciones-caso">
+          <details name="decision-academy"><summary>Pedir un conteo a Almacén</summary><p>Ganas una base para decidir, pero el conteo toma tiempo. Avisa a Logística qué estás verificando y cuándo podrá confirmar la salida.</p></details>
+          <details name="decision-academy"><summary>Preparar la salida con el registro actual</summary><p>Adelantas el trabajo. Si faltan cajas, tu equipo necesitará ajustar la carga o renegociar la entrega. ¿Qué puedes preparar mientras se confirma el conteo?</p></details>
+        </div>
+      </article>
+    </section>
+    <section class="seccion resultados" id="resultados" aria-labelledby="titulo-resultados">
+      <h2 id="titulo-resultados">Qué te llevas al terminar</h2>
+      <p>Al terminar el nivel 2, recibes una devolución sobre lo que hiciste durante la partida y una idea concreta para seguir practicando.</p>
+      <div class="tarjetas">
+        <article><h3>Para ti</h3><p>Puedes revisar en qué destacaste y qué podrías intentar en la próxima sesión. La devolución se basa en decisiones y conductas observadas en el juego.</p></article>
+        <article class="muestra-resultado"><p class="nivel">Ejemplo ilustrativo de devolución</p><p><strong>Algo que hiciste:</strong> consultaste a Almacén antes de confirmar el envío.</p><p><strong>Para practicar:</strong> avisa al resto del equipo cuándo tendrás respuesta y qué puede adelantar mientras tanto.</p></article>
+      </div>
     </section>
     <section class="seccion dos-columnas" id="familias" aria-labelledby="titulo-familia">
-      <div><h2 id="titulo-familia">Lo que verían las familias</h2><p>La devolución parte de acciones observables. Por ejemplo, cuándo alguien pidió más información o revisó una decisión al escuchar otra perspectiva. La persona participante y su familia pueden conversar sobre lo ocurrido según los permisos acordados.</p></div>
-      <div><h2>Probar algo distinto</h2><p>Queremos explorar proyectos locales y colaboraciones con jóvenes de otros lugares. Las fechas, los apoyos y los posibles viajes se confirmarían por separado cuando exista un programa viable.</p></div>
+      <div><h2 id="titulo-familia">Para madres, padres y tutores</h2><p>La devolución facilita conversar sobre un momento concreto: qué sabía tu hijo o hija, a quién preguntó y qué cambió después. Cuando corresponde y está autorizado, quien guía puede compartir un informe por enlace revocable.</p></div>
+      <div><h3>Cómo trabajamos</h3><p>Quien facilita la actividad presenta el escenario, acompaña al equipo y guía la reflexión. Se explica desde el inicio qué se observa y quién puede ver la devolución. Si la persona participante es adulta, el informe ampliado se comparte con ella.</p><a href="#contacto">Preguntar por una sesión</a></div>
     </section>
   `,
 };
@@ -51,10 +83,22 @@ const criterio = {
       <div><h2 id="titulo-publico">Para quien quiere practicar</h2><p>Estudiantes y profesionales pueden discutir, justificar y revisar decisiones que afectan a otras personas. El aprendizaje se documenta con lo que hicieron en la actividad y las evidencias que presentaron.</p></div>
       <div><h2>Para instituciones y equipos</h2><p>Una sesión puede servir para practicar decisiones en grupo y conversar sobre qué información faltaba. El formato, los casos y los objetivos se acuerdan para cada piloto.</p></div>
     </section>
+    <section class="seccion resultados" aria-labelledby="titulo-entregables">
+      <h2 id="titulo-entregables">Qué puedes obtener de la práctica</h2>
+      <div class="tarjetas">
+        <article><h3>Una decisión documentada</h3><p>Dejas por escrito qué decidiste, qué evidencia usaste, qué riesgos aceptaste y qué información te habría hecho cambiar de opinión.</p></article>
+        <article><h3>Retroalimentación para el siguiente caso</h3><p>Revisas cómo comparaste alternativas, argumentaste con evidencia y respondiste a objeciones. Sales con una acción concreta para practicar.</p></article>
+      </div>
+    </section>
     <section class="seccion" id="aportar" aria-labelledby="titulo-aporte">
       <h2 id="titulo-aporte">¿Viviste una decisión que vale la pena estudiar?</h2>
-      <p>El caso empieza con una conversación de aporte. Puedes contarla por escrito o mediante una entrevista asistida. Buscamos entender las opciones, lo que sabían y qué ocurrió después.</p>
-      <p>El relato se contrasta con evidencia autorizada. Su uso educativo requiere una versión desidentificada y un permiso específico antes de que Dirección la apruebe.</p>
+      <p>El primer paso es una conversación de aporte, por escrito o en entrevista. Buscamos entender las opciones, qué sabía el equipo y qué ocurrió después.</p>
+      <ol class="proceso">
+        <li><strong>Escuchamos.</strong> Reconstruimos la decisión y acordamos qué se puede compartir.</li>
+        <li><strong>Contrastamos.</strong> Una persona revisora independiente distingue qué está respaldado y qué queda por verificar.</li>
+        <li><strong>Preparamos el caso.</strong> La versión educativa se desidentifica y requiere el permiso correspondiente y la aprobación de Dirección.</li>
+      </ol>
+      <a class="boton boton-secundario" href="#contacto">Preguntar cómo aportar</a>
     </section>
   `,
 };
@@ -81,7 +125,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
   <header class="cabecera">
     <div class="ancho barra">
       <a class="marca" href="/" aria-label="NASUS, inicio"><img src="/educacion-preview/nasus.svg" width="162" height="45" alt=""></a>
-      <nav aria-label="Sitio NASUS"><a href="/asistente/planes">Software</a><a href="/articulos">Blog</a><a href="/investigacion/laberinto-de-nasus">Investigación</a></nav>
+      <nav aria-label="Sitio NASUS"><a href="/asistente/planes">Software</a><a href="/articulos">Blog</a><a href="/investigacion/laberinto-de-nasus">Investigación</a><a href="#contacto">Contáctanos</a></nav>
     </div>
     <div class="subnavegacion"><div class="ancho barra-educacion">
       <span>Educación</span>
@@ -104,6 +148,14 @@ export function paginaEducativa(linea: "academy" | "criterio") {
           <article><h3>Visión</h3><p>Construir desde México tecnología útil y un banco de casos autorizados que lleve decisiones reales al aprendizaje y permita comprobar qué funciona.</p></article>
         </div>
         <div class="acciones enlaces"><a class="boton boton-secundario" href="/articulos">Leer el blog</a><a class="boton boton-secundario" href="/investigacion/laberinto-de-nasus">Explorar el Laberinto</a></div>
+      </section>
+      <section class="seccion contacto" id="contacto" aria-labelledby="titulo-contacto">
+        <h2 id="titulo-contacto">Contáctanos</h2>
+        <p>${linea === "academy" ? "Si eres estudiante o quieres saber cómo sería la experiencia para tu familia, escríbenos para preguntar por Nix Academy." : "Si quieres conocer una actividad, solicitar información para tu institución o proponer un caso, cuéntanos brevemente qué te interesa. En ese primer mensaje basta con una descripción general, sin nombres, archivos ni datos del caso."}</p>
+        <div class="acciones">
+          <a class="boton" href="${contactoNasus.whatsapp}">WhatsApp ${contactoNasus.telefono}</a>
+          <a class="boton boton-secundario" href="mailto:${contactoNasus.correo}">${contactoNasus.correo}</a>
+        </div>
       </section>
     </div>
   </main>
