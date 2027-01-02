@@ -61,8 +61,6 @@ const criterio = {
 
 export function paginaEducativa(linea: "academy" | "criterio") {
   const page = linea === "academy" ? academy : criterio;
-  const produccion = process.env.VERCEL_ENV === "production";
-  const urlPublica = linea === "academy" ? "/educacion/nix-academy" : "/educacion/criterio";
   const tabs = [
     { href: "/educacion/nix-academy", label: "Nix Academy", active: linea === "academy" },
     { href: "/educacion/criterio", label: "Nasus Criterio", active: linea === "criterio" },
@@ -73,7 +71,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  ${produccion ? `<link rel="canonical" href="https://nasus.mx${urlPublica}">` : '<meta name="robots" content="noindex,nofollow">'}
+  <meta name="robots" content="noindex,nofollow">
   <title>${page.name} — Nasus</title>
   <link rel="icon" href="/favicon-32x32.png">
   <link rel="stylesheet" href="/educacion-preview/estilos.css">
@@ -117,7 +115,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
-      ...(produccion ? {} : { "X-Robots-Tag": "noindex, nofollow" }),
+      "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }
