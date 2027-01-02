@@ -128,7 +128,7 @@ const criterio = {
   title: "Decide antes de conocer el desenlace.",
   intro: "Practica decisiones profesionales a partir de casos reales, con la información que tenían las personas en ese momento.",
   action: "Conocer cómo funciona",
-  secondaryAction: { href: "#aportar", label: "Cómo se aporta un caso" },
+  secondaryAction: { href: "#aportar", label: "Cómo seleccionamos los casos" },
   anchor: "experiencias",
   visual: `<aside class="caso" aria-label="Ejemplo ficticio de una actividad">
     <p class="nivel">Ejemplo ficticio</p>
@@ -157,14 +157,13 @@ const criterio = {
       </div>
     </section>
     <section class="seccion" id="aportar" aria-labelledby="titulo-aporte">
-      <h2 id="titulo-aporte">¿Viviste una decisión que vale la pena estudiar?</h2>
-      <p>El primer paso es una conversación de aporte, por escrito o en entrevista. Buscamos entender las opciones, qué sabía el equipo y qué ocurrió después.</p>
+      <h2 id="titulo-aporte">Los aportes son por invitación</h2>
+      <p>NASUS invita directamente a las personas que participaron en una decisión. Si recibes una invitación, te indicamos por privado cómo compartir tu experiencia por escrito o en entrevista.</p>
       <ol class="proceso">
         <li><strong>Escuchamos.</strong> Reconstruimos la decisión y acordamos qué se puede compartir.</li>
         <li><strong>Contrastamos.</strong> Una persona revisora independiente distingue qué está respaldado y qué queda por verificar.</li>
         <li><strong>Preparamos el caso.</strong> La versión educativa se desidentifica y requiere el permiso correspondiente y la aprobación de Dirección.</li>
       </ol>
-      <a class="boton boton-secundario" href="#contacto">Preguntar cómo aportar</a>
     </section>
   `,
 };
@@ -224,7 +223,7 @@ export function paginaEducativa(linea: "academy" | "criterio", verGuia = false) 
       </section>`}
       <section class="seccion contacto" id="contacto" aria-labelledby="titulo-contacto">
         <h2 id="titulo-contacto">Contáctanos</h2>
-        <p>${linea === "academy" ? "Pregunta por fechas y cupo." : "Si quieres conocer una actividad, solicitar información para tu institución o proponer un caso, cuéntanos brevemente qué te interesa. En ese primer mensaje basta con una descripción general, sin nombres, archivos ni datos del caso."}</p>
+        <p>${linea === "academy" ? "Pregunta por fechas y cupo." : "Escríbenos para conocer las próximas actividades de NASUS Criterio o consultar opciones para tu institución."}</p>
         <div class="acciones">
           <a class="boton" href="${contactoNasus.whatsapp}">WhatsApp ${contactoNasus.telefono}</a>
           <a class="boton boton-secundario" href="mailto:${contactoNasus.correo}">${contactoNasus.correo}</a>
