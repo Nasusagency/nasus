@@ -14,19 +14,7 @@ const academy = {
   secondaryAction: { href: "#simulador", label: "Conocer el simulador" },
   anchor: "juego",
   visual: `<figure class="nix-escena">
-    <div class="nix-mundo" data-nix-escena>
-      <div class="nix-luz" aria-hidden="true"></div>
-      <div class="nix-anillo nix-anillo-exterior" aria-hidden="true"></div>
-      <div class="nix-anillo nix-anillo-interior" aria-hidden="true"></div>
-      <div class="nix-piso" aria-hidden="true"></div>
-      <div class="nix-dado nix-dado-cian" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="nix-dado nix-dado-violeta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <picture class="nix-personaje">
-        <source media="(prefers-reduced-motion: no-preference)" srcset="/educacion-preview/nix-hola.webp">
-        <img src="/educacion-preview/nix-retrato.webp" width="360" height="321" fetchpriority="high" alt="Nix, la mascota de NASUS">
-      </picture>
-      <span class="nix-firma" aria-hidden="true">Nix · Guardiana de NASUS</span>
-    </div>
+    <img src="/educacion-preview/nix.png" width="1024" height="1024" fetchpriority="high" alt="Nix, la mascota de NASUS">
   </figure>`,
   content: `
     <section class="seccion arcade" id="juego" aria-labelledby="titulo-juego">
@@ -245,13 +233,12 @@ export function paginaEducativa(linea: "academy" | "criterio", verGuia = false) 
     </div>
   </main>
   <footer><div class="ancho"><span>NASUS · Guadalajara, México</span><a href="/privacidad">Privacidad</a></div></footer>
-  ${portadaAcademy ? '<script src="/educacion-preview/nix-escena.js" defer></script>' : ""}
 </body>
 </html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; ${portadaAcademy ? "script-src 'self'; " : ""}base-uri 'none'; frame-ancestors 'none'`,
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex, nofollow",
     },
