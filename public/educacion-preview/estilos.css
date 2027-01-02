@@ -157,11 +157,7 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
 .nix-anillo { position: absolute; left: 50%; top: 46%; width: 66%; aspect-ratio: 1; border: 1px solid #d6b2ff91; border-radius: 50%; transform: translate(-50%,-50%) rotateX(22deg) rotateY(-12deg); box-shadow: 0 0 1.3rem #9f67f795, inset 0 0 1.15rem #b573ff4a; }
 .nix-anillo-interior { width: 51%; border-color: #82f9f9a0; transform: translate(-50%,-50%) rotateX(-16deg) rotateY(24deg); box-shadow: 0 0 1.15rem #82f9f95e; }
 .nix-piso { position: absolute; inset: 71% -42% -48%; background: repeating-linear-gradient(90deg, #b78afb2a 0 1px, transparent 1px 43px), repeating-linear-gradient(0deg, #b78afb36 0 1px, transparent 1px 43px); transform: rotateX(64deg); transform-origin: top center; mask-image: linear-gradient(#0000, #000 40%); }
-.nix-mundo img { position: absolute; inset: auto -3% 5%; display: block; width: 106%; height: 92%; object-fit: contain; filter: drop-shadow(0 17px 16px #0b071f9c); }
 .nix-firma { position: absolute; inset: auto auto .85rem .85rem; border: 1px solid #8770b397; border-radius: 2rem; padding: .36rem .7rem; color: #f4e6ff; background: #120e27de; font-size: .78rem; }
-.nix-saludo { margin-top: .65rem; padding: .3rem .8rem; border: 1px solid #665283; border-radius: .7rem; background: #181226; }
-.nix-saludo summary { min-height: 44px; padding-block: .6rem; color: #e2c9ff; cursor: pointer; font-weight: 700; }
-.nix-saludo video { display: block; width: min(100%,23rem); height: auto; margin: .25rem auto .8rem; border-radius: 1rem; background: #f7f7f5; }
 .nix-dado { --lado: clamp(1.55rem,4vw,3.4rem); --mitad: calc(var(--lado) / 2); position: absolute; width: var(--lado); height: var(--lado); transform-style: preserve-3d; }
 .nix-dado-cian { --cara: #4bdbdf; --sombra: #0d728e; top: 28%; left: 12%; transform: rotateX(-24deg) rotateY(34deg) rotateZ(12deg); }
 .nix-dado-violeta { --cara: #d6a3ff; --sombra: #7130e7; top: 58%; right: 10%; --lado: clamp(1.3rem,3.2vw,2.85rem); transform: rotateX(30deg) rotateY(-24deg) rotateZ(25deg); }
@@ -184,9 +180,7 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
 .precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .55rem; margin-bottom: .35rem; color: #e2c9ff; }
 .precio strong { color: #83f9f9; font: 700 clamp(2.25rem,4.3vw,3.6rem)/1.02 var(--titulos); }
 @media (prefers-reduced-motion: no-preference) {
-  .nix-mundo img { animation: nix-saludo 2.4s ease-in-out 2; }
   .nix-dado-cian { animation: nix-dado-giro 4.8s ease-in-out; }
-  @keyframes nix-saludo { 50% { transform: translateY(-2.4%) rotate(-1.8deg); } }
   @keyframes nix-dado-giro { 50% { transform: rotateX(24deg) rotateY(116deg) rotateZ(22deg); } }
 }
 @media (max-width: 760px) {
@@ -194,4 +188,66 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
   .academy .hero { padding-block: 2rem 2.8rem; }
   .academy .hero h1 { font-size: clamp(3.1rem,11vw,5.2rem); margin-bottom: 1rem; }
   .nix-escena { max-width: 34rem; width: 100%; margin-inline: auto; }
+}
+
+.academy-portada .hero { padding-block: clamp(1.8rem,4vw,3.75rem); }
+.academy-portada .nix-mundo { aspect-ratio: 1.27; }
+.nix-personaje {
+  position: absolute;
+  inset: 2% 7% 3%;
+  display: grid;
+  align-items: end;
+  filter: drop-shadow(0 12px 17px #08041bac);
+  transform: translate3d(var(--nix-x, 0px), var(--nix-y, 0px), 18px) rotate(var(--nix-giro, 0deg));
+  transition: transform .23s ease-out;
+}
+.nix-personaje img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center bottom;
+  mask-image: linear-gradient(#000 82%, #000e 90%, transparent 100%);
+}
+.nix-luz { transform: translate3d(var(--nix-x, 0px), var(--nix-y, 0px), 0); transition: transform .27s ease-out; }
+.academy-paneles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; margin-bottom: 1.25rem; }
+.academy-panel { display: flex; flex-direction: column; padding: clamp(1rem,2.5vw,1.6rem); background: #151223; border-radius: 1rem; }
+.academy-panel .nivel { font-size: .83rem; margin-bottom: .45rem; }
+.academy-panel h2 { font-size: clamp(1.36rem,2.3vw,1.9rem); text-wrap: initial; margin-bottom: .55rem; }
+.academy-panel p { margin-bottom: .65rem; }
+.academy-panel a { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; min-height: 42px; margin-top: auto; text-underline-offset: .23em; font-weight: 700; }
+.nivel-juego { border-color: #7661aa; background: #211735; }
+.nivel-juego .nivel { color: #d5baff; }
+.nivel-simulacion { border-color: #487986; background: #122631; }
+.nivel-familias { border-color: #6e5c77; }
+.nivel-familias .nivel { color: #e8c7ab; }
+.academy-panel .precio { align-items: baseline; gap: .2rem .38rem; margin: 0 0 .25rem; }
+.academy-panel .precio strong { font-size: 1.55rem; }
+.academy-panel .precio span { font-size: .8rem; }
+.academy-portada .cuerpo { margin-bottom: 1.75rem; }
+.academy-portada .contacto { padding: clamp(1rem,2.5vw,1.65rem); }
+.academy-portada .contacto h2 { font-size: 1.35rem; margin-bottom: .35rem; }
+.academy-portada .contacto .acciones { margin-top: .65rem; }
+.encabezado-guia { padding-block: clamp(1.8rem,5vw,3.5rem); }
+.encabezado-guia h1 { font-size: clamp(2.4rem,6vw,4.8rem); margin-block: .75rem .4rem; letter-spacing: -.025em; text-wrap: initial; }
+.encabezado-guia > a { color: #83f9f9; }
+@media (prefers-reduced-motion: no-preference) {
+  .nix-personaje img { animation: nix-aparece .5s ease-out both; }
+  @keyframes nix-aparece { from { opacity: .1; transform: translateY(16px) scale(.96); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nix-personaje, .nix-luz { transform: none; }
+}
+@media (max-width: 760px) {
+  .academy-portada .barra { gap: .5rem; }
+  .academy-portada .barra-educacion > span { display: none; }
+  .academy-portada .subnavegacion nav { gap: .25rem .85rem; }
+  .academy-portada .hero { gap: .95rem; }
+  .academy-portada .hero h1 { margin-bottom: .6rem; }
+  .academy-portada .hero .acciones { margin-top: .65rem; }
+  .academy-portada .nix-mundo { aspect-ratio: 1.45; }
+  .academy-paneles { grid-template-columns: 1fr; gap: .6rem; }
+  .academy-panel { padding: .85rem 1rem; }
 }
