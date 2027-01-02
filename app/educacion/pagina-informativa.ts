@@ -4,31 +4,29 @@ const contactoNasus = {
   correo: "contacto@nasus.mx",
 };
 
+const guiaAcademy = "/educacion/nix-academy?vista=guia";
+
 const academy = {
   name: "Nix Academy",
   title: 'Tu equipo. <em>Tu jugada.</em>',
-  intro: "Una tarde de juego con tus amigos o varias sesiones al frente de una empresa. En ambos casos, lo que decides cambia lo que pasa después.",
+  intro: "Juega con tus amigos o dirige una empresa en equipo. Cada decisión cambia lo que pasa después.",
   action: "Explorar el juego",
   secondaryAction: { href: "#simulador", label: "Conocer el simulador" },
   anchor: "juego",
   visual: `<figure class="nix-escena">
-    <div class="nix-mundo">
+    <div class="nix-mundo" data-nix-escena>
       <div class="nix-luz" aria-hidden="true"></div>
       <div class="nix-anillo nix-anillo-exterior" aria-hidden="true"></div>
       <div class="nix-anillo nix-anillo-interior" aria-hidden="true"></div>
       <div class="nix-piso" aria-hidden="true"></div>
       <div class="nix-dado nix-dado-cian" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="nix-dado nix-dado-violeta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <img src="/educacion-preview/nix.png" width="1024" height="1024" fetchpriority="high" alt="Nix, la mascota de NASUS">
+      <picture class="nix-personaje">
+        <source media="(prefers-reduced-motion: no-preference)" srcset="/educacion-preview/nix-hola.webp">
+        <img src="/educacion-preview/nix-retrato.webp" width="360" height="321" fetchpriority="high" alt="Nix, la mascota de NASUS">
+      </picture>
       <span class="nix-firma" aria-hidden="true">Nix · Guardiana de NASUS</span>
     </div>
-    <details class="nix-saludo">
-      <summary>Ver el saludo de Nix</summary>
-      <video controls muted playsinline preload="none" width="540" height="540" aria-label="Nix sonríe y saluda con la pata">
-        <source src="/educacion-preview/nix-saludo.mp4" type="video/mp4">
-        Nix sonríe y saluda con la pata.
-      </video>
-    </details>
   </figure>`,
   content: `
     <section class="seccion arcade" id="juego" aria-labelledby="titulo-juego">
@@ -114,6 +112,29 @@ const academy = {
   `,
 };
 
+const resumenAcademy = `
+  <div class="ancho academy-paneles">
+    <article class="academy-panel nivel-juego" id="juego">
+      <p class="nivel">Nivel 1 · Juego en equipo</p>
+      <h2>Una tarde para salvar al club</h2>
+      <p>Repartan roles y decidan juntos cómo levantar a un club en último lugar.</p>
+      <a href="${guiaAcademy}#juego">Ver el juego <span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="academy-panel nivel-simulacion" id="simulador">
+      <p class="nivel">Nivel 2 · Simulación empresarial</p>
+      <h2>Dirige una distribuidora</h2>
+      <p>Tres semanas guiadas. Tu equipo toma decisiones y tú recibes una devolución individual.</p>
+      <p class="precio" id="precio"><strong>$1,490</strong> <span>MXN por persona · pago único</span></p>
+      <a href="${guiaAcademy}#simulador">Ver cómo funciona <span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="academy-panel nivel-familias" id="familias">
+      <p class="nivel">Para madres, padres y tutores</p>
+      <h2>Qué se lleva tu familia</h2>
+      <p>Ve qué practicará tu hija o hijo y cuándo se puede compartir un informe.</p>
+      <a href="${guiaAcademy}#familias">Leer la guía <span aria-hidden="true">↗</span></a>
+    </article>
+  </div>`;
+
 const criterio = {
   name: "Nasus Criterio",
   title: "Decide antes de conocer el desenlace.",
@@ -160,8 +181,9 @@ const criterio = {
   `,
 };
 
-export function paginaEducativa(linea: "academy" | "criterio") {
+export function paginaEducativa(linea: "academy" | "criterio", verGuia = false) {
   const page = linea === "academy" ? academy : criterio;
+  const portadaAcademy = linea === "academy" && !verGuia;
   const tabs = [
     { href: "/educacion/nix-academy", label: "Nix Academy", active: linea === "academy" },
     { href: "/educacion/criterio", label: "Nasus Criterio", active: linea === "criterio" },
@@ -173,30 +195,36 @@ export function paginaEducativa(linea: "academy" | "criterio") {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>${page.name} — Nasus</title>
+  <title>${verGuia ? "Guía de " : ""}${page.name} — Nasus</title>
   <link rel="icon" href="/favicon-32x32.png">
   <link rel="stylesheet" href="/educacion-preview/estilos.css">
 </head>
-<body class="${linea}">
+<body class="${linea}${portadaAcademy ? " academy-portada" : ""}">
   <a class="salto" href="#contenido">Saltar al contenido</a>
   <header class="cabecera">
     <div class="ancho barra">
       <a class="marca" href="/" aria-label="NASUS, inicio"><img src="/educacion-preview/nasus.svg" width="162" height="45" alt=""></a>
-      <nav aria-label="Sitio NASUS"><a href="/asistente/planes">Software</a><a href="/articulos">Blog</a><a href="/investigacion/laberinto-de-nasus">Investigación</a><a href="#contacto">Contáctanos</a></nav>
+      <nav aria-label="Sitio NASUS">${portadaAcademy ? "" : '<a href="/asistente/planes">Software</a><a href="/articulos">Blog</a><a href="/investigacion/laberinto-de-nasus">Investigación</a>'}<a href="#contacto">Contáctanos</a></nav>
     </div>
     <div class="subnavegacion"><div class="ancho barra-educacion">
       <span>Educación</span>
-      <nav aria-label="Educación en NASUS">${tabs}${linea === "academy" ? '<a href="#familias">Para familias</a>' : ""}<a href="#proposito">Misión y visión</a></nav>
+      <nav aria-label="Educación en NASUS">${tabs}${portadaAcademy ? `<a href="${guiaAcademy}">Guía de Academy</a>` : `${verGuia ? '<a href="#familias">Para familias</a>' : ""}<a href="#proposito">Misión y visión</a>`}</nav>
     </div></div>
   </header>
   <main id="contenido">
-    <section class="ancho hero" aria-labelledby="titulo-principal">
+    ${verGuia ? `<section class="ancho encabezado-guia" aria-labelledby="titulo-principal">
+      <a href="/educacion/nix-academy">← Volver a Nix Academy</a>
+      <h1 id="titulo-principal">Guía de Nix Academy</h1>
+      <nav aria-label="Secciones de la guía"><a href="#juego">Juego</a><a href="#simulador">Simulador</a><a href="#resultados">Resultados</a><a href="#precio">Precio</a><a href="#familias">Familias</a></nav>
+    </section>` : `<section class="ancho hero" aria-labelledby="titulo-principal">
       <div><p class="linea">${page.name}</p><h1 id="titulo-principal">${page.title}</h1><p class="entrada">${page.intro}</p>
       <div class="acciones"><a class="boton" href="#${page.anchor}">${page.action}</a>
       <a class="boton boton-secundario" href="${page.secondaryAction.href}">${page.secondaryAction.label}</a></div></div>
       ${page.visual}
-    </section>
-    <div class="ancho cuerpo">${page.content}
+    </section>`}
+    ${portadaAcademy ? resumenAcademy : ""}
+    <div class="ancho cuerpo">${portadaAcademy ? "" : page.content}
+      ${portadaAcademy ? "" : `
       <section class="seccion familia" id="proposito" aria-labelledby="titulo-nasus">
         <h2 id="titulo-nasus">Qué mueve a NASUS</h2>
         <p>Somos un equipo mexicano de software, inteligencia artificial y automatización. Diseñamos herramientas para resolver el trabajo diario y experiencias para aprender a decidir en equipo.</p>
@@ -205,10 +233,10 @@ export function paginaEducativa(linea: "academy" | "criterio") {
           <article><h3>Visión</h3><p>Construir desde México tecnología útil y un banco de casos autorizados que lleve decisiones reales al aprendizaje y permita comprobar qué funciona.</p></article>
         </div>
         <div class="acciones enlaces"><a class="boton boton-secundario" href="/articulos">Leer el blog</a><a class="boton boton-secundario" href="/investigacion/laberinto-de-nasus">Explorar el Laberinto</a></div>
-      </section>
+      </section>`}
       <section class="seccion contacto" id="contacto" aria-labelledby="titulo-contacto">
         <h2 id="titulo-contacto">Contáctanos</h2>
-        <p>${linea === "academy" ? "Si eres estudiante o quieres saber cómo sería la experiencia para tu familia, escríbenos para preguntar por Nix Academy." : "Si quieres conocer una actividad, solicitar información para tu institución o proponer un caso, cuéntanos brevemente qué te interesa. En ese primer mensaje basta con una descripción general, sin nombres, archivos ni datos del caso."}</p>
+        <p>${linea === "academy" ? "Pregunta por fechas y cupo." : "Si quieres conocer una actividad, solicitar información para tu institución o proponer un caso, cuéntanos brevemente qué te interesa. En ese primer mensaje basta con una descripción general, sin nombres, archivos ni datos del caso."}</p>
         <div class="acciones">
           <a class="boton" href="${contactoNasus.whatsapp}">WhatsApp ${contactoNasus.telefono}</a>
           <a class="boton boton-secundario" href="mailto:${contactoNasus.correo}">${contactoNasus.correo}</a>
@@ -217,12 +245,13 @@ export function paginaEducativa(linea: "academy" | "criterio") {
     </div>
   </main>
   <footer><div class="ancho"><span>NASUS · Guadalajara, México</span><a href="/privacidad">Privacidad</a></div></footer>
+  ${portadaAcademy ? '<script src="/educacion-preview/nix-escena.js" defer></script>' : ""}
 </body>
 </html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; ${linea === "academy" ? "media-src 'self'; " : ""}base-uri 'none'; frame-ancestors 'none'`,
+      "Content-Security-Policy": `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; ${portadaAcademy ? "script-src 'self'; " : ""}base-uri 'none'; frame-ancestors 'none'`,
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex, nofollow",
     },
