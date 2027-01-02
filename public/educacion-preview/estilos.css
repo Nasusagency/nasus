@@ -51,10 +51,6 @@ p { margin-bottom: 1rem; }
 .boton:active { transform: translateY(0); }
 .boton-secundario { background: #0d0d14; color: #f7f5f0; border-color: var(--linea); }
 .boton-secundario:hover { background: #1a1923; border-color: var(--acento); }
-.nix-escena { position: relative; isolation: isolate; text-align: center; min-width: 0; }
-.orbita { position: absolute; z-index: -1; inset: 9% 5% 10%; border: 1px solid #41697e; border-radius: 50%; background: radial-gradient(ellipse at 50% 54%, #274055, #121c30 67%, transparent 76%); }
-.nix-escena img { display: block; width: min(100%,31rem); height: auto; margin-inline: auto; }
-.nix-escena p { color: #e5bc85; font-size: .9rem; margin: 0; }
 .caso { border: 1px solid #685c4c; border-radius: 1rem; background: #17151c; padding: clamp(1.3rem,4vw,2.5rem); box-shadow: 0 1.6rem 4rem #0005; }
 .caso h2 { font-size: clamp(1.55rem,3vw,2.35rem); }
 .pregunta { margin: 1.4rem 0 .75rem; font-weight: 700; }
@@ -118,7 +114,6 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
 }
 @media (max-width: 760px) {
   .hero, .simulador { grid-template-columns: 1fr; gap: 1.75rem; }
-  .nix-escena { max-width: 25rem; margin: auto; }
   .pasos { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 500px) {
@@ -127,4 +122,68 @@ footer { color: var(--secundario); border-top: 1px solid var(--linea); font-size
   .barra { gap: .25rem 1rem; padding-block: .55rem; }
   .barra-educacion { display: block; padding-top: .45rem; }
   .barra-educacion nav { column-gap: .85rem; }
+}
+
+/* Academy has its own stage. Criterio keeps the shared layout above. */
+.academy {
+  background:
+    radial-gradient(ellipse 530px 375px at 73% 20rem, #342058 0%, transparent 99%),
+    radial-gradient(ellipse 430px 370px at 95% 33rem, #0b3746 0%, transparent 99%),
+    #090811;
+}
+.academy .hero { grid-template-columns: .88fr 1.12fr; gap: clamp(1.4rem,3.4vw,3.4rem); padding-block: clamp(2.7rem,6vw,5.8rem); }
+.academy .hero .linea { color: #c7baff; font: 700 .95rem/1.3 var(--titulos); letter-spacing: .15em; text-transform: uppercase; }
+.academy .hero h1 { font-size: clamp(3.4rem,7.6vw,7.4rem); line-height: .89; letter-spacing: -.06em; text-wrap: initial; }
+.academy .hero h1 em { display: block; color: #83f9f9; font-style: normal; }
+.academy .hero .entrada { max-width: 33ch; color: #e1daf2; }
+.academy .hero .boton { background: #83f9f9; border-color: #83f9f9; }
+.academy .hero .boton-secundario { background: #141122; border-color: #8575a9; }
+.academy .hero .boton-secundario:hover { border-color: #c7baff; }
+.nix-escena { position: relative; isolation: isolate; min-width: 0; margin: 0; }
+.nix-mundo {
+  position: relative;
+  aspect-ratio: 1.11;
+  isolation: isolate;
+  overflow: hidden;
+  perspective: 760px;
+  border: 1px solid #6c529c;
+  border-radius: clamp(1.4rem,4vw,3.15rem);
+  background:
+    radial-gradient(ellipse at 50% 68%, #3d2875 2%, transparent 64%),
+    linear-gradient(150deg, #221b41 8%, #100d29 48%, #123344 100%);
+  box-shadow: 0 1.5rem 4.5rem #05041488, inset 0 0 3rem #9282ea19;
+}
+.nix-luz { position: absolute; inset: 6% 12% 17%; border-radius: 50%; background: radial-gradient(ellipse, #8466b88c, #52b9cf26 50%, transparent 70%); }
+.nix-anillo { position: absolute; left: 50%; top: 46%; width: 66%; aspect-ratio: 1; border: 1px solid #d6b2ff91; border-radius: 50%; transform: translate(-50%,-50%) rotateX(22deg) rotateY(-12deg); box-shadow: 0 0 1.3rem #9f67f795, inset 0 0 1.15rem #b573ff4a; }
+.nix-anillo-interior { width: 51%; border-color: #82f9f9a0; transform: translate(-50%,-50%) rotateX(-16deg) rotateY(24deg); box-shadow: 0 0 1.15rem #82f9f95e; }
+.nix-piso { position: absolute; inset: 71% -42% -48%; background: repeating-linear-gradient(90deg, #b78afb2a 0 1px, transparent 1px 43px), repeating-linear-gradient(0deg, #b78afb36 0 1px, transparent 1px 43px); transform: rotateX(64deg); transform-origin: top center; mask-image: linear-gradient(#0000, #000 40%); }
+.nix-mundo img { position: absolute; inset: auto -3% 5%; display: block; width: 106%; height: 92%; object-fit: contain; filter: drop-shadow(0 17px 16px #0b071f9c); }
+.nix-escena figcaption { position: absolute; inset: auto auto .85rem .85rem; border: 1px solid #8770b397; border-radius: 2rem; padding: .36rem .7rem; color: #f4e6ff; background: #120e27de; font-size: .78rem; }
+.nix-dado { --lado: clamp(1.55rem,4vw,3.4rem); --mitad: calc(var(--lado) / 2); position: absolute; width: var(--lado); height: var(--lado); transform-style: preserve-3d; }
+.nix-dado-cian { --cara: #4bdbdf; --sombra: #0d728e; top: 28%; left: 12%; transform: rotateX(-24deg) rotateY(34deg) rotateZ(12deg); }
+.nix-dado-violeta { --cara: #d6a3ff; --sombra: #7130e7; top: 58%; right: 10%; --lado: clamp(1.3rem,3.2vw,2.85rem); transform: rotateX(30deg) rotateY(-24deg) rotateZ(25deg); }
+.nix-dado i { position: absolute; inset: 0; display: block; border: 1px solid #ffffff85; background: radial-gradient(circle, #fff 0 7%, transparent 8%), linear-gradient(155deg,var(--cara),var(--sombra)); box-shadow: inset 0 0 .55rem #fff2; }
+.nix-dado i:nth-child(1) { transform: translateZ(var(--mitad)); }
+.nix-dado i:nth-child(2) { transform: rotateY(90deg) translateZ(var(--mitad)); }
+.nix-dado i:nth-child(3) { transform: rotateY(180deg) translateZ(var(--mitad)); }
+.nix-dado i:nth-child(4) { transform: rotateY(-90deg) translateZ(var(--mitad)); }
+.nix-dado i:nth-child(5) { transform: rotateX(90deg) translateZ(var(--mitad)); }
+.nix-dado i:nth-child(6) { transform: rotateX(-90deg) translateZ(var(--mitad)); }
+.arcade { display: grid; grid-template-columns: .96fr 1.04fr; align-items: start; gap: 1.75rem clamp(1.5rem,4vw,3.25rem); background: linear-gradient(123deg,#2c1e49,#15122b 80%); border-block-start: 2px solid #a78dff; }
+.arcade-texto .nivel, .arcade-reto .nivel { color: #d3baff; }
+.arcade-texto p:not(.nivel) { max-width: 51ch; color: #e1daf2; }
+.arcade-reto { border-color: #665283; background: #181226; }
+.arcade-reto .opciones-caso details:hover, .arcade-reto .opciones-caso details[open] { border-color: #aa8de7; background: #291d3e; }
+.arcade-reto .opciones-caso summary { color: #e2c9ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .nix-mundo img { animation: nix-saludo 2.4s ease-in-out 2; }
+  .nix-dado-cian { animation: nix-dado-giro 4.8s ease-in-out; }
+  @keyframes nix-saludo { 50% { transform: translateY(-2.4%) rotate(-1.8deg); } }
+  @keyframes nix-dado-giro { 50% { transform: rotateX(24deg) rotateY(116deg) rotateZ(22deg); } }
+}
+@media (max-width: 760px) {
+  .arcade, .academy .hero { grid-template-columns: 1fr; gap: 1.35rem; }
+  .academy .hero { padding-block: 2rem 2.8rem; }
+  .academy .hero h1 { font-size: clamp(3.1rem,11vw,5.2rem); margin-bottom: 1rem; }
+  .nix-escena { max-width: 34rem; width: 100%; margin-inline: auto; }
 }
