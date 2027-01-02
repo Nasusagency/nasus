@@ -6,23 +6,50 @@ const contactoNasus = {
 
 const academy = {
   name: "Nix Academy",
-  title: "Aprende a decidir en equipo.",
-  intro: "Juega, asume un rol y practica cómo ponerte de acuerdo cuando ninguna opción es perfecta.",
-  action: "Conocer el simulador",
-  secondaryAction: { href: "#familias", label: "Para familias" },
-  anchor: "simulador",
-  visual: '<div class="nix-escena"><div class="orbita" aria-hidden="true"></div><img src="/educacion-preview/nix.png" width="1024" height="1024" alt="Nix, la mascota de Nasus que da nombre a Nix Academy"><p>Nix · Guardiana de Nasus</p></div>',
+  title: 'Tu equipo. <em>Tu jugada.</em>',
+  intro: "Una tarde de juego con tus amigos o varias sesiones al frente de una empresa. En ambos casos, lo que decides cambia lo que pasa después.",
+  action: "Explorar el juego",
+  secondaryAction: { href: "#simulador", label: "Conocer el simulador" },
+  anchor: "juego",
+  visual: `<figure class="nix-escena">
+    <div class="nix-mundo">
+      <div class="nix-luz" aria-hidden="true"></div>
+      <div class="nix-anillo nix-anillo-exterior" aria-hidden="true"></div>
+      <div class="nix-anillo nix-anillo-interior" aria-hidden="true"></div>
+      <div class="nix-piso" aria-hidden="true"></div>
+      <div class="nix-dado nix-dado-cian" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="nix-dado nix-dado-violeta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <img src="/educacion-preview/nix.png" width="1024" height="1024" fetchpriority="high" alt="Nix, la mascota de NASUS">
+      <span class="nix-firma" aria-hidden="true">Nix · Guardiana de NASUS</span>
+    </div>
+    <details class="nix-saludo">
+      <summary>Ver el saludo de Nix</summary>
+      <video controls muted playsinline preload="none" width="540" height="540" aria-label="Nix sonríe y saluda con la pata">
+        <source src="/educacion-preview/nix-saludo.mp4" type="video/mp4">
+        Nix sonríe y saluda con la pata.
+      </video>
+    </details>
+  </figure>`,
   content: `
-    <section class="seccion" id="experiencias" aria-labelledby="titulo-experiencias">
-      <h2 id="titulo-experiencias">Dos formas de participar</h2>
-      <div class="tarjetas">
-        <article><p class="nivel">Nivel 1</p><h3>Una partida con amigos</h3><p>Elijan un escenario, repártanse los roles y resuelvan juntos un reto. Cada quien trae información distinta. La conversación es parte del juego.</p></article>
-        <article><p class="nivel">Nivel 2</p><h3>Una empresa simulada</h3><p>Practica durante varias sesiones. Revisa mensajes, prioriza tareas y decide con tu equipo. Las consecuencias de hoy cambian lo que toca resolver después.</p></article>
+    <section class="seccion arcade" id="juego" aria-labelledby="titulo-juego">
+      <div class="arcade-texto">
+        <p class="nivel">Nivel 1 · Juego en equipo</p>
+        <h2 id="titulo-juego">Una tarde para salvar al club.</h2>
+        <p>Tu club está en último lugar. Jueguen en grupo frente a la misma pantalla, repartan roles y pónganse de acuerdo sobre qué hacer antes de que termine la temporada.</p>
+        <a class="boton boton-secundario" href="#contacto">Preguntar por una partida</a>
       </div>
+      <article class="arcade-reto" aria-labelledby="titulo-vestidor">
+        <p class="nivel">Dilema de ejemplo</p>
+        <h3 id="titulo-vestidor">¿En qué pondrían el presupuesto?</h3>
+        <div class="opciones-caso">
+          <details name="nix-club"><summary>Fichar a un delantero</summary><p>Podría ayudar a levantar al equipo pronto. ¿Qué hacen si se lesiona o si el problema del club está en otra posición?</p></details>
+          <details name="nix-club"><summary>Invertir en la cantera</summary><p>Le dan futuro al club. ¿Cómo enfrentarían los partidos que quedan mientras se preparan las próximas promesas?</p></details>
+        </div>
+      </article>
     </section>
     <section class="seccion contraste simulador" id="simulador" aria-labelledby="titulo-simulador">
       <div>
-        <p class="nivel">Simulador de Nix Academy · Nivel 2</p>
+        <p class="nivel">Nivel 2 · Simulación empresarial</p>
         <h2 id="titulo-simulador">Una distribuidora</h2>
         <p>Tu equipo toma las riendas de una empresa ficticia que tiene que ordenar su operación y sacar adelante su mayor pedido. Cada puesto recibe información y tareas con plazos distintos. Tus decisiones afectan el trabajo del equipo y lo que toca resolver en la siguiente sesión.</p>
         <ol class="proceso">
@@ -30,7 +57,10 @@ const academy = {
           <li><strong>Busca lo que falta.</strong> Habla con quien tiene la información y acuerden qué hacer.</li>
           <li><strong>Observa las consecuencias.</strong> Revisa qué consiguió el equipo y qué ajustarías.</li>
         </ol>
-        <a class="boton boton-secundario" href="#resultados">Ver un resultado de ejemplo</a>
+        <div class="acciones">
+          <a class="boton boton-secundario" href="#resultados">Ver un resultado de ejemplo</a>
+          <a class="boton boton-secundario" href="#precio">Ver precio del piloto</a>
+        </div>
       </div>
       <article class="tarjeta-ensayo" aria-labelledby="titulo-demo">
         <p class="nivel">Prueba una decisión · Ejemplo ficticio</p>
@@ -63,6 +93,18 @@ const academy = {
       <div class="tarjetas">
         <article><h3>Para ti</h3><p>Puedes revisar en qué destacaste y qué podrías intentar en la próxima sesión. La devolución se basa en decisiones y conductas observadas en el juego.</p></article>
         <article class="muestra-resultado"><p class="nivel">Ejemplo ilustrativo de devolución</p><p><strong>Algo que hiciste:</strong> consultaste a Almacén antes de confirmar el envío.</p><p><strong>Para practicar:</strong> avisa al resto del equipo cuándo tendrás respuesta y qué puede adelantar mientras tanto.</p></article>
+      </div>
+    </section>
+    <section class="seccion precio-piloto" id="precio" aria-labelledby="titulo-precio">
+      <div>
+        <p class="nivel">Nivel 2 · Una distribuidora</p>
+        <h2 id="titulo-precio">Programa piloto de tres semanas</h2>
+        <p>Trabaja en equipo en la empresa simulada, participa en sesiones guiadas y recibe una devolución individual al cierre.</p>
+      </div>
+      <div class="precio-tarjeta">
+        <p class="precio"><strong>$1,490</strong> <span>MXN por persona</span></p>
+        <p>Pago único por el programa piloto.</p>
+        <a class="boton" href="#contacto">Preguntar por fechas y cupo</a>
       </div>
     </section>
     <section class="seccion dos-columnas" id="familias" aria-labelledby="titulo-familia">
@@ -144,7 +186,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
     </div>
     <div class="subnavegacion"><div class="ancho barra-educacion">
       <span>Educación</span>
-      <nav aria-label="Educación en NASUS">${tabs}<a href="#proposito">Misión y visión</a></nav>
+      <nav aria-label="Educación en NASUS">${tabs}${linea === "academy" ? '<a href="#familias">Para familias</a>' : ""}<a href="#proposito">Misión y visión</a></nav>
     </div></div>
   </header>
   <main id="contenido">
@@ -180,7 +222,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; ${linea === "academy" ? "media-src 'self'; " : ""}base-uri 'none'; frame-ancestors 'none'`,
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex, nofollow",
     },
