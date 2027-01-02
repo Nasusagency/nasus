@@ -20,8 +20,15 @@ const academy = {
       <div class="nix-dado nix-dado-cian" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="nix-dado nix-dado-violeta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <img src="/educacion-preview/nix.png" width="1024" height="1024" fetchpriority="high" alt="Nix, la mascota de NASUS">
+      <span class="nix-firma" aria-hidden="true">Nix · Guardiana de NASUS</span>
     </div>
-    <figcaption>Nix · Guardiana de NASUS</figcaption>
+    <details class="nix-saludo">
+      <summary>Ver el saludo de Nix</summary>
+      <video controls muted playsinline preload="none" width="540" height="540" aria-label="Nix sonríe y saluda con la pata">
+        <source src="/educacion-preview/nix-saludo.mp4" type="video/mp4">
+        Nix sonríe y saluda con la pata.
+      </video>
+    </details>
   </figure>`,
   content: `
     <section class="seccion arcade" id="juego" aria-labelledby="titulo-juego">
@@ -50,7 +57,10 @@ const academy = {
           <li><strong>Busca lo que falta.</strong> Habla con quien tiene la información y acuerden qué hacer.</li>
           <li><strong>Observa las consecuencias.</strong> Revisa qué consiguió el equipo y qué ajustarías.</li>
         </ol>
-        <a class="boton boton-secundario" href="#resultados">Ver un resultado de ejemplo</a>
+        <div class="acciones">
+          <a class="boton boton-secundario" href="#resultados">Ver un resultado de ejemplo</a>
+          <a class="boton boton-secundario" href="#precio">Ver precio del piloto</a>
+        </div>
       </div>
       <article class="tarjeta-ensayo" aria-labelledby="titulo-demo">
         <p class="nivel">Prueba una decisión · Ejemplo ficticio</p>
@@ -83,6 +93,18 @@ const academy = {
       <div class="tarjetas">
         <article><h3>Para ti</h3><p>Puedes revisar en qué destacaste y qué podrías intentar en la próxima sesión. La devolución se basa en decisiones y conductas observadas en el juego.</p></article>
         <article class="muestra-resultado"><p class="nivel">Ejemplo ilustrativo de devolución</p><p><strong>Algo que hiciste:</strong> consultaste a Almacén antes de confirmar el envío.</p><p><strong>Para practicar:</strong> avisa al resto del equipo cuándo tendrás respuesta y qué puede adelantar mientras tanto.</p></article>
+      </div>
+    </section>
+    <section class="seccion precio-piloto" id="precio" aria-labelledby="titulo-precio">
+      <div>
+        <p class="nivel">Nivel 2 · Una distribuidora</p>
+        <h2 id="titulo-precio">Programa piloto de tres semanas</h2>
+        <p>Trabaja en equipo en la empresa simulada, participa en sesiones guiadas y recibe una devolución individual al cierre.</p>
+      </div>
+      <div class="precio-tarjeta">
+        <p class="precio"><strong>$1,490</strong> <span>MXN por persona</span></p>
+        <p>Pago único por el programa piloto.</p>
+        <a class="boton" href="#contacto">Preguntar por fechas y cupo</a>
       </div>
     </section>
     <section class="seccion dos-columnas" id="familias" aria-labelledby="titulo-familia">
@@ -200,7 +222,7 @@ export function paginaEducativa(linea: "academy" | "criterio") {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; ${linea === "academy" ? "media-src 'self'; " : ""}base-uri 'none'; frame-ancestors 'none'`,
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex, nofollow",
     },
